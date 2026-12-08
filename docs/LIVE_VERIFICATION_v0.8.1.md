@@ -26,7 +26,7 @@
 - Local `git tag -v v0.8.1` reports the tagger / message correctly; the local "gpg.ssh.allowedSignersFile" warning is a per-machine config issue unrelated to the tag signature itself.
 
 ### Smoke tests — ✅
-- `uvx --refresh --from "supra @ git+https://github.com/ajithdo/C-F-mcp@v0.8.1" supra --help`: installed 26 packages in 696 ms, printed valid help (`Usage: supra [OPTIONS] COMMAND [ARGS]...` followed by Options + Commands list including `auth`).
+- `uvx --refresh --from "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp@v0.8.1" supra --help`: installed 26 packages in 696 ms, printed valid help (`Usage: supra [OPTIONS] COMMAND [ARGS]...` followed by Options + Commands list including `auth`).
 
 ### AGENTS.md / llms.txt discovery — ✅
 - `git ls-tree -r v0.8.1 -- AGENTS.md llms.txt`: both files present in the v0.8.1 tag tree (cross-checked against PyPI README which now references both).

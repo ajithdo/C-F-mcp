@@ -29,12 +29,12 @@ Cloud backends are optional dependencies. Install the matching extra in the
 environment where `supra` runs:
 
 ```bash
-uv tool install "supra[s3] @ git+https://github.com/ajithdo/C-F-mcp"
-uv tool install "supra[gcs] @ git+https://github.com/ajithdo/C-F-mcp"
+uv tool install "supra-mcp[s3] @ git+https://github.com/ajithdo/C-F-mcp"
+uv tool install "supra-mcp[gcs] @ git+https://github.com/ajithdo/C-F-mcp"
 ```
 
 If the tool is already installed, reinstall with the extra in your package
-manager of choice, for example `uv tool install --force "supra[s3] @ git+https://github.com/ajithdo/C-F-mcp"`.
+manager of choice, for example `uv tool install --force "supra-mcp[s3] @ git+https://github.com/ajithdo/C-F-mcp"`.
 
 ## Object Layout
 

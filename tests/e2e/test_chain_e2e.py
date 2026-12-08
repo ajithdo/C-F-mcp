@@ -7,7 +7,7 @@ Hits the **real Google Flow API** and therefore:
   - Opt-in: ``SUPRA_CLI_E2E_PROFILE=<profile_name> pytest -m e2e_video``.
   - Requires a logged-in Chrome profile (Pro/Ultra account) AND the ``chain``
     optional extra (PyAV) for the last-frame extractor:
-    ``pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'``.
+    ``pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'``.
   - **Submits one pending Veo video operation per link, which may consume
     credits.** This test uses a 2-link manifest (2 operations per run); current
     credit use varies by model, duration, account tier, and Flow policy — check

@@ -287,7 +287,7 @@ No. It is an independent, MIT-licensed project that drives your own signed-in Go
 
 ### Is this the supra package on npm or JSR?
 
-No. Other projects use the name, including Node.js packages on npm and JSR. This supra is a Python package installed from GitHub (the PyPI name `supra` belongs to an unrelated project), maintained at [github.com/ajithdo/C-F-mcp](https://github.com/ajithdo/C-F-mcp) and listed in the MCP Registry as `io.github.ajithdo/supra`.
+No. Other projects use the name, including Node.js packages on npm and JSR. This supra is the Python package `supra-mcp` (the PyPI name `supra` belongs to an unrelated project), installed from GitHub for now and maintained at [github.com/ajithdo/C-F-mcp](https://github.com/ajithdo/C-F-mcp) and listed in the MCP Registry as `io.github.ajithdo/supra`.
 
 ### Do I need a Gemini or Vertex AI API key?
 

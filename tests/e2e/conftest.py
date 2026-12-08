@@ -95,7 +95,7 @@ def installed_supra(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Instal
     )
     assert build_res.returncode == 0, f"uv build failed:\n{build_res.stderr}"
 
-    wheel_files = list(dist_dir.glob("supra-*.whl"))
+    wheel_files = list(dist_dir.glob("supra_mcp-*.whl"))
     assert len(wheel_files) == 1, f"Expected exactly 1 wheel in {dist_dir}, found: {wheel_files}"
     wheel_path = wheel_files[0]
 
@@ -145,7 +145,7 @@ def installed_supra(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Instal
             str(dist_dir),
             "--no-deps",
             "--reinstall",
-            "supra",
+            "supra-mcp",
         ],
         capture_output=True,
         text=True,
@@ -165,7 +165,7 @@ def installed_supra(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Instal
     telemetry_file = site_packages / "supra" / "telemetry.py"
     assert telemetry_file.is_file(), f"telemetry.py missing at {telemetry_file}"
 
-    direct_urls = list(site_packages.glob("supra-*.dist-info/direct_url.json"))
+    direct_urls = list(site_packages.glob("supra_mcp-*.dist-info/direct_url.json"))
     assert not direct_urls, f"direct_url.json found (expected index-style install): {direct_urls}"
 
     # 4. Yield installed binaries

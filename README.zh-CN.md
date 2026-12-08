@@ -329,7 +329,7 @@ supra auth login --browser chrome
 
 ### 它是 npm 或 JSR 上的 supra 包吗？
 
-不是。还有其他项目使用这个名字，包括 npm 和 JSR 上的 Node.js 包。本项目是从 GitHub 安装的 Python 包（PyPI 上的 `supra` 名称属于另一个无关项目），维护地址为 [github.com/ajithdo/C-F-mcp](https://github.com/ajithdo/C-F-mcp)，在 MCP Registry 中登记为 `io.github.ajithdo/supra`。
+不是。还有其他项目使用这个名字，包括 npm 和 JSR 上的 Node.js 包。本项目是 Python 包 `supra-mcp`（PyPI 上的 `supra` 名称属于另一个无关项目），目前从 GitHub 安装，维护地址为 [github.com/ajithdo/C-F-mcp](https://github.com/ajithdo/C-F-mcp)，在 MCP Registry 中登记为 `io.github.ajithdo/supra`。
 
 ### 需要 Gemini 或 Vertex AI 的 API 密钥吗？
 

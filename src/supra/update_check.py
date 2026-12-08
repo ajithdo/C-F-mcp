@@ -43,11 +43,13 @@ from supra.config import get_settings
 log = structlog.get_logger(__name__)
 
 _CHECK_INTERVAL_SECONDS = 86_400.0
-# The PyPI name "supra" belongs to an unrelated project, so this project is installed
-# from git, never by bare name. The PyPI lookup below only runs for index installs
-# (see _installed_from_index), which a git install never is.
+# The distribution is "supra-mcp" (the PyPI name "supra" belongs to an unrelated
+# project); the command and the import package are both "supra". Until supra-mcp is
+# published, installs come from git, and the PyPI lookup below only runs for index
+# installs (see _installed_from_index).
+DIST = "supra-mcp"
 _SOURCE = "git+https://github.com/ajithdo/C-F-mcp"
-_PYPI_JSON_URL = "https://pypi.org/pypi/supra/json"
+_PYPI_JSON_URL = f"https://pypi.org/pypi/{DIST}/json"
 _RELEASE_URL_BASE = "https://github.com/ajithdo/C-F-mcp/releases/tag/"
 _VERSION_CHARS = re.compile(r"[0-9A-Za-z.!+-]+")
 _FETCH_TIMEOUT_SECONDS = 3.0  # background notice poll — must never be felt
@@ -61,7 +63,7 @@ def _installed_from_index() -> bool:
     ``pip install -U`` would silently replace a deliberate install. A pure
     source run has no distribution at all."""
     try:
-        return distribution("supra").read_text("direct_url.json") is None
+        return distribution(DIST).read_text("direct_url.json") is None
     except PackageNotFoundError:
         return False
 
@@ -204,7 +206,7 @@ class Installer:
     name: str  # "uv" | "pipx" | "pip"
     command: tuple[str, ...]
     # Chosen before the manager runs: a failed run can leave the extras uninstalled.
-    spec: str = "supra"
+    spec: str = DIST
 
 
 @dataclass(frozen=True)
@@ -228,7 +230,7 @@ def _is_user_install() -> bool:
     import site
 
     try:
-        here = Path(str(distribution("supra").locate_file(""))).resolve()
+        here = Path(str(distribution(DIST).locate_file(""))).resolve()
     except PackageNotFoundError:
         return False
     return here == Path(site.getusersitepackages()).resolve()
@@ -244,7 +246,7 @@ def _installed_extras() -> tuple[str, ...]:
     pip upgrades only what it is asked for, so `supra` without its extras leaves an
     extra's own pin where it was (#1322)."""
     try:
-        requires = distribution("supra").requires or []
+        requires = distribution(DIST).requires or []
     except PackageNotFoundError:
         return ()
     by_extra: dict[str, list[str]] = {}
@@ -269,10 +271,10 @@ def _installed_extras() -> tuple[str, ...]:
 
 
 def _package_spec() -> str:
-    """``supra`` with its installed extras, e.g. ``supra[patchright]``. Used only for
+    """``supra-mcp`` with its installed extras, e.g. ``supra-mcp[patchright]``. Used only for
     index installs (see :func:`installer`), never for a git install."""
     extras = _installed_extras()
-    return f"supra[{','.join(extras)}]" if extras else "supra"
+    return f"{DIST}[{','.join(extras)}]" if extras else DIST
 
 
 def installer() -> Installer | None:
@@ -289,9 +291,9 @@ def installer() -> Installer | None:
     prefix = Path(sys.prefix)
     spec = _package_spec()
     if (prefix / "uv-receipt.toml").is_file():
-        return Installer("uv", ("uv", "tool", "upgrade", "supra"), spec)
+        return Installer("uv", ("uv", "tool", "upgrade", DIST), spec)
     if (prefix / "pipx_metadata.json").is_file():
-        return Installer("pipx", ("pipx", "upgrade", "supra"), spec)
+        return Installer("pipx", ("pipx", "upgrade", DIST), spec)
     pip_cmd = [sys.executable, "-m", "pip", "install", "--upgrade"]
     if _is_user_install():
         pip_cmd.append("--user")
@@ -301,7 +303,7 @@ def installer() -> Installer | None:
 
 def extra_install_hint(extra: str) -> str:
     """The command that adds ``extra`` to this install, keeping the extras it already has."""
-    spec = f"supra[{','.join(sorted({*_installed_extras(), extra}))}] @ {_SOURCE}"
+    spec = f"{DIST}[{','.join(sorted({*_installed_extras(), extra}))}] @ {_SOURCE}"
     inst = installer()
     if inst is None:
         return f'pip install "{spec}", or `uv sync --extra {extra}` in a source checkout'
@@ -457,7 +459,7 @@ def _record_launchers() -> list[Path]:
 
     Read from RECORD itself: from Python 3.12 ``Distribution.files`` drops entries
     missing on disk, which would hide a launcher an interrupted update left aside."""
-    dist = distribution("supra")
+    dist = distribution(DIST)
     rows = csv.reader((dist.read_text("RECORD") or "").splitlines())
     return [Path(str(dist.locate_file(r[0]))) for r in rows if r and r[0].lower().endswith(".exe")]
 
@@ -643,7 +645,7 @@ def run_update(
     # `supra.exe` into its bin dir over the launcher running this very command
     # (os error 32). The stale launcher keeps working: it only points at the
     # venv's python.
-    after = _version_in_venv("supra")
+    after = _version_in_venv(DIST)
     log.info("update.command_finished", installer=inst.name, returncode=returncode, after=after)
     # Before any version arithmetic: is the environment still usable at all?
     # The manager replaces files in place, so an interrupted run leaves a venv

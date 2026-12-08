@@ -9,8 +9,8 @@ dropped**. Rich's tag regex only matches a bracket whose first character is a lo
 That is precisely the shape of a package extra, which is why remediation hints were the casualty,
 and why a test asserting on a capitalised token would prove nothing. Measured:
 
-    UNESCAPED renders: "-> pip install 'supra @ git+https://github.com/ajithdo/C-F-mcp'"
-    ESCAPED   renders: "-> pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
+    UNESCAPED renders: "-> pip install 'supra-mcp @ git+https://github.com/ajithdo/C-F-mcp'"
+    ESCAPED   renders: "-> pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
 
 So the remediation told the user to install the package they already had. `--json` was never
 affected, which is why it survived so long.
@@ -193,7 +193,7 @@ def test_the_rendered_output_really_keeps_the_brackets() -> None:
     console.print(f"[yellow]-> {escape(hint)}[/yellow]")
     rendered = buf.getvalue()
 
-    assert "supra[chain]" in rendered, (
+    assert "supra-mcp[chain]" in rendered, (
         "Rich ate the bracketed extra; the user is being told to install the package they "
         f"already have. Rendered: {rendered!r}"
     )

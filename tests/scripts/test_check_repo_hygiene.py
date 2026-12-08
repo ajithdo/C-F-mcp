@@ -124,7 +124,7 @@ def _version_tree(tmp_path, pyproject: str, init: str, plugin: str, lock: str | 
         'version = "8.9.9"\n'
         "\n"
         "[[package]]\n"
-        'name = "supra"\n'
+        'name = "supra-mcp"\n'
         f'version = "{pyproject if lock is None else lock}"\n'
         'source = { editable = "." }\n',
         encoding="utf-8",

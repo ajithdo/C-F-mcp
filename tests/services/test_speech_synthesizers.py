@@ -566,13 +566,13 @@ def test_edge_missing_extra_hint_follows_the_installer(monkeypatch: pytest.Monke
     monkeypatch.setattr(
         update_check,
         "installer",
-        lambda: update_check.Installer("uv", ("uv", "tool", "upgrade", "supra")),
+        lambda: update_check.Installer("uv", ("uv", "tool", "upgrade", "supra-mcp")),
     )
 
     with pytest.raises(ConfigurationError) as raised:
         EdgeTtsSynthesizer().synthesize(SynthesisRequest("hello", None))
 
     assert (
-        'uv tool install --force "supra[patchright,tts] @ git+https://github.com/ajithdo/C-F-mcp"'
+        'uv tool install --force "supra-mcp[patchright,tts] @ git+https://github.com/ajithdo/C-F-mcp"'
         in raised.value.remediation_hint
     )

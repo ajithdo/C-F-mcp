@@ -26,7 +26,7 @@ def _report(**overrides: object) -> UpdateReport:
         "installed": __version__,
         "latest": "999.0.0",
         "installer": "uv",
-        "command": ("uv", "tool", "upgrade", "supra"),
+        "command": ("uv", "tool", "upgrade", "supra-mcp"),
         "update_available": True,
         "upgraded": False,
     }
@@ -61,7 +61,7 @@ def test_check_text(monkeypatch: pytest.MonkeyPatch) -> None:
     assert seen == [True]
     assert "999.0.0" in res.output
     assert __version__ in res.output
-    assert "uv tool upgrade supra" in res.output
+    assert "uv tool upgrade supra-mcp" in res.output
     assert "supra update" in res.output
 
 
@@ -76,7 +76,7 @@ def test_check_json(monkeypatch: pytest.MonkeyPatch) -> None:
     assert payload["update_available"] is True
     assert payload["upgraded"] is False
     assert payload["installer"] == "uv"
-    assert payload["command"] == ["uv", "tool", "upgrade", "supra"]
+    assert payload["command"] == ["uv", "tool", "upgrade", "supra-mcp"]
 
 
 def test_up_to_date_text(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -151,7 +151,7 @@ def test_source_install_exits_11(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_manager_failure_exits_11_json_envelope(monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake(*, check: bool, **_kwargs: object) -> UpdateReport:
-        raise ConfigurationError("`uv tool upgrade supra` exited 3")
+        raise ConfigurationError("`uv tool upgrade supra-mcp` exited 3")
 
     monkeypatch.setattr(cli_update, "run_update", _fake)
     res = CliRunner().invoke(main, ["update", "--json"])

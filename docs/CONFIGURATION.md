@@ -128,8 +128,8 @@ default image/video key layout. See [EXTERNAL_STORAGE.md](EXTERNAL_STORAGE.md).
 **Requires:** install the matching optional extra:
 
 ```bash
-uv tool install "supra[gcs] @ git+https://github.com/ajithdo/C-F-mcp"
-uv tool install "supra[s3] @ git+https://github.com/ajithdo/C-F-mcp"
+uv tool install "supra-mcp[gcs] @ git+https://github.com/ajithdo/C-F-mcp"
+uv tool install "supra-mcp[s3] @ git+https://github.com/ajithdo/C-F-mcp"
 ```
 
 When set, `supra` uploads generated assets to the cloud prefix instead of
@@ -603,8 +603,8 @@ per-command `--proxy` flags (the setting covers one-off runs:
 **Values:** `playwright` | `patchright`
 **Default:** `playwright`
 **What `patchright` is:** an opt-in, drop-in patched Playwright (Chromium) that runs page evaluations in an isolated execution context to avoid the `Runtime.enable` CDP leak, for stronger reCAPTCHA-Enterprise evasion on the headed UI path. It is not needed for the headless mint of the direct shapes, which the default `playwright` engine serves ([BROWSER_MODES](BROWSER_MODES.md)).
-**Install:** `pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'` (or `pip install patchright==1.64.4`). Selecting `patchright` without it installed fails fast with exit code 24 and a pip remediation hint. When using system Chrome (the supra default, `channel=chrome`) you do **not** need `patchright install chromium`.
-**Version:** use patchright `1.64.4` (the extra's pin). patchright `1.61.2` resolves `locator.last` to nothing, which makes every flow.google.com generation fail with exit 23 "0 option groups rendered" (#1319). Use supra 0.101.2 or later with it: on 0.101.1, patchright 1.64.4 waits out the 30 s close timeout on every run and then force-closes the profile (#1324). From the release after 0.101.2, `supra update` keeps installed extras and moves their pins (#1322). The update runs the installed version's code, so leaving 0.101.2 or earlier still needs one manual re-install: `pip install -U 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`, then check `pip show patchright`.
+**Install:** `pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'` (or `pip install patchright==1.64.4`). Selecting `patchright` without it installed fails fast with exit code 24 and a pip remediation hint. When using system Chrome (the supra default, `channel=chrome`) you do **not** need `patchright install chromium`.
+**Version:** use patchright `1.64.4` (the extra's pin). patchright `1.61.2` resolves `locator.last` to nothing, which makes every flow.google.com generation fail with exit 23 "0 option groups rendered" (#1319). Use supra 0.101.2 or later with it: on 0.101.1, patchright 1.64.4 waits out the 30 s close timeout on every run and then force-closes the profile (#1324). From the release after 0.101.2, `supra update` keeps installed extras and moves their pins (#1322). The update runs the installed version's code, so leaving 0.101.2 or earlier still needs one manual re-install: `pip install -U 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`, then check `pip show patchright`.
 **Reverting:** unset the variable (or set `playwright`) — the default path is byte-identical to a build without this feature, with no profile migration.
 **Security note:** the `patchright` extra ships a *patched Chromium driver* that handles your live Google session cookies; it is exact-pinned and treated as a security-review-required dependency. See [SECURITY.md § Dependencies](SECURITY.md).
 

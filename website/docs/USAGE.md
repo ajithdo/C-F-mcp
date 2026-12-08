@@ -382,7 +382,7 @@ supra voice tts TEXT --out-file FILE [--text-file UTF8_FILE] [--provider edge|ge
   [--voice ID] [--rate +/-N%] [--pitch +/-NHz] [--json]
 ```
 
-Install Edge support with `pip install 'supra[tts] @ git+https://github.com/ajithdo/C-F-mcp'`; it defaults to `en-US-AndrewNeural`.
+Install Edge support with `pip install 'supra-mcp[tts] @ git+https://github.com/ajithdo/C-F-mcp'`; it defaults to `en-US-AndrewNeural`.
 `--rate` and `--pitch` apply to Edge. It uses Microsoft's unofficial consumer Read Aloud
 endpoint, with no SLA; Microsoft may change it. The optional `edge-tts` package has its own
 LGPL/GPL license terms.
@@ -504,7 +504,7 @@ MCP twin: `supra_generate_audio` ([MCP](MCP.md)).
 
 Transcribe a local video or catalog media UUID to SubRip (`.srt`), then optionally burn those
 captions into a local MP4. Both commands are local post-processing: they open no browser and
-spend no Flow credits. Install media support with `pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'`.
+spend no Flow credits. Install media support with `pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'`.
 
 ```text
 supra video transcribe FILE [--out-file FILE.srt] [--language CODE] [--profile NAME] [--json]
@@ -1794,8 +1794,8 @@ previous clip**, giving visual continuity with no server-side stitching.
 > installed by hand (see [KNOWN_ISSUES.md](KNOWN_ISSUES.md)). Install it with:
 >
 > ```bash
-> pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'
-> # or:  uv tool install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'
+> pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'
+> # or:  uv tool install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'
 > ```
 
 ```text
@@ -2879,9 +2879,9 @@ The installer is read off the install itself, never guessed from `PATH`:
 
 | Marker in the install's venv root | Installer | Command run |
 |---|---|---|
-| `uv-receipt.toml` | `uv tool` | `uv tool upgrade supra` |
-| `pipx_metadata.json` | `pipx` | `pipx upgrade supra` |
-| neither | plain venv or user install | `<that interpreter> -m pip install --upgrade "supra[<extras>] @ git+https://github.com/ajithdo/C-F-mcp"` (adds `--user` for a user-site install) |
+| `uv-receipt.toml` | `uv tool` | `uv tool upgrade supra-mcp` |
+| `pipx_metadata.json` | `pipx` | `pipx upgrade supra-mcp` |
+| neither | plain venv or user install | `<that interpreter> -m pip install --upgrade "supra-mcp[<extras>] @ git+https://github.com/ajithdo/C-F-mcp"` (adds `--user` for a user-site install) |
 
 **Extras are kept.** pip upgrades only what it is asked for, so on a pip install `supra update`
 requests every extra whose requirements are all installed (for example `supra[patchright]`),
@@ -2893,7 +2893,7 @@ the same extras.
 > **One-time manual upgrade for pip installs at 0.101.2 and below ([#1322](https://github.com/ffroliva/gflow-cli/issues/1322)):**
 > an install at <= 0.101.2 runs its *existing* `supra update` code, which upgrades only
 > `supra` and leaves an extra's pin behind. Upgrade once by hand with the extras named,
-> for example `pip install -U 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`; every later `supra update` keeps them.
+> for example `pip install -U 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`; every later `supra update` keeps them.
 
 `supra update` first asks PyPI for the latest version (when PyPI answers, this
 refreshes the once-a-day notice cache too). If you are already current it says so and runs
@@ -2935,7 +2935,7 @@ manager runs, `supra update` therefore imports supra in a fresh isolated
 interpreter before it looks at any version. If that import fails the command
 exits 11 saying the install is unusable and quoting the interpreter's own last
 line, and the remediation is a **forced reinstall**
-(`uv tool install "supra @ git+https://github.com/ajithdo/C-F-mcp@v<version>" --force --reinstall`, or the pipx / pip
+(`uv tool install "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp@v<version>" --force --reinstall`, or the pipx / pip
 equivalent) — a plain `upgrade` cannot repair that state, because it reads the
 metadata, finds it current and changes nothing.
 
@@ -2976,7 +2976,7 @@ are removed on subsequent runs, including `supra update --check`.
 > Name any extras you installed in the spec (for example `"supra[patchright]"`), or
 > pip upgrades supra alone and the extra's pin stays behind. The same applies when you
 > already run the latest release with an outdated extra: `supra update` finds nothing newer
-> and changes nothing, so run `pip install --upgrade "supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp"` once by hand.
+> and changes nothing, so run `pip install --upgrade "supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp"` once by hand.
 >
 > User-site install (`--user` — use the interpreter that owns the install, where `3.12` is the Python version supra was installed under; `supra --version` does not show it, but `py -0p` lists the interpreters):
 > ```powershell
@@ -3540,7 +3540,7 @@ The table below is the default (legacy) set. `SUPRA_CLI_EXIT_CODES=2` opts in to
 | `21` | `ChainPartialError`   | A video chain stopped mid-way; earlier links completed | Resume from the last completed link shown in the error     |
 | `22` | `UpscaleUnavailableError`, `ServerCancelUnavailableError` | 4K image upscale is gated to Flow **Ultra** accounts, or an image scale is not listed in its download menu (#1338); or requested video export quality is disabled, or not listed in the clip's download menu (#1338); or `supra cancel` hit a job a supra worker already submitted (#1198) | For images, use `--scale 2k` or upgrade the Flow plan; for videos, check available options in Flow |
 | `23` | `UiSelectorDriftError` | A Flow editor control could not be located — Google changed the frontend (issues #183, #493) — **or** a blocking announcement overlay survived dismissal, so no control below it can be clicked (probe `overlay_close_button`, #593). On the migrated host a missing submit control is checked against the wallet first and reported as **37** when Flow swapped in its insufficient-credits warning, so a short balance no longer arrives here | If the detail says the model picker is **hidden**, nothing was submitted: close the agent panel and switch **Agent** off in a browser, then re-run ([#788](https://github.com/ffroliva/gflow-cli/issues/788)). Otherwise update supra; file a bug with the probe name + the diagnostics JSON / debug screenshot referenced in the error message, plus the incident bundle's `report.md` when one was written. For `overlay_close_button`: open the project once in Chrome and dismiss the announcement — the dismissal persists on your account |
-| `24` | `BrowserEngineUnavailableError` | `SUPRA_CLI_BROWSER_ENGINE=patchright` but the engine is not installed | `pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`, or unset `SUPRA_CLI_BROWSER_ENGINE` |
+| `24` | `BrowserEngineUnavailableError` | `SUPRA_CLI_BROWSER_ENGINE=patchright` but the engine is not installed | `pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`, or unset `SUPRA_CLI_BROWSER_ENGINE` |
 | `25` | `FlowAgentUiError`    | The profile is on Flow's Agentic UI cohort and the classic media panel is unrecoverable for this operation — **or**, on `flow.google.com`'s agent-only composer ([#799](https://github.com/ffroliva/gflow-cli/issues/799)), the agent did something other than what was asked: a second credit confirmation, more results than requested, or an image turn that made nothing (a video turn that makes nothing ends in exit 9, `TransportTimeoutError`, instead) | On labs this is rare since v0.38.0 (#332): the mode controller reliably recovers agentic→classic, so first retry with `--ui-mode classic`. On the agent-only composer it is `retryable: false` — read `detail` (it may include the agent's last reply), rephrase the prompt, and check the project before re-running a video. See KNOWN_ISSUES |
 | `26` | `MediaAttributionError` | Generated media could not be reliably attributed to this request (issue #281) | Re-run; a dedicated project with fewer pre-existing assets avoids the ambiguity |
 | `27` | `MediaUploadRejectedError` | Flow's upload endpoint refused the input file (`uploadImage` 4xx, issue #287) | Re-encode the image (`ffmpeg -q:v 2 -map_metadata -1`), or reference the asset by its media UUID |

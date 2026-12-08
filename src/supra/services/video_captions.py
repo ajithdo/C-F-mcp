@@ -241,7 +241,7 @@ def _require_chain_extra() -> tuple[Any, Any]:
         return av, (Image, ImageDraw, ImageFont)
     except ImportError as exc:
         raise FrameExtractionError(
-            detail="Install video processing support with `pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'`.",
+            detail="Install video processing support with `pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'`.",
             charged="no",
         ) from exc
 

@@ -111,7 +111,7 @@ pacing is defensible; a stealth feature that fails silently in six months is not
 |---|---|
 | `--jitter 10-30` / [`SUPRA_CLI_JITTER_RANGE`](CONFIGURATION.md#supra_cli_jitter_range) | After a 403, or before a large batch. Widens the between-submission pause. `--jitter 0` disables pacing entirely (don't) |
 | `--project <id>` | Repeated runs (`t2i`, `i2i`, multi-prompt `t2i`, `supra run`) — avoids project churn |
-| [`SUPRA_CLI_BROWSER_ENGINE=patchright`](CONFIGURATION.md#supra_cli_browser_engine) | Opt-in patched Playwright that avoids the `Runtime.enable` CDP leak, for stronger reCAPTCHA-Enterprise evasion on the **headed** path. Install separately (`pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`). Not a headless unlock |
+| [`SUPRA_CLI_BROWSER_ENGINE=patchright`](CONFIGURATION.md#supra_cli_browser_engine) | Opt-in patched Playwright that avoids the `Runtime.enable` CDP leak, for stronger reCAPTCHA-Enterprise evasion on the **headed** path. Install separately (`pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`). Not a headless unlock |
 | `--profile <name>` | Spread work across profiles; a profile that has been driven hard is the "hottest" |
 
 ## Field data — what actually triggers a block

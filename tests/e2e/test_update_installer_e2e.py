@@ -107,7 +107,7 @@ def update_wheels(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path,
         )
         assert build_res.returncode == 0, f"uv build failed for {ver}:\n{build_res.stderr}"
 
-    low_candidates = list(wheels_dir.glob("supra-0.0.1-*.whl"))
+    low_candidates = list(wheels_dir.glob("supra_mcp-0.0.1-*.whl"))
     high_candidates = list(wheels_dir.glob("supra-9999.0.0-*.whl"))
     assert len(low_candidates) == 1, f"Expected 1 low wheel, found: {low_candidates}"
     assert len(high_candidates) == 1, f"Expected 1 high wheel, found: {high_candidates}"
@@ -115,7 +115,7 @@ def update_wheels(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path,
 
 
 def _make_pip_venv(
-    venv_dir: Path, wheels_dir: Path, spec: str = "supra==0.0.1"
+    venv_dir: Path, wheels_dir: Path, spec: str = "supra-mcp==0.0.1"
 ) -> tuple[Path, Path]:
     """Create a clean venv with pip and install LOW 0.0.1 (`spec`) from wheels_dir."""
     # Use Python's stdlib venv (py -3.13 or sys._base_executable)
@@ -166,7 +166,7 @@ def _make_pip_venv(
     assert supra_exe.exists(), f"supra launcher missing at {supra_exe}"
 
     # Ensure no direct_url.json so it is treated as an index install
-    for p in venv_dir.glob("**/supra-*.dist-info/direct_url.json"):
+    for p in venv_dir.glob("**/supra_mcp-*.dist-info/direct_url.json"):
         p.unlink(missing_ok=True)
 
     return python_exe, supra_exe
@@ -405,7 +405,7 @@ def test_pip_user_update_keeps_a_working_install(
             "--no-warn-script-location",
             "--find-links",
             wheels_dir.as_uri(),
-            "supra==0.0.1",
+            "supra-mcp==0.0.1",
         ],
         capture_output=True,
         text=True,
@@ -414,7 +414,7 @@ def test_pip_user_update_keeps_a_working_install(
     )
     assert install_res.returncode == 0, f"user pip install failed:\n{install_res.stderr}"
 
-    for p in user_base.glob("**/supra-*.dist-info/direct_url.json"):
+    for p in user_base.glob("**/supra_mcp-*.dist-info/direct_url.json"):
         p.unlink(missing_ok=True)
 
     launchers = list(user_base.glob("**/Scripts/supra.exe")) + list(user_base.glob("**/supra.exe"))
@@ -504,7 +504,7 @@ def test_uv_tool_update_still_works(tmp_path: Path, update_wheels: tuple[Path, P
 
     # Install LOW 0.0.1 via uv tool install
     install_res = subprocess.run(
-        ["uv", "tool", "install", "--find-links", wheels_dir.as_uri(), "supra==0.0.1"],
+        ["uv", "tool", "install", "--find-links", wheels_dir.as_uri(), "supra-mcp==0.0.1"],
         capture_output=True,
         text=True,
         env=env,
@@ -520,7 +520,7 @@ def test_uv_tool_update_still_works(tmp_path: Path, update_wheels: tuple[Path, P
         content = re.sub(r',\s*specifier\s*=\s*"==0\.0\.1"', "", content)
         content = re.sub(r'specifier\s*=\s*"==0\.0\.1",?\s*', "", content)
         receipt_file.write_text(content, encoding="utf-8")
-    for p in tool_dir.glob("**/supra-*.dist-info/direct_url.json"):
+    for p in tool_dir.glob("**/supra_mcp-*.dist-info/direct_url.json"):
         p.unlink(missing_ok=True)
 
     supra_bin = bin_dir / ("supra.exe" if sys.platform == "win32" else "supra")
@@ -578,7 +578,7 @@ def test_pipx_update_still_works(tmp_path: Path, update_wheels: tuple[Path, Path
             "install",
             "--pip-args",
             f"--find-links {wheels_dir.as_uri()}",
-            "supra==0.0.1",
+            "supra-mcp==0.0.1",
         ],
         capture_output=True,
         text=True,
@@ -587,12 +587,12 @@ def test_pipx_update_still_works(tmp_path: Path, update_wheels: tuple[Path, Path
     )
     assert install_res.returncode == 0, f"pipx install failed:\n{install_res.stderr}"
 
-    for p in pipx_home.glob("**/supra-*.dist-info/direct_url.json"):
+    for p in pipx_home.glob("**/supra_mcp-*.dist-info/direct_url.json"):
         p.unlink(missing_ok=True)
     meta_file = pipx_home / "venvs" / "supra" / "pipx_metadata.json"
     if meta_file.exists():
         content = meta_file.read_text(encoding="utf-8")
-        content = content.replace("supra==0.0.1", "supra")
+        content = content.replace("supra-mcp==0.0.1", "supra-mcp")
         meta_file.write_text(content, encoding="utf-8")
 
     supra_bin = bin_dir / ("supra.exe" if sys.platform == "win32" else "supra")

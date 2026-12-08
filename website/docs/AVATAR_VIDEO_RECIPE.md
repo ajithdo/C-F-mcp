@@ -15,7 +15,7 @@ The files to copy are in [`examples/avatar-video/`](https://github.com/ajithdo/C
 | Requirement | Why |
 |---|---|
 | A Google account with Flow access and 48 Flow credits | `--max-credits` caps the three video takes at 15 + 15 + 18 = 48 credits, so a run cannot spend more. Flow has quoted `omni-1.2-flash` at about 1 credit per second, so the takes usually cost less. Images use the daily image quota, not credits. |
-| Python 3.11+ and supra 0.115.0 or later, with the `chain` extra | `uv tool install "supra[chain] @ git+https://github.com/ajithdo/C-F-mcp"` or `pip install "supra[chain] @ git+https://github.com/ajithdo/C-F-mcp"`. The extra adds PyAV, which `supra video assemble` needs to join the takes. |
+| Python 3.11+ and supra 0.115.0 or later, with the `chain` extra | `uv tool install "supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp"` or `pip install "supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp"`. The extra adds PyAV, which `supra video assemble` needs to join the takes. |
 | A signed-in supra profile | `supra auth login --browser chrome`, once per account |
 | ffmpeg and ffprobe on `PATH` | The completeness and lip-sync checks read the takes with them. |
 | A display | Creating the character and the reference-to-video takes open a visible Chrome window. |

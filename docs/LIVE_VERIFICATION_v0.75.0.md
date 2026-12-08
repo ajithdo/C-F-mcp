@@ -91,14 +91,14 @@ never affected by this bug, so matching the JSON line would have been a false pa
 Last-frame extraction failed: `supra video chain` needs the optional [chain]
 dependencies: No module named 'av'
 -> … Ensure the supra[chain] extra and both packages it carries (av, pillow)
-   are installed: pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'
+   are installed: pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'
 ```
 
 **Control arm — the fix neutered, same string, same Rich version:**
 
 ```
-UNESCAPED -> pip install 'supra @ git+https://github.com/ajithdo/C-F-mcp'
-ESCAPED   -> pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'
+UNESCAPED -> pip install 'supra-mcp @ git+https://github.com/ajithdo/C-F-mcp'
+ESCAPED   -> pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'
 ```
 
 The unescaped render reproduces the reported bug exactly: advice to reinstall what the user

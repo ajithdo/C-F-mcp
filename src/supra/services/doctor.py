@@ -301,7 +301,7 @@ def _check_migration_drift(db_path: Path) -> list[Finding]:
                 "fail",
                 f"database schema (user_version {inspection.user_version})"
                 " is newer than this supra build",
-                "uv tool upgrade supra",
+                "uv tool upgrade supra-mcp",
             )
         ]
     if inspection.drift:

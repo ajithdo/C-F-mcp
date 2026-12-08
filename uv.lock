@@ -3044,7 +3044,7 @@ wheels = [
 ]
 
 [[package]]
-name = "supra"
+name = "supra-mcp"
 version = "0.115.0"
 source = { editable = "." }
 dependencies = [

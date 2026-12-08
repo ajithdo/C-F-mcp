@@ -342,7 +342,7 @@ Full ledger: [LIVE_VERIFICATION_v0.101.2](LIVE_VERIFICATION_v0.101.2.md).
 
 **Fixed.**
 - **patchright `.last` locators (#1319).** The `patchright` extra moves from `1.61.2` to an exact `1.64.4`. In 1.61.2, `locator.last` and `locator.nth(-1)` counted `0` for a single match, so the migrated composer's settings pane and library picker resolved to nothing. A real-engine regression test and a dedicated `engine-contract` CI job now cover both browser engines. The default `playwright` engine was not affected.
-- **Upgrade note.** An upgrade must re-install the extra (`pip install -U 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`); `supra update` alone leaves patchright at its installed version.
+- **Upgrade note.** An upgrade must re-install the extra (`pip install -U 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`); `supra update` alone leaves patchright at its installed version.
 
 Full ledger: [LIVE_VERIFICATION_v0.101.1](LIVE_VERIFICATION_v0.101.1.md).
 

@@ -654,12 +654,12 @@ class TestAuthLoginErrors:
 
         result = self._invoke_auth_login(
             RuntimeError(
-                "chromium is missing: pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
+                "chromium is missing: pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
             )
         )
 
         assert result.exit_code == 1, result.output
         plain = _plain(result.output)
         assert "Unexpected error during login" in plain
-        assert "supra[chain]" in plain
+        assert "supra-mcp[chain]" in plain
         assert "Session saved" not in plain

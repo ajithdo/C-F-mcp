@@ -96,7 +96,7 @@ class ProfileEngineDowngradeError(ConfigurationError):
     title = "Profile was written by a newer Chromium"
     _default_remediation = (
         "Upgrade so the bundled Chromium is at least the profile's major version "
-        "(e.g. `uv tool upgrade supra`, then `playwright install chromium`). "
+        "(e.g. `uv tool upgrade supra-mcp`, then `playwright install chromium`). "
         "If the profile was captured with `--browser chrome`, reinstall Google "
         "Chrome in its default location instead — the chrome channel then opens "
         "the profile and this check does not apply. Or re-create the profile "
@@ -121,7 +121,7 @@ class BrowserEngineUnavailableError(ConfigurationError):
     title = "Selected browser engine is unavailable"
     _default_remediation = (
         "The selected browser engine is unavailable. Install it with "
-        "`pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`, "
+        "`pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`, "
         "or unset SUPRA_CLI_BROWSER_ENGINE to use the "
         "default playwright engine."
     )

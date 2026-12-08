@@ -267,7 +267,7 @@ class TestInstalledFromIndex:
         from importlib.metadata import PackageNotFoundError
 
         def _raise(_name: str) -> object:
-            raise PackageNotFoundError("supra")
+            raise PackageNotFoundError("supra-mcp")
 
         monkeypatch.setattr(uc, "distribution", _raise)
         assert uc._installed_from_index() is False
@@ -313,7 +313,7 @@ _REQUIRES = [
 @pytest.fixture
 def installed_dists(monkeypatch: pytest.MonkeyPatch) -> set[str]:
     """`distribution()` answers for supra (with `_REQUIRES`) and the names in the set."""
-    present = {"supra"}
+    present = {"supra-mcp"}
 
     class _Dist:
         requires = _REQUIRES
@@ -350,9 +350,9 @@ class TestInstalledExtras:
         monkeypatch.setattr(uc, "_installed_extras", lambda: ("chain", "patchright"))
         inst = uc.installer()
         assert inst is not None
-        assert inst.command[-1] == "supra[chain,patchright]"
+        assert inst.command[-1] == "supra-mcp[chain,patchright]"
         assert (
-            "supra[chain,patchright] @ git+https://github.com/ajithdo/C-F-mcp@v0.101.2"
+            "supra-mcp[chain,patchright] @ git+https://github.com/ajithdo/C-F-mcp@v0.101.2"
             in uc._reinstall_hint(inst, "0.101.2")
         )
 
@@ -365,7 +365,7 @@ class TestInstalledExtras:
         assert inst is not None
         monkeypatch.setattr(uc, "_installed_extras", lambda: ())  # metadata gone after the run
         assert (
-            '"supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp@v0.101.2"'
+            '"supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp@v0.101.2"'
             in uc._reinstall_hint(inst, "0.101.2")
         )
 
@@ -376,14 +376,14 @@ class TestInstaller:
         inst = uc.installer()
         assert inst is not None
         assert inst.name == "uv"
-        assert inst.command == ("uv", "tool", "upgrade", "supra")
+        assert inst.command == ("uv", "tool", "upgrade", "supra-mcp")
 
     def test_pipx_metadata(self, index_install: Path) -> None:
         (index_install / "pipx_metadata.json").write_text("{}", encoding="utf-8")
         inst = uc.installer()
         assert inst is not None
         assert inst.name == "pipx"
-        assert inst.command == ("pipx", "upgrade", "supra")
+        assert inst.command == ("pipx", "upgrade", "supra-mcp")
 
     def test_plain_venv_uses_its_own_interpreter(self, index_install: Path) -> None:
         inst = uc.installer()
@@ -396,7 +396,7 @@ class TestInstaller:
             "pip",
             "install",
             "--upgrade",
-            "supra",
+            "supra-mcp",
         )
 
     def test_source_install_is_none(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -477,7 +477,7 @@ def uv_install(index_install: Path, monkeypatch: pytest.MonkeyPatch) -> list[tup
 
     monkeypatch.setattr(uc, "_run_command", _run)
     # The venv after the manager ran: supra moved to 999.0.0, Playwright stable.
-    versions = {"supra": "999.0.0", "playwright": "1.59.0"}
+    versions = {"supra-mcp": "999.0.0", "playwright": "1.59.0"}
     monkeypatch.setattr(uc, "_version_in_venv", lambda dist: versions[dist])
     # Healthy by default, and stubbed so no test spawns the real probe interpreter.
     monkeypatch.setattr(uc, "_import_failure", lambda: None)
@@ -515,7 +515,7 @@ class TestRunUpdate:
         assert report.upgraded is True
         assert report.installer == "uv"
         assert report.latest == "999.0.0"  # what the venv reports after the run
-        assert uv_install == [("uv", "tool", "upgrade", "supra")]
+        assert uv_install == [("uv", "tool", "upgrade", "supra-mcp")]
         assert report.notes == ()
 
     def test_check_never_spawns_and_refreshes_cache(
@@ -525,7 +525,7 @@ class TestRunUpdate:
         report = uc.run_update(check=True)
         assert report.update_available is True
         assert report.upgraded is False
-        assert report.command == ("uv", "tool", "upgrade", "supra")
+        assert report.command == ("uv", "tool", "upgrade", "supra-mcp")
         assert uv_install == []
         cache_path = get_settings().home / "update_check.json"
         cache = json.loads(cache_path.read_text(encoding="utf-8"))
@@ -714,7 +714,7 @@ class TestRunUpdate:
 
         monkeypatch.setattr(uc, "fetch_latest", lambda timeout: "999.0.0")
         monkeypatch.setattr(uc.shutil, "which", lambda name: None)
-        with pytest.raises(ConfigurationError, match="uv tool upgrade supra"):
+        with pytest.raises(ConfigurationError, match="uv tool upgrade supra-mcp"):
             uc.run_update(check=False)
         assert uv_install == []
 
@@ -737,7 +737,7 @@ class TestRunUpdate:
         playwright = iter(["1.59.0", "1.60.0"])
 
         def _version(dist: str) -> str:
-            return "999.0.0" if dist == "supra" else next(playwright)
+            return "999.0.0" if dist == "supra-mcp" else next(playwright)
 
         monkeypatch.setattr(uc, "_version_in_venv", _version)
         report = uc.run_update(check=False)
@@ -753,7 +753,7 @@ class TestRunUpdate:
         import subprocess
 
         fake_process = subprocess.CompletedProcess(
-            args=["uv", "tool", "upgrade", "supra"],
+            args=["uv", "tool", "upgrade", "supra-mcp"],
             returncode=0,
             stdout="Resolved 27 packages in 12ms\nInstalled 1 package",
             stderr="",
@@ -777,7 +777,7 @@ class TestRunUpdate:
         from supra.errors import ConfigurationError
 
         fake_process = subprocess.CompletedProcess(
-            args=["uv", "tool", "upgrade", "supra"],
+            args=["uv", "tool", "upgrade", "supra-mcp"],
             returncode=2,
             stdout="",
             stderr="error: could not resolve dependencies",
@@ -992,7 +992,7 @@ class TestPipWithoutPipModule:
         with pytest.raises(ConfigurationError, match="no `pip` module") as info:
             uc.run_update(check=False)
         # The remediation must not recommend the very `python -m pip` that failed.
-        assert 'uv pip install --upgrade "supra @ git+https://github.com/ajithdo/C-F-mcp"' in (
+        assert 'uv pip install --upgrade "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp"' in (
             info.value.remediation_hint or ""
         )
 
@@ -1040,12 +1040,12 @@ class TestReinstallHint:
         [
             (
                 "uv",
-                'uv tool install "supra[patchright] @ '
+                'uv tool install "supra-mcp[patchright] @ '
                 'git+https://github.com/ajithdo/C-F-mcp@v9.9.9" --force --reinstall',
             ),
             (
                 "pipx",
-                'pipx install --force "supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp@v9.9.9"',
+                'pipx install --force "supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp@v9.9.9"',
             ),
         ],
     )
@@ -1053,7 +1053,7 @@ class TestReinstallHint:
         self, name: str, expected: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(uc, "_installed_extras", lambda: ("patchright",))
-        inst = uc.Installer(name, ("x",), "supra[patchright]")
+        inst = uc.Installer(name, ("x",), "supra-mcp[patchright]")
         monkeypatch.setattr(uc, "_installed_extras", lambda: ())  # a failed run dropped them
         assert expected in uc._reinstall_hint(inst, "9.9.9")
 
@@ -1062,28 +1062,28 @@ class TestReinstallHint:
         [
             (
                 "uv",
-                'uv tool install "supra @ git+https://github.com/ajithdo/C-F-mcp@v9.9.9" '
+                'uv tool install "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp@v9.9.9" '
                 "--force --reinstall",
             ),
             (
                 "pipx",
-                'pipx install --force "supra @ git+https://github.com/ajithdo/C-F-mcp@v9.9.9"',
+                'pipx install --force "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp@v9.9.9"',
             ),
             (
                 "pip",
-                '-m pip install --force-reinstall "supra @ git+https://github.com/ajithdo/C-F-mcp@v9.9.9"',
+                '-m pip install --force-reinstall "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp@v9.9.9"',
             ),
         ],
     )
     def test_repair_command_per_installer(self, name: str, expected: str) -> None:
         # A pip installer's argv ends in the package spec it upgrades (see installer()).
-        hint = uc._reinstall_hint(uc.Installer(name, ("x", "supra")), "9.9.9")
+        hint = uc._reinstall_hint(uc.Installer(name, ("x", "supra-mcp")), "9.9.9")
         assert expected in hint
         assert "Close every running supra process" in hint
 
     def test_unknown_version_falls_back_to_unpinned(self) -> None:
         hint = uc._reinstall_hint(uc.Installer("uv", ("x",)), None)
-        assert '"supra @ git+https://github.com/ajithdo/C-F-mcp" --force --reinstall' in hint
+        assert '"supra-mcp @ git+https://github.com/ajithdo/C-F-mcp" --force --reinstall' in hint
 
 
 class _WinPermissionError(PermissionError):
@@ -1137,7 +1137,9 @@ class TestLaunchersSetAside:
         monkeypatch.setattr(uc, "distribution", lambda name: fake_dist)
         monkeypatch.setattr(sys, "platform", "win32")
 
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra"))
+        inst = uc.Installer(
+            "pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra-mcp")
+        )
         with uc._launchers_set_aside(inst):
             assert not supra_exe.exists()
             assert not flow_exe.exists()
@@ -1159,7 +1161,9 @@ class TestLaunchersSetAside:
         monkeypatch.setattr(uc, "distribution", lambda name: fake_dist)
         monkeypatch.setattr(sys, "platform", "win32")
 
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra"))
+        inst = uc.Installer(
+            "pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra-mcp")
+        )
         old_file = tmp_path / f"supra.exe.supra-update-{os.getpid()}.old"
 
         with uc._launchers_set_aside(inst):
@@ -1198,7 +1202,9 @@ class TestLaunchersSetAside:
 
         monkeypatch.setattr(os, "replace", _fail_on_restore)
 
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra"))
+        inst = uc.Installer(
+            "pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra-mcp")
+        )
         with pytest.raises(ConfigurationError) as exc_info, uc._launchers_set_aside(inst):
             pass
 
@@ -1229,7 +1235,9 @@ class TestLaunchersSetAside:
 
         monkeypatch.setattr(os, "replace", _fail_on_restore)
 
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra"))
+        inst = uc.Installer(
+            "pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra-mcp")
+        )
         with pytest.raises(KeyboardInterrupt), uc._launchers_set_aside(inst):
             raise KeyboardInterrupt
 
@@ -1259,7 +1267,9 @@ class TestLaunchersSetAside:
 
         monkeypatch.setattr(os, "replace", _fake_replace)
 
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra"))
+        inst = uc.Installer(
+            "pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra-mcp")
+        )
         manager_called = False
 
         with pytest.raises(ConfigurationError) as exc_info:
@@ -1291,7 +1301,9 @@ class TestLaunchersSetAside:
         monkeypatch.setattr(uc, "distribution", lambda name: fake_dist)
         monkeypatch.setattr(sys, "platform", "win32")
 
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra"))
+        inst = uc.Installer(
+            "pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra-mcp")
+        )
 
         with pytest.raises(KeyboardInterrupt):
             with uc._launchers_set_aside(inst):
@@ -1312,7 +1324,9 @@ class TestLaunchersSetAside:
         monkeypatch.setattr(uc, "distribution", lambda name: fake_dist)
         monkeypatch.setattr(sys, "platform", "win32")
 
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra"))
+        inst = uc.Installer(
+            "pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra-mcp")
+        )
 
         with pytest.raises(RuntimeError, match="manager exploded"):
             with uc._launchers_set_aside(inst):
@@ -1334,7 +1348,9 @@ class TestLaunchersSetAside:
         monkeypatch.setattr(uc, "distribution", lambda name: fake_dist)
         monkeypatch.setattr(sys, "platform", "win32")
 
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra"))
+        inst = uc.Installer(
+            "pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra-mcp")
+        )
         manager_called = False
 
         with pytest.raises(ConfigurationError) as exc_info:
@@ -1384,7 +1400,9 @@ class TestLaunchersSetAside:
         monkeypatch.setattr(os, "replace", _spy_replace)
         monkeypatch.setattr(sys, "platform", "win32")
 
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra"))
+        inst = uc.Installer(
+            "pip", (sys.executable, "-m", "pip", "install", "--upgrade", "supra-mcp")
+        )
 
         with uc._launchers_set_aside(inst):
             pass
@@ -1443,7 +1461,7 @@ class TestLaunchersSetAside:
             real_replace(src, dst)
 
         monkeypatch.setattr(os, "replace", _fake_replace)
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "-U", "supra"))
+        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "-U", "supra-mcp"))
         with uc._launchers_set_aside(inst):
             assert first.read_text(encoding="utf-8") == "bin1"  # put back before pip
             assert second.exists()
@@ -1468,7 +1486,7 @@ class TestLaunchersSetAside:
             real_replace(src, dst)
 
         monkeypatch.setattr(os, "replace", _fake_replace)
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "-U", "supra"))
+        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "-U", "supra-mcp"))
         with pytest.raises(KeyboardInterrupt), uc._launchers_set_aside(inst):
             pass
         assert first.read_text(encoding="utf-8") == "bin1"
@@ -1496,7 +1514,7 @@ class TestLaunchersSetAside:
             real_replace(src, dst)
 
         monkeypatch.setattr(os, "replace", _fake_replace)
-        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "-U", "supra"))
+        inst = uc.Installer("pip", (sys.executable, "-m", "pip", "install", "-U", "supra-mcp"))
         manager_called = False
 
         with pytest.raises(ConfigurationError) as exc_info:
@@ -1541,7 +1559,7 @@ class TestUserInstall:
     def test_a_user_site_install_upgrades_with_user(self, user_site: Path) -> None:
         inst = uc.installer()
         assert inst is not None
-        assert inst.command[-2:] == ("--user", "supra")
+        assert inst.command[-2:] == ("--user", "supra-mcp")
 
     def test_a_venv_install_never_gets_user(
         self, user_site: Path, monkeypatch: pytest.MonkeyPatch
@@ -1552,9 +1570,9 @@ class TestUserInstall:
         assert "--user" not in inst.command
 
     def test_the_repair_hint_keeps_user_once_metadata_is_gone(self) -> None:
-        inst = uc.Installer("pip", ("py", "-m", "pip", "install", "-U", "--user", "supra"))
+        inst = uc.Installer("pip", ("py", "-m", "pip", "install", "-U", "--user", "supra-mcp"))
         assert (
-            '--force-reinstall --user "supra @ git+https://github.com/ajithdo/C-F-mcp@v1.0"'
+            '--force-reinstall --user "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp@v1.0"'
             in uc._reinstall_hint(inst, "1.0")
         )
 
@@ -1640,20 +1658,20 @@ class TestSweepSetAside:
     [
         (
             None,
-            'pip install "supra[tts] @ git+https://github.com/ajithdo/C-F-mcp", '
+            'pip install "supra-mcp[tts] @ git+https://github.com/ajithdo/C-F-mcp", '
             "or `uv sync --extra tts`",
         ),
         (
-            uc.Installer("pipx", ("pipx", "upgrade", "supra")),
-            'pipx install --force "supra[tts] @ git+https://github.com/ajithdo/C-F-mcp"',
+            uc.Installer("pipx", ("pipx", "upgrade", "supra-mcp")),
+            'pipx install --force "supra-mcp[tts] @ git+https://github.com/ajithdo/C-F-mcp"',
         ),
         (
-            uc.Installer("uv", ("uv", "tool", "upgrade", "supra")),
-            'uv tool install --force "supra[tts] @ git+https://github.com/ajithdo/C-F-mcp"',
+            uc.Installer("uv", ("uv", "tool", "upgrade", "supra-mcp")),
+            'uv tool install --force "supra-mcp[tts] @ git+https://github.com/ajithdo/C-F-mcp"',
         ),
         (
             uc.Installer("pip", ("python", "-m", "pip", "install", "--upgrade", "--user")),
-            'pip install --user "supra[tts] @ git+https://github.com/ajithdo/C-F-mcp"',
+            'pip install --user "supra-mcp[tts] @ git+https://github.com/ajithdo/C-F-mcp"',
         ),
     ],
 )

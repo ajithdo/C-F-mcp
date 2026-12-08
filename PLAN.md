@@ -429,7 +429,7 @@ Optional follow-up still open: scaffold `OfficialVeoProvider` against
 
 **External install verified:**
 ```bash
-uvx --from "supra @ git+https://github.com/ajithdo/C-F-mcp@v0.7.0" supra --version    # → supra, version 0.7.0
+uvx --from "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp@v0.7.0" supra --version    # → supra, version 0.7.0
 ```
 
 ---

@@ -137,7 +137,7 @@ class FrameExtractionError(SupraError):
     _default_remediation = (
         "Verify input video file is readable and non-corrupt. Ensure the "
         "supra[chain] extra and its packages (av, pillow) are "
-        "installed: pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
+        "installed: pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
     )
 
 

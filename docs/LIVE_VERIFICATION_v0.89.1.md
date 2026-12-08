@@ -82,5 +82,5 @@ release did not change).
 - `Release` workflow run `40075047500` on tag `v0.89.1`: **success**.
 - GitHub Release `v0.89.1` published 2026-10-24T07:41:07Z (not a draft, not a prerelease).
 - PyPI: `pip index versions supra` → `supra (0.89.1)`.
-- Fresh install: `uvx --refresh --from "supra @ git+https://github.com/ajithdo/C-F-mcp@v0.89.1" supra --version` → `supra, version 0.89.1`.
+- Fresh install: `uvx --refresh --from "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp@v0.89.1" supra --version` → `supra, version 0.89.1`.
 - Release PR #1081 merged into `main` with a merge commit; `main` back-merged into `develop`.

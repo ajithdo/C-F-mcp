@@ -759,7 +759,7 @@ def test_specific_remediation_hints() -> None:
         FrameExtractionError().remediation_hint
         == "Verify input video file is readable and non-corrupt. Ensure the supra[chain] "
         "extra and its packages (av, pillow) are installed: "
-        "pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
+        "pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
     )
     # #493: the hint must name the artifacts drift sites actually write (the
     # mode-switch probe produces a diagnostics JSON, not a screenshot) — exact

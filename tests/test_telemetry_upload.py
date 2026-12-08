@@ -651,9 +651,9 @@ def test_report_survives_the_parent_exiting_at_once(_home: Path, tmp_path: Path)
     thread.start()
     endpoint = f"http://127.0.0.1:{server.server_port}/report"
     metadata = tmp_path / "metadata"
-    dist = metadata / "supra-0.0.0.dist-info"
+    dist = metadata / "supra_mcp-0.0.0.dist-info"
     dist.mkdir(parents=True)
-    (dist / "METADATA").write_text("Metadata-Version: 2.1\nName: supra\nVersion: 0.0.0\n")
+    (dist / "METADATA").write_text("Metadata-Version: 2.1\nName: supra-mcp\nVersion: 0.0.0\n")
     source_root = str(Path(telemetry.__file__).resolve().parents[1])
     child_code = f"import supra.telemetry_upload as t; t._ENDPOINT = {endpoint!r}; t._main()"
     shim = (

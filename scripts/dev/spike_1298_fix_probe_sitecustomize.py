@@ -16,7 +16,7 @@ if os.environ.pop("SUPRA_SPIKE_1298", None):  # pop: no child ever re-arms the h
             os.remove(__file__)  # one-shot
         except OSError as exc:
             print("PROBE could not delete hook:", exc)
-        files = md.distribution("supra").files or []
+        files = md.distribution("supra-mcp").files or []
         launchers = [str(f.locate()) for f in files if str(f).lower().endswith(".exe")]
         print("PROBE launchers:", [os.path.basename(p) for p in launchers])
         importlib.invalidate_caches()

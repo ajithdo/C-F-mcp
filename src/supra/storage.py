@@ -3,8 +3,8 @@
 ``storage_path()`` returns a local ``Path`` or a cloud ``UPath`` depending on
 ``SUPRA_CLI_STORAGE_URI``.  Cloud deps are optional extras::
 
-    pip install 'supra[gcs] @ git+https://github.com/ajithdo/C-F-mcp'   # adds gcsfs
-    pip install 'supra[s3] @ git+https://github.com/ajithdo/C-F-mcp'    # adds s3fs + aiobotocore
+    pip install 'supra-mcp[gcs] @ git+https://github.com/ajithdo/C-F-mcp'  # gcsfs
+    pip install 'supra-mcp[s3] @ git+https://github.com/ajithdo/C-F-mcp'  # s3fs, aiobotocore
 
 Security notes
 --------------
@@ -76,9 +76,9 @@ def _make_upath(uri: str) -> Path:
         msg = (
             "Cloud storage requires universal_pathlib. "
             "Install the matching extra:\n"
-            "  pip install 'supra[gcs] @ git+https://github.com/ajithdo/C-F-mcp'"
+            "  pip install 'supra-mcp[gcs] @ git+https://github.com/ajithdo/C-F-mcp'"
             "   # Google Cloud Storage\n"
-            "  pip install 'supra[s3] @ git+https://github.com/ajithdo/C-F-mcp'"
+            "  pip install 'supra-mcp[s3] @ git+https://github.com/ajithdo/C-F-mcp'"
             "    # Amazon S3 / MinIO"
         )
         raise ImportError(

@@ -953,8 +953,8 @@ a bucket instead of the local output directory.
 ### 15.1 Install the storage extra
 
 ```bash
-uv tool install --force "supra[s3] @ git+https://github.com/ajithdo/C-F-mcp"   # S3 or MinIO
-uv tool install --force "supra[gcs] @ git+https://github.com/ajithdo/C-F-mcp"  # Google Cloud Storage
+uv tool install --force "supra-mcp[s3] @ git+https://github.com/ajithdo/C-F-mcp"   # S3 or MinIO
+uv tool install --force "supra-mcp[gcs] @ git+https://github.com/ajithdo/C-F-mcp"  # Google Cloud Storage
 ```
 
 ### 15.2 Configure the target

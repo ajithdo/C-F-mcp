@@ -345,7 +345,7 @@ class BrowserEngine(StrEnum):
     PLAYWRIGHT is the default and the only engine the standard install ships.
     PATCHRIGHT is an opt-in, drop-in patched Playwright (Chromium) that avoids
     the ``Runtime.enable`` CDP leak for stronger reCAPTCHA-Enterprise evasion;
-    it must be installed separately (``pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'``).
+    it must be installed separately (``pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'``).
     """
 
     PLAYWRIGHT = "playwright"
@@ -745,7 +745,7 @@ class Settings(BaseSettings):
             "Patchright is an OPT-IN, drop-in patched Playwright (Chromium) that "
             "avoids the Runtime.enable CDP leak for stronger reCAPTCHA-Enterprise "
             "evasion. It must be installed separately "
-            "(`pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`) "
+            "(`pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`) "
             "— the default "
             "stays playwright and is unaffected. Override via SUPRA_CLI_BROWSER_ENGINE."
         ),

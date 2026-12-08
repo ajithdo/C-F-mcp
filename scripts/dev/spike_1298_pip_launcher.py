@@ -147,7 +147,7 @@ def cmd_venv(args: argparse.Namespace) -> int:
             "install",
             "--find-links",
             str(WHEELS_DIR),
-            "supra==0.98.99",
+            "supra-mcp==0.98.99",
         ],
         capture_output=True,
         text=True,

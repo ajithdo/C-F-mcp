@@ -74,10 +74,10 @@ gflow-cli repository.
 
 ### Changed
 
-- **Renamed to supra.** The package, the `supra` command, the `supra` Python module and the
-  `SUPRA_*` / `SUPRA_CLI_*` environment variables replace their gflow-cli names. Install from
-  GitHub (`uv tool install git+https://github.com/ajithdo/C-F-mcp`): the PyPI name `supra`
-  belongs to an unrelated project. On Windows the data folder moves from
+- **Renamed to supra.** The `supra` command, the `supra` Python module and the
+  `SUPRA_*` / `SUPRA_CLI_*` environment variables replace their gflow-cli names. The
+  distribution is `supra-mcp` (the PyPI name `supra` belongs to an unrelated project); until
+  it is published, install from GitHub (`uv tool install git+https://github.com/ajithdo/C-F-mcp`). On Windows the data folder moves from
   `%LOCALAPPDATA%\ffroliva\gflow-cli` to `%LOCALAPPDATA%\Supra\supra`.
 - **Telemetry uploads are off.** No upload endpoint is configured, so weekly totals stay in the
   local usage database and the upload notice is not shown.
@@ -1396,7 +1396,7 @@ its wire map and measurements. supra re-derived every shape from its own capture
 - **`supra video extend` extends a clip that was already extended ([#1346](https://github.com/ffroliva/gflow-cli/issues/1346)).** On flow.google.com, each extend adds a workflow record to the clip under the same media id, and Flow's project read lists those records in no set order, while the clip's own entry names the newest one. supra took the first record listed, so on a clip extended before, its route guard expected an older workflow than the one the page's extend request continues, and aborted the request ("continues workflow ..., not ...") before billing. supra now expects the workflow the clip's entry names, provided it is one of that clip's records; a request for any other workflow, including an older version of the same clip, is still aborted before Flow sees it.
 - **A queued job that fails unexpectedly after its submit is stored as `indeterminate`, not `failed` ([#1347](https://github.com/ffroliva/gflow-cli/issues/1347)).** The worker already stored a cancelled job by how far it got, but an unexpected exception after the submit always wrote `failed`, so a caller could retry a generation Flow may have billed. An unexpected (untyped) exception after the submit now stores the job as `indeterminate` with `charged: maybe` and `next_action: reconcile`; a supra error keeps the job `failed` with the `charged` and `next_action` its raise site sets.
 - **`supra video upscale` reports a scale Flow does not offer as exit 22, not selector drift ([#1338](https://github.com/ffroliva/gflow-cli/issues/1338)).** Flow decides which scales a clip's download menu lists. Measured 2026-11-18 on flow.google.com: a Veo 3.1 Fast clip still lists 1080p, but Veo 3.1 Lite and Veo 3.1 Quality clips list only 270p and 720p, and an Omni 1.2 Flash clip lists 270p, 360p and 720p, so `--scale 1080p` found no item and exited 23 ("menu item for 1080p was not found"), which reads as a broken selector. When the menu's other items carry scale tokens but not the requested one, the image and video upscale paths now raise `UpscaleUnavailableError` (exit 22, do not retry) naming the scales Flow does list. The hint names which of the listed scales supra can export. A menu with no readable scale at all, or one whose text carries the requested token, is still exit 23. `supra_upscale_video` and `supra_upscale_image` over MCP return the same error.
-- **`supra update` keeps installed extras on a pip install ([#1322](https://github.com/ffroliva/gflow-cli/issues/1322)).** It ran `pip install --upgrade git+https://github.com/ajithdo/C-F-mcp`, which upgrades supra alone, so an extra's own pin never moved: a user who installed `supra[patchright]` and updated to v0.101.1 kept the broken patchright 1.61.2 (#1319). The pip command now requests every extra whose requirements are all installed (for example `supra[patchright]`; the contributor `dev` extra is never requested), and the repair commands supra prints for uv, pipx and pip carry the same extras. `uv tool upgrade` and `pipx upgrade` were measured to keep the extras recorded at install time and are unchanged. The update runs the installed version's code, so a pip install of 0.101.2 or earlier needs one manual `pip install -U 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'` to leave it.
+- **`supra update` keeps installed extras on a pip install ([#1322](https://github.com/ffroliva/gflow-cli/issues/1322)).** It ran `pip install --upgrade git+https://github.com/ajithdo/C-F-mcp`, which upgrades supra alone, so an extra's own pin never moved: a user who installed `supra[patchright]` and updated to v0.101.1 kept the broken patchright 1.61.2 (#1319). The pip command now requests every extra whose requirements are all installed (for example `supra[patchright]`; the contributor `dev` extra is never requested), and the repair commands supra prints for uv, pipx and pip carry the same extras. `uv tool upgrade` and `pipx upgrade` were measured to keep the extras recorded at install time and are unchanged. The update runs the installed version's code, so a pip install of 0.101.2 or earlier needs one manual `pip install -U 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'` to leave it.
 - **`supra video extend` reports a disabled Extend item as exit 35 instead of a 30 s timeout ([#1334](https://github.com/ffroliva/gflow-cli/issues/1334)).** On flow.google.com, Flow can render the clip editor's Extend menu item disabled: measured on an account holding 12 credits, next to a link to Google's AI plans, while a funded account's item was enabled. supra clicked it anyway, and the click waited out Playwright's 30 s and surfaced as an unexpected browser timeout. supra now reads the item's state first, allows it up to 3 s to become enabled, closes the menu, and raises `ExtendUnavailableError` (exit 35), or `InsufficientCreditsError` (exit 37) when Flow also shows its insufficient-credits warning, both with `charged: no`, since nothing was submitted. The page does not say whether the plan or the balance disables the item, so the hint names both.
 - **A failure before a flow.google.com submit reports `charged: no` ([#1320](https://github.com/ffroliva/gflow-cli/issues/1320)).** `UiSelectorDriftError` (exit 23) defaults to `charged: maybe`, and its pre-submit raise sites inherited that default, so a settings-pane miss, which sends nothing to Flow, told an agent to reconcile a charge that cannot exist (seen in #1319). Every supra error raised before the submit click on the classic and agent-only composers and in `video extend`, before the export click of `image upscale` and `video upscale`, and during a reference upload now reads `charged: no`; its `next_action` is unchanged. A submit the route guard aborts in the browser reads `charged: no` with `next_action: retry`. A failure at or after the click keeps `maybe`.
 - **An `@mention` of a character the project does not have is exit 32, not exit 1 ([#1333](https://github.com/ffroliva/gflow-cli/issues/1333)).** On flow.google.com, a character mention whose first picker search offered nothing was retried by Backspacing the query, which leaves the picker's overlay open, so the retry's click on the prompt box timed out and the run ended in a raw `Locator.click: Timeout 5000ms exceeded` (exit 1, an incident bundle, and `errors/unknown` with status 500 over MCP). The retry now also presses Escape to close the picker, refuses the run if clearing the query removed a reference already attached, and a name no picker option carries ends in `ReferenceNotFoundError` (exit 32, `charged: no`, `next_action: fix_input`) naming the character, before anything is submitted. Its remediation points to `supra character list --project <id>` (MCP: `supra_character_list`) instead of the media-caption advice the class gives by default. The same picker search serves `--reference-entity-name` on `supra video`, which gets the same fix.
@@ -1412,14 +1412,14 @@ its wire map and measurements. supra re-derived every shape from its own capture
 - **Under `SUPRA_CLI_BROWSER_ENGINE=patchright`, Chrome closes promptly again ([#1324](https://github.com/ffroliva/gflow-cli/issues/1324)).** patchright 1.64.4 (the v0.101.1 pin) ends its disabled-feature list with `.filter((feature) => feature && feature !== "MediaRouter")` instead of `.filter(Boolean)`. supra's parse of that list stopped matching, so the merged `--disable-features` switch carrying `CloudSyncedFolderChecker` (#1140) was left out, and every patchright run waited out the 30 s close timeout before a force close (`browser_teardown.context_close_error`). The parse now reads that filter and drops the names it excludes, so `MediaRouter` stays enabled as patchright intends. The default `playwright` engine was not affected.
 - **Sign-in, renewal, verification, cookie export and the experimental transports now read Playwright's own feature list (#1324).** These paths always launch through Playwright, but they read the configured engine's list. With patchright configured, the list they passed would have re-enabled `RenderDocument`, `BoundaryEventDispatchTracksNodeRemoval` and `MediaRouter` under Playwright, because Chrome honours only the last `--disable-features` switch. Each launch site now names the engine that launches it.
 - **The `engine-contract` CI job now also pins the patchright bundle parse**, requires all three engine contracts to execute, and has a 15-minute timeout.
-- **Every `patchright` install hint now names the extra** (`pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`), so it installs the pinned version instead of whatever is latest.
+- **Every `patchright` install hint now names the extra** (`pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`), so it installs the pinned version instead of whatever is latest.
 
 ## [0.101.1] — 2026-11-17
 
 ### Fixed
 
 - **`SUPRA_CLI_BROWSER_ENGINE=patchright` no longer fails every flow.google.com generation with exit 23 "0 option groups rendered" ([#1319](https://github.com/ffroliva/gflow-cli/issues/1319)).** The `patchright` extra's pin moves from `1.61.2` to `1.64.4`. In 1.61.2, `locator.last` and `locator.nth(-1)` counted `0` whenever exactly one element matched, so the settings pane, the library picker and every other `.last` locator resolved to nothing while Flow's UI was unchanged. A real-engine regression test (`tests/api/test_engine_locator_contract.py`) now drives each installed engine against system Chrome, because the fake pages in the unit suite cannot observe a driver regression. The default `playwright` engine was not affected. Workaround on older releases: `SUPRA_CLI_BROWSER_ENGINE=playwright`.
-  - **Upgrading must re-install the extra.** `supra update` and a plain `pip install -U git+https://github.com/ajithdo/C-F-mcp` do not upgrade an extra, so patchright can stay at 1.61.2. Upgrade with `pip install -U 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`, or `uv tool install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp' --force` for a uv tool install, or `pip install patchright==1.64.4` if patchright was installed on its own. Then check that `pip show patchright` reports `1.64.4`.
+  - **Upgrading must re-install the extra.** `supra update` and a plain `pip install -U git+https://github.com/ajithdo/C-F-mcp` do not upgrade an extra, so patchright can stay at 1.61.2. Upgrade with `pip install -U 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`, or `uv tool install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp' --force` for a uv tool install, or `pip install patchright==1.64.4` if patchright was installed on its own. Then check that `pip show patchright` reports `1.64.4`.
 
 ## [0.101.0] — 2026-11-16
 
@@ -3273,7 +3273,7 @@ its wire map and measurements. supra re-derived every shape from its own capture
   which cannot repair it, because it reads the same intact metadata, finds it current and
   changes nothing. Measured on Windows: an aborted native-dependency swap left every command
   dying on `AttributeError: module 'greenlet' has no attribute 'greenlet'`, and only
-  `uv tool install "supra @ git+https://github.com/ajithdo/C-F-mcp@v<version>" --force --reinstall` completed.
+  `uv tool install "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp@v<version>" --force --reinstall` completed.
 
   After the manager runs, `supra update` now imports supra in a fresh isolated
   interpreter *before* it looks at any version, and a failed import is reported as an
@@ -3523,8 +3523,8 @@ its wire map and measurements. supra re-derived every shape from its own capture
   `skills/` by `scripts/ci/generate_plugin_skills.py` with a `--check` drift gate in CI.
 
 - **Remediation hints naming an extra rendered without the extra.** Rich reads `[chain]` in an
-  interpolated value as a style tag and silently drops it, so `pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'`
-  printed as `pip install 'supra @ git+https://github.com/ajithdo/C-F-mcp'` — advice that reinstalls what you already have. The same
+  interpolated value as a style tag and silently drops it, so `pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'`
+  printed as `pip install 'supra-mcp @ git+https://github.com/ajithdo/C-F-mcp'` — advice that reinstalls what you already have. The same
   applied to `supra[patchright]`. Only brackets whose first character is `[a-z#/@]` are
   affected, which is exactly the shape of a package extra. Every site that renders error text
   through Rich now escapes it, and `tests/test_rich_markup_safety.py` fails the build if a new one
@@ -3532,7 +3532,7 @@ its wire map and measurements. supra re-derived every shape from its own capture
 
 - **`supra video chain` was unusable on a clean `supra[chain]` install (#813).** The extra
   installed `av` but not Pillow, while `media.py` imports `PIL` at module level — so
-  `uvx --from 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp@v0.74.0' supra video chain one.jsonl --dry-run` died on
+  `uvx --from 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp@v0.74.0' supra video chain one.jsonl --dry-run` died on
   `No module named 'PIL'`, surfaced as a generic exit `1` *"Unexpected error… file a bug"*,
   immediately after the user installed the documented extra. `pillow>=12.3.0` now ships in the
   `chain` extra alongside `av`.
@@ -4653,8 +4653,8 @@ its wire map and measurements. supra re-derived every shape from its own capture
 
 - **`supra update` — self-update in place.** Runs the package manager that
   installed supra, read off the install itself rather than guessed from
-  `PATH`: `uv-receipt.toml` in the venv root → `uv tool upgrade supra`,
-  `pipx_metadata.json` → `pipx upgrade supra`, otherwise that venv's own
+  `PATH`: `uv-receipt.toml` in the venv root → `uv tool upgrade supra-mcp`,
+  `pipx_metadata.json` → `pipx upgrade supra-mcp`, otherwise that venv's own
   `python -m pip install --upgrade git+https://github.com/ajithdo/C-F-mcp`. Asks PyPI first and runs nothing
   when already current; if PyPI is unreachable the manager still runs. After an
   upgrade it re-reads the venv's Playwright version and prints the
@@ -7083,7 +7083,7 @@ completed exit 0, proving no regression. See
   (Chromium) that runs page evaluations in an isolated execution context to
   avoid the `Runtime.enable` CDP leak, for stronger reCAPTCHA-Enterprise evasion
   on the **headed** path. It is **not** a headless unlock and must be installed
-  separately: `pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`. The default engine is
+  separately: `pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`. The default engine is
   byte-identical to before. `supra auth status` now reports the active engine.
 - `BrowserEngineUnavailableError` (exit code 24): selecting `patchright` without
   the package installed now fails with a clear `pip install patchright`
@@ -7338,7 +7338,7 @@ completed exit 0, proving no regression. See
   Only the Veo 3.1 models (`veo-lite`/`veo-fast`/`veo-quality`/`veo-lite-lp`)
   are accepted; `omni-flash` is rejected. Chain links are recorded locally
   (SQLite migration `0005`) to drive `--resume-from`. The frame extractor uses
-  PyAV via a new optional **`[chain]`** extra (`pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'`)
+  PyAV via a new optional **`[chain]`** extra (`pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'`)
   — no system ffmpeg required. Each link is saved as its own mp4; concatenating
   the clips into one file is a separate step — use `supra scene` (auto-concat is
   deferred, see [KNOWN_ISSUES.md](KNOWN_ISSUES.md)).

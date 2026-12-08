@@ -129,7 +129,7 @@ def test_create_exits_0_and_warns_when_only_the_local_recording_fails(
         def record_scene(self, **_kw: object) -> str:
             self._calls["record_attempted"] = True
             raise RuntimeError(
-                "catalog is locked: pip install 'supra[data] @ git+https://github.com/ajithdo/C-F-mcp'"
+                "catalog is locked: pip install 'supra-mcp[data] @ git+https://github.com/ajithdo/C-F-mcp'"
             )
 
     monkeypatch.setattr(
@@ -147,7 +147,7 @@ def test_create_exits_0_and_warns_when_only_the_local_recording_fails(
     plain = " ".join(re.sub(r"\x1b\[[0-9;]*m", "", buf.getvalue()).split())
     assert calls["record_attempted"] is True
     assert "Scene created but not recorded locally" in plain
-    assert "supra[data]" in plain
+    assert "supra-mcp[data]" in plain
     assert calls["closed"] is True  # recorder still released
 
 

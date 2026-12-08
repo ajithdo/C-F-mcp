@@ -15,7 +15,7 @@ Rich markup string. Rich reads a ``[...]`` run whose first character is
 lowercase (or ``#``/``/``/``@``) as a style tag and, when that style will not
 parse, drops it from the output **silently** — no error, no marker, just
 missing text. An unescaped ``f"[red]{exc}[/red]"`` therefore deletes
-``[chain]`` out of a "pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'" hint
+``[chain]`` out of a "pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'" hint
 and ``[chain]`` out of
 a profile name. ``rich.markup.escape()`` is the fix (#813); asserting that a
 lowercase-bracketed token reaches the user is what keeps it. A test asserting

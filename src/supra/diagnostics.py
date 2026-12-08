@@ -1315,7 +1315,7 @@ class IncidentRecorder:
         try:
             from importlib.metadata import version
 
-            return version("supra")
+            return version("supra-mcp")
         except Exception:  # noqa: BLE001 — manifest metadata is best-effort
             return "unknown"
 

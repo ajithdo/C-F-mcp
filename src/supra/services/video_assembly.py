@@ -816,7 +816,7 @@ def assemble_videos(
         import av
     except ImportError as exc:
         raise VideoAssemblyError(
-            detail="Video assembly requires PyAV. Install with `pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'`.",
+            detail="Video assembly requires PyAV. Install with `pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp'`.",
             route="video.assemble",
             charged="no",
         ) from exc

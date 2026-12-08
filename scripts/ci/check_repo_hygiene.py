@@ -290,7 +290,7 @@ def _check_version_agreement() -> list[str]:
         # The editable package's own [[package]] block: `name` then `version`.
         # Anchored on the name so the ~200 dependency versions can't match.
         lock_match = re.search(
-            r'^name = "supra"\r?\nversion = "([^"]+)"', lock_text, re.MULTILINE
+            r'^name = "supra-mcp"\r?\nversion = "([^"]+)"', lock_text, re.MULTILINE
         )
         if lock_match is None:
             return ['uv.lock: no [[package]] block for "supra" found']

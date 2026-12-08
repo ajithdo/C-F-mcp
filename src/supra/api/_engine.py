@@ -4,7 +4,7 @@ Patchright is an OPT-IN, drop-in patched Playwright (Chromium) that runs page
 evaluations in an isolated execution context to avoid the ``Runtime.enable`` CDP
 leak, for stronger reCAPTCHA-Enterprise evasion on the **headed** path. It is
 selected via ``SUPRA_CLI_BROWSER_ENGINE=patchright`` and must be installed
-separately (``pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'``).
+separately (``pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'``).
 It is **not** a headless unlock. The
 default engine is Playwright and is entirely unaffected by this module — callers
 only route through the resolver when the non-default engine is selected.
@@ -44,8 +44,8 @@ logger = structlog.get_logger(__name__)
 _PATCHRIGHT_PIP_HINT = (
     "SUPRA_CLI_BROWSER_ENGINE=patchright but the 'patchright' package is not "
     "installed. Install the pinned version with "
-    "`pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'` "
-    "(or `uv pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`). "
+    "`pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'` "
+    "(or `uv pip install 'supra-mcp[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`). "
     "When using system Chrome "
     "(channel=chrome, the supra default) you do NOT need `patchright install "
     "chromium`. Or unset SUPRA_CLI_BROWSER_ENGINE to use the default playwright "

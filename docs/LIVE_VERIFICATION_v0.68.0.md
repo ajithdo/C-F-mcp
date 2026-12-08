@@ -35,7 +35,7 @@ Run 2's text output, verbatim shape:
 ```
 Upgraded supra 0.60.1 -> 0.67.0 via uv.
 Restart any running `supra serve` / MCP server to pick it up.
-`uv tool upgrade supra` exited 1 AFTER installing 0.67.0 — see its output above. On Windows
+`uv tool upgrade supra-mcp` exited 1 AFTER installing 0.67.0 — see its output above. On Windows
 this is the running `supra.exe` launcher, which cannot be replaced while in use; it keeps
 working, and the next update from another shell refreshes it.
 ```

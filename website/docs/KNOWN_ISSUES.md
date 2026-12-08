@@ -1482,7 +1482,7 @@ imports `PIL` at module level. So the documented install produced a CLI that
 could not run the command it was installed for:
 
 ```console
-$ uvx --isolated --from 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp@v0.74.0' supra video chain one.jsonl --dry-run
+$ uvx --isolated --from 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp@v0.74.0' supra video chain one.jsonl --dry-run
 Unexpected error ... file a bug          # exit 1; the real cause is No module named 'PIL'
 ```
 
@@ -1493,8 +1493,8 @@ already been generated and **paid for**.
 **Workaround on ≤ 0.74.0** — install Pillow alongside the extra:
 
 ```bash
-pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp' pillow
-# or:  uv tool install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp' --with pillow
+pip install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp' pillow
+# or:  uv tool install 'supra-mcp[chain] @ git+https://github.com/ajithdo/C-F-mcp' --with pillow
 ```
 
 **Fixed in v0.75.0:** `pillow` ships in the `chain` extra, `av` moved to
@@ -1505,7 +1505,7 @@ cost prompt. Verified against a real wheel installed without extras: a
 **nonexistent** manifest still exits 20 on the dependency error rather than
 file-not-found, which is what shows the guard precedes the manifest read.
 The advice is also legible now — Rich used to eat `[chain]` out of it and print
-`pip install 'supra @ git+https://github.com/ajithdo/C-F-mcp'`, i.e. reinstall what you already have.
+`pip install 'supra-mcp @ git+https://github.com/ajithdo/C-F-mcp'`, i.e. reinstall what you already have.
 
 ---
 

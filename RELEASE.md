@@ -78,7 +78,7 @@ Use a full release only when the same release line is ready for general use:
 PyPI treats `0.4.0a2` as a prerelease version. Users can install it explicitly:
 
 ```bash
-uvx --from "supra @ git+https://github.com/ajithdo/C-F-mcp@v0.4.0a2" supra --help
+uvx --from "supra-mcp @ git+https://github.com/ajithdo/C-F-mcp@v0.4.0a2" supra --help
 python -m pip install --pre git+https://github.com/ajithdo/C-F-mcp
 ```
 

@@ -26,4 +26,4 @@ def test_imports_succeed() -> None:
     import supra.api.client  # noqa
     import supra.api.dto  # noqa
 
-    assert supra.__version__ == _pkg_version("supra")
+    assert supra.__version__ == _pkg_version("supra-mcp")

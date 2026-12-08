@@ -13,7 +13,7 @@
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
-      "identifier": "supra",
+      "identifier": "supra-mcp",
       "version": "0.115.0",
       "runtimeHint": "uvx",
       "transport": {
