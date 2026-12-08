@@ -45,9 +45,9 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.transports._common import flow_host_kind  # noqa: E402
-from gflow_cli.profile_store import read_account_locale  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.transports._common import flow_host_kind  # noqa: E402
+from supra.profile_store import read_account_locale  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir  # noqa: E402, isort: skip
 

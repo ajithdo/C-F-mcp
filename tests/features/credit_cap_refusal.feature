@@ -1,7 +1,7 @@
 @e2e @e2e_auth
 Feature: Pre-submit credit cap enforcement against Flow's live quote
   As an operator or autonomous agent running billed video commands
-  I want gflow to read Flow's own pre-submit credit quote
+  I want supra to read Flow's own pre-submit credit quote
   So that an unexpected model, duration, or count cannot spend past my budget
 
   Scenario: Migrated composer refuses before submit when Flow's quote exceeds the cap
@@ -13,7 +13,7 @@ Feature: Pre-submit credit cap enforcement against Flow's live quote
     And no video generation submission was attempted
     And the profile credit balance is unchanged
 
-  Scenario: MCP gflow_generate_video refuses before submit when the quote exceeds the cap
+  Scenario: MCP supra_generate_video refuses before submit when the quote exceeds the cap
     Given a live classic Flow project served by flow.google.com
     And a Playwright route backstop that aborts video generation submissions
     When MCP requests an omni-1.2 4-second x1 360p video with max_credits 3

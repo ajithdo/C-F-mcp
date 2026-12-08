@@ -10,8 +10,8 @@ import json
 from pathlib import Path
 from unittest.mock import AsyncMock
 
-from gflow_cli.api import routes
-from gflow_cli.api.client import FlowApiClient
+from supra.api import routes
+from supra.api.client import FlowApiClient
 
 # ---------------------------------------------------------------------------
 # Fixture loading

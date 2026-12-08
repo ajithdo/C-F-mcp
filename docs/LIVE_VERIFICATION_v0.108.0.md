@@ -16,7 +16,7 @@ the changes merged to `develop` since v0.107.0 that are not a Flow surface (#153
 | Profile | A funded profile served `flow.google.com` for every live run; a second profile served `flow.google.com` (with a low balance) as the probe profile for the refusal e2e, which deliberately sends a corrupted token and so must not run on the main account |
 | Entrypoint | CLI, the MCP server (in-process), the MCP worker, and the BDD-bound e2e scenarios |
 | OS | Windows 11 (NTFS), system Google Chrome (`channel=chrome`); headless and headed launches |
-| Tree | `chore/release-v0.108.0`, cut from `develop` `91d4ea4b` (`gflow_cli.__version__` reads 0.108.0 from the release worktree); the e2e matrix ran on the feature branch head before the merge, the post-fix re-run on the head after both review fix rounds |
+| Tree | `chore/release-v0.108.0`, cut from `develop` `91d4ea4b` (`supra.__version__` reads 0.108.0 from the release worktree); the e2e matrix ran on the feature branch head before the merge, the post-fix re-run on the head after both review fix rounds |
 | Engine | playwright (default) |
 | Veo credits spent | 84 for the e2e matrix (both visibilities), 22 for the post-fix re-run, 8 for the release-tree runs; images cost daily quota only, upscales 0 credits, refusals are not billed |
 
@@ -45,8 +45,8 @@ path comes from the headed image suite, the BDD headed example and the headed re
 
 ## Pre-tag gates
 
-- `/gflow:check` on the release tree: repository hygiene, size, doc links, website PII, website mirror, council memory, plugin skills, commit trailers, release artifacts, `ruff check`, `ruff format --check` and `pyright src` (0 errors) pass; the offline suite passes (9431 passed, 52 skipped, total coverage 94 %).
-- `/gflow:doc-review`: completeness, cross-reference and drift lenses all YELLOW, no release-blocking finding; fixes in the release commit (the module list in `AGENTS.md`, a CHANGELOG entry for `docs/FLOW_TIPS.md`, `RelaunchFailed` in `BROWSER_MODES.md`, `USAGE.md`, `DEBUGGING.md`, a `gflow run` example that set the kill switch, `--browser-visibility` on four commands, `llms.txt`, `.env.template`).
+- `/supra:check` on the release tree: repository hygiene, size, doc links, website PII, website mirror, council memory, plugin skills, commit trailers, release artifacts, `ruff check`, `ruff format --check` and `pyright src` (0 errors) pass; the offline suite passes (9431 passed, 52 skipped, total coverage 94 %).
+- `/supra:doc-review`: completeness, cross-reference and drift lenses all YELLOW, no release-blocking finding; fixes in the release commit (the module list in `AGENTS.md`, a CHANGELOG entry for `docs/FLOW_TIPS.md`, `RelaunchFailed` in `BROWSER_MODES.md`, `USAGE.md`, `DEBUGGING.md`, a `supra run` example that set the kill switch, `--browser-visibility` on four commands, `llms.txt`, `.env.template`).
 - `scripts/ci/check_release_artifacts.py` passes on the release commit.
 
 ## Not measured

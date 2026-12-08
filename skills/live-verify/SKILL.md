@@ -2,18 +2,18 @@
 name: live-verify
 version: "1.0"
 description: >
-  Two-part gate for gflow-cli feature/fix work. Part 1 (Pre-flight): use when
-  starting work on a gflow-cli feature or fix — confirms the checkout
+  Two-part gate for supra feature/fix work. Part 1 (Pre-flight): use when
+  starting work on a supra feature or fix — confirms the checkout
   reflects current develop before investing effort. Part 2 (Live-verify):
-  use before claiming gflow-cli work done, especially anything touching a
+  use before claiming supra work done, especially anything touching a
   generation code path (t2i/i2i/i2v/t2v/r2v) — requires live evidence
   against real Flow, not just offline tests.
 ---
 
-# `/gflow:live-verify` — Live-verification enforcement
+# `/supra:live-verify` — Live-verification enforcement
 
-gflow-cli reverse-engineers a blackbox: Google Flow. Offline checks (`ruff`, `pyright`,
-unit/BDD tests) verify gflow-cli's own code does what it's supposed to; they cannot verify
+supra reverse-engineers a blackbox: Google Flow. Offline checks (`ruff`, `pyright`,
+unit/BDD tests) verify supra's own code does what it's supposed to; they cannot verify
 Flow still behaves the way it was captured, because Flow is external and changes without
 notice (see [#174](https://github.com/ffroliva/gflow-cli/issues/174)). This gate enforces two
 things, both evidence-based (no claim without a fresh verification artifact — see the
@@ -69,7 +69,7 @@ git diff origin/develop -- <path/to/file>
 variations** of the change — not one happy-path call. A change touching a generation code
 path is default-in-scope; skipping this gate requires a named reason, not silence.
 
-**0. One plain generation, whatever changed.** On a release, run `gflow video t2v` with nothing
+**0. One plain generation, whatever changed.** On a release, run `supra video t2v` with nothing
 injected and open the file on disk. A live check of the changed feature cannot see a surface that
 broke on its own: Flow changed what a status reply carries, every video billed and then failed, and
 #1153 was found only by accident while testing a fault-injected path.
@@ -95,7 +95,7 @@ broke on its own: Flow changed what a status reply carries, every video billed a
      discipline: don't fire dozens of live calls back-to-back without surfacing it to the
      user first.
    - **Anything that generates real media is costed**, even on an otherwise-free command
-     family — e.g. `gflow character create --face-prompt` generates real face/body images
+     family — e.g. `supra character create --face-prompt` generates real face/body images
      and drives real image generation despite being "character CRUD" in name (zero credits, daily-capped); `i2v` and other
      video-generation paths are always costed. Always get explicit operator go-ahead before
      running a costed variation. Batch the ask: name what will run and why, once, not one
@@ -127,7 +127,7 @@ broke on its own: Flow changed what a status reply carries, every video billed a
    re-spend): grep `KNOWN_ISSUES.md` and open GitHub issues for a matching error signature.
 
 ```bash
-gh issue list --repo ffroliva/gflow-cli --search "<error text>" --state all
+gh issue list --repo ajithdo/C-F-mcp --search "<error text>" --state all
 ```
 
 **2. If no match, re-test once.** Free for `t2i`/`i2i` — just re-run. For a costed failure,
@@ -153,13 +153,13 @@ context-less subagent call breaks a spike-then-fix-then-retest loop.
 ## Pipeline Continuation (Next Step Handoff)
 
 Upon completing Live Verification:
-1. **Verification 🟢 PASSED:** Proactively announce: **"Live verification passed. Next step: Phase 9 PR Creation & Issue Resolution (`/gflow:issue-resolve <N>`)."**
+1. **Verification 🟢 PASSED:** Proactively announce: **"Live verification passed. Next step: Phase 9 PR Creation & Issue Resolution (`/supra:issue-resolve <N>`)."**
 2. **Verification 🔴 FAILED:** Return to **Phase 6 Task Execution** to resolve the identified transport failure.
 
 ## Notes
 
-- This gate does not replace `/gflow:check` (offline gates before commit), nor
-  `pytest -m e2e` (the e2e suite against a live profile), nor `/gflow:doc-review`
+- This gate does not replace `/supra:check` (offline gates before commit), nor
+  `pytest -m e2e` (the e2e suite against a live profile), nor `/supra:doc-review`
   (release-time doc council) — it fills the gap between them.
 - **This skill is not the e2e suite, and does not satisfy the e2e-evidence rule.** It drives
   commands by hand and writes a narrative ledger to a gitignored `tmp/live-verify/` note; it

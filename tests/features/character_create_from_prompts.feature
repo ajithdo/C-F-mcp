@@ -1,13 +1,13 @@
 @e2e @e2e_character
 Feature: Generate a character from prompts on flow.google.com (#1587, #691)
   On an account Flow serves from flow.google.com the labs character routes are retired, so
-  gflow generates a character in the character editor: on the draft page the portrait
+  supra generates a character in the character editor: on the draft page the portrait
   prompt creates the character and generates its face, then the name, personality, body and
   voice are set.
   Spike: scripts/dev/spike_migrated_character_face_prompt.py.
 
-  Opt-in: GFLOW_CLI_E2E_RUN_CHARACTER=1 with GFLOW_CLI_E2E_PROFILE. Each scenario creates
-  a fresh project with `gflow project create` (free) and leaves it, and its character,
+  Opt-in: SUPRA_CLI_E2E_RUN_CHARACTER=1 with SUPRA_CLI_E2E_PROFILE. Each scenario creates
+  a fresh project with `supra project create` (free) and leaves it, and its character,
   behind as a throwaway.
   Cost: image quota for each generated image (five in all; a bot-check refusal is retried once in a new project), no credits.
 

@@ -13,8 +13,8 @@ from typing import Any
 import pytest
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import UiSelectorDriftError
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import UiSelectorDriftError
 
 
 class _Locator:

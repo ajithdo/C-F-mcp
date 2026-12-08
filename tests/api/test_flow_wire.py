@@ -19,10 +19,10 @@ import httpx
 import pytest
 import structlog
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
-from gflow_cli.auth.cookies import CookieStoreUnreadable
-from gflow_cli.errors import NetworkError, RateLimitError
+from supra.api import flow_wire
+from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
+from supra.auth.cookies import CookieStoreUnreadable
+from supra.errors import NetworkError, RateLimitError
 
 _REAL_NATIVE_OS_PROXIES = flow_wire._native_os_proxies  # pyright: ignore[reportPrivateUsage]
 
@@ -91,8 +91,8 @@ def flow(monkeypatch: pytest.MonkeyPatch) -> _Flow:
 
 
 def _home() -> Path:
-    """Profiles must live under GFLOW_CLI_HOME: the wire checks that before anything else."""
-    from gflow_cli.config import get_settings
+    """Profiles must live under SUPRA_CLI_HOME: the wire checks that before anything else."""
+    from supra.config import get_settings
 
     return get_settings().home / "profiles"
 
@@ -160,12 +160,12 @@ async def test_a_zero_balance_refuses_a_direct_submit_with_exit_37(
 ) -> None:
     """#1632: the pre-submit gate sees the measured zero frame as 0 credits and raises exit 37;
     the balance read is the only request sent."""
-    from gflow_cli.api.transports.direct_http._transport import refuse_empty_balance
-    from gflow_cli.config import reset_settings
-    from gflow_cli.errors import InsufficientCreditsError, exit_code_for
+    from supra.api.transports.direct_http._transport import refuse_empty_balance
+    from supra.config import reset_settings
+    from supra.errors import InsufficientCreditsError, exit_code_for
 
     flow.rpc = lambda _r: httpx.Response(200, text=_ZERO_REPLY)
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
 
     with pytest.raises(InsufficientCreditsError) as refused:
@@ -736,11 +736,11 @@ async def test_a_configured_browser_proxy_skips_the_wire(
     profile: Path, flow: _Flow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Session cookies must never leave from a different IP than the browser's."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     reads: list[Path] = []
     monkeypatch.setattr(flow_wire, "read_cookies_for", lambda p: reads.append(p) or [])
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_PROXY", "http://127.0.0.1:3128")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_PROXY", "http://127.0.0.1:3128")
     reset_settings()
 
     with pytest.raises(WireReadUnavailable) as exc:
@@ -766,15 +766,15 @@ async def test_a_blocking_cookie_read_is_bounded_by_the_deadline(
     assert _reason(exc) is WireFallbackReason.STORE_UNREADABLE
 
 
-# --- wire health for `gflow doctor` and `gflow_auth_status` (G6, SCENARIO row 25) ------------
+# --- wire health for `supra doctor` and `supra_auth_status` (G6, SCENARIO row 25) ------------
 
 
 @pytest.fixture
 def wire_on(monkeypatch: pytest.MonkeyPatch) -> None:
     """tests/conftest.py turns the wire off for the suite; the health probe honours that."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
 
 
@@ -832,7 +832,7 @@ async def test_health_honours_the_settings_it_is_given(
     profile: Path, flow: _Flow, wire_on: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """doctor passes its own Settings; the global ones say the wire is on."""
-    from gflow_cli.config import get_settings
+    from supra.config import get_settings
 
     reads: list[Path] = []
     monkeypatch.setattr(flow_wire, "read_cookies_for", lambda p: reads.append(p) or [])
@@ -869,7 +869,7 @@ async def test_health_raises_the_security_refusal_for_a_profile_outside_home(
     tmp_path: Path, flow: _Flow, wire_on: None
 ) -> None:
     """Like the credits path: a refusal, not an `unexpected` status with a warning."""
-    from gflow_cli.errors import SecurityError
+    from supra.errors import SecurityError
 
     outside = tmp_path / "elsewhere"
     outside.mkdir()
@@ -932,10 +932,10 @@ async def test_health_turns_a_wire_bug_into_unexpected(
 @pytest.mark.parametrize(
     ("env", "platform", "status"),
     [
-        ({"GFLOW_CLI_WIRE_READS": "0"}, "win32", "disabled"),
+        ({"SUPRA_CLI_WIRE_READS": "0"}, "win32", "disabled"),
         ({}, "darwin", "disabled"),
         (
-            {"GFLOW_CLI_WIRE_READS": "1", "GFLOW_CLI_BROWSER_PROXY": "http://127.0.0.1:3128"},
+            {"SUPRA_CLI_WIRE_READS": "1", "SUPRA_CLI_BROWSER_PROXY": "http://127.0.0.1:3128"},
             "win32",
             "proxy_configured",
         ),
@@ -951,11 +951,11 @@ async def test_health_sends_nothing_when_the_wire_must_not_run(
 ) -> None:
     import sys
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     reads: list[Path] = []
     monkeypatch.setattr(flow_wire, "read_cookies_for", lambda p: reads.append(p) or [])
-    monkeypatch.delenv("GFLOW_CLI_WIRE_READS", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_WIRE_READS", raising=False)
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(sys, "platform", platform)
@@ -985,12 +985,12 @@ async def test_no_surface_of_the_health_probe_carries_a_secret(
     """Names, counts and enum values only: doctor's finding, its JSON, and the MCP field."""
     import json
 
-    from gflow_cli import auth as auth_mod
-    from gflow_cli import json_output, profile_store
-    from gflow_cli.auth.verification import FlowSessionOutcome, FlowSessionStatus
-    from gflow_cli.config import get_settings
-    from gflow_cli.mcp import tools
-    from gflow_cli.services import doctor
+    from supra import auth as auth_mod
+    from supra import json_output, profile_store
+    from supra.auth.verification import FlowSessionOutcome, FlowSessionStatus
+    from supra.config import get_settings
+    from supra.mcp import tools
+    from supra.services import doctor
 
     # The real seam: doctor resolves through settings.profile_subdir, MCP through
     # auth.profile_dir. Cookies exist only there, so probing another dir fails the test.
@@ -1014,7 +1014,7 @@ async def test_no_surface_of_the_health_probe_carries_a_secret(
 
     findings = await asyncio.to_thread(doctor._check_wire_read, get_settings())  # pyright: ignore[reportPrivateUsage]
     report = doctor.DoctorReport(findings=tuple(findings))
-    mcp = await tools.gflow_auth_status(profile="x")
+    mcp = await tools.supra_auth_status(profile="x")
 
     assert findings[0].summary.startswith("status=accepted ")
     assert mcp["wire"] == {"status": "accepted", "build": "boq_labs-flow-frontend_20261110.00_p0"}
@@ -1027,9 +1027,9 @@ def test_doctor_returns_within_the_budget_when_the_cookie_read_blocks(
     profile: Path, wire_on: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """asyncio.run must not wait for a stuck cookie-read thread at shutdown (review round)."""
-    from gflow_cli import profile_store
-    from gflow_cli.config import get_settings
-    from gflow_cli.services import doctor
+    from supra import profile_store
+    from supra.config import get_settings
+    from supra.services import doctor
 
     release = threading.Event()
 
@@ -1197,9 +1197,9 @@ async def test_health_honours_unproxied_settings_when_global_settings_has_proxy(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """#1242(4): read_credits and health() use the passed Settings, not global settings."""
-    from gflow_cli.config import get_settings, reset_settings
+    from supra.config import get_settings, reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_PROXY", "http://127.0.0.1:3128")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_PROXY", "http://127.0.0.1:3128")
     reset_settings()
     unproxied = get_settings().model_copy(update={"browser_proxy": None, "wire_reads": True})
 
@@ -1218,7 +1218,7 @@ async def test_health_calls_session_recovered_before_probing(
     profile: Path, flow: _Flow, wire_on: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """#1242(5): health() delegates mark/token reset to session_recovered."""
-    from gflow_cli.config import get_settings
+    from supra.config import get_settings
 
     calls: list[Path] = []
     real = flow_wire.session_recovered
@@ -1420,7 +1420,7 @@ async def test_health_preserves_signed_out_across_all_pre_response_reasons(
     failure_kind: str,
 ) -> None:
     """All pre-response failure reasons preserve an existing active signed-out mark."""
-    from gflow_cli.config import get_settings
+    from supra.config import get_settings
 
     flow_wire._mark_signed_out(profile, WireFallbackReason.HTTP_401)  # pyright: ignore[reportPrivateUsage]
     settings = get_settings()

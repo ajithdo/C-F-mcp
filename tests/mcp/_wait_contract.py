@@ -17,7 +17,7 @@ REQUIRED_PHRASES: tuple[str, ...] = (
 # wait=false jobs run, so the old "never generated" warning would be false.
 FORBIDDEN_PHRASES: tuple[str, ...] = ("tasks/result", "never generated")
 
-GENERATION_TOOLS: tuple[str, ...] = ("gflow_generate_image", "gflow_generate_video")
+GENERATION_TOOLS: tuple[str, ...] = ("supra_generate_image", "supra_generate_video")
 
 
 def wait_description_problems(name: str, prop: dict[str, object]) -> list[str]:

@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.config import get_settings
-from gflow_cli.errors import NetworkError, RateLimitError
 from scripts.dev import record_htrjv_fixture
 from scripts.dev.record_htrjv_fixture import trim
+from supra.api import flow_wire
+from supra.config import get_settings
+from supra.errors import NetworkError, RateLimitError
 
 
 def test_trim_keeps_family_fields_and_usage_keys_only() -> None:
-    usage = ["veo_3_1_t2v_fast", 20, [8], "a cost and limits gflow does not record"]
+    usage = ["veo_3_1_t2v_fast", 20, [8], "a cost and limits supra does not record"]
     family = ["Veo 3.1 - Fast", [usage], True, "veo_3_1_fast", None, None, [2026, 12, 5], "x"]
 
     assert trim([[family], "other reply data"]) == [
@@ -33,7 +33,7 @@ def test_reads_off_names_the_variable_that_turns_them_on(
     off = get_settings().model_copy(update={"wire_reads": False})
     monkeypatch.setattr(record_htrjv_fixture, "get_settings", lambda: off)
 
-    with pytest.raises(SystemExit, match="GFLOW_CLI_WIRE_READS=1"):
+    with pytest.raises(SystemExit, match="SUPRA_CLI_WIRE_READS=1"):
         record_htrjv_fixture.main()
 
 

@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.video import GenerateVideoRequest
-from gflow_cli.errors import EXIT_CODE_MAP, QueueSchemaError
-from gflow_cli.worker.codec import CURRENT_SCHEMA_VERSION, decode_payload, encode_payload
+from supra.api.image import GenerateImageRequest
+from supra.api.video import GenerateVideoRequest
+from supra.errors import EXIT_CODE_MAP, QueueSchemaError
+from supra.worker.codec import CURRENT_SCHEMA_VERSION, decode_payload, encode_payload
 
 # ---------------------------------------------------------------------------
 # Legacy V0 / V1 decode
@@ -154,7 +154,7 @@ def test_unknown_version_error_is_stable_rfc9457_shape() -> None:
     with pytest.raises(QueueSchemaError) as exc_info:
         decode_payload("t2i", {"schema_version": 99, "prompt": "sunrise"})
     problem = exc_info.value.to_problem_details()
-    assert problem["type"] == "https://gflow-cli.dev/errors/queue-schema"
+    assert problem["type"] == "https://ajithdo.github.io/C-F-mcp/errors/queue-schema"
     assert problem["title"]
     assert EXIT_CODE_MAP[QueueSchemaError] == 30
 
@@ -202,7 +202,7 @@ def test_browser_visibility_round_trips_through_codec(
     task_type: str, payload: dict[str, object], value: str
 ) -> None:
     """SCENARIO row 31: the MCP twin's ``browser_visibility`` survives the queue."""
-    from gflow_cli.api.submit_policy import VisibilitySetting
+    from supra.api.submit_policy import VisibilitySetting
 
     queued = {**payload, "browser_visibility": value}
     decoded = decode_payload(task_type, queued)

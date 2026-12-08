@@ -21,7 +21,7 @@ runs; a direct upscale bypasses the browser's routes.
 
 Run with (the run lasts 2-3 minutes; on Windows the 60 s ``faulthandler_timeout`` stack
 dump can crash the process mid-run, so it is turned off here):
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \
         tests/e2e/test_upscale_refusal_contract_bdd.py -v
 """
 
@@ -39,12 +39,12 @@ import pytest
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.api.transports import migrated_video_upscale as mvu
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.queries import list_videos
-from gflow_cli.errors import (
+from supra.api.client import FlowApiClient
+from supra.api.transports import migrated_composer as mc
+from supra.api.transports import migrated_video_upscale as mvu
+from supra.config import get_settings, reset_settings
+from supra.data.queries import list_videos
+from supra.errors import (
     TransportTimeoutError,
     UiSelectorDriftError,
     UpscaleUnavailableError,
@@ -96,10 +96,10 @@ def world(
 ) -> Iterator[dict[str, Any]]:
     """One browser for the whole scenario: relaunching per clip raced Chrome's own exit
     on the profile lock after a slow close (``ProcessSingleton``)."""
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE required")
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)  # the user's real catalog
+        pytest.skip("SUPRA_CLI_E2E_PROFILE required")
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)  # the user's real catalog
     reset_settings()
     db_path = get_settings().resolved_db_path()
     rows = [  # only a finished clip has an export to offer; a failed one's control is disabled
@@ -212,7 +212,7 @@ def _stalled_run(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None
     world["loop"].run_until_complete(_first(world))
 
 
-@then("gflow raises a transport timeout")
+@then("supra raises a transport timeout")
 def _timeout(world: dict[str, Any]) -> None:
     err = world["error"]
     assert world["fulfilled"] == 1, "the stall did not come from the injected p0UkFb reply"
@@ -270,7 +270,7 @@ def _as29s_refused(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> No
     world["error"] = caught.value
 
 
-@then("gflow raises a WAF rejection with exit code 10 from as29s")
+@then("supra raises a WAF rejection with exit code 10 from as29s")
 def _waf_as29s(world: dict[str, Any]) -> None:
     err = world["error"]
     assert world["fulfilled"] >= 1, "the refusal did not come from an injected as29s reply"
@@ -278,7 +278,7 @@ def _waf_as29s(world: dict[str, Any]) -> None:
     assert exit_code_for(err) == 10
 
 
-@then("gflow raises a WAF rejection with exit code 10")
+@then("supra raises a WAF rejection with exit code 10")
 def _waf(world: dict[str, Any]) -> None:
     err = world["error"]
     assert world["fulfilled"] == 1, "the refusal did not come from the injected p0UkFb reply"

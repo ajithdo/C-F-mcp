@@ -12,12 +12,12 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from gflow_cli.composition import (
+from supra.composition import (
     build_handoff,
     compose_prompt,
     resume_hash,
 )
-from gflow_cli.movie_manifest import (
+from supra.movie_manifest import (
     MovieManifest,
     MovieState,
     SceneState,
@@ -202,7 +202,7 @@ action = "walks"
 
     def test_state_round_trip_with_style_hash(self, tmp_path: Path) -> None:
         """SceneState with style_hash round-trips through save/load."""
-        from gflow_cli.movie_manifest import MovieState
+        from supra.movie_manifest import MovieState
 
         state = MovieState(title="T", project="p")
         state.scenes["s1"] = SceneState(
@@ -220,7 +220,7 @@ action = "walks"
 
     def test_style_variant_validation_rejects_unknown(self, tmp_path: Path) -> None:
         """Unknown style_variant raises ConfigurationError with the name and defined set."""
-        from gflow_cli.errors import ConfigurationError
+        from supra.errors import ConfigurationError
 
         toml = """\
 title = "T"

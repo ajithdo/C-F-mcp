@@ -157,4 +157,4 @@ def test_publish_names_the_repository_so_it_works_outside_a_checkout(
     gh_calls = [c for c in calls if c[0] == "gh"]
     assert len(gh_calls) == 2
     for cmd in gh_calls:
-        assert cmd[cmd.index("--repo") + 1] == "ffroliva/gflow-cli"
+        assert cmd[cmd.index("--repo") + 1] == "ajithdo/C-F-mcp"

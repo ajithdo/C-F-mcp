@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#1554 spike (0 credits; the face-prompt shape spends image quota): do the `gflow character`
+"""#1554 spike (0 credits; the face-prompt shape spends image quota): do the `supra character`
 commands behave the same in a headless Chrome as in a headed one?
 
 Question
@@ -11,7 +11,7 @@ Chrome headed under ``auto`` today. Does each step behave the same headless?
 Method
 ------
 The real CLI, as a subprocess, once per mode (headless first, then the headed control), with
-``GFLOW_CLI_BROWSER_VISIBILITY`` set to the mode. Each run, on one project:
+``SUPRA_CLI_BROWSER_VISIBILITY`` set to the mode. Each run, on one project:
 
 1. ``create --image <jpg> --name <n>-file --json`` (file-built: uploads, creates the entity)
 2. ``create --face-prompt ... --name <n>-gen --json`` (only with ``--face-prompt``; drives the
@@ -45,11 +45,11 @@ import time
 from typing import Any
 
 
-def _gflow(args: list[str], mode: str) -> tuple[int, str, float]:
-    env = {**os.environ, "GFLOW_CLI_BROWSER_VISIBILITY": mode, "PYTHONUTF8": "1"}
+def _supra(args: list[str], mode: str) -> tuple[int, str, float]:
+    env = {**os.environ, "SUPRA_CLI_BROWSER_VISIBILITY": mode, "PYTHONUTF8": "1"}
     started = time.monotonic()
     proc = subprocess.run(  # noqa: S603 - fixed argv, the spike's own CLI
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -96,7 +96,7 @@ def _run_mode(mode: str, args: argparse.Namespace) -> list[dict[str, Any]]:
     for name, argv in steps:
         if name.startswith("create"):
             argv = [*argv, "--json"]
-        code, out, secs = _gflow(argv, mode)
+        code, out, secs = _supra(argv, mode)
         record: dict[str, Any] = {"mode": mode, "step": name, "exit": code, "seconds": secs}
         names = _names(out) if code == 0 and name.startswith("list") else None
         if name == "list after":

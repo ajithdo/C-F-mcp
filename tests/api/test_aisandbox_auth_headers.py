@@ -1,7 +1,7 @@
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.errors import AisandboxAuthError, AuthMissingError
+from supra.api.client import FlowApiClient
+from supra.errors import AisandboxAuthError, AuthMissingError
 
 
 def _make_client() -> FlowApiClient:

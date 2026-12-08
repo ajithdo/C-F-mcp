@@ -1,7 +1,7 @@
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.errors import AisandboxAuthError
+from supra.api.client import FlowApiClient
+from supra.errors import AisandboxAuthError
 
 
 class _FakeResp:
@@ -110,8 +110,8 @@ async def test_patch_json_attaches_origin_and_referer_for_bff():
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_post_json_still_logs_headers_for_bff_when_env_set(monkeypatch, install_log_capture):
-    """The `GFLOW_CLI_LOG_REQUEST_HEADERS=1` diagnostic still works on this lane."""
-    monkeypatch.setenv("GFLOW_CLI_LOG_REQUEST_HEADERS", "1")
+    """The `SUPRA_CLI_LOG_REQUEST_HEADERS=1` diagnostic still works on this lane."""
+    monkeypatch.setenv("SUPRA_CLI_LOG_REQUEST_HEADERS", "1")
     page = _FakePage([200])
     c = _client_with_page(page)
     await c._post_json(

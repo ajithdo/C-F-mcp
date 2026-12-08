@@ -1,10 +1,10 @@
-"""E2E for #1386: `gflow doctor --composer` and MCP `gflow_doctor_composer` name the same composer.
+"""E2E for #1386: `supra doctor --composer` and MCP `supra_doctor_composer` name the same composer.
 
 Doctor runs as a real subprocess, then the MCP tool in-process, one after the other so only
 one Chrome holds the profile at a time. Both open the live project page and must report the
 same known verdict; neither clicks anything, so the second read sees the page the first left.
 
-Opt-in: ``-m e2e_auth`` with ``GFLOW_CLI_E2E_PROFILE`` and ``GFLOW_CLI_E2E_PROJECT``.
+Opt-in: ``-m e2e_auth`` with ``SUPRA_CLI_E2E_PROFILE`` and ``SUPRA_CLI_E2E_PROJECT``.
 **Cost: zero.** Two project page loads in the profile's browser; nothing is generated.
 """
 
@@ -27,15 +27,15 @@ _KNOWN = {"classic", "agent_mode", "agent_panel", "agent_only"}
 
 
 async def test_doctor_and_mcp_agree_on_the_served_composer(e2e_profile_dir: Path) -> None:
-    from gflow_cli.mcp import doctor_tools
+    from supra.mcp import doctor_tools
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT is not set")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT is not set")
 
     proc = subprocess.run(  # noqa: S603 - our own CLI, fixed arguments
-        [sys.executable, "-m", "gflow_cli", "doctor", "--composer", project, "--profile", profile]
+        [sys.executable, "-m", "supra", "doctor", "--composer", project, "--profile", profile]
         + ["--json"],
         capture_output=True,
         text=True,
@@ -47,7 +47,7 @@ async def test_doctor_and_mcp_agree_on_the_served_composer(e2e_profile_dir: Path
     [check] = [c for c in json.loads(proc.stdout)["checks"] if c["check"] == "composer.served"]
     cli_verdict = check["summary"].split()[0].removeprefix("composer=")
 
-    result: dict[str, Any] = await doctor_tools.gflow_doctor_composer(
+    result: dict[str, Any] = await doctor_tools.supra_doctor_composer(
         project=project, profile=profile
     )
 

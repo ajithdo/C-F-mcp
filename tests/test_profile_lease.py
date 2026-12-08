@@ -1,9 +1,9 @@
 """Tests for the cross-process profile lease (production-readiness plan, slice D1).
 
 See docs/superpowers/specs/2026-07-19-production-readiness-hardening-design.md §5.
-`tests/conftest.py::_isolate_settings` (autouse) redirects GFLOW_CLI_HOME to a
+`tests/conftest.py::_isolate_settings` (autouse) redirects SUPRA_CLI_HOME to a
 per-test tmp dir, so every lease here writes its lock file under an isolated
-`<tmp>/gflow_home/locks/` — no test touches the developer's real profile data.
+`<tmp>/supra_home/locks/` — no test touches the developer's real profile data.
 """
 
 from __future__ import annotations
@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-import gflow_cli.profile_lease as profile_lease
-from gflow_cli.errors import ProfileLockedError
-from gflow_cli.profile_lease import ProfileLease
+import supra.profile_lease as profile_lease
+from supra.errors import ProfileLockedError
+from supra.profile_lease import ProfileLease
 
 
 def test_owner_metadata_before_acquire_raises(tmp_path: Path) -> None:
@@ -307,7 +307,7 @@ def test_owner_evidence_absent_from_problem_details_and_payloads(tmp_path: Path)
     profile paths."""
     import json
 
-    from gflow_cli.json_output import error_payload
+    from supra.json_output import error_payload
 
     first = ProfileLease(tmp_path / "profile").acquire()
     try:
@@ -332,11 +332,11 @@ def test_owner_evidence_absent_from_problem_details_and_payloads(tmp_path: Path)
 # #478: opt-in bounded wait (cooperative handoff for per-task holders)
 # ---------------------------------------------------------------------------
 #
-# Triage evidence: every gflow holder (CLI command, daemon queue task —
+# Triage evidence: every supra holder (CLI command, daemon queue task —
 # worker/daemon.py opens FlowApiClient per task) releases the lease at its
 # natural end. The holder's "safe point" therefore coincides with release, so
 # the cooperative handoff for THIS architecture is waiter-side: an opt-in
-# bounded wait (GFLOW_CLI_LEASE_WAIT_SECONDS, default 0 = fail fast). A
+# bounded wait (SUPRA_CLI_LEASE_WAIT_SECONDS, default 0 = fail fast). A
 # release-request channel / minimum-hold window would have no consumer:
 # holders are never asked to release early, which also satisfies the issue's
 # no-release-while-a-call-is-in-flight requirement by construction.
@@ -372,9 +372,9 @@ class TestLeaseBoundedWait:
         import threading
         import time as _time
 
-        from gflow_cli.config import reset_settings
+        from supra.config import reset_settings
 
-        monkeypatch.setenv("GFLOW_CLI_LEASE_WAIT_SECONDS", "10")
+        monkeypatch.setenv("SUPRA_CLI_LEASE_WAIT_SECONDS", "10")
         reset_settings()
         holder = self._simulate_other_process_holder(tmp_path / "profile")
         timer = threading.Timer(0.6, holder.release)
@@ -396,9 +396,9 @@ class TestLeaseBoundedWait:
         """Holder outlives the window -> same ProfileLockedError as fail-fast."""
         import time as _time
 
-        from gflow_cli.config import reset_settings
+        from supra.config import reset_settings
 
-        monkeypatch.setenv("GFLOW_CLI_LEASE_WAIT_SECONDS", "0.9")
+        monkeypatch.setenv("SUPRA_CLI_LEASE_WAIT_SECONDS", "0.9")
         reset_settings()
         holder = self._simulate_other_process_holder(tmp_path / "profile")
         try:
@@ -416,9 +416,9 @@ class TestLeaseBoundedWait:
         wait enabled — waiting on a lease this process holds would deadlock."""
         import time as _time
 
-        from gflow_cli.config import reset_settings
+        from supra.config import reset_settings
 
-        monkeypatch.setenv("GFLOW_CLI_LEASE_WAIT_SECONDS", "10")
+        monkeypatch.setenv("SUPRA_CLI_LEASE_WAIT_SECONDS", "10")
         reset_settings()
         with ProfileLease(tmp_path / "profile"):
             start = _time.monotonic()
@@ -436,9 +436,9 @@ class TestLeaseBoundedWait:
         blocking time.sleep poll would deadlock into the timeout instead."""
         import asyncio
 
-        from gflow_cli.config import reset_settings
+        from supra.config import reset_settings
 
-        monkeypatch.setenv("GFLOW_CLI_LEASE_WAIT_SECONDS", "5")
+        monkeypatch.setenv("SUPRA_CLI_LEASE_WAIT_SECONDS", "5")
         reset_settings()
         holder = self._simulate_other_process_holder(tmp_path / "profile")
         loop = asyncio.get_running_loop()
@@ -459,9 +459,9 @@ class TestLeaseBoundedWait:
         process (code-review finding on the first #478 cut)."""
         import asyncio
 
-        from gflow_cli.config import reset_settings
+        from supra.config import reset_settings
 
-        monkeypatch.setenv("GFLOW_CLI_LEASE_WAIT_SECONDS", "30")
+        monkeypatch.setenv("SUPRA_CLI_LEASE_WAIT_SECONDS", "30")
         reset_settings()
         holder = self._simulate_other_process_holder(tmp_path / "profile")
         try:
@@ -481,12 +481,12 @@ class TestLeaseBoundedWait:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """try_acquire is a probe by contract: it must answer immediately even
-        with GFLOW_CLI_LEASE_WAIT_SECONDS set (e2e polling loops rely on it)."""
+        with SUPRA_CLI_LEASE_WAIT_SECONDS set (e2e polling loops rely on it)."""
         import time as _time
 
-        from gflow_cli.config import reset_settings
+        from supra.config import reset_settings
 
-        monkeypatch.setenv("GFLOW_CLI_LEASE_WAIT_SECONDS", "30")
+        monkeypatch.setenv("SUPRA_CLI_LEASE_WAIT_SECONDS", "30")
         reset_settings()
         holder = self._simulate_other_process_holder(tmp_path / "profile")
         try:

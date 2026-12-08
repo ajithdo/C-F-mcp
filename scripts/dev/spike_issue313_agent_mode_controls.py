@@ -38,8 +38,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.transports.ui_automation_video import (  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.transports.ui_automation_video import (  # noqa: E402
     COMPOSER_AGENT_TOGGLE_SELECTOR,
     VideoGenerationMixin,
 )
@@ -180,13 +180,13 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         description="Issue #313: drive Agent mode's settings-panel count control (0 credits)"
     )
-    p.add_argument("--profile", default=os.environ.get("GFLOW_CLI_PROFILE", "denon82"))
+    p.add_argument("--profile", default=os.environ.get("SUPRA_CLI_PROFILE", "denon82"))
     p.add_argument(
         "--project",
-        default=os.environ.get("GFLOW_CLI_PROJECT"),
-        required="GFLOW_CLI_PROJECT" not in os.environ,
+        default=os.environ.get("SUPRA_CLI_PROJECT"),
+        required="SUPRA_CLI_PROJECT" not in os.environ,
     )
-    p.add_argument("--locale", default=os.environ.get("GFLOW_CLI_LOCALE", "en"))
+    p.add_argument("--locale", default=os.environ.get("SUPRA_CLI_LOCALE", "en"))
     p.add_argument("--out", default=None)
     args = p.parse_args(argv)
 

@@ -7,7 +7,7 @@
 
 `await_url_settled` returns None for both "Flow does not redirect this account"
 and "the settle timed out this once", so a single observation cannot be trusted
-to disable the settle permanently. Storage mirrors the existing `.gflow_account`
+to disable the settle permanently. Storage mirrors the existing `.supra_account`
 dotfile.
 """
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.profile_store import (
+from supra.profile_store import (
     LOCALE_FILE,
     NOT_REDIRECTED,
     PROVISIONAL,
@@ -144,7 +144,7 @@ def test_provisional_round_trips(tmp_path: Path) -> None:
 
 def test_provisional_is_never_offered_as_a_locale(tmp_path: Path, monkeypatch) -> None:
     """PROVISIONAL is truthy — a `or None` collapse would leak "?" into a URL."""
-    import gflow_cli.profile_store as ps
+    import supra.profile_store as ps
 
     monkeypatch.setattr(ps, "profile_dir", lambda _name: tmp_path)
     write_account_locale(tmp_path, PROVISIONAL)

@@ -22,8 +22,8 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.api.transports._common import raise_if_known_landing
-from gflow_cli.errors import FlowAppError
+from supra.api.transports._common import raise_if_known_landing
+from supra.errors import FlowAppError
 from tests.e2e.conftest import ABOUT_LANDING_MARKER
 
 

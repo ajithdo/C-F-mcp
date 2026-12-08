@@ -10,10 +10,10 @@ Verification run: 2026-07-07, local validation gates, Windows, `.venv` build of 
 |---|---|---|
 | Wire package version `__version__` as default `version` in `build_handoff()` | `composition.py` | ✅ Unit tests pass (`test_build_handoff_shape_and_schema`) |
 | Escape brackets `\[` in plan output mode and refs | `cli_movie.py` | ✅ Unit tests pass (`test_format_scene_line_escapes_brackets_for_rich`) |
-| Add `gflow_list_tools` to MCP agent guide | `mcp/resources.py` | ✅ MCP guide resource updated |
+| Add `supra_list_tools` to MCP agent guide | `mcp/resources.py` | ✅ MCP guide resource updated |
 | Set `__version__` on FastMCP server on startup | `mcp/server.py` | ✅ MCP tests pass |
 | Add HTML anchors for style configuration errors | `docs/MOVIE.md` | ✅ Document checked via `check_doc_links.py` |
-| Add `gflow movie` subcommands documentation | `docs/USAGE.md` | ✅ USAGE.md updated and link-checked |
+| Add `supra movie` subcommands documentation | `docs/USAGE.md` | ✅ USAGE.md updated and link-checked |
 
 ## Evidence ledger (Verification Gates)
 

@@ -78,7 +78,7 @@ def test_nested_docs_are_never_flagged() -> None:
     nested = [
         "docs/USAGE.md",
         "docs/superpowers/plans/2026-06-12-issue-174-library-ui-attach/PLAN.md",
-        "src/gflow_cli/cli.py",
+        "src/supra/cli.py",
         "tests/conftest.py",
     ]
     assert hygiene._check_root_docs(nested) == []
@@ -108,8 +108,8 @@ def _version_tree(tmp_path, pyproject: str, init: str, plugin: str, lock: str | 
     (tmp_path / "pyproject.toml").write_text(
         f'[project]\nversion = "{pyproject}"\n', encoding="utf-8"
     )
-    (tmp_path / "src" / "gflow_cli").mkdir(parents=True)
-    (tmp_path / "src" / "gflow_cli" / "__init__.py").write_text(
+    (tmp_path / "src" / "supra").mkdir(parents=True)
+    (tmp_path / "src" / "supra" / "__init__.py").write_text(
         f'__version__ = "{init}"\n', encoding="utf-8"
     )
     (tmp_path / ".codex-plugin").mkdir()
@@ -124,7 +124,7 @@ def _version_tree(tmp_path, pyproject: str, init: str, plugin: str, lock: str | 
         'version = "8.9.9"\n'
         "\n"
         "[[package]]\n"
-        'name = "gflow-cli"\n'
+        'name = "supra"\n'
         f'version = "{pyproject if lock is None else lock}"\n'
         'source = { editable = "." }\n',
         encoding="utf-8",
@@ -156,7 +156,7 @@ def test_version_agreement_fails_when_only_uv_lock_drifts(tmp_path, monkeypatch)
 
 
 def test_version_agreement_ignores_other_packages_in_uv_lock(tmp_path, monkeypatch) -> None:
-    """The gate must anchor on gflow-cli, not the first `version =` it sees."""
+    """The gate must anchor on supra, not the first `version =` it sees."""
     root = _version_tree(tmp_path, "1.2.3", "1.2.3", "1.2.3")
     assert '"8.9.9"' in (root / "uv.lock").read_text(encoding="utf-8")
     monkeypatch.setattr(hygiene, "ROOT", root)

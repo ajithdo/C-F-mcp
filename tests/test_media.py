@@ -1,4 +1,4 @@
-"""Unit tests for gflow_cli.media — PyAV last-frame extractor (Task 1, RED).
+"""Unit tests for supra.media — PyAV last-frame extractor (Task 1, RED).
 
 These tests are written against the Task-5 contract:
 
@@ -7,13 +7,13 @@ These tests are written against the Task-5 contract:
     - Decodes the LAST frame of ``src`` (an mp4), writes a JPEG to ``dst``,
       and returns ``dst``.
     - Raises ``FrameExtractionError`` when ``src`` is undecodable.
-    - A missing ``gflow-cli[chain]`` extra is NOT a call-time failure (#813): both
+    - A missing ``supra[chain]`` extra is NOT a call-time failure (#813): both
       ``av`` and Pillow are module-level imports, so it fails at ``import
-      gflow_cli.media`` and the CLI guard turns that into exit 20 up front.
+      supra.media`` and the CLI guard turns that into exit 20 up front.
     - ``offset_ms`` seeds a frame BEFORE the end (e.g. to avoid a black/fade
       final frame, scenario #11).
 
-Until Task 5 lands ``src/gflow_cli/media.py`` this module fails at import /
+Until Task 5 lands ``src/supra/media.py`` this module fails at import /
 collection — that is the EXPECTED red state.
 """
 
@@ -25,13 +25,13 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.errors import FrameExtractionError
-from gflow_cli.media import extract_last_frame
+from supra.errors import FrameExtractionError
+from supra.media import extract_last_frame
 
-# ``av`` is an OPTIONAL extra (``gflow-cli[chain]``). The happy-path tests that
+# ``av`` is an OPTIONAL extra (``supra[chain]``). The happy-path tests that
 # synthesise a real mp4 require it; skip them (rather than fail) when it is not
 # installed in the current environment.
-av = pytest.importorskip("av", reason="requires the optional `gflow-cli[chain]` extra (av)")
+av = pytest.importorskip("av", reason="requires the optional `supra[chain]` extra (av)")
 
 
 def _write_synthetic_mp4(
@@ -123,7 +123,7 @@ def test_extract_last_frame_raises_on_undecodable_input(tmp_path: Path) -> None:
 
 
 def test_media_import_fails_when_av_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A missing ``av`` must fail at ``import gflow_cli.media``, not at call time.
+    """A missing ``av`` must fail at ``import supra.media``, not at call time.
 
     REPLACES ``test_extract_last_frame_raises_when_av_unavailable``, whose premise
     #813 invalidated. That test asserted ``extract_last_frame`` converted a missing
@@ -139,14 +139,14 @@ def test_media_import_fails_when_av_unavailable(monkeypatch: pytest.MonkeyPatch)
     The old assertion is therefore not merely relocated: it asserted a call-time
     failure that must no longer be reachable.
     """
-    import gflow_cli
+    import supra
 
     # `import av` -> ImportError while sys.modules["av"] is None. media must be
     # evicted from BOTH sys.modules and the package namespace, or the import is a
     # cache hit that never re-executes. monkeypatch restores both at teardown.
     monkeypatch.setitem(sys.modules, "av", None)
-    monkeypatch.delitem(sys.modules, "gflow_cli.media", raising=False)
-    monkeypatch.delattr(gflow_cli, "media", raising=False)
+    monkeypatch.delitem(sys.modules, "supra.media", raising=False)
+    monkeypatch.delattr(supra, "media", raising=False)
 
     with pytest.raises(ImportError):
-        importlib.import_module("gflow_cli.media")
+        importlib.import_module("supra.media")

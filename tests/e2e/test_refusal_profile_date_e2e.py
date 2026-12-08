@@ -3,7 +3,7 @@
 On flow.google.com, a requested model the settings pane's menu leaves out stops the run
 before submit (exit 11, charged no), and the message names the retirement date from the
 catalog snapshot of the profile the run uses. The test writes a fresh snapshot carrying a
-sentinel date on the e2e profile only, runs with ``GFLOW_CLI_PROFILE`` naming another
+sentinel date on the e2e profile only, runs with ``SUPRA_CLI_PROFILE`` naming another
 profile (so the default profile is not the running one), and asserts the sentinel.
 
 Zero credits by construction: ``--max-credits 1`` refuses an offered model at Flow's quote
@@ -11,8 +11,8 @@ Zero credits by construction: ``--max-credits 1`` refuses an offered model at Fl
 A model the e2e profile's menu offers is skipped with that reason; at least one requested
 model must be absent from the menu for the refusal to be observable at all.
 
-Needs ``GFLOW_CLI_E2E_PROFILE`` (a non-default, signed-in profile) and
-``GFLOW_CLI_E2E_PROJECT`` (an existing flow.google.com project on it).
+Needs ``SUPRA_CLI_E2E_PROFILE`` (a non-default, signed-in profile) and
+``SUPRA_CLI_E2E_PROJECT`` (an existing flow.google.com project on it).
 """
 
 from __future__ import annotations
@@ -28,12 +28,12 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import config
-from gflow_cli.api.model_catalog import FAMILY_KEY, CatalogSnapshot, FamilySnapshot
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.cli import main
-from gflow_cli.mcp import tools as mcp_tools
-from gflow_cli.services import model_catalog as svc
+from supra import config
+from supra.api.model_catalog import FAMILY_KEY, CatalogSnapshot, FamilySnapshot
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.cli import main
+from supra.mcp import tools as mcp_tools
+from supra.services import model_catalog as svc
 
 # The video tier, though it spends nothing: capped at 1 credit, and submits are aborted.
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_video]
@@ -55,11 +55,11 @@ _MODELS = [
 @pytest.fixture
 def running(e2e_profile_dir: Path, e2e_env: dict[str, str]) -> Iterator[dict[str, Any]]:
     """A sentinel snapshot on the running profile, restored afterwards."""
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 (capped at 1 credit; submits are aborted)")
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 (capped at 1 credit; submits are aborted)")
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("set GFLOW_CLI_E2E_PROJECT to an existing flow.google.com project")
+        pytest.skip("set SUPRA_CLI_E2E_PROJECT to an existing flow.google.com project")
     path = e2e_profile_dir / svc.SNAPSHOT_FILENAME
     saved = path.read_bytes() if path.exists() else None
     snapshot = CatalogSnapshot(
@@ -68,7 +68,7 @@ def running(e2e_profile_dir: Path, e2e_env: dict[str, str]) -> Iterator[dict[str
     )
     assert svc.save_snapshot(e2e_profile_dir, snapshot)
     env = dict(e2e_env)
-    env["GFLOW_CLI_PROFILE"] = _NOT_RUNNING  # the default profile is not the running one
+    env["SUPRA_CLI_PROFILE"] = _NOT_RUNNING  # the default profile is not the running one
     try:
         yield {
             "profile": e2e_profile_dir.name.removeprefix("profile_"),
@@ -148,7 +148,7 @@ def test_e2e_mcp_refusal_names_the_running_profiles_date(
         monkeypatch.setenv(key, value)
     config.reset_settings()
     result = asyncio.run(
-        mcp_tools.gflow_generate_video(
+        mcp_tools.supra_generate_video(
             prompt=_PROMPT,
             mode="t2v",
             model=mcp_model,

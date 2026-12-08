@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.config import UiMode
-from gflow_cli.flow_selectors.grading import Grade, grade
-from gflow_cli.flow_selectors.model import Selector
+from supra.config import UiMode
+from supra.flow_selectors.grading import Grade, grade
+from supra.flow_selectors.model import Selector
 
 SEL = Selector(
     key="editor.composer.input",
@@ -24,7 +24,7 @@ def test_later_candidate_is_fallback_not_failure() -> None:
 
 
 def test_multiple_matches_on_a_unique_selector_is_ambiguous() -> None:
-    """Drivers call .first, so a second match means gflow clicks the WRONG
+    """Drivers call .first, so a second match means supra clicks the WRONG
     element while a count-based check reports success. SIDEBAR_CLOSE_FALLBACK
     is deliberately unscoped and is the standing candidate for this."""
     unique = Selector(

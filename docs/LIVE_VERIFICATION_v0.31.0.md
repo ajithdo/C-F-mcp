@@ -3,7 +3,7 @@
 **Date:** 2026-07-10 · **Profile:** `denon82` · **Project:** `f6caf027-ad68-49e3-aac9-ee32f1582bf3`
 (the standing production project — deliberately asset-heavy, i.e. the exact environment of the
 2026-07-10 wrong-media incident this release fixes) · **Build:** develop @ `ecfb5ed`
-(merge of PR #285) run via `uv run gflow` · **Model:** nano-pro · **Aspect:** 9:16 ·
+(merge of PR #285) run via `uv run supra` · **Model:** nano-pro · **Aspect:** 9:16 ·
 **Credit cost:** 0 Veo credits (image generation only).
 
 Features under verification (CHANGELOG `[Unreleased]` → 0.31.0):
@@ -13,7 +13,7 @@ Features under verification (CHANGELOG `[Unreleased]` → 0.31.0):
 
 ## Run 1 — t2i portrait (musician): correct attribution end-to-end ✅
 
-`gflow image t2i "<musician portrait prompt>" --model nano-pro --aspect 9:16 --project f6caf027-… --out <dir>`
+`supra image t2i "<musician portrait prompt>" --model nano-pro --aspect 9:16 --project f6caf027-… --out <dir>`
 
 5-layer ledger:
 1. **File count:** exactly 1 file produced: `98a404e7-766d-443c-9385-a16fdb37c799_1.jpg` (886,886 bytes; sha256 `e25e96be454f0215…`).
@@ -52,7 +52,7 @@ neutral background — exactly the prompt.
 
 ## Run 3 — i2i with two UUID `--ref`s (#282 picker) ✅
 
-`gflow image i2i "<street scene prompt>" --ref dacdc6ee-… --ref 98a404e7-… --model nano-pro
+`supra image i2i "<street scene prompt>" --ref dacdc6ee-… --ref 98a404e7-… --model nano-pro
 --aspect 9:16 --project f6caf027-… --out <dir>` — both refs are the freshly generated portrait
 UUIDs from Runs 1–2, attached by picker selection (no local file passed). Under v0.30.0 this exact
 call failed structurally: only the first UUID was picker-selectable (#282).

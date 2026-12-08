@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 import structlog
 
-from gflow_cli.config import Settings
-from gflow_cli.diagnostics import (
+from supra.config import Settings
+from supra.diagnostics import (
     build_manifest,
     emit_capture_completed,
     emit_capture_failed,
@@ -107,7 +107,7 @@ class TestBuildManifest:
             finalized_utc="2026-07-22T21:30:04Z",
             cli_version="0.42.0",
             exc_class="FlowAppError",
-            problem_type="https://gflow-cli.dev/errors/flow-app",
+            problem_type="https://ajithdo.github.io/C-F-mcp/errors/flow-app",
             exit_code=31,
             retryable=True,
             route="/fx/tools/flow/project/{id}",
@@ -124,7 +124,7 @@ class TestBuildManifest:
         """S01/§5.1: the manifest is built from an explicit allowlist — a
         Settings object full of canaries must not leak one byte of them."""
         settings = Settings(
-            home=Path("/home/CANARYUSER/gflow"),
+            home=Path("/home/CANARYUSER/supra"),
             gemini_api_key="CANARY-GEMINI-KEY",
             daemon_token="CANARY-DAEMON-TOKEN",
             storage_uri="s3://CANARY-BUCKET/media",
@@ -136,7 +136,7 @@ class TestBuildManifest:
 
     def test_manifest_carries_error_and_artifact_facts(self) -> None:
         m = self._manifest(Settings())
-        assert m["schema"] == "gflow-incident-v1"
+        assert m["schema"] == "supra-incident-v1"
         assert m["incident_id"] == "corr-fp"
         error = m["error"]
         assert isinstance(error, dict)

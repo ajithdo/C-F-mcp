@@ -24,10 +24,10 @@ async def test_migrated_download_uploads_the_clip_to_s3(
 ) -> None:
     """The migrated arm's download, wired to the transport's one writer, puts the
     clip's exact bytes in the bucket and nothing on local disk."""
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-    from gflow_cli.storage import is_cloud_path
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.ui_automation import UiAutomationTransport
+    from supra.storage import is_cloud_path
 
     monkeypatch.chdir(tmp_path)
     transport = UiAutomationTransport()

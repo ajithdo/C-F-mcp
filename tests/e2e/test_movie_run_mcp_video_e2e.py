@@ -1,4 +1,4 @@
-"""Live, billed proof that `gflow_movie_run` generates a movie and resumes it (#1459).
+"""Live, billed proof that `supra_movie_run` generates a movie and resumes it (#1459).
 
 A plain two-scene manifest (no characters, no instruction cards) runs through the real MCP
 tool, queue, worker and Flow client on a profile served flow.google.com: both scenes come
@@ -6,7 +6,7 @@ back as clips on disk. The same call with the same ``run_id`` then submits nothi
 scene is already delivered, so the run spends no credit the second time.
 
 Spends credits: two short Omni 1.2 clips (3 s each). Opt-in: ``-m e2e_video`` with
-``GFLOW_CLI_E2E_PROFILE`` and ``GFLOW_CLI_E2E_RUN_VIDEO=1``. ``GFLOW_CLI_E2E_MOVIE_MAX_CREDITS``
+``SUPRA_CLI_E2E_PROFILE`` and ``SUPRA_CLI_E2E_RUN_VIDEO=1``. ``SUPRA_CLI_E2E_MOVIE_MAX_CREDITS``
 (default 30) caps the run; a quote above it is refused before any submit, at no cost.
 """
 
@@ -17,12 +17,12 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.config import reset_settings
+from supra.config import reset_settings
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_video]
 
 _MANIFEST = """\
-title = "gflow e2e movie"
+title = "supra e2e movie"
 project = "{project}"
 
 [[scenes]]
@@ -43,11 +43,11 @@ aspect = "16:9"
 
 @pytest.fixture
 def out_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend credits on the movie run e2e")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend credits on the movie run e2e")
     out = tmp_path / "out"
     out.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out))
     reset_settings()
     return out
 
@@ -55,17 +55,17 @@ def out_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 async def test_a_two_scene_movie_runs_and_a_second_call_submits_nothing(
     e2e_profile_dir: Path, out_dir: Path
 ) -> None:
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.mcp import movie_tools
+    from supra.api.client import FlowApiClient
+    from supra.mcp import movie_tools
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
-    cap = int(os.environ.get("GFLOW_CLI_E2E_MOVIE_MAX_CREDITS", "30"))
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
+    cap = int(os.environ.get("SUPRA_CLI_E2E_MOVIE_MAX_CREDITS", "30"))
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("set GFLOW_CLI_E2E_PROJECT to a Flow project id on the e2e profile")
+        pytest.skip("set SUPRA_CLI_E2E_PROJECT to a Flow project id on the e2e profile")
     manifest = _MANIFEST.format(project=project)
 
-    first = await movie_tools.gflow_movie_run(
+    first = await movie_tools.supra_movie_run(
         manifest_toml=manifest, run_id="e2e-movie", max_credits=cap, profile=profile
     )
 
@@ -87,7 +87,7 @@ async def test_a_two_scene_movie_runs_and_a_second_call_submits_nothing(
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(FlowApiClient, "generate_video", counting)
-        second = await movie_tools.gflow_movie_run(
+        second = await movie_tools.supra_movie_run(
             manifest_toml=manifest, run_id="e2e-movie", max_credits=cap, profile=profile
         )
 

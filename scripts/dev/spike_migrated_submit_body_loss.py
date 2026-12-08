@@ -1,4 +1,4 @@
-r"""What does gflow report when Chrome loses a SUBMIT reply body, and how often does it? (#1010)
+r"""What does supra report when Chrome loses a SUBMIT reply body, and how often does it? (#1010)
 
 #1009 measured Chrome refusing to hand back the ``maseQ`` upload reply
 (``Network.getResponseBody: No data found for resource with given identifier``) on 2 of 45
@@ -13,10 +13,10 @@ Both submit listeners in ``migrated_composer.py`` read the reply with ``response
 
 Three arms, each through the production path:
 
-``inject-image``  ``gflow image t2i --json`` with the FIRST ``ogiZ0b`` reply made unreadable.
-``inject-video``  ``gflow video t2v --json`` with the FIRST submit-rpc reply made unreadable.
+``inject-image``  ``supra image t2i --json`` with the FIRST ``ogiZ0b`` reply made unreadable.
+``inject-video``  ``supra video t2v --json`` with the FIRST submit-rpc reply made unreadable.
 ``count``         N natural t2i runs in one warm client; counts real unreadable bodies on
-                  every batchexecute reply gflow reads. No injection.
+                  every batchexecute reply supra reads. No injection.
 
 The inject arms raise the exact error text #1009 captured, then reload the project and
 count its media tiles, which answers the question the error cannot: did Flow make it?
@@ -59,16 +59,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from playwright.async_api import Error as PlaywrightError  # noqa: E402
 from playwright.async_api._generated import Response  # noqa: E402
 
-from gflow_cli.api.image import Aspect as ImageAspect  # noqa: E402
-from gflow_cli.api.image import GenerateImageRequest  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.image import Aspect as ImageAspect  # noqa: E402
+from supra.api.image import GenerateImageRequest  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     IMAGE_SUBMIT_RPC,
     MIGRATED_PROJECT_URL,
     SUBMIT_RPCS,
     create_project,
     url_rpcid,
 )
-from gflow_cli.cli import main as gflow_main  # noqa: E402
+from supra.cli import main as supra_main  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
@@ -138,7 +138,7 @@ def _run_cli(argv: list[str]) -> dict[str, Any]:
     code: Any = 0
     with contextlib.redirect_stdout(out):
         try:
-            gflow_main.main(args=argv, prog_name="gflow", standalone_mode=True)
+            supra_main.main(args=argv, prog_name="supra", standalone_mode=True)
         except SystemExit as exc:
             code = exc.code
     raw = out.getvalue()

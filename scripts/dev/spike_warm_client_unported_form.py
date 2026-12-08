@@ -50,10 +50,10 @@ async def main() -> None:
     ap.add_argument("--project", required=True)
     args = ap.parse_args()
 
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-    from gflow_cli.profile_store import profile_dir as profile_dir_for
-    from gflow_cli.profile_store import resolve_profile
+    from supra.api.client import FlowApiClient
+    from supra.api.image import Aspect, GenerateImageRequest, Model
+    from supra.profile_store import profile_dir as profile_dir_for
+    from supra.profile_store import resolve_profile
 
     profile_dir = profile_dir_for(resolve_profile(args.profile))
     result: dict[str, Any] = {
@@ -88,7 +88,7 @@ async def main() -> None:
         # --- Call 2: an UNPORTED form (ref by Flow media UUID) on the SAME client. ---
         # Expected-correct: FlowHostMigratedError (exit 36).
         # Hypothesised-actual:  RecaptchaError, because the mint runs on about:blank.
-        from gflow_cli.api.image import ImageRef
+        from supra.api.image import ImageRef
 
         unported = GenerateImageRequest(
             prompt="a plain matte grey cube on a white background",

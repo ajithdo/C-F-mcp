@@ -2,22 +2,22 @@
 
 ## Threat model
 
-`gflow-cli` is a single-user, local CLI. The threat model is therefore:
+`supra` is a single-user, local CLI. The threat model is therefore:
 
 | Asset | Threat | Severity |
 |---|---|---|
-| Google session cookies (in `$GFLOW_CLI_HOME/profile_<name>/Default/Cookies`) | Theft → full access to user's Google account | **High** |
-| HAR capture file (`GFLOW_CLI_HAR_PATH`, opt-in, off by default) | Contains live auth cookies + bearer tokens in plaintext — theft is equivalent to session cookie theft | **High** |
-| Console/JSON output under `GFLOW_CLI_DEBUG_TRACEBACK` (opt-in, off by default) | Raw exception text may echo tokens/cookies present in error state, especially if piped to a shared/persistent system (CI logs, aggregators) | Medium–High (depends on destination) |
-| Generated outputs (`$GFLOW_CLI_OUTPUT_DIR/...`) | Unwanted disclosure | Medium (depends on content) |
-| Local database (`$GFLOW_CLI_HOME/gflow.db`) | Disclosure of prompt history and asset provenance | Low–Medium (depends on prompt content; use `GFLOW_CLI_HISTORY_PROMPTS=redacted` to reduce) |
-| `.env` file with `GFLOW_CLI_LLM_API_KEY` | Theft → API quota theft, billing | Medium |
+| Google session cookies (in `$SUPRA_CLI_HOME/profile_<name>/Default/Cookies`) | Theft → full access to user's Google account | **High** |
+| HAR capture file (`SUPRA_CLI_HAR_PATH`, opt-in, off by default) | Contains live auth cookies + bearer tokens in plaintext — theft is equivalent to session cookie theft | **High** |
+| Console/JSON output under `SUPRA_CLI_DEBUG_TRACEBACK` (opt-in, off by default) | Raw exception text may echo tokens/cookies present in error state, especially if piped to a shared/persistent system (CI logs, aggregators) | Medium–High (depends on destination) |
+| Generated outputs (`$SUPRA_CLI_OUTPUT_DIR/...`) | Unwanted disclosure | Medium (depends on content) |
+| Local database (`$SUPRA_CLI_HOME/supra.db`) | Disclosure of prompt history and asset provenance | Low–Medium (depends on prompt content; use `SUPRA_CLI_HISTORY_PROMPTS=redacted` to reduce) |
+| `.env` file with `SUPRA_CLI_LLM_API_KEY` | Theft → API quota theft, billing | Medium |
 | Project-internal logs | Leaking prompts / asset IDs | Low |
 
 ## What we don't do
 
 - ❌ We don't store or transmit your Google password.
-- Weekly usage totals with no identifier are uploaded after the interactive notice and, in the EU/EEA, explicit consent; turn them off with `gflow telemetry off`, `GFLOW_CLI_TELEMETRY=0`, or `DO_NOT_TRACK=1`. See the [usage data notice](TELEMETRY.md). Separately, a daily PyPI update check looks for new releases; set `GFLOW_CLI_UPDATE_CHECK=0` to disable it.
+- Weekly usage totals with no identifier are uploaded after the interactive notice and, in the EU/EEA, explicit consent; turn them off with `supra telemetry off`, `SUPRA_CLI_TELEMETRY=0`, or `DO_NOT_TRACK=1`. See the [usage data notice](TELEMETRY.md). Separately, a daily PyPI update check looks for new releases; set `SUPRA_CLI_UPDATE_CHECK=0` to disable it.
 - ❌ We don't write secrets to logs (verified by `_post_json` redaction tests in `tests/api/test_client.py`; reCAPTCHA tokens and bearer-style fields are scrubbed before any DEBUG-level body emission).
 - ❌ We don't enable insecure TLS or skip certificate validation anywhere.
 
@@ -25,23 +25,23 @@
 
 ### Google session
 
-- **Location:** `$GFLOW_CLI_HOME/profile_<name>/Default/Cookies` (a SQLite file managed by Chromium).
+- **Location:** `$SUPRA_CLI_HOME/profile_<name>/Default/Cookies` (a SQLite file managed by Chromium).
 - **Format:** Standard Chromium cookie store, encrypted at rest by Chromium with the OS keystore (`keychain` on macOS, `Credential Manager` on Windows, `kwallet`/`gnome-keyring` on Linux).
-- **Access:** OS file permissions enforce single-user access. On POSIX, `chmod 0700` is applied to the profile dir at creation time. On Windows, `gflow auth login` applies an explicit restrict-to-current-user DACL to the profile dir (`icacls`: inheritance stripped, a single owner-only ACE, children reset to inherit it) — so the protection holds even when `GFLOW_CLI_HOME` points at a location with permissive inherited ACLs, not just under `%LOCALAPPDATA%`. Profiles created by earlier versions are hardened once on their next use (marker-gated sweep at browser launch). Best-effort: an ACL failure is logged and never blocks login.
-- **Lifetime:** Persists until `gflow auth logout`, manual deletion, or session invalidation by Google.
+- **Access:** OS file permissions enforce single-user access. On POSIX, `chmod 0700` is applied to the profile dir at creation time. On Windows, `supra auth login` applies an explicit restrict-to-current-user DACL to the profile dir (`icacls`: inheritance stripped, a single owner-only ACE, children reset to inherit it) — so the protection holds even when `SUPRA_CLI_HOME` points at a location with permissive inherited ACLs, not just under `%LOCALAPPDATA%`. Profiles created by earlier versions are hardened once on their next use (marker-gated sweep at browser launch). Best-effort: an ACL failure is logged and never blocks login.
+- **Lifetime:** Persists until `supra auth logout`, manual deletion, or session invalidation by Google.
 
 ### Google account email
 
-- **Location:** `$GFLOW_CLI_HOME/profile_<name>/.gflow_account` — one file per profile, plaintext UTF-8.
-- **Content:** The verified email address of the signed-in Google account (e.g. `you@gmail.com`). Written by `gflow auth login` on both auth strategies when an address can be read; a login that reads none removes any old file.
+- **Location:** `$SUPRA_CLI_HOME/profile_<name>/.supra_account` — one file per profile, plaintext UTF-8.
+- **Content:** The verified email address of the signed-in Google account (e.g. `you@gmail.com`). Written by `supra auth login` on both auth strategies when an address can be read; a login that reads none removes any old file.
 - **Sensitivity:** Low. The email is already visible to any process that can read Chromium cookies; it is not a credential. No passwords, tokens, or session artefacts are stored in this file.
 - **Access:** Same OS file permissions as the profile dir (`chmod 0700` on POSIX). Visible only to the current user.
 
 ### Gemini API key (future official provider, planned v0.5+)
 
-Not used by v0.4.0a2's reverse-engineered Flow provider. Documented here in advance of `GFLOW_CLI_PROVIDER=official`.
+Not used by v0.4.0a2's reverse-engineered Flow provider. Documented here in advance of `SUPRA_CLI_PROVIDER=official`.
 
-- **Location:** `$GFLOW_CLI_LLM_API_KEY` env var, optionally loaded from a `.env` file in the directory where you invoke `gflow` or from `$GFLOW_CLI_HOME/.env` (CWD wins on conflicts; see [CONFIGURATION.md](CONFIGURATION.md#env-loading)). Treat BOTH locations as secret-bearing files: keep `$GFLOW_CLI_HOME/.env` user-readable only and out of shared images/backups.
+- **Location:** `$SUPRA_CLI_LLM_API_KEY` env var, optionally loaded from a `.env` file in the directory where you invoke `supra` or from `$SUPRA_CLI_HOME/.env` (CWD wins on conflicts; see [CONFIGURATION.md](CONFIGURATION.md#env-loading)). Treat BOTH locations as secret-bearing files: keep `$SUPRA_CLI_HOME/.env` user-readable only and out of shared images/backups.
 - **In memory:** Held only in the `Settings` dataclass, never logged.
 - **In transit:** Sent only to `generativelanguage.googleapis.com` over HTTPS.
 - **Rotate:** Set a new value in `.env`, restart the CLI. No persistence beyond the env var.
@@ -52,7 +52,7 @@ Not used by v0.4.0a2's reverse-engineered Flow provider. Documented here in adva
 - **Content scrubbing:** Prompts, asset UUIDs, job IDs, profile names. No cookies, no tokens, no API keys.
 - The structured `error_unhandled` telemetry event is **always** SHA-256-hashed, regardless of any debug flag below — this guarantee is unconditional.
 - **Google auth URLs are stripped before they reach a message** (v0.73.0). A typed
-  `GFlowError`'s `detail` is printed raw to the console, shipped through structlog and
+  `SupraError`'s `detail` is printed raw to the console, shipped through structlog and
   emitted under `--json` — it is the artifact users are asked to paste into an issue — and
   Google's auth URLs carry `state`, `code_challenge`, `client_id` and challenge tokens
   (`TL=…`). `safe_page_url()` keeps scheme + host + path and drops query and fragment; the
@@ -64,9 +64,9 @@ Not used by v0.4.0a2's reverse-engineered Flow provider. Documented here in adva
   telemetry into plain output, so any DOM- or URL-derived content added to a `detail` must
   be an allowlist at the raise site — nothing downstream will catch it.
 
-### Automatic incident bundles (`GFLOW_CLI_INCIDENT_CAPTURE`, default on)
+### Automatic incident bundles (`SUPRA_CLI_INCIDENT_CAPTURE`, default on)
 
-- **Location:** `<GFLOW_CLI_HOME>/incidents/` only. Never uploaded, never
+- **Location:** `<SUPRA_CLI_HOME>/incidents/` only. Never uploaded, never
   auto-attached to bug reports; remote error surfaces (MCP/HTTP/worker) see
   an opaque `{id, capture_status}` — never the local path, artifact names,
   profile paths, or lock paths.
@@ -83,7 +83,7 @@ Not used by v0.4.0a2's reverse-engineered Flow provider. Documented here in adva
 - **Access:** POSIX directories are created `0700` and files `0600` from
   first creation (not post-write chmod). On Windows there is no POSIX mode
   bit — protection relies on the inherited per-user ACLs of
-  `%LOCALAPPDATA%`; gflow does not claim `chmod` creates a restrictive DACL
+  `%LOCALAPPDATA%`; supra does not claim `chmod` creates a restrictive DACL
   there.
 - **Bounded:** ≤100 network records, ≤100 console records, ≤50 page errors,
   ≤3 bundles per command, ≤50 complete bundles / 250 MiB retained. Retention
@@ -92,14 +92,14 @@ Not used by v0.4.0a2's reverse-engineered Flow provider. Documented here in adva
 - **Raw HAR is never enabled or copied** by the incident recorder — it stays
   a separate, explicit opt-in (below).
 
-### HAR capture (`GFLOW_CLI_HAR_PATH`, opt-in)
+### HAR capture (`SUPRA_CLI_HAR_PATH`, opt-in)
 
 - **Location:** wherever you point the env var. Not created unless explicitly set.
 - **Content:** full Playwright network traffic for the session — every request/response, including headers and cookies. This means live Flow session cookies and bearer tokens are written to the file in plaintext.
 - **Access:** chmod'd `0600` on POSIX after Playwright finishes writing it (best-effort; no-op on Windows, which has no equivalent POSIX permission bit).
 - **Handling:** treat exactly like a session-cookie leak (see "I committed a session by mistake" below) if a HAR file is ever shared, committed, or uploaded anywhere. Never attach one to a public bug report.
 
-### Debug tracebacks (`GFLOW_CLI_DEBUG_TRACEBACK`, opt-in)
+### Debug tracebacks (`SUPRA_CLI_DEBUG_TRACEBACK`, opt-in)
 
 - **Effect:** unhandled (non-typed) exceptions print their real message + full traceback — to the console, and under `--json`, into the payload's `error.detail`/`error.traceback` fields — instead of the default generic placeholder.
 - **Risk:** the real exception text may contain tokens/cookies present in exception state. `--json` output under this flag is a materially higher-risk surface than the console: a human watches the console live, but `--json` is designed to be piped into CI logs, log aggregators, and webhooks that persist or forward it unreviewed. Never pipe `--json` output under this flag to a shared/persistent system without redacting it first.
@@ -107,7 +107,7 @@ Not used by v0.4.0a2's reverse-engineered Flow provider. Documented here in adva
 
 ## Local data layer
 
-`gflow-cli` maintains a local SQLite database at `<GFLOW_CLI_HOME>/gflow.db` (default) that records provenance for every new image and video operation.
+`supra` maintains a local SQLite database at `<SUPRA_CLI_HOME>/supra.db` (default) that records provenance for every new image and video operation.
 
 ### What is stored
 
@@ -116,7 +116,7 @@ Not used by v0.4.0a2's reverse-engineered Flow provider. Documented here in adva
 | Profile name | Yes |
 | Flow project ID, media ID, workflow ID, operation ID | Yes |
 | Local file paths or cloud URIs of downloaded assets | Yes |
-| Prompt text | Yes (default) — set `GFLOW_CLI_HISTORY_PROMPTS=redacted` to store hash only |
+| Prompt text | Yes (default) — set `SUPRA_CLI_HISTORY_PROMPTS=redacted` to store hash only |
 | Prompt SHA-256 hash | Yes (always) |
 | Asset metadata: model, aspect ratio, dimensions, seed, timestamps | Yes |
 | Signed CDN URLs | **Never** — stripped by `redact_metadata` before DB write |
@@ -125,9 +125,9 @@ Not used by v0.4.0a2's reverse-engineered Flow provider. Documented here in adva
 
 ### Privacy controls
 
-- **`GFLOW_CLI_HISTORY_PROMPTS=redacted`** — operation history keeps SHA-256 hashes of prompts and free-text failure details; Flow `PUBLIC_ERROR_*` codes and the job queue's own `error_json` copy stay readable (see [DATA_LAYER.md](DATA_LAYER.md)). A failed lookup can list an entire catalog. Hashing its detail keeps those names out of failure history.
-- Usage counters are stored locally and weekly totals with no identifier can be uploaded after the notice and, in the EU/EEA, explicit consent. Turn uploads off with `gflow telemetry off`, `GFLOW_CLI_TELEMETRY=0`, or `DO_NOT_TRACK=1`; see the [full notice](TELEMETRY.md). The daily PyPI update check is separate and can be disabled with `GFLOW_CLI_UPDATE_CHECK=0`.
-- `GFLOW_CLI_DB_PATH` lets you redirect the database to any path (e.g. an encrypted volume). A fresh path creates an empty database automatically.
+- **`SUPRA_CLI_HISTORY_PROMPTS=redacted`** — operation history keeps SHA-256 hashes of prompts and free-text failure details; Flow `PUBLIC_ERROR_*` codes and the job queue's own `error_json` copy stay readable (see [DATA_LAYER.md](DATA_LAYER.md)). A failed lookup can list an entire catalog. Hashing its detail keeps those names out of failure history.
+- Usage counters are stored locally and weekly totals with no identifier can be uploaded after the notice and, in the EU/EEA, explicit consent. Turn uploads off with `supra telemetry off`, `SUPRA_CLI_TELEMETRY=0`, or `DO_NOT_TRACK=1`; see the [full notice](TELEMETRY.md). The daily PyPI update check is separate and can be disabled with `SUPRA_CLI_UPDATE_CHECK=0`.
+- `SUPRA_CLI_DB_PATH` lets you redirect the database to any path (e.g. an encrypted volume). A fresh path creates an empty database automatically.
 
 ### Redaction guarantee
 
@@ -135,22 +135,22 @@ The `OperationRecorder.redact_metadata` method explicitly strips `signedUrl`, `c
 
 ### Database file permissions
 
-gflow creates `gflow.db` readable and writable only by its owner: mode `0600` on POSIX, an ACL naming only the current user on Windows. On Windows, a new `gflow.db` and absent `-wal` and `-shm` sidecar files are created with that ACL already in place, so no other account can open them while they carry the directory's inherited permissions. The sidecars are created empty before SQLite connects and again, if absent, before its first write; SQLite reuses them (#1559). Any pre-existing database and `-wal`/`-shm` files are also tightened when gflow opens the database for writing. On Windows, each file instance is hardened once per process and re-hardened if SQLite recreates the sidecars or replaces the file. If opening the database creates its directory on POSIX, that directory is `0700`. gflow never changes the permissions of an existing directory here, because `GFLOW_CLI_DB_PATH` can name one that other software uses. This is best-effort: a failure is logged and does not stop the command.
+supra creates `supra.db` readable and writable only by its owner: mode `0600` on POSIX, an ACL naming only the current user on Windows. On Windows, a new `supra.db` and absent `-wal` and `-shm` sidecar files are created with that ACL already in place, so no other account can open them while they carry the directory's inherited permissions. The sidecars are created empty before SQLite connects and again, if absent, before its first write; SQLite reuses them (#1559). Any pre-existing database and `-wal`/`-shm` files are also tightened when supra opens the database for writing. On Windows, each file instance is hardened once per process and re-hardened if SQLite recreates the sidecars or replaces the file. If opening the database creates its directory on POSIX, that directory is `0700`. supra never changes the permissions of an existing directory here, because `SUPRA_CLI_DB_PATH` can name one that other software uses. This is best-effort: a failure is logged and does not stop the command.
 
 Limits:
 
-- On Windows, a sidecar that SQLite creates itself carries the directory's inherited ACL until gflow restricts it: when gflow could not create it first, or when another connection's last close removes it between gflow's pass and SQLite's first write. The same window applies to a new `gflow.db` when gflow cannot create it owner-only and falls back to a plain create (logged as `data_store_db_create_failed`). A handle another account opens in that window keeps working after the ACL changes, so keep a `GFLOW_CLI_DB_PATH` database in a private directory.
-- On Windows, permissions someone explicitly granted on an existing `gflow.db`, `-wal`, or `-shm` file are kept.
+- On Windows, a sidecar that SQLite creates itself carries the directory's inherited ACL until supra restricts it: when supra could not create it first, or when another connection's last close removes it between supra's pass and SQLite's first write. The same window applies to a new `supra.db` when supra cannot create it owner-only and falls back to a plain create (logged as `data_store_db_create_failed`). A handle another account opens in that window keeps working after the ACL changes, so keep a `SUPRA_CLI_DB_PATH` database in a private directory.
+- On Windows, permissions someone explicitly granted on an existing `supra.db`, `-wal`, or `-shm` file are kept.
 - Another account that shared the database through group, other, POSIX ACL or inherited Windows permissions loses access to it.
 - On POSIX, a database file that another account owns stays accessible to that account. On macOS, ACLs inherited from the directory are kept.
-- Use a directory that only your user can write to. An account that can write to it can replace the database or its name, and gflow then writes to the replacement.
+- Use a directory that only your user can write to. An account that can write to it can replace the database or its name, and supra then writes to the replacement.
 - FAT/exFAT volumes and some network shares do not store these permissions.
 
 Use full-disk encryption (FileVault / BitLocker / LUKS) if you store sensitive prompts and need at-rest protection.
 
 ## Cloud storage
 
-When [`GFLOW_CLI_STORAGE_URI`](EXTERNAL_STORAGE.md) is set, generated asset
+When [`SUPRA_CLI_STORAGE_URI`](EXTERNAL_STORAGE.md) is set, generated asset
 bytes are uploaded to the configured S3/GCS/MinIO bucket instead of local asset
 files. This is explicit user configuration, not telemetry.
 
@@ -160,11 +160,11 @@ Security responsibilities for cloud storage:
   normal credential chain or short-lived environment variables.
 - Lock bucket public access unless you intentionally need public outputs.
 - Configure encryption, retention, lifecycle, and audit logging at the bucket
-  layer. `gflow-cli` does not manage provider-side IAM policy.
+  layer. `supra` does not manage provider-side IAM policy.
 - Treat object names and `cloud_uri` values as metadata. The local SQLite
-  catalog stores those URIs so `gflow data media <media-id>` can find outputs.
+  catalog stores those URIs so `supra data media <media-id>` can find outputs.
 
-`gflow-cli` still redacts Flow signed CDN URLs before writing metadata. Bucket
+`supra` still redacts Flow signed CDN URLs before writing metadata. Bucket
 URIs are not signed Flow URLs; they are the durable output locations you asked
 the CLI to write.
 
@@ -188,7 +188,7 @@ The following controls are active on this repository to prevent accidental leaka
 
 ### OpenSSF Scorecard
 
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ffroliva/gflow-cli/badge)](https://scorecard.dev/viewer/?uri=github.com/ffroliva/gflow-cli)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ajithdo/C-F-mcp/badge)](https://scorecard.dev/viewer/?uri=github.com/ajithdo/C-F-mcp)
 
 [OpenSSF Scorecard](https://scorecard.dev) is an automated audit of a repository's
 **supply-chain security posture**, scored 0–10 across ~18 checks. Highlights of
@@ -199,7 +199,7 @@ releases are signed, and how actively the project is maintained.
 
 The score is recomputed by our own SHA-pinned `scorecard.yml` workflow weekly
 and on every `develop` push, with `publish_results: true` — so the badge above
-and the [public viewer](https://scorecard.dev/viewer/?uri=github.com/ffroliva/gflow-cli)
+and the [public viewer](https://scorecard.dev/viewer/?uri=github.com/ajithdo/C-F-mcp)
 always reflect the current state (the badge links there for the full
 per-check breakdown). The run also uploads a SARIF report to the repository's
 Security tab. Scoring wasn't enabled until *after* the least-privilege +
@@ -235,19 +235,19 @@ Note: GitHub's fork network means forks created before this date may still hold 
 For users on shared / multi-user / production-adjacent machines:
 
 - [ ] **Enable full-disk encryption** (FileVault on macOS, BitLocker on Windows, LUKS on Linux). Protects session cookies if the machine is lost.
-- [ ] **Use a dedicated Google account** for `gflow-cli` automation if your main account has sensitive data (Gmail, Drive, etc.). Compromising the session compromises the *whole* Google account, not just Flow.
-- [ ] **Set `GFLOW_CLI_HOME` to a non-default path** if you want the session away from the standard `LOCALAPPDATA` / `~/.local/share` location for any reason (auditability, separate volumes).
-- [ ] **Use `--profile sandbox`** for short-lived experiments. Easy to delete (`rm -rf $GFLOW_CLI_HOME/profile_sandbox`) without disturbing your main profile.
-- [ ] **Rotate sessions monthly** by signing out of Google → re-running `gflow auth login`. Limits blast radius of an unnoticed session theft.
-- [ ] **Pin a gflow-cli version** in production (`uv tool install gflow-cli==0.5.0a1`) and review release diffs before upgrading.
-- [ ] **Keep the package up-to-date for security fixes.** Subscribe to GitHub Releases for `ffroliva/gflow-cli`.
+- [ ] **Use a dedicated Google account** for `supra` automation if your main account has sensitive data (Gmail, Drive, etc.). Compromising the session compromises the *whole* Google account, not just Flow.
+- [ ] **Set `SUPRA_CLI_HOME` to a non-default path** if you want the session away from the standard `LOCALAPPDATA` / `~/.local/share` location for any reason (auditability, separate volumes).
+- [ ] **Use `--profile sandbox`** for short-lived experiments. Easy to delete (`rm -rf $SUPRA_CLI_HOME/profile_sandbox`) without disturbing your main profile.
+- [ ] **Rotate sessions monthly** by signing out of Google → re-running `supra auth login`. Limits blast radius of an unnoticed session theft.
+- [ ] **Pin a supra version** in production (`uv tool install git+https://github.com/ajithdo/C-F-mcp@v0.5.0a1`) and review release diffs before upgrading.
+- [ ] **Keep the package up-to-date for security fixes.** Subscribe to GitHub Releases for `ajithdo/C-F-mcp`.
 - [ ] **Scan your repo for accidentally-committed profiles** before pushing: `git ls-files | grep -E "profile_|cookies\.json|\.env$"`.
 
 ## "I committed a session by mistake"
 
 If a profile dir or `.env` containing real secrets ever lands in a Git repo:
 
-1. **Rotate immediately** — go to <https://myaccount.google.com/security> → "Your devices" → Sign out the leaked session. Then `gflow auth login` to mint fresh cookies. Treat any Gemini API keys in the same `.env` as compromised; revoke and rotate at <https://aistudio.google.com/apikey>.
+1. **Rotate immediately** — go to <https://myaccount.google.com/security> → "Your devices" → Sign out the leaked session. Then `supra auth login` to mint fresh cookies. Treat any Gemini API keys in the same `.env` as compromised; revoke and rotate at <https://aistudio.google.com/apikey>.
 2. **Purge from history** — `git rm` is insufficient; the secret remains in the Git object store. Use `git filter-repo`:
    ```bash
    git filter-repo --path-glob 'profile_*/' --invert-paths --force
@@ -270,7 +270,7 @@ secrets.json             # generic secrets file (commonly used by other tools)
 *.env                    # any .env file (the .env.template is committed; .env is not)
 ```
 
-These are belt-and-braces protection for the case where a user puts profiles inside the repo dir. **Default profile location is outside the repo** (`$LOCALAPPDATA/ffroliva/gflow-cli/...`, `~/.local/share/gflow-cli/...`). The `.gitignore` is the second line of defence.
+These are belt-and-braces protection for the case where a user puts profiles inside the repo dir. **Default profile location is outside the repo** (`$LOCALAPPDATA/ajithdo/C-F-mcp/...`, `~/.local/share/supra/...`). The `.gitignore` is the second line of defence.
 
 ## TLS / network
 
@@ -296,7 +296,7 @@ No transitive dep with known CVEs at the time of v0.1.0 scaffold.
 
 ### Optional `patchright` engine — elevated supply-chain trust
 
-The `gflow-cli[patchright]` extra (opt-in via `GFLOW_CLI_BROWSER_ENGINE=patchright`)
+The `supra[patchright]` extra (opt-in via `SUPRA_CLI_BROWSER_ENGINE=patchright`)
 installs **Patchright**, a single-maintainer package that ships a **patched
 Chromium driver**. Because that driver *is* the browser process that loads your
 real Google session — it has direct access to session cookies, the OAuth Bearer
@@ -330,9 +330,9 @@ Controls:
 
 | Issue type | How |
 |---|---|
-| **Security vulnerability** (RCE, auth bypass, secret leak in logs/output) | Email <ffroliva@gmail.com> with `gflow-cli SECURITY` in the subject. **Do not** open a public GitHub issue. PGP key available on request. |
-| **Suspected supply-chain compromise** | Email + open a private GitHub Security Advisory at <https://github.com/ffroliva/gflow-cli/security/advisories/new>. |
-| **Functional bug** (something just broke) | Public issue at <https://github.com/ffroliva/gflow-cli/issues> — include error output, OS, Python version. |
+| **Security vulnerability** (RCE, auth bypass, secret leak in logs/output) | Report privately via GitHub's [private vulnerability reporting](https://github.com/ajithdo/C-F-mcp/security/advisories/new) form. **Do not** open a public GitHub issue. |
+| **Suspected supply-chain compromise** | Open a private GitHub Security Advisory at <https://github.com/ajithdo/C-F-mcp/security/advisories/new>. |
+| **Functional bug** (something just broke) | Public issue at <https://github.com/ajithdo/C-F-mcp/issues> — include error output, OS, Python version. |
 | **Documentation issue** (this page is wrong / unclear) | PR welcome. |
 
 Acknowledgement target: **48 hours** for security reports. Initial fix or mitigation: **7 days** for high/critical, best-effort for medium/low.

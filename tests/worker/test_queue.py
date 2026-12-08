@@ -15,13 +15,13 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.data.store import DataStore
-from gflow_cli.worker.queue import QueueRepository, make_checkpoint_document
+from supra.data.store import DataStore
+from supra.worker.queue import QueueRepository, make_checkpoint_document
 
 
 @pytest.fixture
 def store(tmp_path: Path) -> Iterator[DataStore]:
-    db = DataStore.open(tmp_path / "gflow_test.db")
+    db = DataStore.open(tmp_path / "supra_test.db")
     db.conn.execute(
         "INSERT INTO profiles(name, profile_dir, first_seen_at) "
         "VALUES ('profile', 'C:/profiles/profile', '2026-07-19T00:00:00Z')"
@@ -73,7 +73,7 @@ def test_invalid_payload_fails_without_browser_launch(
 ) -> None:
     repo = QueueRepository(store)
     repo.enqueue_task("bad", "profile", "t2i", {"schema_version": 99})
-    monkeypatch.setattr("gflow_cli.worker.daemon.FlowApiClient", fail_if_called)
+    monkeypatch.setattr("supra.worker.daemon.FlowApiClient", fail_if_called)
 
     assert repo.claim_next_pending("profile", claimant="one") is None
 
@@ -179,16 +179,16 @@ def test_indeterminate_status_is_accepted(store: DataStore) -> None:
 def test_recovery_after_submit_refused_marks_failed_not_indeterminate(
     store: DataStore, tmp_path: Path
 ) -> None:
-    from gflow_cli.api.dto import GenerationCheckpoint
-    from gflow_cli.worker.daemon import FlowWorker
-    from gflow_cli.worker.queue import recover_processing
+    from supra.api.dto import GenerationCheckpoint
+    from supra.worker.daemon import FlowWorker
+    from supra.worker.queue import recover_processing
 
     repo = QueueRepository(store)
     repo.enqueue_task("task-refused", "profile", "t2v", {"prompt": "a prompt"})
     claimed = repo.claim_next_pending("profile", claimant="worker-1")
     assert claimed is not None
 
-    worker = FlowWorker("profile", str(tmp_path / "gflow_test.db"))
+    worker = FlowWorker("profile", str(tmp_path / "supra_test.db"))
     try:
         project_holder: list[str | None] = [None]
 

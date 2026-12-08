@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.auth import verification
-from gflow_cli.auth.strategies import async_playwright
-from gflow_cli.auth.verification import _verify_migrated_workspace
-from gflow_cli.browser_manager import channel_for_profile
-from gflow_cli.profile_lease import ProfileLease
+from supra.auth import verification
+from supra.auth.strategies import async_playwright
+from supra.auth.verification import _verify_migrated_workspace
+from supra.browser_manager import channel_for_profile
+from supra.profile_lease import ProfileLease
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 

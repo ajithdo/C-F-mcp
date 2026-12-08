@@ -6,13 +6,13 @@ the ``Authorization: Bearer <access_token>`` header attached by ``_post_json``
 **Credit-free** — uploading an image asset spends no generation credit. This is
 the empirical confirmation the redacted HARs could not give.
 
-Opt-in: ``-m e2e_auth`` + ``GFLOW_CLI_E2E_PROFILE=<logged-in profile>``. The
+Opt-in: ``-m e2e_auth`` + ``SUPRA_CLI_E2E_PROFILE=<logged-in profile>``. The
 test opts out of the autouse ``_isolate_settings`` home-redirect so the REAL
 profile resolves (keeping a throwaway DB), then resolves the profile inline.
 ``asyncio_mode=auto`` is set in pyproject.toml, so no ``@pytest.mark.asyncio``.
 
 If this still 401s: the SAPISIDHASH origin or the cookie host filter is wrong.
-Re-run with ``GFLOW_CLI_LOG_REQUEST_HEADERS=1`` and diff the (redacted-safe)
+Re-run with ``SUPRA_CLI_LOG_REQUEST_HEADERS=1`` and diff the (redacted-safe)
 header set against a browser DevTools "Copy as cURL" of a working uploadImage.
 Do NOT proceed to L1 until this is green.
 """
@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
+from supra.api.client import FlowApiClient
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -45,24 +45,24 @@ async def test_rest_upload_image_authenticates_after_sapisidhash(
     # Opt out of the autouse ``_isolate_settings`` home-redirect so the REAL
     # profile (carrying the live Flow session) resolves — but keep a throwaway
     # DB so we never pollute the real catalog. See the real-env-opt-out trap.
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / "e2e.db"))
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / "e2e.db"))
     reset_settings()
 
-    name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "")
+    name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "")
     if not name:
-        pytest.skip("set GFLOW_CLI_E2E_PROFILE to a logged-in profile, then -m e2e_auth")
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
+        pytest.skip("set SUPRA_CLI_E2E_PROFILE to a logged-in profile, then -m e2e_auth")
+    from supra.auth import profile_dir as _resolve_profile_dir
 
     profile = _resolve_profile_dir(name)
     if not profile.exists():
-        pytest.skip(f"profile not found: {profile} — run `gflow auth login --profile {name}`")
+        pytest.skip(f"profile not found: {profile} — run `supra auth login --profile {name}`")
 
     img = tmp_path / "smoke.png"
     img.write_bytes(_PNG_1X1)
-    from gflow_cli.errors import AisandboxAuthError
+    from supra.errors import AisandboxAuthError
 
     async with FlowApiClient(
         profile_dir=profile,

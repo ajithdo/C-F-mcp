@@ -10,12 +10,12 @@ from unittest.mock import AsyncMock
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.api.image import GenerateImageRequest, ImageRef, Model
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports.batchexecute import image_records
-from gflow_cli.api.transports.migrated_composer import (
+from supra.api.client import FlowApiClient
+from supra.api.dto import GeneratedImage
+from supra.api.image import GenerateImageRequest, ImageRef, Model
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports.batchexecute import image_records
+from supra.api.transports.migrated_composer import (
     _image_body_problem,
     _unported_image_form,
 )
@@ -130,7 +130,7 @@ class _ImageTransport:
         ]
 
 
-@given("the direct and queued gflow_generate_image surfaces")
+@given("the direct and queued supra_generate_image surfaces")
 def _mcp_surfaces(image_world: dict[str, Any]) -> None:
     image_world["transport"] = _ImageTransport()
 

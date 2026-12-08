@@ -41,7 +41,7 @@ OUT = Path(__file__).parent / "_spike_out"
 async def main() -> None:
     from playwright.async_api import async_playwright
 
-    from gflow_cli.api.transports._common import flow_host_kind, raise_if_migrated
+    from supra.api.transports._common import flow_host_kind, raise_if_migrated
 
     result: dict[str, Any] = {"spike": "mint_on_about_blank", "issue": "#891"}
 
@@ -61,8 +61,8 @@ async def main() -> None:
             result["raise_if_migrated"] = f"{type(exc).__name__}: {exc}"
 
         # Link 3 — the open question. Drive the REAL minter, not a reimplementation.
-        from gflow_cli.api._engine import mint_evaluate_kwargs
-        from gflow_cli.api.recaptcha import TokenMinter
+        from supra.api._engine import mint_evaluate_kwargs
+        from supra.api.recaptcha import TokenMinter
 
         minter = TokenMinter(page, mint_evaluate_kwargs=mint_evaluate_kwargs())
         started = time.monotonic()

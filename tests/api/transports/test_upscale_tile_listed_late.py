@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from gflow_cli.api.transports import migrated_upscale as mu
+from supra.api.transports import migrated_upscale as mu
 
 _MEDIA = "11111111-1111-1111-1111-111111111111"
 
@@ -67,7 +67,7 @@ async def test_the_video_budget_gets_one_reload_then_reports_drift(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Video upscale's 15 s tile budget is two grid loads: one reload, then exit 23."""
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     page = _Page()
 

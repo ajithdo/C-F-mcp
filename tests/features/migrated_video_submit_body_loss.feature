@@ -10,7 +10,7 @@ Feature: A video whose submit reply body is lost is reported as possibly billed
   Scenario Outline: A text-to-video clip whose submit reply body is lost is delivered, through <surface>
     Given a video submit whose reply body Chrome cannot return
     When <surface> generates a lite text-to-video clip
-    Then exactly one video submit reply reached gflow
+    Then exactly one video submit reply reached supra
     And the clip is on disk
 
     Examples:
@@ -23,7 +23,7 @@ Feature: A video whose submit reply body is lost is reported as possibly billed
   Scenario Outline: An r2v clip whose submit reply body is lost is still delivered, through <surface>
     Given a video submit whose reply body Chrome cannot return
     When <surface> generates an r2v clip from a local reference image
-    Then exactly one video submit reply reached gflow
+    Then exactly one video submit reply reached supra
     And the clip is on disk
 
     Examples:

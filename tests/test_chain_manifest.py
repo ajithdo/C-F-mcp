@@ -1,4 +1,4 @@
-"""Unit tests for gflow_cli.chain_manifest — JSONL chain-manifest parser (Task 6).
+"""Unit tests for supra.chain_manifest — JSONL chain-manifest parser (Task 6).
 
 The parser turns an ordered JSONL manifest into ``list[ChainLinkSpec]``, one
 spec per line, preserving order. ``prompt`` is required; ``model`` / ``duration``
@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.video import Aspect, VideoModel
-from gflow_cli.chain import ChainLinkSpec
-from gflow_cli.chain_manifest import parse_chain_manifest
-from gflow_cli.errors import ChainManifestError, ConfigurationError
+from supra.api.video import Aspect, VideoModel
+from supra.chain import ChainLinkSpec
+from supra.chain_manifest import parse_chain_manifest
+from supra.errors import ChainManifestError, ConfigurationError
 
 
 def _write(tmp_path: Path, text: str) -> Path:

@@ -37,9 +37,9 @@ The issue reported HTTP 400 on **2 face-bearing references, 5/5**, and on an
 age-explicit person descriptor. Attempted verbatim:
 
 ```pwsh
-uv run gflow image t2i "studio portrait of an elderly fisherman, weathered face, soft window light" --profile denon82 --out tmp/lv060 --count 1
-uv run gflow image t2i "studio portrait of a middle-aged librarian with short grey hair, neutral background" --profile denon82 --out tmp/lv060 --count 1
-uv run gflow image i2i "a young woman in her early 20s stands between them on a harbour wall at dusk" \
+uv run supra image t2i "studio portrait of an elderly fisherman, weathered face, soft window light" --profile denon82 --out tmp/lv060 --count 1
+uv run supra image t2i "studio portrait of a middle-aged librarian with short grey hair, neutral background" --profile denon82 --out tmp/lv060 --count 1
+uv run supra image i2i "a young woman in her early 20s stands between them on a harbour wall at dusk" \
   --ref tmp/lv060/e751d739-...jpg --ref tmp/lv060/417d68bf-...jpg --profile denon82 --out tmp/lv060 --count 1
 ```
 
@@ -152,7 +152,7 @@ regression from sending them; no 401 cured by them.
 
 ```
 uv run python scripts/probe/run_probe.py --surface editor
-::error::GFLOW_CI_SESSION_TOKEN and GFLOW_CI_PROJECT_ID are required
+::error::SUPRA_CI_SESSION_TOKEN and SUPRA_CI_PROJECT_ID are required
 exit 2
 ```
 

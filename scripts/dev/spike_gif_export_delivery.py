@@ -1,6 +1,6 @@
 r"""How does Flow deliver a 270p "animated GIF" export? ($0 — the export measured free)
 
-`gflow video upscale --scale 270p` timed out after 120 s (2026-10-07) waiting for an
+`supra video upscale --scale 270p` timed out after 120 s (2026-10-07) waiting for an
 `image/gif` blob from `URL.createObjectURL`, while 1080p and 720p exports arrive that way.
 This records EVERY delivery channel during one 270p export, with anchor clicks recorded
 (not followed) exactly as the transport does:
@@ -34,9 +34,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 
-from gflow_cli.api.transports.batchexecute import parse_frames  # noqa: E402
-from gflow_cli.api.transports.migrated_recover import MIGRATED_CLIP_URL  # noqa: E402
-from gflow_cli.api.transports.migrated_upscale import DOWNLOAD_BUTTON_SELECTOR  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames  # noqa: E402
+from supra.api.transports.migrated_recover import MIGRATED_CLIP_URL  # noqa: E402
+from supra.api.transports.migrated_upscale import DOWNLOAD_BUTTON_SELECTOR  # noqa: E402
 
 _HOOK = r"""() => {
   window.__spike = {objs: [], anchors: [], t0: performance.now()};

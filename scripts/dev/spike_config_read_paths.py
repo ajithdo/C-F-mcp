@@ -1,20 +1,20 @@
 r"""#1726: does a value placed in a CWD ``.env`` reach the code that reads it? ($0 — no browser)
 
-``gflow config set`` (#1726) writes dotenv files. A key is only safe to write if a value
-in ``.env`` reaches every place that reads it. gflow reads settings through four paths:
+``supra config set`` (#1726) writes dotenv files. A key is only safe to write if a value
+in ``.env`` reaches every place that reads it. supra reads settings through four paths:
 the ``Settings`` model (reads both dotenv files), Click ``envvar=`` options, direct
 ``os.environ`` / ``os.getenv`` reads, and telemetry's own dotenv lookup. Click and
 ``os.getenv`` see only the process environment.
 
 Arms (each prints one JSON line):
   KEY   for every key in the registry: put ``KEY=<valid sample>`` in a CWD ``.env`` (and
-        NOT in the environment), run ``gflow capabilities --json`` through this checkout's
-        ``gflow`` console entry point in-process, then record what each read path sees:
+        NOT in the environment), run ``supra capabilities --json`` through this checkout's
+        ``supra`` console entry point in-process, then record what each read path sees:
         ``settings`` (``get_settings()`` field), ``environ`` (``os.environ[KEY]``) and,
-        for ``GFLOW_CLI_TELEMETRY``, telemetry's own resolver.
-  PREC  precedence for one ``Settings`` field (``GFLOW_CLI_MAX_CREDITS``): environment,
+        for ``SUPRA_CLI_TELEMETRY``, telemetry's own resolver.
+  PREC  precedence for one ``Settings`` field (``SUPRA_CLI_MAX_CREDITS``): environment,
         ``./.env``, ``<home>/.env`` and default, peeling one source at a time.
-  HOME  ``GFLOW_CLI_HOME`` placed in ``./.env`` relocates ``<home>/.env``; placed in
+  HOME  ``SUPRA_CLI_HOME`` placed in ``./.env`` relocates ``<home>/.env``; placed in
         ``<home>/.env`` it cannot (circular).
 
 PRE-REGISTERED READING:
@@ -47,37 +47,37 @@ from pathlib import Path
 # Each maps to the read sites the sweep found; ``fallback`` marks a site that falls back to
 # ``Settings`` when the environment lacks the key.
 READ_SITES: dict[str, list[str]] = {
-    "GFLOW_CLI_LOCALE": ["api/transports/ui_automation.py:241 os.getenv"],
-    "GFLOW_CLI_PROJECT_NAME": [
+    "SUPRA_CLI_LOCALE": ["api/transports/ui_automation.py:241 os.getenv"],
+    "SUPRA_CLI_PROJECT_NAME": [
         "cli_video.py:125 Click envvar",
         "cli_video_edit.py:212 Click envvar",
     ],
-    "GFLOW_CLI_AUTH_BROWSER": ["cli.py:306 Click envvar"],
-    "GFLOW_CLI_LOG_REQUEST_HEADERS": ["api/_flow_session.py:941,995 os.getenv"],
-    "GFLOW_CLI_EXPERIMENTAL_TRANSPORTS": [
+    "SUPRA_CLI_AUTH_BROWSER": ["cli.py:306 Click envvar"],
+    "SUPRA_CLI_LOG_REQUEST_HEADERS": ["api/_flow_session.py:941,995 os.getenv"],
+    "SUPRA_CLI_EXPERIMENTAL_TRANSPORTS": [
         "api/transports/__init__.py:70 os.getenv",
         "cli_run.py:299",
     ],
-    "GFLOW_CLI_TELEMETRY": ["telemetry.py:254 _lookup over env + both .env files"],
+    "SUPRA_CLI_TELEMETRY": ["telemetry.py:254 _lookup over env + both .env files"],
     # Settings fields also read directly; ``fallback`` = falls back to Settings.
-    "GFLOW_CLI_PROFILE": ["profile_store.py:231 resolve_profile os.environ.get (no fallback)"],
-    "GFLOW_CLI_TRANSPORT": ["api/transports/__init__.py:85 os.getenv (fallback)"],
-    "GFLOW_CLI_DB_PATH": ["cli_data.py:86, telemetry.py:919 os.environ.get (fallback)"],
-    "GFLOW_CLI_EXIT_CODES": ["errors.py:304 Settings first"],
-    "GFLOW_MCP_NO_SPEND": ["mcp/server.py:245 os.environ.get (fallback)"],
-    "GFLOW_CLI_HEADLESS": ["services/doctor.py:435 os.environ.get (doctor finding only)"],
-    "GFLOW_CLI_PREFER_CLASSIC": ["services/doctor.py:435 os.environ.get (doctor finding only)"],
-    "GFLOW_CLI_FORCE_AGENT_UI": ["services/doctor.py:435 os.environ.get (doctor finding only)"],
+    "SUPRA_CLI_PROFILE": ["profile_store.py:231 resolve_profile os.environ.get (no fallback)"],
+    "SUPRA_CLI_TRANSPORT": ["api/transports/__init__.py:85 os.getenv (fallback)"],
+    "SUPRA_CLI_DB_PATH": ["cli_data.py:86, telemetry.py:919 os.environ.get (fallback)"],
+    "SUPRA_CLI_EXIT_CODES": ["errors.py:304 Settings first"],
+    "SUPRA_MCP_NO_SPEND": ["mcp/server.py:245 os.environ.get (fallback)"],
+    "SUPRA_CLI_HEADLESS": ["services/doctor.py:435 os.environ.get (doctor finding only)"],
+    "SUPRA_CLI_PREFER_CLASSIC": ["services/doctor.py:435 os.environ.get (doctor finding only)"],
+    "SUPRA_CLI_FORCE_AGENT_UI": ["services/doctor.py:435 os.environ.get (doctor finding only)"],
 }
 
 # Keys whose validator rejects the generic sample.
 SAMPLES: dict[str, str] = {
-    "GFLOW_CLI_STORAGE_URI": "memory://spike1726",
-    "GFLOW_CLI_LLM_BASE_URL": "https://llm.example.invalid/v1",
-    "GFLOW_CLI_BROWSER_WINDOW_POSITION": "10,20",
-    "GFLOW_CLI_BROWSER_PROXY": "http://127.0.0.1:9",
-    "GFLOW_CLI_UI_MODE": "classic",
-    "GFLOW_CLI_JITTER_RANGE": "1-2",
+    "SUPRA_CLI_STORAGE_URI": "memory://spike1726",
+    "SUPRA_CLI_LLM_BASE_URL": "https://llm.example.invalid/v1",
+    "SUPRA_CLI_BROWSER_WINDOW_POSITION": "10,20",
+    "SUPRA_CLI_BROWSER_PROXY": "http://127.0.0.1:9",
+    "SUPRA_CLI_UI_MODE": "classic",
+    "SUPRA_CLI_JITTER_RANGE": "1-2",
 }
 
 _PROBE = textwrap.dedent(
@@ -86,20 +86,20 @@ _PROBE = textwrap.dedent(
     from importlib.metadata import entry_points
 
     key, field = sys.argv[1], sys.argv[2]
-    main = next(ep for ep in entry_points(group="console_scripts") if ep.name == "gflow").load()
+    main = next(ep for ep in entry_points(group="console_scripts") if ep.name == "supra").load()
     try:
         main(["capabilities", "--json"], standalone_mode=False)
     except SystemExit:
         pass
-    from gflow_cli.config import get_settings
+    from supra.config import get_settings
     out = {"environ": os.environ.get(key)}
     if field:
         value = getattr(get_settings(), field)
         if hasattr(value, "get_secret_value"):
             value = value.get_secret_value()
         out["settings"] = None if value is None else str(getattr(value, "value", value))
-    if key == "GFLOW_CLI_TELEMETRY":
-        from gflow_cli import telemetry
+    if key == "SUPRA_CLI_TELEMETRY":
+        from supra import telemetry
         out["telemetry_lookup"] = telemetry._lookup(key)
     print("PROBE " + json.dumps(out))
     """
@@ -123,19 +123,19 @@ def _sample(annotation: object, default: object) -> str:
     if "float" in text:
         return "7.5"
     if "Path" in text:
-        return str(Path(tempfile.gettempdir()) / "gflow-spike-1726" / "sample")
+        return str(Path(tempfile.gettempdir()) / "supra-spike-1726" / "sample")
     return "spike1726sample"
 
 
 def _registry() -> list[tuple[str, str, str]]:
     """``(env key, Settings field or "", sample value)`` for every key."""
-    from gflow_cli.config import Settings
+    from supra.config import Settings
 
     rows: list[tuple[str, str, str]] = []
     for name, field in Settings.model_fields.items():
         alias = field.validation_alias
         keys = getattr(alias, "choices", None) or (
-            [alias] if alias else [f"GFLOW_CLI_{name.upper()}"]
+            [alias] if alias else [f"SUPRA_CLI_{name.upper()}"]
         )
         for key in keys:
             sample = SAMPLES.get(str(key)) or _sample(field.annotation, field.default)
@@ -146,9 +146,9 @@ def _registry() -> list[tuple[str, str, str]]:
 
 
 def _clean_env(home: Path) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("GFLOW_", "FLOW_"))}
-    env["GFLOW_CLI_HOME"] = str(home)
-    env["GFLOW_CLI_UPDATE_CHECK"] = "false"
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SUPRA_", "FLOW_"))}
+    env["SUPRA_CLI_HOME"] = str(home)
+    env["SUPRA_CLI_UPDATE_CHECK"] = "false"
     env["PYTHONUTF8"] = "1"
     return env
 
@@ -178,7 +178,7 @@ def arm_keys(root: Path) -> None:
         cwd.mkdir()
         (cwd / ".env").write_text(f"{key}={sample}\n", encoding="utf-8")
         env = _clean_env(home)
-        if key in ("GFLOW_CLI_HOME", "GFLOW_CLI_UPDATE_CHECK"):
+        if key in ("SUPRA_CLI_HOME", "SUPRA_CLI_UPDATE_CHECK"):
             env.pop(key)
         seen = _probe(cwd, env, key, field)
         reached = str(seen.get("settings")).lower() == sample.lower()
@@ -197,7 +197,7 @@ def arm_keys(root: Path) -> None:
 
 
 def arm_precedence(root: Path) -> None:
-    key, field = "GFLOW_CLI_MAX_CREDITS", "max_credits"
+    key, field = "SUPRA_CLI_MAX_CREDITS", "max_credits"
     home = root / "prec" / "home"
     cwd = root / "prec" / "cwd"
     home.mkdir(parents=True)
@@ -220,7 +220,7 @@ def arm_home(root: Path) -> None:
     probe = textwrap.dedent(
         """
         import json
-        from gflow_cli.config import get_settings
+        from supra.config import get_settings
         s = get_settings()
         print("PROBE " + json.dumps({"home": str(s.home), "max_credits": s.max_credits}))
         """
@@ -230,14 +230,14 @@ def arm_home(root: Path) -> None:
     cwd = root / "home" / "cwd"
     for d in (real_home, other_home, cwd):
         d.mkdir(parents=True)
-    (other_home / ".env").write_text("GFLOW_CLI_MAX_CREDITS=9\n", encoding="utf-8")
-    env = {k: v for k, v in _clean_env(real_home).items() if k != "GFLOW_CLI_HOME"}
+    (other_home / ".env").write_text("SUPRA_CLI_MAX_CREDITS=9\n", encoding="utf-8")
+    env = {k: v for k, v in _clean_env(real_home).items() if k != "SUPRA_CLI_HOME"}
     results = {}
-    (cwd / ".env").write_text(f"GFLOW_CLI_HOME={other_home}\n", encoding="utf-8")
+    (cwd / ".env").write_text(f"SUPRA_CLI_HOME={other_home}\n", encoding="utf-8")
     results["cwd_env_relocates"] = _run(probe, cwd, env)
     (cwd / ".env").unlink()
-    env["GFLOW_CLI_HOME"] = str(real_home)
-    (real_home / ".env").write_text(f"GFLOW_CLI_HOME={other_home}\n", encoding="utf-8")
+    env["SUPRA_CLI_HOME"] = str(real_home)
+    (real_home / ".env").write_text(f"SUPRA_CLI_HOME={other_home}\n", encoding="utf-8")
     results["home_env_relocates"] = _run(probe, cwd, env)
     print(json.dumps({"arm": "HOME", **results}))
 
@@ -257,7 +257,7 @@ def arm_profile(root: Path) -> None:
     probe = textwrap.dedent(
         """
         import json
-        from gflow_cli.profile_store import resolve_profile
+        from supra.profile_store import resolve_profile
         try:
             got = resolve_profile(None)
         except Exception as exc:
@@ -269,10 +269,10 @@ def arm_profile(root: Path) -> None:
     cwd = root / "profile" / "cwd"
     home.mkdir(parents=True)
     cwd.mkdir()
-    (cwd / ".env").write_text("GFLOW_CLI_PROFILE=spikeprofile\n", encoding="utf-8")
+    (cwd / ".env").write_text("SUPRA_CLI_PROFILE=spikeprofile\n", encoding="utf-8")
     env = _clean_env(home)
     dotenv_only = _run(probe, cwd, env)
-    env["GFLOW_CLI_PROFILE"] = "spikeprofile"
+    env["SUPRA_CLI_PROFILE"] = "spikeprofile"
     environment = _run(probe, cwd, env)
     print(json.dumps({"arm": "PROFILE", "dotenv_only": dotenv_only, "environment": environment}))
 
@@ -283,12 +283,12 @@ def arm_boot(root: Path) -> None:
     cwd = root / "boot" / "cwd"
     home.mkdir(parents=True)
     cwd.mkdir()
-    (cwd / ".env").write_text("GFLOW_CLI_MAX_CREDITS=-1\n", encoding="utf-8")
-    gflow = Path(sys.executable).with_name("gflow" + (".exe" if os.name == "nt" else ""))
+    (cwd / ".env").write_text("SUPRA_CLI_MAX_CREDITS=-1\n", encoding="utf-8")
+    supra = Path(sys.executable).with_name("supra" + (".exe" if os.name == "nt" else ""))
     codes = {}
     for args in (["--version"], ["--help"], ["docs"], ["capabilities", "--json"]):
         proc = subprocess.run(  # noqa: S603 — this checkout's console script
-            [str(gflow), *args],
+            [str(supra), *args],
             cwd=cwd,
             env=_clean_env(home),
             capture_output=True,
@@ -300,7 +300,7 @@ def arm_boot(root: Path) -> None:
 
 
 def main() -> None:
-    with tempfile.TemporaryDirectory(prefix="gflow-spike-1726-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="supra-spike-1726-") as tmp:
         root = Path(tmp)
         arm_keys(root)
         arm_precedence(root)

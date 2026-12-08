@@ -45,8 +45,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.transports.ui_automation_video import (  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.transports.ui_automation_video import (  # noqa: E402
     ADD_MEDIA_BUTTON,
     PICKER_PERSONAGENS_TAB,
     PICKER_SEARCH_INPUT,
@@ -292,7 +292,7 @@ async def _run(
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Movie spike: picker SELECTION recon (0 credits).")
-    p.add_argument("--profile", default=os.environ.get("GFLOW_CLI_PROFILE", "denon82"))
+    p.add_argument("--profile", default=os.environ.get("SUPRA_CLI_PROFILE", "denon82"))
     p.add_argument("--project", required=True)
     p.add_argument("--name", default="Stickman", help="character display name to select")
     p.add_argument(

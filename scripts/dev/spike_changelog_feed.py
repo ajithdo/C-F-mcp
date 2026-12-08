@@ -52,8 +52,8 @@ async def main(profile: str | None) -> None:
     records: list[dict[str, str]] = []
     bodies: dict[str, str] = {}
 
-    from gflow_cli.config import get_settings  # noqa: PLC0415
-    from gflow_cli.profile_lease import ProfileLease  # noqa: PLC0415
+    from supra.config import get_settings  # noqa: PLC0415
+    from supra.profile_lease import ProfileLease  # noqa: PLC0415
 
     profile_dir = get_settings().profile_subdir(profile) if profile else None
     # The profile arm holds the profile's lease, so a second session gets ProfileLockedError.
@@ -61,7 +61,7 @@ async def main(profile: str | None) -> None:
     async with lease, async_playwright() as pw:
         if profile_dir:
             # Profile arm: the session the canary would hold. Headless real Chrome on the
-            # gflow profile dir.
+            # supra profile dir.
             context = await pw.chromium.launch_persistent_context(
                 str(profile_dir),
                 channel="chrome",
@@ -150,5 +150,5 @@ if __name__ == "__main__":
     import argparse
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--profile", default=None, help="gflow profile for the session arm")
+    ap.add_argument("--profile", default=None, help="supra profile for the session arm")
     asyncio.run(main(ap.parse_args().profile))

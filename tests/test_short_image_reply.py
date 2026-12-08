@@ -13,11 +13,11 @@ import pytest
 from rich.console import Console
 from structlog.testing import capture_logs
 
-from gflow_cli import image_batch
-from gflow_cli.api._flow_generation import GenerationSurface
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.image_batch import BatchOutcome, BatchPromptItem, render_image_batch_summary
-from gflow_cli.worker import codec
+from supra import image_batch
+from supra.api._flow_generation import GenerationSurface
+from supra.api.image import GenerateImageRequest
+from supra.image_batch import BatchOutcome, BatchPromptItem, render_image_batch_summary
+from supra.worker import codec
 
 EVENT = "client.images_missing"
 

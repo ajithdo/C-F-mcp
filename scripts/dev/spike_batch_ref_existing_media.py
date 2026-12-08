@@ -10,7 +10,7 @@ generated images ARE mentionable in the composer's @ picker, under a caption Flo
 writes (not our prompt); the mention chip carries no media id; mentioning uploads
 nothing.
 
-Method: both rows run through gflow's REAL image path (``FlowApiClient.generate_image``
+Method: both rows run through supra's REAL image path (``FlowApiClient.generate_image``
 → ``migrated_composer.run_images``). For row 1 only, ``MigratedComposer.attach_references``
 is swapped to "mention row 0 by its reply display_name, return row 0's media id"
 instead of "upload + mention". Production then applies its own wire check,
@@ -47,8 +47,8 @@ from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest, Model  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     COMPOSER,
     PICKER_OPTION,
     MigratedComposer,

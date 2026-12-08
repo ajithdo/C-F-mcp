@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any
 
 # ---------------------------------------------------------------------------
-# sys.path bootstrap (must come before gflow_cli imports)
+# sys.path bootstrap (must come before supra imports)
 # ---------------------------------------------------------------------------
 _ROOT = Path(__file__).resolve().parents[2]
 _SRC = _ROOT / "src"
@@ -48,8 +48,8 @@ if _SRC.exists() and str(_SRC) not in sys.path:
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
 
 
 def _unwrap_trpc(data: Any) -> dict[str, Any]:
@@ -177,8 +177,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--profile",
-        default=os.environ.get("GFLOW_CLI_PROFILE", "denon82"),
-        help="Chrome-strategy profile name. Default: denon82 / $GFLOW_CLI_PROFILE.",
+        default=os.environ.get("SUPRA_CLI_PROFILE", "denon82"),
+        help="Chrome-strategy profile name. Default: denon82 / $SUPRA_CLI_PROFILE.",
     )
     parser.add_argument(
         "--project",

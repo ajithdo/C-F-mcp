@@ -1,4 +1,4 @@
-"""E2E: ``gflow video extend`` on flow.google.com (design B, #882 takeover).
+"""E2E: ``supra video extend`` on flow.google.com (design B, #882 takeover).
 
 Three $0 ``e2e_auth`` tests drive the PRODUCTION driver (``migrated_extend.run_extend``)
 against a live page and keep every ``fZytfe`` from reaching Flow:
@@ -12,7 +12,7 @@ against a live page and keep every ``fZytfe`` from reaching Flow:
   before any click, and an ``--aspect`` the source does not have is aborted at the
   production route guard (exit 36);
 * on an account where Flow renders the Extend menu item disabled (declare it with
-  ``GFLOW_CLI_E2E_EXTEND_DISABLED=1``), the run ends in a typed refusal before any click
+  ``SUPRA_CLI_E2E_EXTEND_DISABLED=1``), the run ends in a typed refusal before any click
   on that item instead of a 30 s click timeout (#1334). The tests that need an enabled
   item skip on such a profile.
 
@@ -26,20 +26,20 @@ Belt and braces: a context-level route aborts ``fZytfe`` for the whole test, so 
 fall-through in the driver cannot bill.
 
 **Side effect:** the contract and aspect tests let ``rqZuUc`` through (it is free), so
-a run that sends one leaves an empty "Untitled Scene" in the project. gflow has no scene
+a run that sends one leaves an empty "Untitled Scene" in the project. supra has no scene
 delete; remove them from Flow's Scenes tab if wanted.
 
 The ``e2e_video`` tests run one real extend, then two in a row on the same clip (#1346:
 the second continues the workflow the first created), and spend Veo credits — opt in with
-``GFLOW_CLI_E2E_RUN_VIDEO=1`` and only with the account owner's consent.
+``SUPRA_CLI_E2E_RUN_VIDEO=1`` and only with the account owner's consent.
 
-Env: ``GFLOW_CLI_E2E_PROFILE`` (profile served flow.google.com), ``GFLOW_CLI_E2E_PROJECT``,
-``GFLOW_CLI_E2E_EXTEND_MEDIA`` (a finished video in that project) and
-``GFLOW_CLI_E2E_EXTEND_ASPECT`` (that clip's aspect, default ``16:9``).
+Env: ``SUPRA_CLI_E2E_PROFILE`` (profile served flow.google.com), ``SUPRA_CLI_E2E_PROJECT``,
+``SUPRA_CLI_E2E_EXTEND_MEDIA`` (a finished video in that project) and
+``SUPRA_CLI_E2E_EXTEND_ASPECT`` (that clip's aspect, default ``16:9``).
 The zero-cap cases that extend a LOCAL copy of the clip with a ``--ref`` are opt-in with
-``GFLOW_CLI_E2E_EXTEND_UPLOAD=1``: they need a profile with Extend enabled whose one-time
+``SUPRA_CLI_E2E_EXTEND_UPLOAD=1``: they need a profile with Extend enabled whose one-time
 video-upload rights acceptance has been done in Flow (without it the run ends at an upload
-timeout, exit 27, before any reference is selected). ``GFLOW_CLI_E2E_EXTEND_SOURCE_FILE``
+timeout, exit 27, before any reference is selected). ``SUPRA_CLI_E2E_EXTEND_SOURCE_FILE``
 may point to a downloaded copy of the same clip; otherwise the test reads it from Flow.
 """
 
@@ -56,11 +56,11 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports import migrated_composer
-from gflow_cli.api.transports import migrated_extend as mx
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import (
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports import migrated_composer
+from supra.api.transports import migrated_extend as mx
+from supra.config import reset_settings
+from supra.errors import (
     ConfigurationError,
     ExtendUnavailableError,
     FlowHostMigratedError,
@@ -85,16 +85,16 @@ def _env(name: str, default: str | None = None) -> str:
 
 
 def _ids() -> tuple[str, str]:
-    return _env("GFLOW_CLI_E2E_PROJECT"), _env("GFLOW_CLI_E2E_EXTEND_MEDIA")
+    return _env("SUPRA_CLI_E2E_PROJECT"), _env("SUPRA_CLI_E2E_EXTEND_MEDIA")
 
 
 def _extend_disabled() -> bool:
-    return os.environ.get("GFLOW_CLI_E2E_EXTEND_DISABLED") == "1"
+    return os.environ.get("SUPRA_CLI_E2E_EXTEND_DISABLED") == "1"
 
 
 def _need_enabled_extend() -> None:
     if _extend_disabled():
-        pytest.skip("Flow disables Extend on this profile (GFLOW_CLI_E2E_EXTEND_DISABLED=1)")
+        pytest.skip("Flow disables Extend on this profile (SUPRA_CLI_E2E_EXTEND_DISABLED=1)")
 
 
 async def _block_fzytfe(route: Any, request: Any) -> None:
@@ -107,13 +107,13 @@ async def _block_fzytfe(route: Any, request: Any) -> None:
     await route.fallback()
 
 
-#: The launch ``gflow video extend`` makes under the matrix's visibility (#1554: ``auto`` is
-#: headless; ``GFLOW_CLI_BROWSER_VISIBILITY=headed`` runs the headed row).
+#: The launch ``supra video extend`` makes under the matrix's visibility (#1554: ``auto`` is
+#: headless; ``SUPRA_CLI_BROWSER_VISIBILITY=headed`` runs the headed row).
 _LAUNCH = BrowserVisibility(expected_visibility())
 
 
 async def _live_page(profile: Path) -> tuple[Any, Any]:
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     client = FlowApiClient(profile_dir=profile, transport="ui_automation", visibility=_LAUNCH)
     await client.__aenter__()
@@ -135,7 +135,7 @@ async def test_e2e_extend_submit_contract_at_zero_cost(
 ) -> None:
     _need_enabled_extend()
     project, media = _ids()
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
     seen: dict[str, Any] = {"rqZuUc": [], "fZytfe": [], "workflow": None}
 
@@ -221,9 +221,9 @@ async def test_e2e_a_foreign_aspect_is_aborted_by_the_production_guard(
 ) -> None:
     _need_enabled_extend()
     project, media = _ids()
-    source = _env("GFLOW_CLI_E2E_EXTEND_ASPECT", "16:9")
+    source = _env("SUPRA_CLI_E2E_EXTEND_ASPECT", "16:9")
     foreign = "9:16" if source == "16:9" else "16:9"
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
     transport, page = await _live_page(e2e_profile_dir)
     try:
@@ -247,9 +247,9 @@ async def test_e2e_a_disabled_extend_item_is_a_typed_refusal_not_a_timeout(
 ) -> None:
     """#1334: on a profile where Flow disables Extend, exit 35 (or 37), nothing sent."""
     if not _extend_disabled():
-        pytest.skip("needs a profile where Flow disables Extend (GFLOW_CLI_E2E_EXTEND_DISABLED=1)")
+        pytest.skip("needs a profile where Flow disables Extend (SUPRA_CLI_E2E_EXTEND_DISABLED=1)")
     project, media = _ids()
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
     sent: list[str] = []
     transport, page = await _live_page(e2e_profile_dir)
@@ -294,15 +294,15 @@ async def test_e2e_one_paid_extend_downloads_an_mp4(
     e2e_profile_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """SPENDS VEO CREDITS. One segment, end to end, through the client entry the CLI uses."""
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO") != "1":
-        pytest.skip("spends Veo credits — set GFLOW_CLI_E2E_RUN_VIDEO=1 (owner consent)")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO") != "1":
+        pytest.skip("spends Veo credits — set SUPRA_CLI_E2E_RUN_VIDEO=1 (owner consent)")
     _need_enabled_extend()
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.transports.migrated_extend import extend_key_seconds
-    from gflow_cli.api.transports.migrated_recover import read_clip
+    from supra.api.client import FlowApiClient
+    from supra.api.transports.migrated_extend import extend_key_seconds
+    from supra.api.transports.migrated_recover import read_clip
 
     project, media = _ids()
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
     # Read the source through Flow itself: the per-test catalog is empty, so a catalog
     # lookup (download_media) would raise before the extend.
@@ -348,13 +348,13 @@ async def test_e2e_a_clip_extended_once_extends_again(
 ) -> None:
     """SPENDS VEO CREDITS (two extends). #1346: the second extend of the same clip is billed
     and downloaded, not aborted by the route guard as a request for another workflow."""
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO") != "1":
-        pytest.skip("spends Veo credits — set GFLOW_CLI_E2E_RUN_VIDEO=1 (owner consent)")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO") != "1":
+        pytest.skip("spends Veo credits — set SUPRA_CLI_E2E_RUN_VIDEO=1 (owner consent)")
     _need_enabled_extend()
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     project, media = _ids()
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
     seconds: list[float] = []
     workflows: list[str] = []
@@ -403,7 +403,7 @@ def _ref_png(path: Path, size: tuple[int, int] = (512, 512)) -> Path:
 
 async def _source_clip_file(profile: Path, path: Path) -> Path:
     """The env clip's bytes, read through Flow itself, as a local file to upload ($0)."""
-    from gflow_cli.api.transports.migrated_recover import read_clip
+    from supra.api.transports.migrated_recover import read_clip
 
     project, media = _ids()
     transport, page = await _live_page(profile)
@@ -418,11 +418,11 @@ async def _source_clip_file(profile: Path, path: Path) -> Path:
 @pytest.mark.e2e_auth
 def test_e2e_cli_a_zero_cap_is_exit_45_and_nothing_is_submitted(e2e_env: dict[str, str]) -> None:
     """$0: every extend quotes above 0 credits, so the cap refuses before the click."""
-    from .test_image_uuid_ref_e2e import _events, _run_gflow
+    from .test_image_uuid_ref_e2e import _events, _run_supra
 
     _need_enabled_extend()
     project, media = _ids()
-    proc = _run_gflow(
+    proc = _run_supra(
         ["video", "extend", media, _PROMPT, "--project", project, "--max-credits", "0"]
         + ["--yes", "--json"],
         e2e_env,
@@ -449,20 +449,20 @@ def test_e2e_cli_a_zero_cap_extend_with_a_ref_uploads_it_and_submits_nothing(
     """$0 (#1581): the reference uploads and is picked, then the cap refuses before the click.
 
     The ``upload`` (local clip) cases and the project/landscape case are opt-in with
-    ``GFLOW_CLI_E2E_EXTEND_UPLOAD=1``: they need Extend enabled and the profile's one-time
+    ``SUPRA_CLI_E2E_EXTEND_UPLOAD=1``: they need Extend enabled and the profile's one-time
     video-upload rights acceptance done in Flow, or they end at exit 27 (upload timeout,
     recorded for project/landscape too) and prove nothing about the picker.
     """
-    from .test_image_uuid_ref_e2e import _events, _run_gflow
+    from .test_image_uuid_ref_e2e import _events, _run_supra
 
     _need_enabled_extend()
     opt_in = source_kind == "upload" or ref_shape == "landscape"
-    if opt_in and os.environ.get("GFLOW_CLI_E2E_EXTEND_UPLOAD") != "1":
-        pytest.skip("this case needs video-upload rights accepted (GFLOW_CLI_E2E_EXTEND_UPLOAD=1)")
+    if opt_in and os.environ.get("SUPRA_CLI_E2E_EXTEND_UPLOAD") != "1":
+        pytest.skip("this case needs video-upload rights accepted (SUPRA_CLI_E2E_EXTEND_UPLOAD=1)")
     project, media = _ids()
     source = media
     if source_kind == "upload":
-        source = os.environ.get("GFLOW_CLI_E2E_EXTEND_SOURCE_FILE") or str(
+        source = os.environ.get("SUPRA_CLI_E2E_EXTEND_SOURCE_FILE") or str(
             asyncio.run(_source_clip_file(e2e_profile_dir, tmp_path / "source.mp4"))
         )
     args = [
@@ -479,7 +479,7 @@ def test_e2e_cli_a_zero_cap_extend_with_a_ref_uploads_it_and_submits_nothing(
     ]
     size = LANDSCAPE if ref_shape == "landscape" else (512, 512)
     args.extend(["--ref", str(_ref_png(tmp_path / "ref.png", size))])
-    proc = _run_gflow([*args, "--yes", "--json"], e2e_env)
+    proc = _run_supra([*args, "--yes", "--json"], e2e_env)
     assert proc.returncode == 45, proc.stderr[-800:]
     error = json.loads(proc.stdout)["error"]
     assert error["charged"] == "no", error
@@ -501,7 +501,7 @@ async def test_e2e_local_upload_duration_and_ref_reach_the_submit_at_zero_cost(
     aborted before Flow bills it."""
     _need_enabled_extend()
     project, _ = _ids()
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
     source = await _source_clip_file(e2e_profile_dir, tmp_path / "source.mp4")
     ref = _ref_png(tmp_path / "ref.png")
@@ -564,18 +564,18 @@ def test_e2e_one_paid_local_upload_extend_with_a_ref(
 ) -> None:
     """SPENDS VEO CREDITS. A local clip at --duration 5 with one --ref, through the CLI:
     the output is an mp4 and the catalog lists the extended clip."""
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO") != "1":
-        pytest.skip("spends Veo credits — set GFLOW_CLI_E2E_RUN_VIDEO=1 (owner consent)")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO") != "1":
+        pytest.skip("spends Veo credits — set SUPRA_CLI_E2E_RUN_VIDEO=1 (owner consent)")
     _need_enabled_extend()
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
-    from .test_image_uuid_ref_e2e import _run_gflow
+    from .test_image_uuid_ref_e2e import _run_supra
 
     project, _ = _ids()
     source = asyncio.run(_source_clip_file(e2e_profile_dir, tmp_path / "source.mp4"))
     ref = _ref_png(tmp_path / "ref.png")
-    proc = _run_gflow(
+    proc = _run_supra(
         ["video", "extend", str(source), _PROMPT, "--project", project, "--duration", "5"]
         + ["--ref", str(ref), "--yes", "--json"],
         e2e_env,
@@ -585,8 +585,8 @@ def test_e2e_one_paid_local_upload_extend_with_a_ref(
     assert Path(payload["local_path"]).read_bytes()[4:8] == b"ftyp", payload
     assert payload["request"]["duration"] in (5, None), payload  # None: a separate Veo clip
     assert (payload["route"], payload["visibility"]) == ("ui", expected_visibility()), payload
-    with DataStore.open(Path(e2e_env["GFLOW_CLI_DB_PATH"])) as store:
+    with DataStore.open(Path(e2e_env["SUPRA_CLI_DB_PATH"])) as store:
         row = DataRepository(store).get_asset_by_flow_media_id(
-            e2e_env["GFLOW_CLI_PROFILE"], payload["media_id"]
+            e2e_env["SUPRA_CLI_PROFILE"], payload["media_id"]
         )
     assert row is not None, payload

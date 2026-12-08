@@ -18,8 +18,8 @@ import click
 import pytest
 from playwright.sync_api import Browser, Page, sync_playwright
 
-from gflow_cli.cli import main
-from gflow_cli.errors import EXIT_CODE_MAP, GFlowError
+from supra.cli import main
+from supra.errors import EXIT_CODE_MAP, SupraError
 
 _DOCS = Path(__file__).resolve().parents[1] / "website" / "docs"
 _PAGE = _DOCS / "onboarding-mockup.html"
@@ -143,26 +143,26 @@ def test_copy_button_copies_every_command_without_prompts(browser: Browser) -> N
             .map(c => c.textContent.trim()).join('\\n'))"""
     )
     assert copied == expected and all(copied), copied
-    assert "/plugin marketplace add ffroliva/gflow-cli\n/plugin install gflow@gflow-cli" in copied
+    assert "/plugin marketplace add ajithdo/C-F-mcp\n/plugin install supra@supra" in copied
     assert (
-        "gflow mcp setup\ngflow mcp setup --target cursor\ngflow mcp setup --target vscode"
+        "supra mcp setup\nsupra mcp setup --target cursor\nsupra mcp setup --target vscode"
         in copied
     )
     assert all(not line.startswith(("$", ">")) for text in copied for line in text.splitlines())
 
 
-def _gflow_commands() -> list[str]:
-    cmds = re.findall(r'<span class="cmd">(gflow [^<]+)</span>', _HTML)
+def _supra_commands() -> list[str]:
+    cmds = re.findall(r'<span class="cmd">(supra [^<]+)</span>', _HTML)
     return [c.replace("&quot;", '"').replace("&amp;", "&") for c in cmds]
 
 
-@pytest.mark.parametrize("command", _gflow_commands())
-def test_every_gflow_command_on_the_page_parses(command: str) -> None:
+@pytest.mark.parametrize("command", _supra_commands())
+def test_every_supra_command_on_the_page_parses(command: str) -> None:
     args = shlex.split(command)[1:]
     if args == ["--version"]:
         return
     cmd: click.Command = main
-    ctx = click.Context(main, info_name="gflow")
+    ctx = click.Context(main, info_name="supra")
     while isinstance(cmd, click.Group) and args and not args[0].startswith("-"):
         sub = cmd.get_command(ctx, args[0])
         assert sub is not None, f"{command}: no command {args[0]!r}"
@@ -176,7 +176,7 @@ def test_error_cards_name_real_exit_codes() -> None:
     cards = re.findall(r'<div class="error-title">(.+?) \(exit (\d+)\)</div>', _HTML)
     assert cards
     # A subclass such as ProfileLockedError inherits its parent's exit code.
-    classes: list[type[GFlowError]] = [GFlowError]
+    classes: list[type[SupraError]] = [SupraError]
     for cls in classes:
         classes.extend(cls.__subclasses__())
     codes = {
@@ -187,7 +187,7 @@ def test_error_cards_name_real_exit_codes() -> None:
     by_title = {(getattr(cls, "title", ""), code) for cls, code in codes.items()}
     for label, code in cards:
         if label == "No profiles found":
-            assert code == "2"  # a usage exit, raised before any GFlowError exists
+            assert code == "2"  # a usage exit, raised before any SupraError exists
         elif label.endswith("Error"):
             assert by_name.get(label) == int(code), label
         else:

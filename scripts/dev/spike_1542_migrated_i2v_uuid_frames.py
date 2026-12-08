@@ -69,8 +69,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.transports import migrated_composer as mc  # noqa: E402
-from gflow_cli.api.transports._mc_common import (  # noqa: E402
+from supra.api.transports import migrated_composer as mc  # noqa: E402
+from supra.api.transports._mc_common import (  # noqa: E402
     _GRID_TOKEN_JS,
     BATCHEXECUTE_GLOB,
     BOUND_CHIP,
@@ -93,10 +93,10 @@ from gflow_cli.api.transports._mc_common import (  # noqa: E402
     request_body,
     url_rpcid,
 )
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel  # noqa: E402
-from gflow_cli.config import get_settings  # noqa: E402
-from gflow_cli.data.repository import DataRepository  # noqa: E402
-from gflow_cli.data.store import DataStore  # noqa: E402
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel  # noqa: E402
+from supra.config import get_settings  # noqa: E402
+from supra.data.repository import DataRepository  # noqa: E402
+from supra.data.store import DataStore  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 

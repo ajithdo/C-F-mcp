@@ -2,7 +2,7 @@
 
 The browser submits real zero-credit writes and a second real tab verifies the
 persisted result. No generation control is invoked. One empty project is retained
-with a gflow-e2e-rpc prefix because Flow exposes no delete-project CLI route.
+with a supra-e2e-rpc prefix because Flow exposes no delete-project CLI route.
 
 The first ``jHPbke``, ``o8DA4`` and ``maseQ`` bodies are made unreadable; the ``o8DA4``
 one is the rename inside ``create_project``, so the explicit rename that follows is a
@@ -24,8 +24,8 @@ import pytest
 from playwright.async_api import Response
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports import migrated_composer as mc
+from supra.api.client import FlowApiClient
+from supra.api.transports import migrated_composer as mc
 
 scenarios("../features/migrated_rpc_readback.feature")
 
@@ -59,9 +59,9 @@ async def _reload_and_read(page: Any, project_id: str, media_id: str) -> tuple[s
     "bodies cannot be read"
 )
 def run(world: dict[str, Any]) -> None:
-    image = Path(os.environ.get("GFLOW_CLI_E2E_RPC_IMAGE", ""))
+    image = Path(os.environ.get("SUPRA_CLI_E2E_RPC_IMAGE", ""))
     if not image.is_file():
-        pytest.skip("Set GFLOW_CLI_E2E_RPC_IMAGE to an owned reference image")
+        pytest.skip("Set SUPRA_CLI_E2E_RPC_IMAGE to an owned reference image")
 
     async def drive() -> None:
         async with FlowApiClient(profile_dir=world["profile"]) as client:
@@ -86,9 +86,9 @@ def run(world: dict[str, Any]) -> None:
                     counts[rid] += 1
 
             page.on("request", requested)
-            wanted = "gflow-e2e-rpc-renamed-" + uuid.uuid4().hex[:8]
+            wanted = "supra-e2e-rpc-renamed-" + uuid.uuid4().hex[:8]
             with patch.object(Response, "text", unreadable):
-                created = await mc.create_project(page, "gflow-e2e-rpc-" + uuid.uuid4().hex[:8])
+                created = await mc.create_project(page, "supra-e2e-rpc-" + uuid.uuid4().hex[:8])
                 await mc.rename_project(page, created.project_id, wanted)
                 media_id, name = await mc.MigratedComposer().upload(page, created.project_id, image)
             title, tiles = await _reload_and_read(page, created.project_id, media_id)

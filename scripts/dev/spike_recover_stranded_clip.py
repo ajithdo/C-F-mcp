@@ -1,5 +1,5 @@
 """#865/#871: recover a stranded clip from the per-clip route — reference shape for
-`gflow data download <media_id>`.
+`supra data download <media_id>`.
 
 Measured 2026-09-17 against both orphans from #865, $0:
 
@@ -28,7 +28,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api.transports.batchexecute import generation_record, parse_frames  # noqa: E402
+from supra.api.transports.batchexecute import generation_record, parse_frames  # noqa: E402
 
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402, isort: skip
 

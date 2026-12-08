@@ -26,15 +26,15 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from gflow_cli.api.image import Model as ImageModel
-from gflow_cli.api.transports import agent_only_composer as aoc
-from gflow_cli.api.transports.migrated_composer import (
+from supra.api.image import Model as ImageModel
+from supra.api.transports import agent_only_composer as aoc
+from supra.api.transports.migrated_composer import (
     IMAGE_MODEL_MENU_MATCHERS,
     VIDEO_MODEL_MENU_MATCHERS,
     MigratedComposer,
 )
-from gflow_cli.api.video import VideoModel
-from gflow_cli.errors import ConfigurationError, UiSelectorDriftError
+from supra.api.video import VideoModel
+from supra.errors import ConfigurationError, UiSelectorDriftError
 
 if TYPE_CHECKING:  # pragma: no cover
     from playwright.async_api import Page
@@ -679,7 +679,7 @@ async def test_the_new_build_with_no_switch_is_not_called_agent_only_on_the_gear
     switch has been observed on this build: with only absences and the gear, the verdict
     stays fail-closed (drift), so a recoverable account whose switch is missing or late never
     gets its Agent-settings defaults written."""
-    from gflow_cli.api.transports import _mc_agent_mode
+    from supra.api.transports import _mc_agent_mode
 
     monkeypatch.setattr(_mc_agent_mode, "AGENT_ONLY_SETTLE_S", 0.1)
     assert not await _verdict(page, NEW_BUILD_NO_SWITCH)
@@ -689,7 +689,7 @@ async def test_the_new_build_with_no_switch_is_not_called_agent_only_on_the_gear
 async def test_the_new_build_with_a_switch_is_never_called_agent_only(
     page: Page, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.transports import _mc_agent_mode
+    from supra.api.transports import _mc_agent_mode
 
     monkeypatch.setattr(_mc_agent_mode, "AGENT_ONLY_SETTLE_S", 0.1)
     switch = (

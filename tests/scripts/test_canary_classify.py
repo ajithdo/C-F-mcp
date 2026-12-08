@@ -32,10 +32,10 @@ from scripts.canary.run_canary import (
 )
 
 _LEASE_TRACEBACK = (
-    "E   gflow_cli.errors.ProfileLockedError: Profile locked\nE   A live process holds this profile"
+    "E   supra.errors.ProfileLockedError: Profile locked\nE   A live process holds this profile"
 )
-_AUTH_TRACEBACK = "E   gflow_cli.errors.AuthMissingError: no saved session"
-_DRIFT_TRACEBACK = "E   gflow_cli.errors.UiSelectorDriftError: composer probe failed"
+_AUTH_TRACEBACK = "E   supra.errors.AuthMissingError: no saved session"
+_DRIFT_TRACEBACK = "E   supra.errors.UiSelectorDriftError: composer probe failed"
 
 
 def test_all_passing_is_green() -> None:
@@ -57,7 +57,7 @@ def test_genuine_failure_is_red() -> None:
 
 
 def test_lease_collision_is_deferred_not_red() -> None:
-    """Maintainer had gflow open. Neutral — nothing ran, nothing is broken."""
+    """Maintainer had supra open. Neutral — nothing ran, nothing is broken."""
     assert classify(auth_ok_before=True, pytest_rc=1, failure_text=_LEASE_TRACEBACK) == DEFERRED
 
 
@@ -75,14 +75,14 @@ def test_auth_shaped_failure_with_a_still_valid_session_is_red() -> None:
     """Regression guard for the first live run (2026-08-20).
 
     ``test_rest_upload_image_authenticates_after_sapisidhash`` failed with
-    ``AuthExpiredError``, yet ``gflow auth status`` verified clean immediately
+    ``AuthExpiredError``, yet ``supra auth status`` verified clean immediately
     afterwards. That is a real divergence between two auth surfaces, not
     session rot. A name-matching classifier reported it correctly only by
     accident (its list had missed ``AuthExpiredError`` entirely) — and once
     "fixed" by adding the name, it would have buried the finding as
     AUTH-EXPIRED. The still-valid session is what makes this RED.
     """
-    aisandbox = "E   gflow_cli.errors.AuthExpiredError: Authentication expired: Unauthorized"
+    aisandbox = "E   supra.errors.AuthExpiredError: Authentication expired: Unauthorized"
     assert (
         classify(auth_ok_before=True, pytest_rc=1, failure_text=aisandbox, auth_ok_after=True)
         == RED
@@ -149,7 +149,7 @@ def test_engine_downgrade_is_deferred_not_red() -> None:
     ConfigurationError's exit 11, so only the class name discriminates.
     """
     downgrade = (
-        "E   gflow_cli.errors.ProfileEngineDowngradeError: Profile was written "
+        "E   supra.errors.ProfileEngineDowngradeError: Profile was written "
         "by a newer Chromium: 151.0.7922.137 vs 149.0.7827.55"
     )
     assert classify(auth_ok_before=True, pytest_rc=1, failure_text=downgrade) == DEFERRED
@@ -278,7 +278,7 @@ def test_marker_mentioned_in_source_does_not_demote_a_real_failure() -> None:
 
 def test_real_raised_precondition_is_still_deferred() -> None:
     """Control for the guard above: the genuine raised form must still match."""
-    raised = "E   gflow_cli.errors.ProfileLockedError: Profile locked\n"
+    raised = "E   supra.errors.ProfileLockedError: Profile locked\n"
     assert is_precondition_failure(raised)
     assert classify(True, 1, raised) == DEFERRED
 
@@ -293,7 +293,7 @@ def test_all_skipped_run_is_not_green() -> None:
 def test_red_arm_requires_an_explicitly_false_post_probe() -> None:
     """Guards the None-vs-False distinction: a `not auth_ok_after` regression
     would silently downgrade every RED to AUTH-EXPIRED."""
-    drift = "E   gflow_cli.errors.UiSelectorDriftError: composer probe failed"
+    drift = "E   supra.errors.UiSelectorDriftError: composer probe failed"
     assert classify(True, 1, drift, auth_ok_after=None) == RED
     assert classify(True, 1, drift, auth_ok_after=True) == RED
     assert classify(True, 1, drift, auth_ok_after=False) == AUTH_EXPIRED
@@ -495,16 +495,16 @@ def test_the_project_reaches_the_e2e_child(monkeypatch: pytest.MonkeyPatch) -> N
     and an all-skipped drift check is the probe that watched nothing again."""
     from scripts.canary.run_canary import _child_env
 
-    monkeypatch.delenv("GFLOW_CLI_E2E_PROJECT", raising=False)
-    assert _child_env("p", "proj-1")["GFLOW_CLI_E2E_PROJECT"] == "proj-1"
-    assert "GFLOW_CLI_E2E_PROJECT" not in _child_env("p", "")
+    monkeypatch.delenv("SUPRA_CLI_E2E_PROJECT", raising=False)
+    assert _child_env("p", "proj-1")["SUPRA_CLI_E2E_PROJECT"] == "proj-1"
+    assert "SUPRA_CLI_E2E_PROJECT" not in _child_env("p", "")
 
 
 def test_a_stale_session_is_renewed_before_it_is_called_expired(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """2026-10-22..24: denon82 read AUTH-EXPIRED three nights running, yet a browser run
-    the same day refreshed its cookies and `auth status` then passed. `gflow auth renew`
+    the same day refreshed its cookies and `auth status` then passed. `supra auth renew`
     does that refresh headlessly at $0, so the canary renews once before giving up."""
     from scripts.canary import run_canary
 
@@ -538,10 +538,10 @@ def test_a_session_renew_cannot_fix_is_still_expired(monkeypatch: pytest.MonkeyP
 
 _LOCK_CASE_TEXT = (
     "E           PermissionError: [Errno 13] Permission denied\n"
-    "E           gflow_cli.errors.ProfileLockedError: Profile locked: profile is locked\n"
+    "E           supra.errors.ProfileLockedError: Profile locked: profile is locked\n"
 )
 _DRIFT_CASE_TEXT = (
-    "E   gflow_cli.errors.UiSelectorDriftError: Flow UI selector drift: migrated video upscale\n"
+    "E   supra.errors.UiSelectorDriftError: Flow UI selector drift: migrated video upscale\n"
 )
 
 
@@ -685,7 +685,7 @@ def test_a_locked_pre_probe_is_deferred_not_auth_expired(
 def test_probe_auth_reads_exit_11_as_no_verdict_and_does_not_renew(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`gflow auth status` exits 11 (ConfigurationError, including ProfileLockedError) when it
+    """`supra auth status` exits 11 (ConfigurationError, including ProfileLockedError) when it
     cannot open the profile; that says nothing about the session, and renew would hit the
     same lock."""
     from scripts.canary import run_canary

@@ -12,21 +12,21 @@ import pytest
 from click.testing import CliRunner
 from playwright.async_api import Page, Route
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model, ThinkingLevel
-from gflow_cli.api.transports import agent_only_composer as aoc
-from gflow_cli.api.transports import migrated_video_upscale as mvu
-from gflow_cli.api.transports._mc_common import IMAGE_MODEL_MENU_MATCHERS
-from gflow_cli.api.transports._mc_settings_pane import SettingsPaneMixin
-from gflow_cli.api.transports._ui_image import _resolve_labs_ui_mode
-from gflow_cli.api.transports.direct_http import direct_can_serve
-from gflow_cli.errors import (
+from supra.api.image import Aspect, GenerateImageRequest, Model, ThinkingLevel
+from supra.api.transports import agent_only_composer as aoc
+from supra.api.transports import migrated_video_upscale as mvu
+from supra.api.transports._mc_common import IMAGE_MODEL_MENU_MATCHERS
+from supra.api.transports._mc_settings_pane import SettingsPaneMixin
+from supra.api.transports._ui_image import _resolve_labs_ui_mode
+from supra.api.transports.direct_http import direct_can_serve
+from supra.errors import (
     ConfigurationError,
     CreditCapExceededError,
     TransportTimeoutError,
     UiSelectorDriftError,
     WireFormatError,
 )
-from gflow_cli.worker.codec import build_image_request
+from supra.worker.codec import build_image_request
 from tests.api._upscale_fakes import FakeItem, fake_page
 
 _CLASSIC_PANE_HTML = """<!doctype html><html><body>
@@ -353,7 +353,7 @@ async def test_video_upscale_4k_constants_credit_cap_and_non_retryable_errors() 
 
 
 def test_cli_image_t2i_accepts_thinking_level_and_rejects_multi_prompt() -> None:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     runner = CliRunner()
     res_multi = runner.invoke(
@@ -366,9 +366,9 @@ def test_cli_image_t2i_accepts_thinking_level_and_rejects_multi_prompt() -> None
 
 @pytest.mark.asyncio
 async def test_mcp_generate_image_validates_and_forwards_thinking_level() -> None:
-    from gflow_cli.mcp import tools as mcp_tools
+    from supra.mcp import tools as mcp_tools
 
-    bad = await mcp_tools.gflow_generate_image(prompt="lantern", thinking_level="extreme")
+    bad = await mcp_tools.supra_generate_image(prompt="lantern", thinking_level="extreme")
     assert bad["status"] == "error"
     assert bad["error"]["title"] == "Invalid thinking_level"
 
@@ -390,23 +390,23 @@ async def test_mcp_generate_image_validates_and_forwards_thinking_level() -> Non
         patch.object(mcp_tools, "default_project", return_value=None),
         patch.object(mcp_tools, "_run_generation_task", side_effect=fake_run),
     ):
-        ok = await mcp_tools.gflow_generate_image(prompt="lantern", thinking_level="HIGH")
+        ok = await mcp_tools.supra_generate_image(prompt="lantern", thinking_level="HIGH")
     assert ok["status"] == "completed"
     assert captured["payload"]["thinking_level"] == "high"  # type: ignore[index]
 
 
 @pytest.mark.asyncio
 async def test_mcp_upscale_video_accepts_4k_and_is_gated_by_no_spend() -> None:
-    from gflow_cli.mcp import server as mcp_server
-    from gflow_cli.mcp import tools as mcp_tools
+    from supra.mcp import server as mcp_server
+    from supra.mcp import tools as mcp_tools
 
-    assert "gflow_upscale_video" in mcp_server._SPEND_TOOLS  # pyright: ignore[reportPrivateUsage]
+    assert "supra_upscale_video" in mcp_server._SPEND_TOOLS  # pyright: ignore[reportPrivateUsage]
     run_mock = AsyncMock(return_value={"status": "ok", "scale": "4k"})
     with (
         patch.object(mcp_tools, "_resolve_and_validate_profile", return_value="default"),
         patch.object(mcp_tools, "_run_upscale_tool", run_mock),
     ):
-        res = await mcp_tools.gflow_upscale_video(
+        res = await mcp_tools.supra_upscale_video(
             media_id="3a56bb5e-92a2-44f4-9992-3c6a9bf0cd14",
             scale="4K",
         )

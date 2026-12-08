@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.data.models import AssetKind, AssetRecord, LocalFileRecord, ProjectRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.cli import main
+from supra.data.models import AssetKind, AssetRecord, LocalFileRecord, ProjectRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 
 def _seed_db(db_path: Path, *, media_id: str, profile: str = "default") -> None:
@@ -78,19 +78,19 @@ def _seed_cloud_db(db_path: Path, *, media_id: str, profile: str = "default") ->
                 bytes=None,
                 sha256=None,
                 storage_provider="s3",
-                cloud_uri="s3://gflow-test/images/2026-05-28/media-image-1.jpg",
+                cloud_uri="s3://supra-test/images/2026-05-28/media-image-1.jpg",
             )
         )
 
 
 def test_data_media_prints_media_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "default")
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "default")
     _seed_db(db, media_id="media-image-1")
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     reset_settings()
     runner = CliRunner()
@@ -104,31 +104,31 @@ def test_data_media_prints_media_record(tmp_path: Path, monkeypatch: pytest.Monk
 def test_data_media_labels_cloud_records_as_cloud_uri(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "default")
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "default")
     _seed_cloud_db(db, media_id="media-image-cloud")
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     reset_settings()
     runner = CliRunner()
     result = runner.invoke(main, ["data", "media", "media-image-cloud", "--profile", "default"])
     assert result.exit_code == 0, result.output
     assert "cloud_uri_1" in result.output
-    assert "s3://gflow-test/images/2026-05-28/media-image-1.jpg" in result.output
+    assert "s3://supra-test/images/2026-05-28/media-image-1.jpg" in result.output
     assert "local_path_1" not in result.output
 
 
 def test_data_media_missing_exits_non_zero(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "default")
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "default")
     _seed_db(db, media_id="media-image-1")  # seed one record so the DB exists
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     reset_settings()
     runner = CliRunner()
@@ -184,15 +184,15 @@ def test_data_media_finds_match_cross_profile_when_profile_omitted(
     """Closes #87 — a media_id present in `data list` must be findable by
     `data media <id>` without passing `--profile`, even when the row's
     profile is not the active default."""
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     # Seed under profile "default" but make the active profile something else
     # to force the cross-profile path — this is the original #87 repro shape.
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "other")
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "other")
     _seed_db(db, media_id="cross-profile-media", profile="default")
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     reset_settings()
     runner = CliRunner()
@@ -206,14 +206,14 @@ def test_data_media_disambiguates_when_multiple_profiles_match(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Two profiles each owning the same flow_media_id → require --profile."""
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "default")
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "default")
     _seed_db(db, media_id="shared-media", profile="default")
     _seed_extra_profile(db, profile="alice", media_id="shared-media", asset_id="asset-alice")
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     reset_settings()
     runner = CliRunner()
@@ -233,10 +233,10 @@ def test_data_media_disambiguation_shows_image_vs_video_kind(
     """Same flow_media_id under two profiles with different kinds (image vs
     video) — the disambiguation hint must show kind alongside each profile so
     the user can pick the right one without re-querying."""
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "default")
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "default")
     _seed_db(db, media_id="collision-id", profile="default")  # default → image
     _seed_extra_profile(
         db,
@@ -246,7 +246,7 @@ def test_data_media_disambiguation_shows_image_vs_video_kind(
         kind=AssetKind.VIDEO,
     )
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     reset_settings()
     runner = CliRunner()
@@ -261,13 +261,13 @@ def test_data_media_profile_flag_still_scopes_strictly(
 ) -> None:
     """With --profile passed, lookup must scope to that profile and report
     not-found if the row lives under a different profile."""
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "default")
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "default")
     _seed_db(db, media_id="row-under-default", profile="default")
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     reset_settings()
     runner = CliRunner()

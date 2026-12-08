@@ -1,4 +1,4 @@
-"""`gflow doctor` reports the direct-read ("wire") health of the default profile (G6, #1229).
+"""`supra doctor` reports the direct-read ("wire") health of the default profile (G6, #1229).
 
 SCENARIO row 25. The probe itself (what is sent, and when nothing is) is proven against a
 scripted Flow in tests/api/test_flow_wire.py; here `flow_wire.health` is stubbed so only the
@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli import profile_store
-from gflow_cli.api import flow_wire
-from gflow_cli.config import get_settings
-from gflow_cli.profile_store import NoDefaultProfileError, NoProfilesError
-from gflow_cli.services import doctor
+from supra import profile_store
+from supra.api import flow_wire
+from supra.config import get_settings
+from supra.profile_store import NoDefaultProfileError, NoProfilesError
+from supra.services import doctor
 
 
 def _health(status: str, build: str | None = None) -> object:
@@ -60,11 +60,11 @@ def test_an_accepted_session_passes_and_names_the_build(
 @pytest.mark.parametrize(
     ("status", "hint"),
     [
-        ("signed_out_shell", "gflow auth status"),
-        ("http_401", "gflow auth status"),
-        ("store_unreadable", "close Chrome on it, or run: gflow auth login"),
-        ("disabled", "GFLOW_CLI_WIRE_READS"),
-        ("proxy_configured", "GFLOW_CLI_BROWSER_PROXY"),
+        ("signed_out_shell", "supra auth status"),
+        ("http_401", "supra auth status"),
+        ("store_unreadable", "close Chrome on it, or run: supra auth login"),
+        ("disabled", "SUPRA_CLI_WIRE_READS"),
+        ("proxy_configured", "SUPRA_CLI_BROWSER_PROXY"),
         ("throttled", "wait"),
         ("network", "browser"),
         ("no_chrome_version", "browser"),
@@ -91,8 +91,8 @@ def test_every_other_status_is_info_and_never_flips_exit_33(
 @pytest.mark.parametrize(
     ("error", "hint"),
     [
-        (NoProfilesError("none"), "gflow auth login"),
-        (NoDefaultProfileError(["a", "b"]), "gflow auth use"),
+        (NoProfilesError("none"), "supra auth login"),
+        (NoDefaultProfileError(["a", "b"]), "supra auth use"),
     ],
 )
 def test_no_profile_to_probe_is_info_and_sends_nothing(
@@ -114,7 +114,7 @@ def test_no_profile_to_probe_is_info_and_sends_nothing(
 
 
 def test_the_suite_default_reports_disabled_with_no_stub(default_profile: None) -> None:
-    """tests/conftest.py sets GFLOW_CLI_WIRE_READS=0: the real probe answers without sending."""
+    """tests/conftest.py sets SUPRA_CLI_WIRE_READS=0: the real probe answers without sending."""
     [finding] = _check()
 
     assert finding.summary.startswith("status=disabled")

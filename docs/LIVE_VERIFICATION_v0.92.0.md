@@ -19,9 +19,9 @@
 
 | Change | Surface | Verified live? | Cost |
 |---|---|---|---|
-| MCP `output` confined to the output dir (GHSA-hqfj-4jww-76f2) | `gflow_generate_image` / `gflow_generate_video` | ✅ On `develop` before the fix, a relative `output` that climbed out of the output dir wrote the generated image outside it (the file was deleted after the run). On `develop@204b8b61`: the same call returns 400 `Invalid Output` and nothing is written outside; an `output` inside the output dir lands there (JPEG, 1024×1024, magic `ffd8ff`) | 2 images |
-| MCP `profile` must be a plain name (same advisory, found in review) | every tool that opens a profile, e.g. `gflow_get_credits` | ✅ Before the fix, a path-shaped `profile` naming an existing directory outside gflow's home made Chrome fill it with a user-data-dir (`Default/`, `Local State`, …) and gflow's ACL marker. On `develop@204b8b61`: 400 `Invalid Profile`, no browser starts, the directory stays empty | $0 |
-| MCP `out_dir` confined (same advisory) | `gflow_download_media`, `gflow_upscale_image`, `gflow_upscale_video` | ✅ `test_mcp_upscale_image_2k_e2e` on `ffroliva` with `out_dir` inside the output dir: passed (upscaled file larger than its source). The refusals happen before any Flow call and are covered by `tests/mcp/test_output_confinement.py` | $0 |
+| MCP `output` confined to the output dir (GHSA-hqfj-4jww-76f2) | `supra_generate_image` / `supra_generate_video` | ✅ On `develop` before the fix, a relative `output` that climbed out of the output dir wrote the generated image outside it (the file was deleted after the run). On `develop@204b8b61`: the same call returns 400 `Invalid Output` and nothing is written outside; an `output` inside the output dir lands there (JPEG, 1024×1024, magic `ffd8ff`) | 2 images |
+| MCP `profile` must be a plain name (same advisory, found in review) | every tool that opens a profile, e.g. `supra_get_credits` | ✅ Before the fix, a path-shaped `profile` naming an existing directory outside supra's home made Chrome fill it with a user-data-dir (`Default/`, `Local State`, …) and supra's ACL marker. On `develop@204b8b61`: 400 `Invalid Profile`, no browser starts, the directory stays empty | $0 |
+| MCP `out_dir` confined (same advisory) | `supra_download_media`, `supra_upscale_image`, `supra_upscale_video` | ✅ `test_mcp_upscale_image_2k_e2e` on `ffroliva` with `out_dir` inside the output dir: passed (upscaled file larger than its source). The refusals happen before any Flow call and are covered by `tests/mcp/test_output_confinement.py` | $0 |
 | Existing e2e kept meaningful under the new boundary | `test_image_download_failure_records_bdd.py` (#1035) | ✅ CLI + MCP scenarios, 2 passed: the MCP arm still reaches the unwritable directory it tests (exit-11 envelope) instead of being refused at the boundary | 2 images |
 | A `-o` video across filesystems (#1114) | `video` `-o` (CLI) and the MCP worker's `output_file` | ✅ on real mounts, spike [`2026-10-29-cross-device-relocate`](superpowers/spikes/2026-10-29-cross-device-relocate.md): Linux tmpfs → disk and Windows `C:` → SMB share. The pre-fix `Path.replace` raised errno 18 on both; the CLI relocation and `FlowWorker.process_task` landed the clip and removed the source; overwrite kept working. The generation client was a stub ($0) | $0 |
 
@@ -42,5 +42,5 @@
 
 ## Post-tag evidence
 
-Filled after the tag push: the `Release` workflow run, the PyPI upload of `gflow-cli==0.92.0`,
+Filled after the tag push: the `Release` workflow run, the PyPI upload of `supra==0.92.0`,
 and publication of GHSA-hqfj-4jww-76f2 with patched version `0.92.0`.

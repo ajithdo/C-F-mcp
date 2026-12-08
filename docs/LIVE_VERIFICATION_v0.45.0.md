@@ -68,8 +68,8 @@ important way: the cause was **ours**, not Flow's, and the spike below found it.
 ### 2.1 What the spike established
 
 Drove Flow's own character flow in a CDP-attached real Chrome
-(`gflow-agent-browser-spike`, `navigator.webdriver: false`) with full
-request/response capture, then diffed it against gflow's traffic. The two
+(`supra-agent-browser-spike`, `navigator.webdriver: false`) with full
+request/response capture, then diffed it against supra's traffic. The two
 requests were byte-comparable except for one block:
 
 ```jsonc
@@ -95,7 +95,7 @@ real but intermittent and is now reported as the typed retryable `FlowAppError`
 
 ### 2.3 Proof
 
-- `gflow character create --name "Overlay Hypothesis"` → `"status": "ok"`,
+- `supra character create --name "Overlay Hypothesis"` → `"status": "ok"`,
   `character_create.entity_patched`; read-back shows the character with its name
   **and** `thumbnail_media_id: fdaea0d2-…` — the first fully successful create
   since the breakage.
@@ -109,7 +109,7 @@ real but intermittent and is now reported as the typed retryable `FlowAppError`
   `--format-prompt` (#383) verification that was owed since 2026-07-26.
 
 A harness bug was fixed on the way: `_character_env` inherited the isolated
-`GFLOW_CLI_HOME`, so every subprocess test in that file exited 2 with
+`SUPRA_CLI_HOME`, so every subprocess test in that file exited 2 with
 "No session" before reaching Flow.
 
 ## 3. Error-classification fixes — ✅ VERIFIED (observed live, unit-pinned)

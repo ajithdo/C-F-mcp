@@ -28,8 +28,8 @@ v0.54.0 ships **no generation feature**; its user-facing surface is a login-mess
 Login (#470 message → session verified):
 
 ```
-4. When you're finished, simply close the Chrome window — that's how you let gflow know you're done.
-   gflow then verifies your Flow session automatically; there's nothing else to do.
+4. When you're finished, simply close the Chrome window — that's how you let supra know you're done.
+   supra then verifies your Flow session automatically; there's nothing else to do.
 {"strategy": "chrome", "source": "chrome", "user_email": "ffroliva@gmail.com", "event": "auth_flow_session_verified", "cli_version": "0.54.0", ...}
 [OK] Flow session verified (ffroliva@gmail.com).
 ```
@@ -54,13 +54,13 @@ Classic-UI `image t2i` (overlay / jitter / composer / mode controller):
 
 ## 4. User-Confirmable Outputs
 
-- **Image:** `~/Downloads/gflow-cli/images/2026-08-12/0754aa44-b5fd-42b8-85ee-e58e0fb25175_1.jpg` — a serene mountain lake at dawn, 1024×1024.
-- **Character face:** `~/Downloads/gflow-cli/characters/2026-08-12/character_da3cd647-6ea2-4075-af8b-9404c9897c37_slot0.jpg` — a red-fox portrait, 1376×768.
-- **Character entity:** `da3cd647-6ea2-4075-af8b-9404c9897c37` (`LiveVerify054`) in project `e00291af-a329-42de-ab2a-1dbcc71137fc` (browsable via `gflow character show --id da3cd647-…`).
+- **Image:** `~/Downloads/supra/images/2026-08-12/0754aa44-b5fd-42b8-85ee-e58e0fb25175_1.jpg` — a serene mountain lake at dawn, 1024×1024.
+- **Character face:** `~/Downloads/supra/characters/2026-08-12/character_da3cd647-6ea2-4075-af8b-9404c9897c37_slot0.jpg` — a red-fox portrait, 1376×768.
+- **Character entity:** `da3cd647-6ea2-4075-af8b-9404c9897c37` (`LiveVerify054`) in project `e00291af-a329-42de-ab2a-1dbcc71137fc` (browsable via `supra character show --id da3cd647-…`).
 
 ## 5. Known Condition (documented, not a blocker)
 
-The **first** `t2i` attempt hit the known Flow **agentic-UI cohort** behavior — the conversational agent returned *video* content for an image request. gflow correctly **detected and refused it** (`WireFormatError`, first-class guard at `api/client.py:1572`, remediation: `GFLOW_CLI_PREFER_CLASSIC=1`) rather than saving a wrong file. This is the pre-existing behavior tracked by open issue **#299** (UI-mode reliability / agentic driver hardening) — **not a 0.54.0 regression**. Forcing Classic UI worked around it, and the successful runs above followed. Recorded, not omitted.
+The **first** `t2i` attempt hit the known Flow **agentic-UI cohort** behavior — the conversational agent returned *video* content for an image request. supra correctly **detected and refused it** (`WireFormatError`, first-class guard at `api/client.py:1572`, remediation: `SUPRA_CLI_PREFER_CLASSIC=1`) rather than saving a wrong file. This is the pre-existing behavior tracked by open issue **#299** (UI-mode reliability / agentic driver hardening) — **not a 0.54.0 regression**. Forcing Classic UI worked around it, and the successful runs above followed. Recorded, not omitted.
 
 ## 6. Release Reconciliation Note
 

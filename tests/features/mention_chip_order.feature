@@ -12,7 +12,7 @@ Feature: Mention chips land in the order they were requested (#997)
   # click on a line of chips puts the caret. A faked page puts it wherever its author
   # decided. Cost: zero — existing project images are mentioned in place, nothing is
   # uploaded, nothing is submitted, and the composer is cleared afterwards.
-  # Needs GFLOW_CLI_E2E_PROJECT: a classic-composer project holding >= 4 captioned images.
+  # Needs SUPRA_CLI_E2E_PROJECT: a classic-composer project holding >= 4 captioned images.
 
   Scenario: four existing project images mentioned in sequence keep their order
     Given a flow.google.com project holding at least four captioned images

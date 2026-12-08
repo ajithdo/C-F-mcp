@@ -1,4 +1,4 @@
-"""Click-runner tests for `gflow image upload` and `gflow image t2i`."""
+"""Click-runner tests for `supra image upload` and `supra image t2i`."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import pytest
 import structlog
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import AssetInfo, GeneratedImage
+from supra.api.dto import AssetInfo, GeneratedImage
 from tests.cli.fakes import _make_generated_image, _make_t2i_client
 
 
@@ -45,7 +45,7 @@ class FakeRecorder:
         """Mirrors ``OperationRecorder.verify_media_attribution`` (issue #283)
         so CLI-wiring tests exercise the same already-recorded/raise contract
         without a real ``DataStore``."""
-        from gflow_cli.errors import MediaAttributionError
+        from supra.errors import MediaAttributionError
 
         already_recorded = [
             img.media_name
@@ -72,7 +72,7 @@ def _make_mock_client(*, asset_name: str = "asset-uuid-123") -> MagicMock:
     client.__aenter__ = AsyncMock(return_value=client)
     client.__aexit__ = AsyncMock(return_value=None)
     client.create_project = AsyncMock(
-        return_value=MagicMock(project_id="proj-1", title="gflow-cli upload")
+        return_value=MagicMock(project_id="proj-1", title="supra upload")
     )
     client.upload_image = AsyncMock(
         return_value=AssetInfo(
@@ -97,7 +97,7 @@ _MEDIA = "f9efcc22-495d-4c89-9b9b-f9dce015742b"
 
 def _migrated_client() -> MagicMock:
     """flow.google.com: the in-place (``maseQ``) upload answers with the media id."""
-    from gflow_cli.api.image import ImageRef
+    from supra.api.image import ImageRef
 
     client = _make_mock_client()
     client.upload_reference_in_place = AsyncMock(
@@ -107,12 +107,12 @@ def _migrated_client() -> MagicMock:
 
 
 def _invoke_upload(runner: CliRunner, tmp_path: Path, client: MagicMock, *args: str) -> object:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     with (
-        patch("gflow_cli.cli_image_upload.FlowApiClient", return_value=client),
-        patch("gflow_cli.cli_image_upload._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_image_upload._resolve_profile", return_value="default"),
+        patch("supra.cli_image_upload.FlowApiClient", return_value=client),
+        patch("supra.cli_image_upload._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_image_upload._resolve_profile", return_value="default"),
     ):
         return runner.invoke(main, ["image", "upload", *args])
 
@@ -152,7 +152,7 @@ class TestImageUploadMigrated:
         """#1804: ``--project`` omitted creates one; a title Flow did not keep is a warning."""
         import json
 
-        from gflow_cli.api.dto import ProjectInfo
+        from supra.api.dto import ProjectInfo
 
         png = tmp_path / "hero.png"
         png.write_bytes(_PNG)
@@ -169,9 +169,9 @@ class TestImageUploadMigrated:
         self, runner: CliRunner, tmp_path: Path, as_json: bool
     ) -> None:
         """#1820: the project exists even though the upload failed, so its title is reported."""
-        from gflow_cli.api.dto import ProjectInfo
-        from gflow_cli.api.image import describe_result_warning
-        from gflow_cli.errors import MediaUploadRejectedError
+        from supra.api.dto import ProjectInfo
+        from supra.api.image import describe_result_warning
+        from supra.errors import MediaUploadRejectedError
 
         png = tmp_path / "hero.png"
         png.write_bytes(_PNG)
@@ -195,7 +195,7 @@ class TestImageUploadMigrated:
         self, runner: CliRunner, tmp_path: Path
     ) -> None:
         """The recorded upload is what ``--ref <id>`` resolves in place (#933/#995)."""
-        from gflow_cli.cli_image import _classify_ref, _enrich_uuid_refs
+        from supra.cli_image import _classify_ref, _enrich_uuid_refs
 
         png = tmp_path / "hero.png"
         png.write_bytes(_PNG)
@@ -217,8 +217,8 @@ class TestImageUploadMigrated:
     ) -> None:
         key = tmp_path / "id_rsa.png"
         key.write_bytes(b"-----BEGIN OPENSSH PRIVATE KEY-----")
-        with patch("gflow_cli.cli_image_upload.FlowApiClient") as client_cls:
-            from gflow_cli.cli import main
+        with patch("supra.cli_image_upload.FlowApiClient") as client_cls:
+            from supra.cli import main
 
             result = runner.invoke(main, ["image", "upload", str(key)])
         assert result.exit_code == 2, result.output
@@ -230,7 +230,7 @@ class TestImageUploadMigrated:
     ) -> None:
         import json
 
-        from gflow_cli.errors import DataStoreError
+        from supra.errors import DataStoreError
 
         class _BrokenRecorder(FakeRecorder):
             def record_upload_image(self, **kwargs: object) -> None:
@@ -238,7 +238,7 @@ class TestImageUploadMigrated:
 
         png = tmp_path / "hero.png"
         png.write_bytes(_PNG)
-        with patch("gflow_cli.cli_image_upload.OperationRecorder.open") as open_:
+        with patch("supra.cli_image_upload.OperationRecorder.open") as open_:
             open_.return_value = _BrokenRecorder()
             result = _invoke_upload(
                 runner, tmp_path, _migrated_client(), str(png), "--project", _PROJECT, "--json"
@@ -258,7 +258,7 @@ class TestImageUploadMigrated:
         assert _MEDIA in result.output  # but the stored upload's id was printed first
 
     def test_a_flow_rejection_exits_27(self, runner: CliRunner, tmp_path: Path) -> None:
-        from gflow_cli.errors import MediaUploadRejectedError
+        from supra.errors import MediaUploadRejectedError
 
         png = tmp_path / "hero.png"
         png.write_bytes(_PNG)
@@ -277,11 +277,11 @@ class TestImageUpload:
         client = _make_mock_client(asset_name="asset-uuid-123")
 
         with (
-            patch("gflow_cli.cli_image_upload.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image_upload._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image_upload._resolve_profile", return_value="default"),
+            patch("supra.cli_image_upload.FlowApiClient", return_value=client),
+            patch("supra.cli_image_upload._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image_upload._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -290,9 +290,9 @@ class TestImageUpload:
             )
 
         assert result.exit_code == 0, result.output
-        # Lock the wire contract: project must be titled "gflow-cli upload" so
+        # Lock the wire contract: project must be titled "supra upload" so
         # uploads don't pollute the user's library with untitled drafts.
-        client.create_project.assert_awaited_once_with(title="gflow-cli upload")
+        client.create_project.assert_awaited_once_with(title="supra upload")
         client.upload_image.assert_awaited_once()
         # The UUID must be visible in stdout (primary user-facing value).
         assert "asset-uuid-123" in result.output
@@ -307,13 +307,13 @@ class TestImageUpload:
         # _resolve_profile is the single chokepoint — assert it's invoked with None
         # when --profile is omitted, which is what "uses default" means in this CLI.
         with (
-            patch("gflow_cli.cli_image_upload.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image_upload._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image_upload.FlowApiClient", return_value=client),
+            patch("supra.cli_image_upload._make_provider_dir", return_value=tmp_path / "prof"),
             patch(
-                "gflow_cli.cli_image_upload._resolve_profile", return_value="default"
+                "supra.cli_image_upload._resolve_profile", return_value="default"
             ) as resolve_mock,
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -327,7 +327,7 @@ class TestImageUpload:
     def test_image_upload_errors_on_missing_file(self, runner: CliRunner, tmp_path: Path) -> None:
         missing = tmp_path / "does_not_exist.png"
         # No mocks needed — Click's `exists=True` should reject before any I/O.
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main,
@@ -351,7 +351,7 @@ class TestI2iRefCap:
             "33333333-3333-3333-3333-333333333333",
             "44444444-4444-4444-4444-444444444444",
         ]
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         args = ["image", "i2i", "stylize", "--model", "imagen4"]
         for u in uuids:
@@ -371,7 +371,7 @@ class TestImageT2I:
     def test_unknown_migrated_character_returns_reference_not_found(
         self, runner: CliRunner, tmp_path: Path
     ) -> None:
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         client = _make_t2i_client()
         characters = [{"entityId": "another", "entityInfo": {"displayName": "CatalogOnly"}}]
@@ -379,9 +379,9 @@ class TestImageT2I:
         client._list_characters = AsyncMock(return_value=(characters, "batchexecute:Zzl0ze"))
         out_dir = tmp_path / "out"
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
             result = runner.invoke(
                 main,
@@ -405,7 +405,7 @@ class TestImageT2I:
         assert error["charged"] == "no" and error["retryable"] is False
         assert error["next_action"] == "fix_input"
         assert "@Missing" in error["detail"] and "CatalogOnly" not in error["detail"]
-        assert "gflow character list --project <id>" in error["remediation_hint"]
+        assert "supra character list --project <id>" in error["remediation_hint"]
         client.generate_image.assert_not_called()
         client.generate_images_batch.assert_not_called()
 
@@ -415,11 +415,11 @@ class TestImageT2I:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -446,11 +446,11 @@ class TestImageT2I:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -466,7 +466,7 @@ class TestImageT2I:
         assert written == ["m1_1.png", "m2_2.png", "m3_3.png"], written
 
     def test_t2i_invalid_aspect_errors(self, runner: CliRunner) -> None:
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main,
@@ -478,7 +478,7 @@ class TestImageT2I:
 
     @pytest.mark.parametrize("count", ["0", "5"])
     def test_t2i_invalid_count_errors(self, runner: CliRunner, count: str) -> None:
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main,
@@ -494,11 +494,11 @@ class TestImageT2I:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -516,7 +516,7 @@ class TestImageT2I:
 
         assert result.exit_code == 0, result.output
         # Inspect the GenerateImageRequest passed to generate_image.
-        from gflow_cli.api.image import Model
+        from supra.api.image import Model
 
         call = client.generate_image.await_args
         assert call is not None
@@ -541,7 +541,7 @@ def _make_i2i_client(
     client.__aenter__ = AsyncMock(return_value=client)
     client.__aexit__ = AsyncMock(return_value=None)
     client.create_project = AsyncMock(
-        return_value=MagicMock(project_id="proj-1", title="gflow-cli i2i")
+        return_value=MagicMock(project_id="proj-1", title="supra i2i")
     )
     client.upload_image = AsyncMock(
         return_value=AssetInfo(
@@ -576,11 +576,11 @@ class TestImageJsonOutput:
         client = _make_t2i_client(images=[_make_generated_image(media_name="m1")])
         out_dir = tmp_path / "out"
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -599,7 +599,7 @@ class TestImageJsonOutput:
         assert data["images"][0]["local_path"].endswith("m1_1.png")
 
     def test_t2i_json_rejects_multi_prompt(self, runner: CliRunner) -> None:
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main,
@@ -617,11 +617,11 @@ class TestImageJsonOutput:
         out_dir = tmp_path / "out"
         uuid = "11111111-1111-1111-1111-111111111111"
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -647,11 +647,11 @@ class TestImageJsonOutput:
 
         client = _make_t2i_client(images=[_make_generated_image(media_name="m1")])
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -675,18 +675,18 @@ class TestImageJsonOutput:
         """#1784: the requested title did not stick; the run succeeds and says so."""
         import json as _json
 
-        from gflow_cli.api.dto import ProjectInfo
+        from supra.api.dto import ProjectInfo
 
         client = _make_t2i_client(images=[_make_generated_image(media_name="m1")])
         client.create_project.return_value = ProjectInfo(
             "proj-x", "Flow default", title_unconfirmed=True
         )
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -712,11 +712,11 @@ class TestImageI2I:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -739,7 +739,7 @@ class TestImageI2I:
     ) -> None:
         """`--tool` on i2i rewrites the prompt and threads original_prompt + tool
         onto the GenerateImageRequest for recording (PR2 broaden)."""
-        from gflow_cli.tools.invocation import AppliedTool
+        from supra.tools.invocation import AppliedTool
 
         png = tmp_path / "hero.png"
         png.write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -755,14 +755,14 @@ class TestImageI2I:
 
         # i2i tool expansion now flows through services.mentions.resolve_and_apply,
         # which imports apply_tool_option from its source module at call time.
-        monkeypatch.setattr("gflow_cli._cli_helpers.apply_tool_option", fake_apply)
+        monkeypatch.setattr("supra._cli_helpers.apply_tool_option", fake_apply)
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -793,11 +793,11 @@ class TestImageI2I:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -823,11 +823,11 @@ class TestImageI2I:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -856,7 +856,7 @@ class TestImageI2I:
 
     def test_i2i_errors_on_no_refs(self, runner: CliRunner) -> None:
         """`image i2i` without any --ref must exit 2 with a clear message."""
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         # No mocks — should fail Click validation BEFORE any I/O.
         result = runner.invoke(
@@ -875,7 +875,7 @@ class TestImageI2I:
     def test_i2i_errors_on_missing_ref_file(self, runner: CliRunner, tmp_path: Path) -> None:
         """`--ref nonexistent.png` (looks like a path, file missing) → exit 2."""
         missing = tmp_path / "does_not_exist.png"
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main,
@@ -914,12 +914,12 @@ class TestImageI2I:
         ref = {"empty": "", "dot": ".", "folder": str(folder), "symlink-to-folder": str(link)}[kind]
         monkeypatch.chdir(tmp_path)
         client = MagicMock()
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
             result = runner.invoke(main, ["image", command, "a cat", "--ref", ref])
 
@@ -932,12 +932,12 @@ class TestImageI2I:
     ) -> None:
         """A path resolve() rejects outright (here a NUL byte) exits 2, not a traceback."""
         client = MagicMock()
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
             result = runner.invoke(main, ["image", "i2i", "a cat", "--ref", "bad\x00ref.png"])
 
@@ -952,14 +952,14 @@ class TestImageI2I:
 
 
 class TestImageBatch:
-    """CLI contract tests for `gflow image batch`."""
+    """CLI contract tests for `supra image batch`."""
 
     def test_batch_help_does_not_mention_same_project(
         self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """--same-project must NOT appear in --help output after Phase 4 removal."""
-        monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
-        from gflow_cli.cli import main
+        monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
+        from supra.cli import main
 
         result = runner.invoke(main, ["image", "batch", "--help"])
 
@@ -970,8 +970,8 @@ class TestImageBatch:
         self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """--help must explain that all prompts share one project and mention jitter."""
-        monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
-        from gflow_cli.cli import main
+        monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
+        from supra.cli import main
 
         result = runner.invoke(main, ["image", "batch", "--help"])
 
@@ -991,10 +991,10 @@ class TestImageBatch:
         self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
         """Passing --same-project must produce exit 2 (unknown option) after removal."""
-        monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
         manifest = tmp_path / "prompts.tsv"
         manifest.write_text("a cat\n")
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(main, ["image", "batch", str(manifest), "--same-project"])
 
@@ -1014,8 +1014,8 @@ class TestTransportFlag:
     def test_t2i_help_shows_transport_flag(
         self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
-        from gflow_cli.cli import main
+        monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
+        from supra.cli import main
 
         result = runner.invoke(main, ["image", "t2i", "--help"])
 
@@ -1025,8 +1025,8 @@ class TestTransportFlag:
     def test_i2i_help_shows_transport_flag(
         self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
-        from gflow_cli.cli import main
+        monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
+        from supra.cli import main
 
         result = runner.invoke(main, ["image", "i2i", "--help"])
 
@@ -1036,8 +1036,8 @@ class TestTransportFlag:
     def test_upload_help_shows_transport_flag(
         self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
-        from gflow_cli.cli import main
+        monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
+        from supra.cli import main
 
         result = runner.invoke(main, ["image", "upload", "--help"])
 
@@ -1045,7 +1045,7 @@ class TestTransportFlag:
         assert "--transport" in result.output
 
     def test_t2i_rejects_unknown_transport_value(self, runner: CliRunner) -> None:
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main,
@@ -1058,15 +1058,15 @@ class TestTransportFlag:
     def test_t2i_accepts_valid_transport_evaluate_fetch(
         self, runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # Experimental keys are gated behind GFLOW_CLI_EXPERIMENTAL_TRANSPORTS=1 at
+        # Experimental keys are gated behind SUPRA_CLI_EXPERIMENTAL_TRANSPORTS=1 at
         # the CLI Choice list (AUDIT_E1 Section B). Set env + reload so the Click
         # decorator picks up the expanded transport_choices().
         import importlib
 
-        import gflow_cli.cli as _cli_mod
-        import gflow_cli.cli_image as _cli_image_mod
+        import supra.cli as _cli_mod
+        import supra.cli_image as _cli_image_mod
 
-        monkeypatch.setenv("GFLOW_CLI_EXPERIMENTAL_TRANSPORTS", "1")
+        monkeypatch.setenv("SUPRA_CLI_EXPERIMENTAL_TRANSPORTS", "1")
         importlib.reload(_cli_image_mod)
         importlib.reload(_cli_mod)
 
@@ -1075,9 +1075,9 @@ class TestTransportFlag:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client) as mock_cls,
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client) as mock_cls,
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
             result = runner.invoke(
                 _cli_mod.main,
@@ -1095,10 +1095,10 @@ class TestTransportFlag:
     ) -> None:
         import importlib
 
-        import gflow_cli.cli as _cli_mod
-        import gflow_cli.cli_image as _cli_image_mod
+        import supra.cli as _cli_mod
+        import supra.cli_image as _cli_image_mod
 
-        monkeypatch.setenv("GFLOW_CLI_EXPERIMENTAL_TRANSPORTS", "1")
+        monkeypatch.setenv("SUPRA_CLI_EXPERIMENTAL_TRANSPORTS", "1")
         importlib.reload(_cli_image_mod)
         importlib.reload(_cli_mod)
 
@@ -1107,9 +1107,9 @@ class TestTransportFlag:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client) as mock_cls,
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client) as mock_cls,
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
             result = runner.invoke(
                 _cli_mod.main,
@@ -1135,12 +1135,12 @@ class TestRecorderIntegration:
         recorder = FakeRecorder()
 
         with (
-            patch("gflow_cli.cli_image_upload.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image_upload._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image_upload._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image.OperationRecorder.open", return_value=recorder),
+            patch("supra.cli_image_upload.FlowApiClient", return_value=client),
+            patch("supra.cli_image_upload._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image_upload._resolve_profile", return_value="default"),
+            patch("supra.cli_image.OperationRecorder.open", return_value=recorder),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1167,12 +1167,12 @@ class TestRecorderIntegration:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image.OperationRecorder.open", return_value=recorder),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.OperationRecorder.open", return_value=recorder),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1194,7 +1194,7 @@ class TestRecorderIntegration:
     def test_t2i_records_cloud_storage_info_after_download(
         self, runner: CliRunner, tmp_path: Path
     ) -> None:
-        from gflow_cli.storage import CloudStorageInfo
+        from supra.storage import CloudStorageInfo
 
         images = [_make_generated_image(media_name="m1")]
         client = _make_t2i_client(images=images)
@@ -1206,17 +1206,17 @@ class TestRecorderIntegration:
         )
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image.OperationRecorder.open", return_value=recorder),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.OperationRecorder.open", return_value=recorder),
             patch(
-                "gflow_cli.cli_image.cloud_info_from_path",
+                "supra.cli_image.cloud_info_from_path",
                 return_value=cloud_info,
                 create=True,
             ) as cloud_info_mock,
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1244,12 +1244,12 @@ class TestRecorderIntegration:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image.OperationRecorder.open", return_value=recorder),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.OperationRecorder.open", return_value=recorder),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1285,12 +1285,12 @@ class TestRecorderIntegration:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image.OperationRecorder.open", return_value=recorder),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.OperationRecorder.open", return_value=recorder),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1324,7 +1324,7 @@ class TestRecorderIntegration:
         install_log_capture: structlog.testing.LogCapture,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        from gflow_cli.errors import DataStoreError
+        from supra.errors import DataStoreError
 
         images = [_make_generated_image(media_name="m1")]
         client = _make_t2i_client(images=images)
@@ -1345,17 +1345,17 @@ class TestRecorderIntegration:
         )
 
         # Prevent CLI bootstrap from overwriting the test's LogCapture chain.
-        import gflow_cli.cli as _cli_mod
+        import supra.cli as _cli_mod
 
         monkeypatch.setattr(_cli_mod, "configure_logging", lambda *a, **kw: None)
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image.OperationRecorder.open", return_value=recorder),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.OperationRecorder.open", return_value=recorder),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1392,16 +1392,16 @@ class TestRecordGeneratedImagesSafeEscalation:
 
     @staticmethod
     def _call(recorder: FakeRecorder, *, tmp_path: Path) -> None:
-        from gflow_cli.api.dto import ProjectInfo
-        from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-        from gflow_cli.cli_image import _record_generated_images_safe
+        from supra.api.dto import ProjectInfo
+        from supra.api.image import Aspect, GenerateImageRequest, Model
+        from supra.cli_image import _record_generated_images_safe
 
         image = _make_generated_image(media_name="m1")
         _record_generated_images_safe(
             recorder,  # type: ignore[arg-type]
             profile_name="default",
             profile_dir=tmp_path / "prof",
-            project=ProjectInfo(project_id="p1", title="gflow-cli t2i"),
+            project=ProjectInfo(project_id="p1", title="supra t2i"),
             project_created=True,
             request=GenerateImageRequest(
                 prompt="a cat", aspect=Aspect.PORTRAIT, model=Model.NARWHAL
@@ -1415,7 +1415,7 @@ class TestRecordGeneratedImagesSafeEscalation:
     def test_data_integrity_error_escalates_to_media_attribution_error(
         self, tmp_path: Path
     ) -> None:
-        from gflow_cli.errors import DataIntegrityError, MediaAttributionError
+        from supra.errors import DataIntegrityError, MediaAttributionError
 
         class _RaisingRecorder(FakeRecorder):
             def record_generated_images(self, **kwargs: object) -> None:
@@ -1438,7 +1438,7 @@ class TestRecordGeneratedImagesSafeEscalation:
         ``link_operation_asset`` write failure) is unrelated to media
         attribution and must fall through to the same warn-and-continue path
         as a plain ``DataStoreError`` — never escalated."""
-        from gflow_cli.errors import DataIntegrityError
+        from supra.errors import DataIntegrityError
 
         class _RaisingRecorder(FakeRecorder):
             def record_generated_images(self, **kwargs: object) -> None:
@@ -1450,7 +1450,7 @@ class TestRecordGeneratedImagesSafeEscalation:
         self._call(_RaisingRecorder(), tmp_path=tmp_path)
 
     def test_generic_data_store_error_still_warns_and_does_not_raise(self, tmp_path: Path) -> None:
-        from gflow_cli.errors import DataStoreError
+        from supra.errors import DataStoreError
 
         class _RaisingRecorder(FakeRecorder):
             def record_generated_images(self, **kwargs: object) -> None:
@@ -1474,12 +1474,12 @@ class TestMediaAttributionGuardWiring:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image.OperationRecorder.open", return_value=recorder),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.OperationRecorder.open", return_value=recorder),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1502,12 +1502,12 @@ class TestMediaAttributionGuardWiring:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image.OperationRecorder.open", return_value=recorder),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.OperationRecorder.open", return_value=recorder),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1529,11 +1529,11 @@ class TestImageProjectFlag:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1572,12 +1572,12 @@ class TestImageProjectFlag:
             return refs
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image._enrich_uuid_refs", side_effect=_spy),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image._enrich_uuid_refs", side_effect=_spy),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1603,11 +1603,11 @@ class TestImageProjectFlag:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1630,11 +1630,11 @@ class TestImageProjectFlag:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1655,11 +1655,11 @@ class TestReferenceEntityFlag:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1690,11 +1690,11 @@ class TestReferenceEntityFlag:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1725,7 +1725,7 @@ class TestImageIdValidation:
     (they reach page.goto + a CSS selector)."""
 
     def test_t2i_rejects_bad_project_id(self, runner: CliRunner) -> None:
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main, ["image", "t2i", "a cat", "--project", "bad/id"], catch_exceptions=False
@@ -1734,7 +1734,7 @@ class TestImageIdValidation:
         assert "project id" in result.output.lower()
 
     def test_i2i_rejects_bad_entity_id(self, runner: CliRunner) -> None:
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main,
@@ -1759,16 +1759,16 @@ class TestT2iEntityGuards:
     def test_multiprompt_with_project_runs_the_batch_in_it(
         self, runner: CliRunner, tmp_path: Path
     ) -> None:
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         async def _fake_run_batch(**_kwargs: object) -> list[object]:
             return []
 
         with (
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "p"),
-            patch("gflow_cli.cli_image.run_image_batch", side_effect=_fake_run_batch) as run,
-            patch("gflow_cli.cli_image.render_image_batch_summary", return_value=0),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "p"),
+            patch("supra.cli_image.run_image_batch", side_effect=_fake_run_batch) as run,
+            patch("supra.cli_image.render_image_batch_summary", return_value=0),
         ):
             result = runner.invoke(
                 main,
@@ -1782,16 +1782,16 @@ class TestT2iEntityGuards:
         self, runner: CliRunner, tmp_path: Path
     ) -> None:
         # #975: --project-name was accepted on a multi-prompt run and then dropped.
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         async def _fake_run_batch(**_kwargs: object) -> list[object]:
             return []
 
         with (
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "p"),
-            patch("gflow_cli.cli_image.run_image_batch", side_effect=_fake_run_batch) as run,
-            patch("gflow_cli.cli_image.render_image_batch_summary", return_value=0),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "p"),
+            patch("supra.cli_image.run_image_batch", side_effect=_fake_run_batch) as run,
+            patch("supra.cli_image.render_image_batch_summary", return_value=0),
         ):
             result = runner.invoke(
                 main,
@@ -1802,7 +1802,7 @@ class TestT2iEntityGuards:
         assert run.call_args.kwargs["project_title"] == "My shoot"
 
     def test_multiprompt_with_entity_errors(self, runner: CliRunner) -> None:
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main, ["image", "t2i", "a", "b", "--reference-entity", "e1"], catch_exceptions=False
@@ -1814,7 +1814,7 @@ class TestT2iEntityGuards:
 class TestI2iCapCountsEntities:
     def test_i2i_cap_counts_refs_plus_entities(self, runner: CliRunner) -> None:
         # imagen4 caps at 3; 2 image refs + 2 entities = 4 → rejected at CLI.
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         args = ["image", "i2i", "x", "--model", "imagen4"]
         for u in (
@@ -1847,15 +1847,15 @@ class TestProjectCreatedRecording:
         captured: dict = {}
         client = _make_t2i_client()
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
             patch(
-                "gflow_cli.cli_image.OperationRecorder.open",
+                "supra.cli_image.OperationRecorder.open",
                 return_value=self._fake_recorder(captured),
             ),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1869,15 +1869,15 @@ class TestProjectCreatedRecording:
         captured: dict = {}
         client = _make_t2i_client()
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
             patch(
-                "gflow_cli.cli_image.OperationRecorder.open",
+                "supra.cli_image.OperationRecorder.open",
                 return_value=self._fake_recorder(captured),
             ),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1894,11 +1894,11 @@ class TestImageInstructionsFlag:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1920,7 +1920,7 @@ class TestImageInstructionsFlag:
         call = client.generate_image.await_args
         assert call is not None
         req = call.kwargs["req"]
-        from gflow_cli.api.image import AgentInstruction
+        from supra.api.image import AgentInstruction
 
         assert req.instructions == (
             AgentInstruction("do X"),
@@ -1933,11 +1933,11 @@ class TestImageInstructionsFlag:
         out_dir = tmp_path / "out"
 
         with (
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             result = runner.invoke(
                 main,
@@ -1959,12 +1959,12 @@ class TestImageInstructionsFlag:
         call = client.generate_image.await_args
         assert call is not None
         req = call.kwargs["req"]
-        from gflow_cli.api.image import AgentInstruction
+        from supra.api.image import AgentInstruction
 
         assert req.instructions == (AgentInstruction("do Z"),)
 
     def test_t2i_instructions_rejects_multi_prompt(self, runner: CliRunner) -> None:
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main,
@@ -1976,11 +1976,11 @@ class TestImageInstructionsFlag:
         assert "single-prompt" in result.output
 
 
-def test_image_batch_gflow_error_before_any_prompt_exits_with_its_code(tmp_path: Path) -> None:
+def test_image_batch_supra_error_before_any_prompt_exits_with_its_code(tmp_path: Path) -> None:
     """`image batch` on the migrated host exits 36 with the error's message instead of a
     traceback and exit 1."""
-    from gflow_cli.cli import main
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.cli import main
+    from supra.errors import FlowHostMigratedError
 
     async def _raise(**_kwargs: object) -> list[object]:
         raise FlowHostMigratedError(detail="Flow served the migrated flow.google.com frontend")
@@ -1988,9 +1988,9 @@ def test_image_batch_gflow_error_before_any_prompt_exits_with_its_code(tmp_path:
     manifest = tmp_path / "prompts.tsv"
     manifest.write_text("a red brick\na blue brick\n")
     with (
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "profile"),
-        patch("gflow_cli.cli_image.run_manifest_image_batch", side_effect=_raise),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "profile"),
+        patch("supra.cli_image.run_manifest_image_batch", side_effect=_raise),
     ):
         result = CliRunner().invoke(
             main, ["image", "batch", str(manifest), "--out", str(tmp_path / "out")]
@@ -2004,9 +2004,9 @@ def test_image_batch_gflow_error_before_any_prompt_exits_with_its_code(tmp_path:
 def test_image_batch_partial_failure_lists_saved_images_then_exits(tmp_path: Path) -> None:
     """A fail-fast stop after some prompts finished prints the saved paths and the error,
     and exits with the error's code, instead of a traceback."""
-    from gflow_cli.cli import main
-    from gflow_cli.errors import BatchPartialError, exit_code_for
-    from gflow_cli.image_batch import BatchOutcome, BatchPromptItem
+    from supra.cli import main
+    from supra.errors import BatchPartialError, exit_code_for
+    from supra.image_batch import BatchOutcome, BatchPromptItem
 
     saved = tmp_path / "out" / "prompt_0_0.jpg"
     error = BatchPartialError(
@@ -2027,9 +2027,9 @@ def test_image_batch_partial_failure_lists_saved_images_then_exits(tmp_path: Pat
     manifest = tmp_path / "prompts.tsv"
     manifest.write_text("a red brick\na blue brick\n")
     with (
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "profile"),
-        patch("gflow_cli.cli_image.run_manifest_image_batch", side_effect=_raise),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "profile"),
+        patch("supra.cli_image.run_manifest_image_batch", side_effect=_raise),
     ):
         result = CliRunner(env={"COLUMNS": "400"}).invoke(
             main, ["image", "batch", str(manifest), "--out", str(tmp_path / "out")]

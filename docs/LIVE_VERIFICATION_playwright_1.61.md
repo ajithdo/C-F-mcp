@@ -60,7 +60,7 @@ downloaded. **The upload path — the one 1.62.0 wedged — works on 1.61.0.**
 Driven via the CLI so `--duration` could be omitted (see Layer 5):
 
 ```
-gflow video i2v tmp/c5e3f668-...jpg "slow gentle camera push in, cinematic" --model veo-lite
+supra video i2v tmp/c5e3f668-...jpg "slow gentle camera push in, cinematic" --model veo-lite
 ```
 
 Structlog trace, in order:
@@ -111,7 +111,7 @@ the Flow editor; refusing to proceed
 
 **A/B verified as pre-existing.** Identical failure, same probe, on
 **playwright 1.59.0** (24.33s) and **1.61.0** (28.16s). Also reproduced with
-`GFLOW_CLI_E2E_VIDEO_DURATION=8` — the 8s tab is missing too, so the drift is
+`SUPRA_CLI_E2E_VIDEO_DURATION=8` — the 8s tab is missing too, so the drift is
 the whole duration-tab UI, not one value.
 
 Consequence: **`--duration` is currently broken for i2v against live Flow**, on

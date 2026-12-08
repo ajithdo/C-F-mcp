@@ -13,7 +13,7 @@ from urllib.parse import quote_plus
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
+from supra.api.client import FlowApiClient
 from tests.e2e.test_project_title_warnings_e2e import _abort_submits
 
 _URL = "https://flow.google.com/_/AisandboxUi/data/batchexecute"

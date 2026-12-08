@@ -1,6 +1,6 @@
 """Server-side attribution: what model ACTUALLY generated a media (issue #586).
 
-gflow records which model produced an image from two different sources:
+supra records which model produced an image from two different sources:
 
 * classic — the `batchGenerateImages` RESPONSE (`dto.py:183`) — observed truth
 * agentic — the REQUEST we sent (`agentic.py:914`) — our own intent
@@ -16,7 +16,7 @@ The agentic driver documents these fields as unobservable because they live in a
 Web-Worker SSE stream Playwright cannot see. That is true of the DOM and of
 page-level network events — and it does not follow that they are unknowable.
 `flow.projectInitialData` returns every one of them, keyed by the media UUID the
-scraper already extracts, through a fetcher gflow already has
+scraper already extracts, through a fetcher supra already has
 (`client.fetch_project_listing`, ~0.5s, cookie auth, free).
 
 The fixture is a real captured payload from an agentic run (PR #389 live
@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.services.catalog_sync import parse_media_attribution
+from supra.services.catalog_sync import parse_media_attribution
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "flow_project_listing_media.json"
 _MEDIA = "67d7bf3a-79b3-4125-9ac7-a19cd1d0a598"

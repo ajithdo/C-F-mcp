@@ -9,7 +9,7 @@ false-positive class. Costs 1 Veo credit.
 
 Skipped by default; opt in with::
 
-    GFLOW_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e_video -v \\
+    SUPRA_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e_video -v \\
         tests/e2e/test_video_r2v_ref_cap_e2e.py
 
 The cap-reject paths (4 refs against veo-lite, 1 ref against veo-quality
@@ -27,8 +27,8 @@ from pathlib import Path
 import pytest
 import structlog
 
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.video import (
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.video import (
     Aspect,
     GenerateVideoRequest,
     Mode,
@@ -80,20 +80,20 @@ async def test_e2e_r2v_at_cap_veo_lite_succeeds(
     """
     # Undo the autouse `_isolate_settings` fixture (tests/conftest.py) so
     # profile lookup resolves to the user's real platformdirs path (where the
-    # live Chrome session was planted by `gflow auth login`). Isolation is the
+    # live Chrome session was planted by `supra auth login`). Isolation is the
     # right default for non-e2e but breaks e2e session-dependent tests.
     import os
 
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
-    from gflow_cli.config import reset_settings
+    from supra.auth import profile_dir as _resolve_profile_dir
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
     reset_settings()
 
-    name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not name:
-        pytest.skip("set GFLOW_CLI_E2E_PROFILE to a logged-in profile name")
+        pytest.skip("set SUPRA_CLI_E2E_PROFILE to a logged-in profile name")
     e2e_profile_dir = _resolve_profile_dir(name)
     if not e2e_profile_dir.exists():
         pytest.skip(f"profile dir not found: {e2e_profile_dir}")

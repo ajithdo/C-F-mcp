@@ -22,10 +22,10 @@ import pytest
 from playwright.async_api import async_playwright
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api._flow_session import _is_target_closed  # pyright: ignore[reportPrivateUsage]
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import EXIT_CODE_MAP, BrowserSessionClosedError, GFlowError
+from supra.api._flow_session import _is_target_closed  # pyright: ignore[reportPrivateUsage]
+from supra.api.image import GenerateImageRequest
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import EXIT_CODE_MAP, BrowserSessionClosedError, SupraError
 
 scenarios("../features/closed_page_after_click_e2e.feature")
 
@@ -104,7 +104,7 @@ def _submit_image(world: dict[str, Any]) -> None:
 @then("it fails with exit 9, charged maybe, not retryable, next action reconcile")
 def _reconcile(world: dict[str, Any]) -> None:
     error = world["error"]
-    assert isinstance(error, GFlowError), f"expected a gflow error, got {error!r}"
+    assert isinstance(error, SupraError), f"expected a supra error, got {error!r}"
     assert not isinstance(error, BrowserSessionClosedError)
     assert EXIT_CODE_MAP[type(error)] == 9, type(error)
     emitted = error.to_problem_details()["next_action"]  # what every surface emits
@@ -116,8 +116,8 @@ def _reconcile(world: dict[str, Any]) -> None:
 @then("it fails with Playwright's closed-page error")
 def _closed_error(world: dict[str, Any]) -> None:
     error = world["error"]
-    # Not a gflow error: the session maps it to BrowserSessionClosedError (exit 15).
-    assert not isinstance(error, GFlowError), f"expected the raw closed-page error, got {error!r}"
+    # Not a supra error: the session maps it to BrowserSessionClosedError (exit 15).
+    assert not isinstance(error, SupraError), f"expected the raw closed-page error, got {error!r}"
     assert error is not None and _is_target_closed(error), repr(error)
 
 

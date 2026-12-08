@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.config import Settings
-from gflow_cli.diagnostics import BundleDir, IncidentRecorder
-from gflow_cli.errors import (
+from supra.config import Settings
+from supra.diagnostics import BundleDir, IncidentRecorder
+from supra.errors import (
     AuthExpiredError,
     ConfigurationError,
     ContentPolicyError,
@@ -332,7 +332,7 @@ class TestCaptureFailure:
         """Review fix: a page that hangs past every timeout must not cost the
         whole bundle — journals stage first, page artifacts share the budget
         via a deadline, and the fingerprint still registers for suppression."""
-        import gflow_cli.diagnostics as diag
+        import supra.diagnostics as diag
 
         monkeypatch.setattr(diag, "_CAPTURE_BUDGET_S", 0.3)
         monkeypatch.setattr(diag, "_DOM_TIMEOUT_S", 0.1)
@@ -425,8 +425,8 @@ def test_every_mode_switch_error_arm_is_a_capture_trigger() -> None:
     adding it here silently turns capture OFF for that failure, and nothing else
     in the suite would notice.
     """
-    from gflow_cli.diagnostics import _capture_triggers, _screenshot_triggers
-    from gflow_cli.errors import (
+    from supra.diagnostics import _capture_triggers, _screenshot_triggers
+    from supra.errors import (
         FlowAgentUiError,
         FlowAppError,
         FlowHostMigratedError,
@@ -443,7 +443,7 @@ def test_every_mode_switch_error_arm_is_a_capture_trigger() -> None:
 def test_a_rejected_upload_writes_an_incident_bundle() -> None:
     """#770: exit 27 names "some dialog" without being able to say which; the bundle's
     screenshot is the only evidence of what that dialog was."""
-    from gflow_cli.diagnostics import _capture_triggers
-    from gflow_cli.errors import MediaUploadRejectedError
+    from supra.diagnostics import _capture_triggers
+    from supra.errors import MediaUploadRejectedError
 
     assert MediaUploadRejectedError in _capture_triggers()

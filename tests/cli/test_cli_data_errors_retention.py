@@ -1,4 +1,4 @@
-"""`gflow data errors export` + `prune` — bounded retention & export (#345)."""
+"""`supra data errors export` + `prune` — bounded retention & export (#345)."""
 
 from __future__ import annotations
 
@@ -10,14 +10,14 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.cli_data import _parse_older_than
-from gflow_cli.data.models import OperationKind
-from gflow_cli.data.queries import export_errors, list_errors
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import WafRejectionError
+from supra.cli import main
+from supra.cli_data import _parse_older_than
+from supra.data.models import OperationKind
+from supra.data.queries import export_errors, list_errors
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import WafRejectionError
 
 
 def _seed_failed_op(db_path: Path, *, profile: str = "default", detail: str = "blocked") -> None:
@@ -69,14 +69,14 @@ def test_parse_older_than_rejects_junk(text: str) -> None:
 
 
 def test_export_errors_returns_all_unbounded(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     for _ in range(3):
         _seed_failed_op(db)
     assert len(export_errors(db_path=db)) == 3
 
 
 def test_export_errors_older_than_filters(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)  # recent
     assert export_errors(db_path=db, older_than=timedelta(days=30)) == []
     _backdate_all(db, days=100)
@@ -84,9 +84,9 @@ def test_export_errors_older_than_filters(tmp_path: Path) -> None:
 
 
 def test_data_errors_export_cli_to_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     out = tmp_path / "errors.jsonl"
     result = CliRunner().invoke(main, ["data", "errors", "export", "--out-file", str(out)])
     assert result.exit_code == 0, result.output
@@ -99,7 +99,7 @@ def test_data_errors_export_cli_to_file(tmp_path: Path, monkeypatch: pytest.Monk
 
 
 def test_prune_deletes_only_old_rows(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db, profile="old")
     _backdate_all(db, days=100)  # make the first row old
     _seed_failed_op(db, profile="fresh")  # a recent row
@@ -111,7 +111,7 @@ def test_prune_deletes_only_old_rows(tmp_path: Path) -> None:
 
 
 def test_prune_dry_run_deletes_nothing(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)
     _backdate_all(db, days=100)
     with DataStore.open(db) as store:
@@ -125,7 +125,7 @@ def test_prune_dry_run_deletes_nothing(tmp_path: Path) -> None:
 def test_prune_clears_operation_assets_children(tmp_path: Path) -> None:
     """A failed op with a linked operation_assets row must prune without an FK
     error (child rows removed first)."""
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)
     with DataStore.open(db) as store, store.transaction(immediate=True):
         conn = store.conn
@@ -150,8 +150,8 @@ def test_prune_clears_operation_assets_children(tmp_path: Path) -> None:
 def test_data_errors_prune_requires_older_than(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     result = CliRunner().invoke(main, ["data", "errors", "prune"])
     assert result.exit_code == 2
     assert "--older-than" in result.output
@@ -160,29 +160,29 @@ def test_data_errors_prune_requires_older_than(
 def test_data_errors_prune_cli_reports_count(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)
     _backdate_all(db, days=100)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     result = CliRunner().invoke(main, ["data", "errors", "prune", "--older-than", "90d"])
     assert result.exit_code == 0, result.output
     assert "Pruned 1" in result.output
 
 
 def test_data_errors_export_cli_stdout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     result = CliRunner().invoke(main, ["data", "errors", "export"])
     assert result.exit_code == 0, result.output
     assert json.loads(result.output.strip().splitlines()[-1])["error_type"] == "waf-rejection"
 
 
 def test_data_errors_prune_dry_run_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)
     _backdate_all(db, days=100)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     result = CliRunner().invoke(
         main, ["data", "errors", "prune", "--older-than", "90d", "--dry-run"]
     )
@@ -194,9 +194,9 @@ def test_data_errors_prune_dry_run_cli(tmp_path: Path, monkeypatch: pytest.Monke
 def test_data_errors_prune_cli_nothing_to_delete(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)  # recent — not older than 90d
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     result = CliRunner().invoke(main, ["data", "errors", "prune", "--older-than", "90d"])
     assert result.exit_code == 0, result.output
     assert "No failed operations older than the cutoff." in result.output

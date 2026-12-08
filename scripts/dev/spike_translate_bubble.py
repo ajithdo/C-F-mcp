@@ -1,7 +1,7 @@
 """Spike (#1695): which launch switch keeps Chrome's Translate bubble from opening.
 
 $0, no Flow account. Each arm launches system Chrome headed and off-screen through
-Playwright (as gflow's generation launch does) on a fresh temporary profile whose
+Playwright (as supra's generation launch does) on a fresh temporary profile whose
 Chrome UI language is forced to a non-English locale through ``Local State``
 (``intl.app_locale``), loads an English page from 127.0.0.1, and lists the visible
 on-screen top-level windows owned by this script's Chrome processes. The Translate
@@ -30,8 +30,8 @@ from typing import Any
 
 from playwright.async_api import async_playwright
 
-from gflow_cli.browser_manager import disable_features_args, window_position_args
-from gflow_cli.config import BrowserEngine
+from supra.browser_manager import disable_features_args, window_position_args
+from supra.config import BrowserEngine
 
 # The script launches plain Playwright, so it reads that driver's list, whatever engine is set.
 _FEATURES = disable_features_args(BrowserEngine.PLAYWRIGHT)
@@ -193,7 +193,7 @@ def _patch_existing(profile: Path) -> None:
 async def _arm(
     name: str, url: str, ui: str, extra: list[str], pref: bool | None, existing: bool = False
 ) -> dict[str, Any]:
-    with tempfile.TemporaryDirectory(prefix="gflow-spike-1695-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="supra-spike-1695-") as tmp:
         profile = Path(tmp) / "profile"
         _seed_profile(profile, ui, pref)
         result: dict[str, Any] = {"arm": name}

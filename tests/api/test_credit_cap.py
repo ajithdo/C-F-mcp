@@ -3,15 +3,15 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from gflow_cli.api.credit_cap import (
+from supra.api.credit_cap import (
     CreditBudget,
     account_failed_spend,
     enforce_credit_cap,
     parse_credit_quote,
 )
-from gflow_cli.api.video import GenerateVideoRequest
-from gflow_cli.config import Settings
-from gflow_cli.errors import CreditCapExceededError
+from supra.api.video import GenerateVideoRequest
+from supra.config import Settings
+from supra.errors import CreditCapExceededError
 
 
 @pytest.mark.parametrize(
@@ -80,8 +80,8 @@ def test_agents_doc_and_e2e_refusal_pin_credit_cap_exit_and_omni_1_2() -> None:
 
 
 def test_preserve_credit_cap_partials_and_mcp_docstring_preserved() -> None:
-    from gflow_cli.api import credit_cap
-    from gflow_cli.mcp.tools import gflow_generate_video
+    from supra.api import credit_cap
+    from supra.mcp.tools import supra_generate_video
 
     preserve = getattr(credit_cap, "preserve_credit_cap_partials", None)
     assert callable(preserve)
@@ -99,16 +99,16 @@ def test_preserve_credit_cap_partials_and_mcp_docstring_preserved() -> None:
     assert pre_submit.charged == "yes"
     assert pre_submit.next_action == "reconcile"
 
-    doc = gflow_generate_video.__doc__ or ""
+    doc = supra_generate_video.__doc__ or ""
     assert "Optional Veo model — 'veo_lite', 'veo_fast', 'veo_quality'" in doc
     assert "Optional clip length in seconds (mirrors the CLI ``--duration``):" in doc
 
 
 def test_max_credits_setting_and_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert Settings(max_credits=10).max_credits == 10
-    monkeypatch.setenv("GFLOW_CLI_MAX_CREDITS", "10")
+    monkeypatch.setenv("SUPRA_CLI_MAX_CREDITS", "10")
     assert Settings(_env_file=None).max_credits == 10
-    monkeypatch.setenv("GFLOW_CLI_MAX_CREDITS", "-1")
+    monkeypatch.setenv("SUPRA_CLI_MAX_CREDITS", "-1")
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
 

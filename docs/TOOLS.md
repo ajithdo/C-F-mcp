@@ -1,12 +1,12 @@
 # Tools Framework
 
-`gflow-cli` ships a lightweight, **TOML-defined "tool"** concept — the CLI analogue of Google
+`supra` ships a lightweight, **TOML-defined "tool"** concept — the CLI analogue of Google
 Flow's **Tools** menu. A **tool** is a named, single-purpose transform layered on top of base
 generation (think: a reusable prompt/workflow preset). The first built-in tool is
 [`creative-director`](PROMPT_EXPANSION.md), which rewrites a terse prompt into a vivid one using
 Google's five-component formula.
 
-This document covers the framework: the `gflow tools` command group, the `--tool` option on
+This document covers the framework: the `supra tools` command group, the `--tool` option on
 generation commands, the TOML schema, how a tool is defined, and the MCP exposure. For the
 Creative Director tool itself (formula, domain styles, banned keywords, LLM wiring), see
 [PROMPT_EXPANSION.md](PROMPT_EXPANSION.md).
@@ -17,7 +17,7 @@ Creative Director tool itself (formula, domain styles, banned keywords, LLM wiri
 
 A tool is invoked uniformly in two ways:
 
-- **Standalone** — `gflow tools run <name> "<input>"` runs the transform and prints the result
+- **Standalone** — `supra tools run <name> "<input>"` runs the transform and prints the result
   (pipeable). No generation, no credits.
 - **Inline on a generation command** — `--tool/-t <name>[:k=v]` (repeatable) on `image t2i` /
   `i2i` / `generate` / `batch`, `video t2v` / `i2v` / `r2v` / `generate` / `chain` / `edit`. The
@@ -31,37 +31,37 @@ rewriting) is a deferred design — see
 ### Lineage
 
 The design mirrors Google Flow's **Tools** menu (Discover / Simple Sketch / Mockup / Scene
-Explorer / …). gflow-cli does **not** port Flow's catalogue; it provides the *seam* and ships one
+Explorer / …). supra does **not** port Flow's catalogue; it provides the *seam* and ships one
 tool. The CLI verbs map onto Flow's affordances: `tools list` ≈ Discover, `tools show` ≈ the tool
 card, `tools run` / `--tool` ≈ invoking the tool.
 
 ---
 
-## 2. The `gflow tools` command group
+## 2. The `supra tools` command group
 
-### `gflow tools list [--json]`
+### `supra tools list [--json]`
 
 Discover the registered tools.
 
 ```console
-$ gflow tools list
+$ supra tools list
 Name               Title              Category   Description
 creative-director  Creative Director  both       Rewrite a terse prompt into a vivid one using Google's 5-component formula.
 ```
 
 `--json` emits one object per tool with `{name, title, description, category, requires_env}`.
 
-### `gflow tools show <name> [--json]`
+### `supra tools show <name> [--json]`
 
 Inspect a single tool — title, description, category, required env vars, and the available
 **styles** (domain modes). A style that is image-only or video-only is rendered with its category
 in parentheses so you can tell same-named image/video styles apart:
 
 ```console
-$ gflow tools show creative-director
+$ supra tools show creative-director
 Creative Director (creative-director) — both
 Rewrite a terse prompt into a vivid one using Google's 5-component formula.
-Requires env: GFLOW_CLI_LLM_API_KEY
+Requires env: SUPRA_CLI_LLM_API_KEY
 Styles: cinema (image), product (image), portrait (image), editorial (image), ui (image),
         logo (image), landscape (image), infographic (image), abstract (image),
         cinematic (video), documentary (video), animation (video), social (video),
@@ -70,16 +70,16 @@ Styles: cinema (image), product (image), portrait (image), editorial (image), ui
 
 `--json` emits the full spec.
 
-### `gflow tools run <name> "<input>" [--style <mode>] [--panels N] [--json]`
+### `supra tools run <name> "<input>" [--style <mode>] [--panels N] [--json]`
 
 Run a tool standalone. Useful for previewing an expansion, scripting, or piping into another
 command:
 
 ```console
-$ gflow tools run creative-director "a cat on a couch" --style cinema
+$ supra tools run creative-director "a cat on a couch" --style cinema
 A sleek black domestic shorthair cat reclining on a worn leather couch, ...
 
-$ gflow tools run creative-director "a cat" --json
+$ supra tools run creative-director "a cat" --json
 {"name": "creative-director", "original": "a cat", "expanded": "...", "was_expanded": true}
 ```
 
@@ -115,17 +115,17 @@ blocked in a previs tool or handed to a video model as a shot contract:
   direction is kept across panels. The output is plain paragraphs separated by a blank line,
   with no labels. The template asks for 4 panels by default. To request an exact count from
   1 to 20, use `--tool storyboard:panels=N` during generation or
-  `gflow tools run storyboard "chase" --panels N` for a standalone rewrite. In an MCP
+  `supra tools run storyboard "chase" --panels N` for a standalone rewrite. In an MCP
   generation request, pass `{"name": "storyboard", "options": {"panels": "6"}}` in the
   `tools` array to ask the model for six panels.
 
-The target comes from the command: `gflow video …` sends `Target medium: video` and
-`gflow image …` sends `Target medium: image`. `gflow tools run` has no target, so the model
+The target comes from the command: `supra video …` sends `Target medium: video` and
+`supra image …` sends `Target medium: image`. `supra tools run` has no target, so the model
 applies a video camera contract only when the prompt itself is for a video clip or shot.
 
 The target line is a bare label added to every tool's instruction when the command has a target;
 it asks for nothing by itself. The camera rules, and what each target changes, are the
-`system_template` of each tool's TOML under `src/gflow_cli/tools/builtin/`;
+`system_template` of each tool's TOML under `src/supra/tools/builtin/`;
 `tests/tools/test_builtin_camera_contract.py` pins them.
 
 ---
@@ -142,13 +142,13 @@ Examples:
 
 ```console
 # Single image, Creative Director with the "cinema" style
-gflow image t2i "a fox in the snow" --tool creative-director:style=cinema
+supra image t2i "a fox in the snow" --tool creative-director:style=cinema
 
 # Video, cinematic style
-gflow video t2v "a city at night" -t creative-director:style=cinematic
+supra video t2v "a city at night" -t creative-director:style=cinematic
 
 # Repeatable — tools chain left-to-right, each consuming the previous output
-gflow image t2i "a fox" --tool creative-director --tool some-other-tool
+supra image t2i "a fox" --tool creative-director --tool some-other-tool
 ```
 
 Where it is wired:
@@ -194,7 +194,7 @@ without collision — e.g. `creative-director` has both a `product` *image* styl
   (`tool 'X' does not support video generation.`).
 - A `style` value is validated against the domains available **for that category** — picking a
   video-only style on an image command is a usage error with the valid styles listed.
-- `gflow tools run` passes **no** category, so its style resolution is "first name match wins"
+- `supra tools run` passes **no** category, so its style resolution is "first name match wins"
   (preview mode).
 
 ---
@@ -202,7 +202,7 @@ without collision — e.g. `creative-director` has both a `product` *image* styl
 ## 5. The TOML schema
 
 A tool is a single TOML file validated into a Pydantic `ToolSpec`
-([`src/gflow_cli/tools/spec.py`](../src/gflow_cli/tools/spec.py)). All models are **frozen**
+([`src/supra/tools/spec.py`](../src/supra/tools/spec.py)). All models are **frozen**
 (immutable after load).
 
 ### Top-level (`ToolSpec`)
@@ -213,9 +213,9 @@ A tool is a single TOML file validated into a Pydantic `ToolSpec`
 | `title` | `str` | ✅ | Human-readable name (Flow card title). |
 | `description` | `str` | ✅ | One-line description (Flow card text). |
 | `category` | `"image" \| "video" \| "both"` | ✅ | Which generation commands the tool applies to. |
-| `author` | `str` | — | Defaults to `"gflow"`. |
+| `author` | `str` | — | Defaults to `"supra"`. |
 | `version` | `str` | ✅ | Hand-bumped on any behavior change (paired with `config_hash`, see [PROMPT_EXPANSION.md](PROMPT_EXPANSION.md)). |
-| `requires_env` | `tuple[str, ...]` | — | Env vars the tool needs (e.g. `GFLOW_CLI_LLM_API_KEY`). Informational only — not enforced. |
+| `requires_env` | `tuple[str, ...]` | — | Env vars the tool needs (e.g. `SUPRA_CLI_LLM_API_KEY`). Informational only — not enforced. |
 | `options_schema` | `dict[str, str]` | — | Declared option keys → help text; validated, then frozen to a read-only mapping. |
 | `config` | `ToolConfig` | ✅ | The behavior block. |
 
@@ -242,7 +242,7 @@ A tool is a single TOML file validated into a Pydantic `ToolSpec`
 
 ## 6. How a tool is applied (runtime contract)
 
-[`src/gflow_cli/tools/runtime.py`](../src/gflow_cli/tools/runtime.py):
+[`src/supra/tools/runtime.py`](../src/supra/tools/runtime.py):
 
 1. **`build_instruction(config, style, category, *, panels=None)`** — starts from `config.system_template`,
    appends the bare label `Target medium: image.` or `Target medium: video.` when a category is
@@ -259,7 +259,7 @@ A tool is a single TOML file validated into a Pydantic `ToolSpec`
 **Generation fallback.** Missing API key, a rate limit, a network error, a reply cut off at the
 output token limit, an empty or quote-only response degrades to the original prompt
 (`was_expanded=False`) and emits a stderr warning; an MCP generation reply includes a `prompt_tool_fallback` warning. A tool failure does not abort a
-generation. `gflow tools run` reports a typed error because expansion is its only job. See
+generation. `supra tools run` reports a typed error because expansion is its only job. See
 [PROMPT_EXPANSION.md §6](PROMPT_EXPANSION.md#6-never-fatal-contract).
 
 ---
@@ -268,11 +268,11 @@ generation. `gflow tools run` reports a typed error because expansion is its onl
 
 ### Built-in tools
 
-1. Write `src/gflow_cli/tools/builtin/<name>.toml` following the schema in §5.
+1. Write `src/supra/tools/builtin/<name>.toml` following the schema in §5.
 2. That's it — the loader auto-discovers every `*.toml` in the `builtin/` package via
    `importlib.resources` at startup
-   ([`loader.py`](../src/gflow_cli/tools/loader.py)), validates it into a `ToolSpec`, and the
-   registry ([`registry.py`](../src/gflow_cli/tools/registry.py)) exposes it under `spec.name`.
+   ([`loader.py`](../src/supra/tools/loader.py)), validates it into a `ToolSpec`, and the
+   registry ([`registry.py`](../src/supra/tools/registry.py)) exposes it under `spec.name`.
    Invalid TOML or a schema violation **fails loud** (`ConfigurationError`) the first time any
    `tools` / `--tool` path runs.
 3. Bump the tool's `version` whenever you change behavior; the `config_hash` (a SHA-256 of the
@@ -283,12 +283,12 @@ The registry is built once and memoized (`@lru_cache`), mirroring `config.get_se
 ### "My Tools" — user-authored tools
 
 You can add your own tools without touching the package: drop a TOML following the §5 schema into
-**`<GFLOW_CLI_HOME>/tools/*.toml`** (`GFLOW_CLI_HOME` defaults per OS — see
+**`<SUPRA_CLI_HOME>/tools/*.toml`** (`SUPRA_CLI_HOME` defaults per OS — see
 [CONFIGURATION.md](CONFIGURATION.md)). At startup the registry loads the packaged built-ins first,
 then layers your tools on top:
 
 - A user tool with a **new** name is registered alongside the built-ins and appears in
-  `gflow tools list`, `--tool`, and the MCP surface immediately.
+  `supra tools list`, `--tool`, and the MCP surface immediately.
 - A user tool whose name **matches a built-in** overrides it (your customization wins) — the
   shadow is logged (`tool_user_override`) so it is never silent. This lets you, e.g., tweak
   `creative-director`'s `system_template` or styles by shipping your own `creative-director.toml`.
@@ -303,17 +303,17 @@ analogue of Flow's Tools menu.)
 ## 8. MCP exposure
 
 Per AGENTS.md §61 (CLI ↔ MCP parity), the tools surface is mirrored on the MCP server
-([`src/gflow_cli/mcp/`](../src/gflow_cli/mcp/)):
+([`src/supra/mcp/`](../src/supra/mcp/)):
 
-- **`gflow_list_tools`** — mirrors `gflow tools list`, and carries the styles `gflow tools show`
+- **`supra_list_tools`** — mirrors `supra tools list`, and carries the styles `supra tools show`
   prints; returns
   `[{name, title, description, category, options, styles, requires_env}, …]`, where `options`
   lists the option keys, each style is `{name, category}`, and `requires_env` lists the
-  settings the tool names, as `gflow tools list --json` does. An LLM endpoint is configured by
-  `GFLOW_CLI_LLM_API_KEY` or by a non-default `GFLOW_CLI_LLM_BASE_URL` alone (a keyless local gateway); a tool
+  settings the tool names, as `supra tools list --json` does. An LLM endpoint is configured by
+  `SUPRA_CLI_LLM_API_KEY` or by a non-default `SUPRA_CLI_LLM_BASE_URL` alone (a keyless local gateway); a tool
   that needs one hands back the original prompt unchanged when neither is set.
-- **`tools` array parameter** on `gflow_generate_image`, `gflow_generate_video` and
-  `gflow_edit_video` — a list of
+- **`tools` array parameter** on `supra_generate_image`, `supra_generate_video` and
+  `supra_edit_video` — a list of
   `{"name": str, "options": dict}` objects, e.g.
   `[{"name": "creative-director", "options": {"style": "cinema"}}]`. The §61 parity test asserts
   the **container** `tools` param exists on both surfaces, so symmetry stays fixed as tools accrue
@@ -333,8 +333,8 @@ The worker checks a task's specs again when it claims it, before any browser or 
 task queued before these checks cannot run with a spec that does not resolve: it fails as
 `bad-parameter` with `charged: no` and `next_action: fix_input`, and a malformed tool file fails
 it as a configuration error, exit 11 (#1840). Once user tool files have loaded, a server
-process keeps them, so a later change to `<home>/tools/` takes effect when `gflow mcp run` or
-`gflow serve` restarts.
+process keeps them, so a later change to `<home>/tools/` takes effect when `supra mcp run` or
+`supra serve` restarts.
 
 ### Relationship to the `expand_prompt` MCP *prompt*
 
@@ -352,7 +352,7 @@ for the full comparison and migration guidance.
 ## 9. See also
 
 - [PROMPT_EXPANSION.md](PROMPT_EXPANSION.md) — the Creative Director tool in depth.
-- [CONFIGURATION.md](CONFIGURATION.md) — `GFLOW_CLI_LLM_BASE_URL` / `_API_KEY` / `_MODEL`.
+- [CONFIGURATION.md](CONFIGURATION.md) — `SUPRA_CLI_LLM_BASE_URL` / `_API_KEY` / `_MODEL`.
 - [DATA_LAYER.md](DATA_LAYER.md) — how `expanded_prompt` and `metadata_json.tool` are recorded.
 - [MCP.md](MCP.md) — the MCP server.
 - [tool-abstraction evaluation](superpowers/research/2026-06-27-tool-abstraction-evaluation.md) —

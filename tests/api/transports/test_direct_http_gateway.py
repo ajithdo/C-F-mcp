@@ -14,24 +14,24 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.submit_policy import (
+from supra.api import flow_wire
+from supra.api.dto import GeneratedImage
+from supra.api.image import GenerateImageRequest
+from supra.api.submit_policy import (
     DirectAttemptEnded,
     Indeterminate,
     NotSent,
     RefusedNotBilled,
 )
-from gflow_cli.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
-from gflow_cli.api.transports.direct_http import DirectHttpTransport, _session_headers, _shell
-from gflow_cli.api.transports.direct_http._gateway import (
+from supra.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
+from supra.api.transports.direct_http import DirectHttpTransport, _session_headers, _shell
+from supra.api.transports.direct_http._gateway import (
     WRITE_RPCIDS,
     SubmitAttempt,
     _client,
     _post_request,
 )
-from gflow_cli.errors import ContentPolicyError, NetworkError, WafRejectionError, WireFormatError
+from supra.errors import ContentPolicyError, NetworkError, WafRejectionError, WireFormatError
 from tests.api.transports.test_migrated_images import image_payload
 
 _SHELL_HTML = '<html>"SNlM0e":"at-x","FdrFJe":"sid","cfb2h":"boq_x"</html>'
@@ -105,9 +105,9 @@ def stub_mint_and_body(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         events.append("mint")
         return "mock_token"
 
-    monkeypatch.setattr("gflow_cli.api.recaptcha.TokenMinter.mint", mint)
+    monkeypatch.setattr("supra.api.recaptcha.TokenMinter.mint", mint)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.build_ogiz0b_body",
+        "supra.api.transports.direct_http._images.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
     return events
@@ -536,7 +536,7 @@ async def test_untyped_error_after_send_is_reconcile_network_error(tmp_path: Pat
 async def test_an_accepted_upload_frame_without_a_media_id_is_reconciled(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="t"))
+    monkeypatch.setattr("supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="t"))
     frame = [["wrb.fr", "maseQ", json.dumps([["no id here"]]), None, None, None, "generic"]]
 
     def handler(request: httpx.Request) -> httpx.Response:

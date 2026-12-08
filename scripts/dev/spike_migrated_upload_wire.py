@@ -1,6 +1,6 @@
 r"""What actually goes out when the migrated editor is handed a local file? ($0, #719)
 
-`gflow video i2v --initial-frame <local>` and `r2v --ref <local>` both die on the migrated
+`supra video i2v --initial-frame <local>` and `r2v --ref <local>` both die on the migrated
 host with ``MediaUploadRejectedError`` (exit 27) — *"no maseQ reply within 60s of choosing
 the file"*. #719 lists four candidates and says the logs cannot separate them.
 
@@ -46,8 +46,8 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api.transports import migrated_composer  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports import migrated_composer  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     UPLOAD_RPC,
     MigratedComposer,
 )

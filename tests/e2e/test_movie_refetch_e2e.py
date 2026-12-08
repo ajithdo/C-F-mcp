@@ -9,7 +9,7 @@ Spends **zero credits**: the clip is an existing catalogued video, and the run i
 at ``--max-credits 0``, so even a regression that tried to submit would be refused on
 Flow's quote before any submit.
 
-Opt-in: ``-m e2e_data`` with ``GFLOW_CLI_E2E_PROFILE`` set.
+Opt-in: ``-m e2e_data`` with ``SUPRA_CLI_E2E_PROFILE`` set.
 """
 
 from __future__ import annotations
@@ -21,11 +21,11 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main as cli_main
-from gflow_cli.composition import compose_prompt, resume_hash
-from gflow_cli.config import get_settings
-from gflow_cli.data.store import DataStore
-from gflow_cli.movie_manifest import MovieManifest, MovieState, SceneState
+from supra.cli import main as cli_main
+from supra.composition import compose_prompt, resume_hash
+from supra.config import get_settings
+from supra.data.store import DataStore
+from supra.movie_manifest import MovieManifest, MovieState, SceneState
 from tests.e2e.test_data_download_e2e import _catalog_video  # pyright: ignore[reportPrivateUsage]
 from tests.e2e.test_data_download_e2e import real_catalog as real_catalog  # noqa: F401
 
@@ -35,7 +35,7 @@ pytestmark = [pytest.mark.e2e, pytest.mark.e2e_data]
 def test_rerun_fetches_a_billed_scene_without_submitting_1717(
     e2e_profile_dir: Path, real_catalog: None, tmp_path: Path
 ) -> None:
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     row = _catalog_video(profile)
     toml = tmp_path / "movie.toml"
     toml.write_text(
@@ -83,5 +83,5 @@ def test_rerun_fetches_a_billed_scene_without_submitting_1717(
                 "DELETE FROM local_files WHERE path = ?", (str(fetched),)
             ).rowcount
             store.conn.commit()
-    # The run recorded the fetched clip in the catalog, as `gflow data download` does.
+    # The run recorded the fetched clip in the catalog, as `supra data download` does.
     assert deleted == 1, "no local_files row was written for the fetched clip"

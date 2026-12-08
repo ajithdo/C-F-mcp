@@ -17,7 +17,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.containers]
 def test_storage_path_returns_cloud_upath(s3_storage_uri: str, tmp_path: Path) -> None:
     """storage_path() returns a UPath (not a plain Path) for an s3:// URI."""
     pytest.importorskip("upath")
-    from gflow_cli.storage import is_cloud_path, storage_path
+    from supra.storage import is_cloud_path, storage_path
 
     target = storage_path(s3_storage_uri, tmp_path, "images/2026-05-27/abc_1.png")
     assert is_cloud_path(target)
@@ -27,7 +27,7 @@ def test_storage_path_returns_cloud_upath(s3_storage_uri: str, tmp_path: Path) -
 def test_cloud_info_from_path_s3(s3_storage_uri: str, tmp_path: Path) -> None:
     """cloud_info_from_path() returns provider='s3' for an s3:// UPath."""
     pytest.importorskip("upath")
-    from gflow_cli.storage import cloud_info_from_path, storage_path
+    from supra.storage import cloud_info_from_path, storage_path
 
     target = storage_path(s3_storage_uri, tmp_path, "images/test/abc.png")
     info = cloud_info_from_path(target)
@@ -40,7 +40,7 @@ def test_cloud_info_from_path_s3(s3_storage_uri: str, tmp_path: Path) -> None:
 async def test_write_and_read_roundtrip_s3(s3_storage_uri: str, tmp_path: Path) -> None:
     """write_asset_async() uploads bytes; reading back via UPath returns the same data."""
     pytest.importorskip("upath")
-    from gflow_cli.storage import storage_path, write_asset_async
+    from supra.storage import storage_path, write_asset_async
 
     data = b"\x89PNG\r\n\x1a\n" + b"\x00" * 100  # fake PNG header + padding
     key = "images/2026-05-27/integration_roundtrip.png"
@@ -53,7 +53,7 @@ async def test_write_and_read_roundtrip_s3(s3_storage_uri: str, tmp_path: Path) 
 async def test_multiple_writes_to_different_keys(s3_storage_uri: str, tmp_path: Path) -> None:
     """Multiple objects can be written under different keys in the same prefix."""
     pytest.importorskip("upath")
-    from gflow_cli.storage import storage_path, write_asset_async
+    from supra.storage import storage_path, write_asset_async
 
     payloads = {
         "images/2026-05-27/img_a.png": b"data-a",
@@ -71,7 +71,7 @@ async def test_multiple_writes_to_different_keys(s3_storage_uri: str, tmp_path: 
 
 def test_path_traversal_blocked_for_cloud_uri(s3_storage_uri: str, tmp_path: Path) -> None:
     """Key sanitisation raises ValueError for path-traversal attempts."""
-    from gflow_cli.storage import storage_path
+    from supra.storage import storage_path
 
     with pytest.raises(ValueError, match="traversal"):
         storage_path(s3_storage_uri, tmp_path, "../../etc/passwd")
@@ -79,7 +79,7 @@ def test_path_traversal_blocked_for_cloud_uri(s3_storage_uri: str, tmp_path: Pat
 
 def test_storage_path_local_fallback_unchanged(tmp_path: Path) -> None:
     """When storage_uri=None, storage_path() returns a plain local Path."""
-    from gflow_cli.storage import is_cloud_path, storage_path
+    from supra.storage import is_cloud_path, storage_path
 
     target = storage_path(None, tmp_path, "images/2026-05-27/abc.png")
     assert not is_cloud_path(target)
@@ -91,14 +91,14 @@ def test_storage_path_local_fallback_unchanged(tmp_path: Path) -> None:
 async def test_predictable_output_s3_single_file(s3_storage_uri: str, tmp_path: Path) -> None:
     """Explicit predictable output path written to the S3 bucket with isolated DB."""
     pytest.importorskip("upath")
-    from gflow_cli.storage import (
+    from supra.storage import (
         cloud_info_from_path,
         is_cloud_path,
         storage_path,
         write_asset_async,
     )
 
-    # Isolated environment: use tmp_path as GFLOW_CLI_HOME so live DB is untouched
+    # Isolated environment: use tmp_path as SUPRA_CLI_HOME so live DB is untouched
     isolated_home = tmp_path / "isolated_home"
     isolated_home.mkdir(parents=True, exist_ok=True)
 
@@ -123,7 +123,7 @@ async def test_predictable_output_s3_single_file(s3_storage_uri: str, tmp_path: 
 async def test_predictable_output_s3_multi_file(s3_storage_uri: str, tmp_path: Path) -> None:
     """Multi-asset output stem formatting written to the S3 bucket."""
     pytest.importorskip("upath")
-    from gflow_cli.storage import storage_path, write_asset_async
+    from supra.storage import storage_path, write_asset_async
 
     base_upath = storage_path(s3_storage_uri, tmp_path, "batch/output.png")
     # Simulate multi-count index suffixes on UPath stem

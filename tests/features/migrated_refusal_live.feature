@@ -6,6 +6,6 @@ Feature: flow.google.com's own refusal reaches the user as that refusal
 
   Scenario: A submit whose reCAPTCHA token is corrupted in flight is refused by name
     Given an image submit whose reCAPTCHA token is corrupted on its way to Flow
-    When gflow generates the image on the migrated host
-    Then gflow raises a WAF rejection naming PUBLIC_ERROR_UNUSUAL_ACTIVITY
+    When supra generates the image on the migrated host
+    Then supra raises a WAF rejection naming PUBLIC_ERROR_UNUSUAL_ACTIVITY
     And only one corrupted submit reached Flow

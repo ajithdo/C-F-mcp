@@ -11,7 +11,7 @@ import av
 import numpy as np
 import pytest
 
-from tests.e2e.conftest import InstalledGFlow
+from tests.e2e.conftest import InstalledSupra
 from tests.e2e.test_telemetry_local_e2e import clean_home as _clean_home_fixture  # noqa: F401
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_media]
@@ -53,17 +53,17 @@ def _audio(path: Path, *, frequency: float) -> None:
 
 
 @pytest.fixture
-def installed_chain_gflow(request: pytest.FixtureRequest) -> InstalledGFlow:
+def installed_chain_supra(request: pytest.FixtureRequest) -> InstalledSupra:
     """Add the optional media dependencies to the already-installed wheel's venv."""
-    installed_gflow = request.getfixturevalue("installed_gflow")
-    assert isinstance(installed_gflow, InstalledGFlow)
+    installed_supra = request.getfixturevalue("installed_supra")
+    assert isinstance(installed_supra, InstalledSupra)
     result = subprocess.run(
         [
             "uv",
             "pip",
             "install",
             "--python",
-            str(installed_gflow.python),
+            str(installed_supra.python),
             "av>=12",
             "numpy>=1.24",
             "pillow>=13",
@@ -73,12 +73,12 @@ def installed_chain_gflow(request: pytest.FixtureRequest) -> InstalledGFlow:
         timeout=600,
     )
     assert result.returncode == 0, f"installing [chain] dependencies failed:\n{result.stderr}"
-    return installed_gflow
+    return installed_supra
 
 
 @pytest.mark.asyncio
 async def test_installed_cli_and_mcp_assemble_local_media(
-    installed_chain_gflow: InstalledGFlow,
+    installed_chain_supra: InstalledSupra,
     request: pytest.FixtureRequest,
     tmp_path: Path,
 ) -> None:
@@ -100,7 +100,7 @@ async def test_installed_cli_and_mcp_assemble_local_media(
     cli_output = tmp_path / "cli.mp4"
     cli = subprocess.run(
         [
-            str(installed_chain_gflow.gflow),
+            str(installed_chain_supra.supra),
             "video",
             "assemble",
             str(clip_a),
@@ -128,9 +128,9 @@ async def test_installed_cli_and_mcp_assemble_local_media(
 
     mcp_output = tmp_path / "mcp-output"
     mcp_output.mkdir()
-    env = {**base_env, "GFLOW_CLI_OUTPUT_DIR": str(mcp_output)}
+    env = {**base_env, "SUPRA_CLI_OUTPUT_DIR": str(mcp_output)}
     params = StdioServerParameters(
-        command=str(installed_chain_gflow.gflow),
+        command=str(installed_chain_supra.supra),
         args=["mcp", "run", "--no-spend"],
         env=env,
     )
@@ -138,9 +138,9 @@ async def test_installed_cli_and_mcp_assemble_local_media(
         async with ClientSession(reader, writer) as session:
             await session.initialize()
             available = await session.list_tools()
-            assert "gflow_video_assemble" in {tool.name for tool in available.tools}
+            assert "supra_video_assemble" in {tool.name for tool in available.tools}
             result = await session.call_tool(
-                "gflow_video_assemble",
+                "supra_video_assemble",
                 {
                     "clips": [str(clip_a), str(clip_b)],
                     "out_file": "assembled.mp4",
@@ -156,17 +156,17 @@ async def test_installed_cli_and_mcp_assemble_local_media(
             assert (mcp_output / "assembled.mp4").is_file()
 
             failed = await session.call_tool(
-                "gflow_video_assemble",
+                "supra_video_assemble",
                 {"clips": [str(clip_a)], "out_file": "bad.mp4", "clip_volume": 2},
             )
             error = json.loads(failed.content[0].text)["error"]
-            assert error["type"] == "https://gflow-cli.dev/errors/video-assembly"
+            assert error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/video-assembly"
             assert error["charged"] == "no"
 
 
 @pytest.mark.asyncio
 async def test_catalog_media_ids_assemble_in_cli_and_mcp(
-    installed_chain_gflow: InstalledGFlow,
+    installed_chain_supra: InstalledSupra,
     request: pytest.FixtureRequest,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -175,19 +175,19 @@ async def test_catalog_media_ids_assemble_in_cli_and_mcp(
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("set GFLOW_CLI_E2E_PROFILE to a profile with two catalogued local videos")
+        pytest.skip("set SUPRA_CLI_E2E_PROFILE to a profile with two catalogued local videos")
 
-    from gflow_cli.config import Settings
-    from gflow_cli.data.models import AssetKind
-    from gflow_cli.data.queries import list_videos
-    from gflow_cli.data.repository import DataRepository, verified_local_path
-    from gflow_cli.data.store import DataStore
+    from supra.config import Settings
+    from supra.data.models import AssetKind
+    from supra.data.queries import list_videos
+    from supra.data.repository import DataRepository, verified_local_path
+    from supra.data.store import DataStore
 
     with monkeypatch.context() as clean_settings_env:
-        clean_settings_env.delenv("GFLOW_CLI_HOME", raising=False)
-        clean_settings_env.delenv("GFLOW_CLI_DB_PATH", raising=False)
+        clean_settings_env.delenv("SUPRA_CLI_HOME", raising=False)
+        clean_settings_env.delenv("SUPRA_CLI_DB_PATH", raising=False)
         real_settings = Settings(_env_file=None)  # pyright: ignore[reportCallIssue]
 
     candidates = list_videos(
@@ -232,16 +232,16 @@ async def test_catalog_media_ids_assemble_in_cli_and_mcp(
     _, base_env = clean_home_data
     env = {
         **base_env,
-        "GFLOW_CLI_HOME": str(real_settings.home),
-        "GFLOW_CLI_DB_PATH": str(real_settings.resolved_db_path()),
-        "GFLOW_CLI_OUTPUT_DIR": str(tmp_path),
+        "SUPRA_CLI_HOME": str(real_settings.home),
+        "SUPRA_CLI_DB_PATH": str(real_settings.resolved_db_path()),
+        "SUPRA_CLI_OUTPUT_DIR": str(tmp_path),
     }
     media_ids = [item[0] for item in usable]
     expected_duration = sum(item[2] for item in usable)
     cli_output = tmp_path / "catalog-cli.mp4"
     cli = subprocess.run(
         [
-            str(installed_chain_gflow.gflow),
+            str(installed_chain_supra.supra),
             "video",
             "assemble",
             *media_ids,
@@ -266,7 +266,7 @@ async def test_catalog_media_ids_assemble_in_cli_and_mcp(
         )
 
     params = StdioServerParameters(
-        command=str(installed_chain_gflow.gflow),
+        command=str(installed_chain_supra.supra),
         args=["mcp", "run", "--no-spend"],
         env=env,
     )
@@ -274,7 +274,7 @@ async def test_catalog_media_ids_assemble_in_cli_and_mcp(
         async with ClientSession(reader, writer) as session:
             await session.initialize()
             result = await session.call_tool(
-                "gflow_video_assemble",
+                "supra_video_assemble",
                 {
                     "clips": media_ids,
                     "profile": profile,

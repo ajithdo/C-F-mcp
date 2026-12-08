@@ -1,12 +1,12 @@
-"""Live e2e for `gflow image batch`. Spends Flow credits. Skipped by
-default; opt in by setting GFLOW_CLI_E2E_PROFILE (the canonical e2e gate).
+"""Live e2e for `supra image batch`. Spends Flow credits. Skipped by
+default; opt in by setting SUPRA_CLI_E2E_PROFILE (the canonical e2e gate).
 
 Spec: docs/superpowers/specs/2026-05-22-stay-mounted-batch-session-design.md §8.3.
 
-Env vars (all GFLOW_CLI_E2E_BATCH_*):
-  - GFLOW_CLI_E2E_PROFILE             master gate; Chrome-strategy profile name
-  - GFLOW_CLI_E2E_BATCH_MANIFEST      default: test_assets/sample_batch.tsv
-  - GFLOW_CLI_E2E_BATCH_JITTER        "0" or "1"; default "1". When "0",
+Env vars (all SUPRA_CLI_E2E_BATCH_*):
+  - SUPRA_CLI_E2E_PROFILE             master gate; Chrome-strategy profile name
+  - SUPRA_CLI_E2E_BATCH_MANIFEST      default: test_assets/sample_batch.tsv
+  - SUPRA_CLI_E2E_BATCH_JITTER        "0" or "1"; default "1". When "0",
                                        passes jitter_range=(0,0) via DI.
 
 Output: pytest's tmp_path (auto-cleaned). No hand-rolled timestamp dir.
@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 from structlog.testing import LogCapture
 
-from gflow_cli.image_batch import (
+from supra.image_batch import (
     JITTER_MAX_SECONDS,
     JITTER_MIN_SECONDS,
     parse_manifest_file,
@@ -30,9 +30,9 @@ from gflow_cli.image_batch import (
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_batch]
 
-_E2E_PROFILE_ENV = "GFLOW_CLI_E2E_PROFILE"
-_E2E_MANIFEST_ENV = "GFLOW_CLI_E2E_BATCH_MANIFEST"
-_E2E_JITTER_ENV = "GFLOW_CLI_E2E_BATCH_JITTER"
+_E2E_PROFILE_ENV = "SUPRA_CLI_E2E_PROFILE"
+_E2E_MANIFEST_ENV = "SUPRA_CLI_E2E_BATCH_MANIFEST"
+_E2E_JITTER_ENV = "SUPRA_CLI_E2E_BATCH_JITTER"
 
 # Aspect tolerance — Flow may return H.264-aligned dimensions (e.g., 1920x1088
 # for 16:9 = 0.74%); ±2% is generous enough to absorb that without masking real
@@ -85,7 +85,7 @@ async def test_image_batch_e2e(
     tmp_path: Path,
     install_log_capture: LogCapture,
 ) -> None:
-    """Live image-batch e2e. Spends Flow credits when GFLOW_CLI_E2E_PROFILE is set."""
+    """Live image-batch e2e. Spends Flow credits when SUPRA_CLI_E2E_PROFILE is set."""
     manifest_path = _resolve_manifest_path()
     assert manifest_path.is_file(), f"manifest not found: {manifest_path}"
 

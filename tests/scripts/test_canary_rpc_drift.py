@@ -308,7 +308,7 @@ def test_main_publishes_the_section_on_an_auth_expired_night(
     assert run_canary.main() == 0
     assert writes == [False]  # a dry run must not use up a new build's diff
     out = capsys.readouterr().out
-    assert "[AUTH-EXPIRED] gflow nightly canary" in out
+    assert "[AUTH-EXPIRED] supra nightly canary" in out
     assert f"#### RPC-DRIFT {ID_GONE}" in out
 
 

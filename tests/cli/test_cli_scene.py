@@ -6,11 +6,11 @@ import pytest
 from click.testing import CliRunner
 from rich.console import Console
 
-from gflow_cli import cli_scene
-from gflow_cli.api.scene import Scene, SceneWorkflow, SceneWorkflowMetadata
-from gflow_cli.cli import main
-from gflow_cli.cli_scene import ClipRef, _parse_clip_ref, _validate_trim
-from gflow_cli.config import get_settings
+from supra import cli_scene
+from supra.api.scene import Scene, SceneWorkflow, SceneWorkflowMetadata
+from supra.cli import main
+from supra.cli_scene import ClipRef, _parse_clip_ref, _validate_trim
+from supra.config import get_settings
 
 
 def _one_clip_scene(scene_id="s1", project_id="proj-1"):
@@ -114,7 +114,7 @@ def test_create_exits_0_and_warns_when_only_the_local_recording_fails(
 
     The recorder's exception text goes through `escape()` because Rich silently
     drops a lowercase `[...]` run it cannot parse as a style — unescaped, "pip
-    install gflow-cli[data]" reaches the user as "pip install gflow-cli" and
+    install supra[data]" reaches the user as "pip install supra" and
     names nothing to install.
 
     The console is redirected into a buffer rather than read off `res.output`:
@@ -128,7 +128,9 @@ def test_create_exits_0_and_warns_when_only_the_local_recording_fails(
     class _FailingRecorder(_FakeRecorder):
         def record_scene(self, **_kw: object) -> str:
             self._calls["record_attempted"] = True
-            raise RuntimeError("catalog is locked: pip install gflow-cli[data]")
+            raise RuntimeError(
+                "catalog is locked: pip install 'supra[data] @ git+https://github.com/ajithdo/C-F-mcp'"
+            )
 
     monkeypatch.setattr(
         cli_scene.OperationRecorder, "open", classmethod(lambda cls, _s: _FailingRecorder(calls))
@@ -145,7 +147,7 @@ def test_create_exits_0_and_warns_when_only_the_local_recording_fails(
     plain = " ".join(re.sub(r"\x1b\[[0-9;]*m", "", buf.getvalue()).split())
     assert calls["record_attempted"] is True
     assert "Scene created but not recorded locally" in plain
-    assert "gflow-cli[data]" in plain
+    assert "supra[data]" in plain
     assert calls["closed"] is True  # recorder still released
 
 
@@ -214,7 +216,7 @@ def test_create_output_overwrite_guard(tmp_path):
 
 async def test_a_failed_scene_show_read_is_an_uncharged_retry_1810(monkeypatch, tmp_path):
     """`scene show` only reads the scene; a failure there charged nothing."""
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     class _Drifting(_FakeClient):
         async def get_scene_workflows(self, scene_id, *, project_id):

@@ -15,12 +15,12 @@ from unittest.mock import patch
 import pytest
 import structlog
 
-import gflow_cli.api.client as client_module
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.auth.cookies import ChromeCookieSnapshot
-from gflow_cli.config import BrowserEngine, Settings
-from gflow_cli.diagnostics import IncidentRecorder, IncidentRef
-from gflow_cli.errors import ProfileLockedError
+import supra.api.client as client_module
+from supra.api.client import FlowApiClient
+from supra.auth.cookies import ChromeCookieSnapshot
+from supra.config import BrowserEngine, Settings
+from supra.diagnostics import IncidentRecorder, IncidentRef
+from supra.errors import ProfileLockedError
 
 _WEBDRIVER_SCRIPT = "Object.defineProperty(navigator,'webdriver',{get:()=>undefined})"
 
@@ -74,7 +74,7 @@ def _refs() -> tuple[IncidentRef, IncidentRef]:
 @pytest.fixture
 def log_cap() -> Iterator[structlog.testing.LogCapture]:
     cap = structlog.testing.LogCapture()
-    with patch("gflow_cli.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
+    with patch("supra.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
         yield cap
 
 
@@ -342,7 +342,7 @@ def test_preread_event_reports_the_session_cookie(
     async def _fake_snapshot(_profile_dir: Path) -> ChromeCookieSnapshot:
         return snap
 
-    monkeypatch.setattr("gflow_cli.auth.cookies.get_chrome_cookie_snapshot", _fake_snapshot)
+    monkeypatch.setattr("supra.auth.cookies.get_chrome_cookie_snapshot", _fake_snapshot)
     asyncio.run(_client(tmp_path)._preread_flow_session_cookies())  # noqa: SLF001
     assert _event(log_cap, "client.preread_flow_cookies")["preread_session"] is True
 
@@ -350,7 +350,7 @@ def test_preread_event_reports_the_session_cookie(
 # --- diagnostic event contract (#1266) -------------------------------------------------
 #
 # No code parses these events: incident bundles do not embed structlog output and
-# `gflow doctor` does not read it. Their readers are operators: the canary keeps the run's
+# `supra doctor` does not read it. Their readers are operators: the canary keeps the run's
 # structlog lines in its JUnit (docs/E2E_TESTING.md names `client.context_cookie_state`
 # as the deciding line for an auth 401), and #222 triage reads the launch fields. These
 # tests pin the event names and the field keys and values triage reads, never the wording
@@ -360,7 +360,7 @@ def test_preread_event_reports_the_session_cookie(
 def test_launch_event_reports_every_triage_field(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, log_cap: structlog.testing.LogCapture
 ) -> None:
-    import gflow_cli.browser_manager as bm
+    import supra.browser_manager as bm
 
     monkeypatch.setattr(bm, "resolved_chrome_binary", lambda: "/opt/google/chrome")
     client = _client(tmp_path)  # the profile has no cookie database
@@ -395,7 +395,7 @@ def test_launch_event_reports_a_present_cookie_db(
 def test_chrome_downgrade_warning_carries_its_detail(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, log_cap: structlog.testing.LogCapture
 ) -> None:
-    import gflow_cli.browser_manager as bm
+    import supra.browser_manager as bm
 
     monkeypatch.setattr(bm, "chrome_strategy_requested", lambda _d: True)
     monkeypatch.setattr(bm, "ensure_profile_engine_compatible", lambda _d, _c: None)
@@ -403,7 +403,7 @@ def test_chrome_downgrade_warning_carries_its_detail(
     _client(tmp_path)._log_and_guard_launch({"channel": None})  # noqa: SLF001
     ev = _event(log_cap, "client.chrome_strategy_downgraded")
     assert ev["log_level"] == "warning"
-    assert "gflow auth login" in ev["detail"]
+    assert "supra auth login" in ev["detail"]
 
 
 def test_har_capture_warns_with_the_har_path(
@@ -426,7 +426,7 @@ def _snapshot_returning(monkeypatch: pytest.MonkeyPatch, cookies: dict[str, str]
     async def _fake_snapshot(_profile_dir: Path) -> ChromeCookieSnapshot:
         return snap
 
-    monkeypatch.setattr("gflow_cli.auth.cookies.get_chrome_cookie_snapshot", _fake_snapshot)
+    monkeypatch.setattr("supra.auth.cookies.get_chrome_cookie_snapshot", _fake_snapshot)
 
 
 def test_preread_event_counts_cookies_without_a_session(
@@ -449,7 +449,7 @@ def test_preread_failure_names_the_exception_type(
     async def _boom(_profile_dir: Path) -> ChromeCookieSnapshot:
         raise PermissionError("cannot decrypt")
 
-    monkeypatch.setattr("gflow_cli.auth.cookies.get_chrome_cookie_snapshot", _boom)
+    monkeypatch.setattr("supra.auth.cookies.get_chrome_cookie_snapshot", _boom)
     asyncio.run(_client(tmp_path)._preread_flow_session_cookies())  # noqa: SLF001
     assert _event(log_cap, "client.preread_flow_cookies_failed")["error"] == "PermissionError"
 
@@ -531,7 +531,7 @@ def test_probe_and_seed_failures_name_the_exception_type(
 async def test_relaunch_skip_names_the_current_generation(
     tmp_path: Path, log_cap: structlog.testing.LogCapture
 ) -> None:
-    from gflow_cli.api.submit_policy import BrowserVisibility
+    from supra.api.submit_policy import BrowserVisibility
 
     client = _client(tmp_path)
     client.relaunch_generation = 3

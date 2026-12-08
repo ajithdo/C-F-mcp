@@ -1,11 +1,11 @@
 Feature: Credit quote parsing, fail-closed enforcement, and per-command budget deduction
-  As a gflow-cli user or MCP agent
+  As a supra user or MCP agent
   I want deterministic pre-submit credit-cap checks
   So that caps fail closed on unknown quotes and bound total command spend
 
   Scenario Outline: Settings-pane credit quote parser extracts the integer across locales
     Given a credit label containing "<label_text>"
-    When gflow parses the credit quote
+    When supra parses the credit quote
     Then the parsed quote is <expected_quote>
 
     Examples:
@@ -16,7 +16,7 @@ Feature: Credit quote parsing, fail-closed enforcement, and per-command budget d
 
   Scenario: Missing quote fails closed
     Given an unreadable credit quote and a cap of 10
-    When gflow checks the cap
+    When supra checks the cap
     Then the request is refused without charge
 
   Scenario: Exit code is stable in both modes

@@ -10,7 +10,7 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.cli import main
+from supra.cli import main
 
 scenarios("output_hardening.feature")
 
@@ -25,11 +25,11 @@ def cli_context() -> dict[str, Any]:
     return {"result": None, "target_files": []}
 
 
-@given("an authenticated gflow profile")
+@given("an authenticated supra profile")
 def authenticated_profile(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
     (tmp_path / "home" / "profile_default").mkdir(parents=True, exist_ok=True)
-    (tmp_path / "home" / "profile_default" / ".gflow_account").write_text("user@example.com")
+    (tmp_path / "home" / "profile_default" / ".supra_account").write_text("user@example.com")
 
 
 @given("reference images and an authenticated profile")
@@ -65,7 +65,7 @@ def run_cli_command(
 ) -> None:
     import shlex
 
-    args = shlex.split(command)[1:]  # strip 'gflow' prefix
+    args = shlex.split(command)[1:]  # strip 'supra' prefix
 
     async def _fake_t2i(*args: Any, **kwargs: Any) -> list[Path]:
         output_file = kwargs.get("output_file")
@@ -79,8 +79,8 @@ def run_cli_command(
         return [target]
 
     with (
-        patch("gflow_cli.cli_image._run_t2i", side_effect=_fake_t2i),
-        patch("gflow_cli.cli_video._run_t2v", return_value=None),
+        patch("supra.cli_image._run_t2i", side_effect=_fake_t2i),
+        patch("supra.cli_video._run_t2v", return_value=None),
     ):
         result = runner.invoke(main, args)
         cli_context["result"] = result
@@ -94,9 +94,9 @@ def generate_image_with_output(
 ) -> None:
     import os
 
-    from gflow_cli.api.client import _storage_key_from_path
+    from supra.api.client import _storage_key_from_path
 
-    storage_uri = os.environ.get("GFLOW_CLI_STORAGE_URI", "")
+    storage_uri = os.environ.get("SUPRA_CLI_STORAGE_URI", "")
     out_path = Path(output_path)
     key = _storage_key_from_path(out_path, tmp_path)
     base = storage_uri if storage_uri.endswith("/") else f"{storage_uri}/"

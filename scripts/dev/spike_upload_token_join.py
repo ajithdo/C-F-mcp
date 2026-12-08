@@ -26,7 +26,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     _GRID_TOKEN_JS,
     _OPTION_TOKENS_JS,
     COMPOSER,

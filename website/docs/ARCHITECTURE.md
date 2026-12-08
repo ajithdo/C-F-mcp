@@ -1,10 +1,10 @@
 ---
-description: "How gflow-cli is organised: a modular monolith with CLI and MCP interfaces, transports for Google Flow, a local catalog, and the rules between modules."
+description: "How supra is organised: a modular monolith with CLI and MCP interfaces, transports for Google Flow, a local catalog, and the rules between modules."
 ---
 
 # Architecture
 
-This document is the steady-state reference for how `gflow-cli` is organised. The intent and sequencing live in [PLAN.md](https://github.com/ffroliva/gflow-cli/blob/develop/PLAN.md) — this file describes the **shape** that PLAN converges on.
+This document is the steady-state reference for how `supra` is organised. The intent and sequencing live in [PLAN.md](https://github.com/ajithdo/C-F-mcp/blob/develop/PLAN.md) — this file describes the **shape** that PLAN converges on.
 
 ## Layers
 
@@ -42,15 +42,15 @@ The hexagonal target above is the steady state. The **current** package — and 
 
 **Per-module rules:**
 
-- Each top-level package or file under `src/gflow_cli/` is a module with one clear domain (`auth`, `api`, `cli`, `errors`, `observability`, `manifest`, `paths`, `storage`, `config`, `profile_store`, `data`).
+- Each top-level package or file under `src/supra/` is a module with one clear domain (`auth`, `api`, `cli`, `errors`, `observability`, `manifest`, `paths`, `storage`, `config`, `profile_store`, `data`).
 - Each module exposes a public interface via `__init__.py` and (where applicable) explicit `__all__`.
 - Internals are prefixed with `_` (single leading underscore) and never imported across modules.
 - Cross-module communication goes through public interfaces, never private internals.
 - Modules don't share global mutable state. Configuration is read-only at the boundary (`Settings`).
 - When a module file grows past 400 lines, prefer extraction to a sub-package over inline growth.
-- **Enforced (#1249):** `scripts/ci/check_size.py` fails a file over 2,000 lines, a class over 1,000 lines, and any ruff `C901` (complexity over 10), `PLR0915` (over 50 statements) or `PLR0904` (over 20 public methods) hit, with the thresholds set once in `pyproject.toml`. The line limits are loose on purpose (a tight one forces wrappers and extra hops) and are tightened one step at a time. Existing offenders sit in `scripts/ci/size_baseline.json`, a ratchet that can only shrink (`--update-baseline` lowers, drops or moves entries, never adds or raises them; `# noqa` exempts nothing). A function moved to another file keeps its entry when its value did not grow. CI also runs `--base-ref`, which fails a hand edit that adds or raises an entry. It runs in `/gflow:check`, as a pre-commit hook, and as a CI step.
+- **Enforced (#1249):** `scripts/ci/check_size.py` fails a file over 2,000 lines, a class over 1,000 lines, and any ruff `C901` (complexity over 10), `PLR0915` (over 50 statements) or `PLR0904` (over 20 public methods) hit, with the thresholds set once in `pyproject.toml`. The line limits are loose on purpose (a tight one forces wrappers and extra hops) and are tightened one step at a time. Existing offenders sit in `scripts/ci/size_baseline.json`, a ratchet that can only shrink (`--update-baseline` lowers, drops or moves entries, never adds or raises them; `# noqa` exempts nothing). A function moved to another file keeps its entry when its value did not grow. CI also runs `--base-ref`, which fails a hand edit that adds or raises an entry. It runs in `/supra:check`, as a pre-commit hook, and as a CI step.
 
-**`FlowApiClient` composition (#1249 wave 1).** `api/client.py` keeps the session lifecycle (launch, page pool, transport setup, close) and composes the rest from single-responsibility classes, one module each: `_flow_session.FlowSession` (page checkout, recorder hooks, incidents, access token, the JSON verbs), `_flow_bootstrap.AccountBootstrap` (account chooser, locale), `_flow_workspace.WorkspaceSurface` (projects, agent info, uploads, workflows, scenes), `_flow_generation.GenerationSurface` (image and video generation, the reCAPTCHA mint, polling, downloads, credits), `_flow_media_edit.MediaEditSurface` (upscale, extend) and `_flow_characters.CharacterSurface` (character entities and images). Four of them form one chain on `FlowSession`, each inheriting everything before it: `WorkspaceSurface` → `GenerationSurface` → `MediaEditSurface` → `CharacterSurface`. Generation needs the workspace (`generate_*` create a project), character images need generation (they download), and media edits sit between those two. So none of the four can be reused alone without the ones before it. `AccountBootstrap` is a second branch on `FlowSession`, and `FlowApiClient(CharacterSurface, AccountBootstrap)` joins the two. Every method kept its body and its name on `FlowApiClient`, so callers and tests that patch `client._post_json` or `client._mint_recaptcha_token` are unchanged. `client.py` re-exports every name other code imports from it; a test that patches a module global (`patch("gflow_cli.api.client.storage_path")`) has to follow the code to its new module, and each such edit is listed in the PR. A re-exported constant or helper (`MAX_IMAGE_BYTES`, `MAX_CONCAT_B64_LEN`, `_is_target_closed`) still imports from `client`, but patching it there no longer reaches the code that moved; patch the module that defines it. A narrow provider port is later work: it needs a second implementation to justify it.
+**`FlowApiClient` composition (#1249 wave 1).** `api/client.py` keeps the session lifecycle (launch, page pool, transport setup, close) and composes the rest from single-responsibility classes, one module each: `_flow_session.FlowSession` (page checkout, recorder hooks, incidents, access token, the JSON verbs), `_flow_bootstrap.AccountBootstrap` (account chooser, locale), `_flow_workspace.WorkspaceSurface` (projects, agent info, uploads, workflows, scenes), `_flow_generation.GenerationSurface` (image and video generation, the reCAPTCHA mint, polling, downloads, credits), `_flow_media_edit.MediaEditSurface` (upscale, extend) and `_flow_characters.CharacterSurface` (character entities and images). Four of them form one chain on `FlowSession`, each inheriting everything before it: `WorkspaceSurface` → `GenerationSurface` → `MediaEditSurface` → `CharacterSurface`. Generation needs the workspace (`generate_*` create a project), character images need generation (they download), and media edits sit between those two. So none of the four can be reused alone without the ones before it. `AccountBootstrap` is a second branch on `FlowSession`, and `FlowApiClient(CharacterSurface, AccountBootstrap)` joins the two. Every method kept its body and its name on `FlowApiClient`, so callers and tests that patch `client._post_json` or `client._mint_recaptcha_token` are unchanged. `client.py` re-exports every name other code imports from it; a test that patches a module global (`patch("supra.api.client.storage_path")`) has to follow the code to its new module, and each such edit is listed in the PR. A re-exported constant or helper (`MAX_IMAGE_BYTES`, `MAX_CONCAT_B64_LEN`, `_is_target_closed`) still imports from `client`, but patching it there no longer reaches the code that moved; patch the module that defines it. A narrow provider port is later work: it needs a second implementation to justify it.
 
 **`VideoGenerationMixin` composition (#1249 wave 2).** `VideoGenerationMixin` keeps the orchestration (`generate_video`, `_submit_and_poll`, `_generate_video_locked`) in `api/transports/ui_automation_video.py`. Its other methods are a linear chain of mixins, one module each, every link inheriting the one before: `_video_network.FlowNetworkMixin` (entity interception, status polling, clip download) → `_video_editor_mode.EditorModeMixin` (selector cascade, agent mode, Flow-crash detection) → `_video_settings.VideoSettingsMixin` (model, duration, sub-mode, count, aspect) → `_video_picker_project.PickerProjectMixin` (the asset picker's project sync and grid scrolling) → `_video_references.ReferenceAttachMixin` (uploads, existing assets, image UUIDs, characters, audio) → `_video_frames.FrameAttachMixin` (start and end frames) → `VideoGenerationMixin`. The order puts every callee before its callers, so pyright sees each call. The shared selectors and helpers moved verbatim to `_video_common`, and `ui_automation_video` re-exports every name other code reads from it. Moved bodies still call siblings as `VideoGenerationMixin._x(...)`, because tests patch them on that class; `ui_automation_video` binds that name into each part's module once the class exists, and `tests/api/transports/test_video_mixin_contract.py` fails if a method reads a name its module cannot resolve. A test that patches a module global follows the method that reads it: `_PROBE_TIMEOUT_MS` is patched on `_video_editor_mode`, `write_asset_async` on `_video_network`.
 
@@ -60,30 +60,30 @@ The hexagonal target above is the steady state. The **current** package — and 
 
 **Phase 4 module additions (in v0.4.0a1):**
 
-- `gflow_cli.errors` — exception taxonomy aligned with [RFC 9457 Problem Details](https://datatracker.ietf.org/doc/html/rfc9457). Each `GFlowError` subclass carries `type` (URI), `title`, `status`, `detail`, `instance`, `remediation_hint`. The `to_problem_details()` method serializes to the RFC 9457 JSON shape and is the stable contract for telemetry consumers.
-- `gflow_cli.observability` — structlog configuration + the `error_raised` event emitter. This is the future home for metrics + tracing (Phase 5+) too.
+- `supra.errors` — exception taxonomy aligned with [RFC 9457 Problem Details](https://datatracker.ietf.org/doc/html/rfc9457). Each `SupraError` subclass carries `type` (URI), `title`, `status`, `detail`, `instance`, `remediation_hint`. The `to_problem_details()` method serializes to the RFC 9457 JSON shape and is the stable contract for telemetry consumers.
+- `supra.observability` — structlog configuration + the `error_raised` event emitter. This is the future home for metrics + tracing (Phase 5+) too.
 
 **Data layer module (shipped in v0.9.0):**
 
-- `gflow_cli/data/` — local SQLite persistence layer (`DataStore` + `DataRepository` + `OperationRecorder` + redaction + read-only `queries` for `gflow data list`). Since #1249 wave 2, `DataRepository` is five table-group classes over one store (`_repo_projects`, `_repo_assets`, `_repo_operations`, `_repo_scenes`, `_repo_local_files`, sharing `_repo_base.RepositoryBase`). `OperationRecorder` is `_recorder_core.RecorderCore` plus image, video and character recording parts (`_recording_*`). Both keep their public API and import path; `open` stays a classmethod on `OperationRecorder`. Records all new image/video operations, asset provenance, and final asset locations (local paths or cloud URIs). Default DB path is resolved from `$GFLOW_CLI_DB_PATH` (default: `~/.local/share/gflow-cli/data.db` on POSIX, the equivalent platformdirs user-data dir on Windows). Migrations versioned via SHA-256 checksums; safe forward-only semantics with newer-schema detection. T2V now flows through `FlowApiClient.generate_video`, sharing the client boundary with image commands.
+- `supra/data/` — local SQLite persistence layer (`DataStore` + `DataRepository` + `OperationRecorder` + redaction + read-only `queries` for `supra data list`). Since #1249 wave 2, `DataRepository` is five table-group classes over one store (`_repo_projects`, `_repo_assets`, `_repo_operations`, `_repo_scenes`, `_repo_local_files`, sharing `_repo_base.RepositoryBase`). `OperationRecorder` is `_recorder_core.RecorderCore` plus image, video and character recording parts (`_recording_*`). Both keep their public API and import path; `open` stays a classmethod on `OperationRecorder`. Records all new image/video operations, asset provenance, and final asset locations (local paths or cloud URIs). Default DB path is resolved from `$SUPRA_CLI_DB_PATH` (default: `~/.local/share/supra/data.db` on POSIX, the equivalent platformdirs user-data dir on Windows). Migrations versioned via SHA-256 checksums; safe forward-only semantics with newer-schema detection. T2V now flows through `FlowApiClient.generate_video`, sharing the client boundary with image commands.
 
 **External storage module (shipped after v0.9.1):**
 
-- `gflow_cli/storage.py` — target resolver and writer for generated assets. With `GFLOW_CLI_STORAGE_URI` unset it returns normal local `Path` targets under `GFLOW_CLI_OUTPUT_DIR`; with `gs://` or `s3://` it returns a cloud-backed `UPath` and writes through the matching fsspec backend. The module owns key sanitisation, cloud URI metadata extraction, and event-loop-safe writes. User-facing setup lives in [EXTERNAL_STORAGE.md](EXTERNAL_STORAGE.md).
+- `supra/storage.py` — target resolver and writer for generated assets. With `SUPRA_CLI_STORAGE_URI` unset it returns normal local `Path` targets under `SUPRA_CLI_OUTPUT_DIR`; with `gs://` or `s3://` it returns a cloud-backed `UPath` and writes through the matching fsspec backend. The module owns key sanitisation, cloud URI metadata extraction, and event-loop-safe writes. User-facing setup lives in [EXTERNAL_STORAGE.md](EXTERNAL_STORAGE.md).
 
-**Why RFC 9457 for errors:** Problem Details is the IETF-standard shape for machine-readable HTTP error responses. Even though gflow-cli is a CLI (not an HTTP server), adopting the same vocabulary means: (a) the error log shape is greppable by stable `type` URI, (b) future cloud-edge integrations (e.g., a `gflow serve` HTTP front-end) can return our errors directly without translation, (c) downstream telemetry tools recognize the shape immediately.
+**Why RFC 9457 for errors:** Problem Details is the IETF-standard shape for machine-readable HTTP error responses. Even though supra is a CLI (not an HTTP server), adopting the same vocabulary means: (a) the error log shape is greppable by stable `type` URI, (b) future cloud-edge integrations (e.g., a `supra serve` HTTP front-end) can return our errors directly without translation, (c) downstream telemetry tools recognize the shape immediately.
 
 **Phase 4 does NOT:**
 
-- Restructure existing modules beyond minimal dedup (shared CLI helpers were promoted to `gflow_cli._cli_helpers` at the package top level — kept flat to avoid a `cli.py` file / `cli/` package collision).
-- Introduce dependency-injection containers, command/query buses, or any DDD/CQRS scaffolding (deferred per [PLAN ADR #2](https://github.com/ffroliva/gflow-cli/blob/develop/PLAN.md#5-decision-log-adrs-in-miniature)).
+- Restructure existing modules beyond minimal dedup (shared CLI helpers were promoted to `supra._cli_helpers` at the package top level — kept flat to avoid a `cli.py` file / `cli/` package collision).
+- Introduce dependency-injection containers, command/query buses, or any DDD/CQRS scaffolding (deferred per [PLAN ADR #2](https://github.com/ajithdo/C-F-mcp/blob/develop/PLAN.md#5-decision-log-adrs-in-miniature)).
 
 **v0.6.0a2 module additions — auth strategy package:**
 
-`auth.py` was promoted to a sub-package `gflow_cli.auth/` with the strategy pattern to support multiple browser backends for the `gflow auth login` command:
+`auth.py` was promoted to a sub-package `supra.auth/` with the strategy pattern to support multiple browser backends for the `supra auth login` command:
 
 ```text
-src/gflow_cli/auth/
+src/supra/auth/
 ├── __init__.py          # public: login(), AuthStatus, get_status(), list_profiles()
 ├── base.py              # AuthStrategy Protocol — the shared contract
 ├── factory.py           # AuthStrategyFactory — routes auto/chrome/internal modes
@@ -92,7 +92,7 @@ src/gflow_cli/auth/
 └── strategies.py        # (internal) shared Playwright helpers
 ```
 
-**Why two strategies:** Google's "G12 block" keys on a browser that *advertises* automation (`navigator.webdriver`), not on which binary runs. Both strategies therefore build their launch options from the same `login_launch_kwargs()` helper — `--disable-blink-features=AutomationControlled` plus `ignore_default_args=["--enable-automation"]` — and differ only by `channel="chrome"`. They stay separate classes for what those options do not carry: `name` supplies the `source=` label on the session probe (a caller-supplied `"chrome"`/`"internal"` log value, never read back from a response), only the `chrome` strategy writes the `.gflow_browser_strategy` marker that `channel_for_profile()` reads later, and `factory.py` is a name→type registry that `--browser auto|chrome|internal` routes through.
+**Why two strategies:** Google's "G12 block" keys on a browser that *advertises* automation (`navigator.webdriver`), not on which binary runs. Both strategies therefore build their launch options from the same `login_launch_kwargs()` helper — `--disable-blink-features=AutomationControlled` plus `ignore_default_args=["--enable-automation"]` — and differ only by `channel="chrome"`. They stay separate classes for what those options do not carry: `name` supplies the `source=` label on the session probe (a caller-supplied `"chrome"`/`"internal"` log value, never read back from a response), only the `chrome` strategy writes the `.supra_browser_strategy` marker that `channel_for_profile()` reads later, and `factory.py` is a name→type registry that `--browser auto|chrome|internal` routes through.
 
 **AuthStrategy Protocol** (`base.py`):
 ```python
@@ -108,25 +108,25 @@ class AuthStrategy(Protocol):
 
 **RealChromeStrategy stealth design** (`real_chrome.py`):
 - **Default — Playwright-owned Chrome.** Launches the system's real Google Chrome via Playwright's `channel="chrome"` with `chromium_sandbox=True`, `no_viewport=True`, `--disable-blink-features=AutomationControlled`, and `ignore_default_args=["--enable-automation"]`. What Google's G12 block keys on is a browser that *advertises* automation (`navigator.webdriver`), not the Playwright connection itself; with these flags the property is `false` and sign-in proceeds normally. See the G12 entry in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for the 2026-09-08 measurement and its N=1 caveat.
-- Because gflow owns that context, it polls the Flow session endpoint from it until the outcome is `AUTHENTICATED` and then **closes the browser itself** — the user is not asked to close anything. A user who closes the window anyway is routed to the same `verify_flow_profile` check, never to an error.
+- Because supra owns that context, it polls the Flow session endpoint from it until the outcome is `AUTHENTICATED` and then **closes the browser itself** — the user is not asked to close anything. A user who closes the window anyway is routed to the same `verify_flow_profile` check, never to an error.
 - **Automatic fallback — Passive Capture.** `login()` falls back on four conditions — a `headless=True` caller (the CLI exposes no such flag; this guards library callers), Playwright cannot resolve a Chrome channel (`browser_manager.is_playwright_chrome_channel_available()`), `launch_persistent_context` raises, or Google rejects the owned browser (`AuthBrowserRejectedError`, swallowed here rather than surfaced as exit 14) — and then silently falls back to the older shape: system Chrome via `subprocess.Popen` with no automation flags and no remote-debugging port, the CLI blocking on `proc.wait()` until the user closes the window. There is **no user-facing flag and no choice to make** — a Chromium-only host is never locked out of onboarding.
-- Verification: both paths end in the same `verify_flow_profile` call after the browser is gone. That probe is **httpx-first** — it reads the profile's cookie store directly via `browser_cookie3` and falls back to a headless `launch_persistent_context` when cookie decryption fails (DPAPI on Windows, libsecret on Linux). On macOS it skips `browser_cookie3`, which would prompt for the Keychain and still fail to decrypt, and reads through the headless context directly, after checking that the store is a readable SQLite database (#796). On flow.google.com a headless probe then asks My Account and, only if that request cannot complete, reads Flow's rendered workspace. The default path additionally polls the same session contract *from the browser it owns*, which is what tells it when to close. Both write the `.gflow_browser_strategy = "chrome"` marker that `channel_for_profile()` later reads.
-- Privacy guard: raises `SecurityError` if the resolved `profile_dir` is outside `GFLOW_CLI_HOME` — protects the user's primary system Chrome profile from being used as a session store.
+- Verification: both paths end in the same `verify_flow_profile` call after the browser is gone. That probe is **httpx-first** — it reads the profile's cookie store directly via `browser_cookie3` and falls back to a headless `launch_persistent_context` when cookie decryption fails (DPAPI on Windows, libsecret on Linux). On macOS it skips `browser_cookie3`, which would prompt for the Keychain and still fail to decrypt, and reads through the headless context directly, after checking that the store is a readable SQLite database (#796). On flow.google.com a headless probe then asks My Account and, only if that request cannot complete, reads Flow's rendered workspace. The default path additionally polls the same session contract *from the browser it owns*, which is what tells it when to close. Both write the `.supra_browser_strategy = "chrome"` marker that `channel_for_profile()` later reads.
+- Privacy guard: raises `SecurityError` if the resolved `profile_dir` is outside `SUPRA_CLI_HOME` — protects the user's primary system Chrome profile from being used as a session store.
 
 **UiAutomationTransport (UI Mimicry)**:
 - Drives the Flow editor via real DOM interactions (clicks, keyboard events).
 - **Project Setup Evolution:** Due to REST 401 blockers, this transport is moving toward "UI-First" setup, where it handles its own project creation by clicking the "+ New Project" CTA in the browser instead of relying on the `FlowApiClient.create_project` REST call.
 
-**CLI surface:** `gflow auth login [--browser auto|chrome|internal]` (env: `GFLOW_CLI_AUTH_BROWSER`).
+**CLI surface:** `supra auth login [--browser auto|chrome|internal]` (env: `SUPRA_CLI_AUTH_BROWSER`).
 
-When the project converges on the hexagonal target above, modules graduate to layers: e.g., today's `gflow_cli.api` becomes `gflow_cli.infrastructure.flow_api`, `gflow_cli.cli` becomes `gflow_cli.interfaces.cli`, and so on. The modular-monolith shape is the staging area, not the destination.
+When the project converges on the hexagonal target above, modules graduate to layers: e.g., today's `supra.api` becomes `supra.infrastructure.flow_api`, `supra.cli` becomes `supra.interfaces.cli`, and so on. The modular-monolith shape is the staging area, not the destination.
 
 ## Folder layout
 
 > **Note: this document describes the TARGET architecture, not the current
-> package layout.** The current shape (per [PLAN.md § 2](https://github.com/ffroliva/gflow-cli/blob/develop/PLAN.md#2-architecture-steady-state)
-> and [ADR #2](https://github.com/ffroliva/gflow-cli/blob/develop/PLAN.md#5-decision-log-adrs-in-miniature)) is the simpler
-> `src/gflow_cli/{_errors/, api/, auth/, data/, flow_selectors/, mcp/, services/, tools/,
+> package layout.** The current shape (per [PLAN.md § 2](https://github.com/ajithdo/C-F-mcp/blob/develop/PLAN.md#2-architecture-steady-state)
+> and [ADR #2](https://github.com/ajithdo/C-F-mcp/blob/develop/PLAN.md#5-decision-log-adrs-in-miniature)) is the simpler
+> `src/supra/{_errors/, api/, auth/, data/, flow_selectors/, mcp/, services/, tools/,
 > ui/, worker/}` packages plus flat modules — the `cli*.py` adapters, `_cli_helpers.py`,
 > `_win_owner_only.py`, `browser_manager.py`, `chain*.py`, `composition.py`, `config.py`,
 > `diagnostics.py`, `docs_catalog.py`, `dotenv_file.py`, `error_docs.py`,
@@ -136,20 +136,20 @@ When the project converges on the hexagonal target above, modules graduate to la
 > `media.py`, `movie_manifest.py`, `observability.py`, `paths.py`, `profile_lease.py`,
 > `profile_store.py`, `redaction.py`, `refresh_resolver.py`, `storage.py`, `telemetry.py`,
 > `telemetry_upload.py`, `update_check.py` (the once-a-day
-> notice and `gflow update`'s `run_update`; its Click surface is `cli_update.py`), and
-> `winsec.py` (refreshed against `src/gflow_cli/`; `AGENTS.md` carries the same list and is the one to diff against).
-> The `cli*.py` adapters include `cli_audio.py` (`gflow audio`), `cli_voice.py` (`gflow voice`), `cli_video.py` (`video assemble`), `cli_media.py`
-> (`gflow media trash` / `restore`) and `cli_video_captions.py` (`video transcribe` / `video captions`);
+> notice and `supra update`'s `run_update`; its Click surface is `cli_update.py`), and
+> `winsec.py` (refreshed against `src/supra/`; `AGENTS.md` carries the same list and is the one to diff against).
+> The `cli*.py` adapters include `cli_audio.py` (`supra audio`), `cli_voice.py` (`supra voice`), `cli_video.py` (`video assemble`), `cli_media.py`
+> (`supra media trash` / `restore`) and `cli_video_captions.py` (`video transcribe` / `video captions`);
 > their MCP twins are `mcp/audio_tools.py`, `mcp/media_trash_tools.py`, `mcp/video_assembly.py` and
 > `mcp/video_captions_tools.py`. The exit-45 credit quote gate on the flow.google.com composer
 > lives in `api/transports/_mc_settings_pane.py` (`_read_credit_quote`, using
 > `api/credit_cap.py`).
 > The DDD layout below was deferred indefinitely; converge toward it incrementally
-> if/when a second `Provider` justifies the split (`gflow serve` shipped as a
+> if/when a second `Provider` justifies the split (`supra serve` shipped as a
 > thin adapter over the same core rather than forcing it).
 
 ```text
-src/gflow_cli/
+src/supra/
 ├── domain/
 │   ├── models.py            # Asset, GenerationJob, GenerationProject
 │   ├── value_objects.py     # AspectRatio, Prompt, OutputCount, etc.
@@ -188,9 +188,9 @@ src/gflow_cli/
 ├── interfaces/
 │   └── cli/
 │       ├── main.py          # Click entry
-│       ├── image.py         # `gflow image …`
-│       ├── video.py         # `gflow video …`
-│       └── auth.py          # `gflow auth …`
+│       ├── image.py         # `supra image …`
+│       ├── video.py         # `supra video …`
+│       └── auth.py          # `supra auth …`
 └── shared/
     ├── config.py            # pydantic-settings, .env loader
     └── paths.py             # platformdirs default dirs
@@ -222,8 +222,8 @@ src/gflow_cli/
 **Domain errors** (typed exceptions; no stringly-typed HTTP codes leaking out)
 
 - **Target DDD names** (not yet implemented): `RateLimitExceededError`, `QuotaExhaustedError`, `InvalidPromptError`, `ProjectNotFoundError`, `JobNotFoundError`, `ProviderUnavailableError`.
-- **Current Phase 4 classes** (shipped in v0.4.0a2, see `gflow_cli.errors`): `AuthExpiredError`, `RateLimitError`, `ContentPolicyError`, `NetworkError`, `WireFormatError`. All inherit from `FlowApiError → GFlowError`; `EXIT_CODE_MAP` walks them in subclass-first order so `except FlowApiError` still catches every typed leaf. Per-class exit codes: 3 (auth), 4 (rate-limit), 5 (content-policy), 6 (network), 7 (wire-format).
-- **Module alias:** `gflow_cli.exceptions` is a complete re-export of `gflow_cli.errors`. Both module paths resolve to identical class objects. The alias exists so downstream integrators can use the conventional `exceptions` name without a special import path.
+- **Current Phase 4 classes** (shipped in v0.4.0a2, see `supra.errors`): `AuthExpiredError`, `RateLimitError`, `ContentPolicyError`, `NetworkError`, `WireFormatError`. All inherit from `FlowApiError → SupraError`; `EXIT_CODE_MAP` walks them in subclass-first order so `except FlowApiError` still catches every typed leaf. Per-class exit codes: 3 (auth), 4 (rate-limit), 5 (content-policy), 6 (network), 7 (wire-format).
+- **Module alias:** `supra.exceptions` is a complete re-export of `supra.errors`. Both module paths resolve to identical class objects. The alias exists so downstream integrators can use the conventional `exceptions` name without a special import path.
 
 ## CQRS
 
@@ -258,7 +258,7 @@ class CommandBus:
 **Why CQRS in a CLI?** Two real wins:
 
 1. **Testability** — handlers are easy to test in isolation; CLI is just thin Click glue.
-2. **Future-proof** — when a `gflow serve` HTTP front-end ships, the command/query layer is reused as-is.
+2. **Future-proof** — when a `supra serve` HTTP front-end ships, the command/query layer is reused as-is.
 
 ## Ports & adapters
 
@@ -312,30 +312,30 @@ def generate(prompt: str) -> None:
 ## Concurrency model (shipped, Phase 4 / v0.4.0a2)
 
 - **Single-process, single-event-loop** (`asyncio`). No multiprocessing, no application-level threads (only what Playwright uses internally).
-- **Page pool:** `FlowApiClient.__aenter__` opens `Settings.concurrency` Playwright Pages inside **one shared persistent `BrowserContext`**. Operations check out a Page via an `asyncio.Queue` (FIFO, bounded by `maxsize=N`); a double-checkin raises `QueueFull` loudly rather than corrupting the pool. See `gflow_cli.api.client.FlowApiClient._checkout_page` / `_checkin_page`. **No current CLI command drives more than one generation concurrently through this pool** — the one caller that used to fan out manifest entries via `asyncio.gather` (a manifest-driven video batch runner) never worked end-to-end and was removed as a nonfunctional stub; `gflow image batch` processes its manifest sequentially.
+- **Page pool:** `FlowApiClient.__aenter__` opens `Settings.concurrency` Playwright Pages inside **one shared persistent `BrowserContext`**. Operations check out a Page via an `asyncio.Queue` (FIFO, bounded by `maxsize=N`); a double-checkin raises `QueueFull` loudly rather than corrupting the pool. See `supra.api.client.FlowApiClient._checkout_page` / `_checkin_page`. **No current CLI command drives more than one generation concurrently through this pool** — the one caller that used to fan out manifest entries via `asyncio.gather` (a manifest-driven video batch runner) never worked end-to-end and was removed as a nonfunctional stub; `supra image batch` processes its manifest sequentially.
 - **Across profiles:** parallelism by spawning one shell per profile. Chromium refuses two persistent contexts on the same `user-data-dir`, so cross-profile parallelism is a process-level concern, not a coroutine one. See [KNOWN_ISSUES § Same profile can't be used in parallel](KNOWN_ISSUES.md#same-profile-cant-be-used-in-parallel).
 - **Why a Page pool and not a `Semaphore`?** A semaphore over a single shared Page would serialize at `page.request.post` anyway (Playwright doesn't make a Page thread-safe). N Pages inside one Context let Chromium pipeline the requests while still sharing the auth cookies. T0 of the Phase 4 spike measured ~45 ms per Page creation at N=16 — well under the 200 ms/Page threshold.
 - **What's backlog (post-v0.5):** a concurrent caller that actually exercises the Page pool above `N=1`, account-pool aware scheduling across multiple signed-in profiles (round-robin), and a separate-process driver so two concurrent invocations against the same profile can serialize properly via OS file lock.
 
 ## Observability (shipped, Phase 4 / v0.4.0a2)
 
-`structlog` is configured at startup via `gflow_cli.observability.configure(...)`, called by `_cli_helpers.run_with_handlers(...)` at the CLI boundary.
+`structlog` is configured at startup via `supra.observability.configure(...)`, called by `_cli_helpers.run_with_handlers(...)` at the CLI boundary.
 
 Stable event names emitted at the boundary:
 
-- **`error_raised`** — caught `GFlowError` (and subclasses). Carries `error_class`, `problem` (the full RFC 9457 Problem Details dict including `type`, `title`, `status`, `detail`, `instance`, `remediation_hint`, `route`), and `cli_command`.
-- **`error_unhandled`** — any non-`GFlowError` reaching the boundary. Privacy-safe: hashes the exception message + stack trace with SHA-256; never logs raw payload. Carries `error_class`, `message_hash`, `stack_hash`, `cli_command`.
+- **`error_raised`** — caught `SupraError` (and subclasses). Carries `error_class`, `problem` (the full RFC 9457 Problem Details dict including `type`, `title`, `status`, `detail`, `instance`, `remediation_hint`, `route`), and `cli_command`.
+- **`error_unhandled`** — any non-`SupraError` reaching the boundary. Privacy-safe: hashes the exception message + stack trace with SHA-256; never logs raw payload. Carries `error_class`, `message_hash`, `stack_hash`, `cli_command`.
 
 Process-boundary contextvars bind once: `correlation_id` (UUID4 per CLI invocation) and `cli_version`. Both ride along on every event line.
 
-Format defaults to **human-readable on TTY**, **JSON when piped or `GFLOW_CLI_LOG_FORMAT=json`**. JSON exceptions use `structlog.tracebacks.ExceptionDictTransformer(show_locals=False)` so frame locals (which may contain auth cookies and signed URLs) are never serialized. TEXT exceptions are formatted by `ConsoleRenderer` with `structlog.dev.plain_traceback`, which omits frame locals; its default Rich formatter would print them.
+Format defaults to **human-readable on TTY**, **JSON when piped or `SUPRA_CLI_LOG_FORMAT=json`**. JSON exceptions use `structlog.tracebacks.ExceptionDictTransformer(show_locals=False)` so frame locals (which may contain auth cookies and signed URLs) are never serialized. TEXT exceptions are formatted by `ConsoleRenderer` with `structlog.dev.plain_traceback`, which omits frame locals; its default Rich formatter would print them.
 
 Pipes cleanly into `jq` / Loki / Datadog without configuration. See [`docs/USER_GUIDE.md` § Journey 6](USER_GUIDE.md#journey-6-reading-structured-logs-jq-recipes) for `jq` recipes.
 
 ## Incident diagnostics (shipped, v0.43.0)
 
 `FlowApiClient` owns one session-scoped `IncidentRecorder`
-(`gflow_cli.diagnostics`) because it already owns the persistent
+(`supra.diagnostics`) because it already owns the persistent
 `BrowserContext`, the Page pool, teardown ordering, settings, and the
 profile lease. Lifecycle, in order:
 
@@ -365,22 +365,22 @@ The legacy `capture_ui_diagnostics` debug dump consumes the same structural
 DOM engine (`STRUCTURAL_DOM_JS` + `validate_structural_dom`) — there is one
 DOM/screenshot engine, not two artifact formats. See
 [DEBUGGING § Automatic incident bundles](DEBUGGING.md#automatic-incident-bundles)
-and [SECURITY § Automatic incident bundles](SECURITY.md#automatic-incident-bundles-gflow_cli_incident_capture-default-on).
+and [SECURITY § Automatic incident bundles](SECURITY.md#automatic-incident-bundles-supra_cli_incident_capture-default-on).
 
 ## UI driver and mode-control layer (shipped)
 
-Flow serves two composer layouts on `labs.google` via a server-side cohort that can change per page load — the **classic** media editor (inline `crop_*` settings, network-captured `batchGenerateImages` / `batchAsyncGenerateVideo*` responses) and the **agentic** chat composer (Slate input, `tune` settings panel, Web-Worker-delegated requests observed only by DOM scraping). Rather than mixing selector blocks in `UiAutomationTransport`, layout-specific interactions sit behind a strategy package (`src/gflow_cli/api/transports/drivers/`) and a leaf mode-control module (`src/gflow_cli/api/transports/mode_control.py`).
+Flow serves two composer layouts on `labs.google` via a server-side cohort that can change per page load — the **classic** media editor (inline `crop_*` settings, network-captured `batchGenerateImages` / `batchAsyncGenerateVideo*` responses) and the **agentic** chat composer (Slate input, `tune` settings panel, Web-Worker-delegated requests observed only by DOM scraping). Rather than mixing selector blocks in `UiAutomationTransport`, layout-specific interactions sit behind a strategy package (`src/supra/api/transports/drivers/`) and a leaf mode-control module (`src/supra/api/transports/mode_control.py`).
 
-**Driver strategy and factory (`src/gflow_cli/api/transports/drivers/`):**
+**Driver strategy and factory (`src/supra/api/transports/drivers/`):**
 
 - `drivers/base.py` defines the runtime-checkable `FlowUiDriver` protocol (`switch_to_image_mode`, `switch_to_video_mode`, `configure_image_settings`, `configure_video_settings`, `send_prompt`) and the narrow `SupportsSendPrompt` protocol injected into the classic driver so `drivers/` never imports `ui_automation` at module load time. Image awaiting is intentionally off `FlowUiDriver`: classic image capture is transport-owned (`page.on("response")` listeners in `api/transports/_ui_capture.py` `BatchCaptureMixin`, used by `_ui_image.py`), while the agentic driver owns its own `submit_images` / `await_images` DOM-scraping path, and `_ui_image.py` branches on `isinstance(ui_driver, AgenticFlowUiDriver)`.
 - `drivers/classic.py` (`ClassicFlowUiDriver`) delegates mode switching and settings configuration to `UiAutomationTransport` / `VideoGenerationMixin` static helpers via function-level late imports and delegates `send_prompt` to the injected `SupportsSendPrompt` transport.
 - `drivers/agentic.py` (`AgenticFlowUiDriver`) holds no per-request state so one instance can run across batch prompts. It encodes image count and aspect ratio into a conversational Slate directive (`keyboard.insert_text`), reconciles project-brief instruction cards via `PATCH /v1/projects/{projectId}/agentInfo`, best-effort enforces image count in the `tune` settings panel, and polls `<img>` nodes by distinct `name=<uuid>` (two-pass baseline settle, two-poll stability confirmation, and `MediaAttributionError` if more new UUIDs appear than requested). Video generation on the agentic arm is unvalidated and raises `FlowAgentUiError`.
 - `drivers/factory.py` is the universal bind path for both media types: `api/transports/_ui_image.py` (single and batch) and `api/transports/ui_automation_video.py` both call `get_ui_driver(page, ui_mode=..., transport=self)` once per run (a single generation, or once before an image batch's prompt loop, so every prompt of a batch shares that driver; never cached across runs or navigations). `detect_ui_mode()` polls the live DOM — classic wins on `CROP_SELECTORS`, agentic wins on `AGENTIC_INDICATOR_SELECTORS` (`tune`, `apps_spark_2`, `article_spark`, `edit_square`), defaulting to classic on timeout — and re-checks `raise_if_migrated()` on every tick.
 
-**Mode control and `UiMode` policy (`src/gflow_cli/api/transports/mode_control.py`, `src/gflow_cli/config.py`):**
+**Mode control and `UiMode` policy (`src/supra/api/transports/mode_control.py`, `src/supra/config.py`):**
 
-- `config.py` defines `UiMode` (`auto` | `classic` | `agentic`), `resolve_ui_mode()` (precedence: `--ui-mode` > `GFLOW_CLI_UI_MODE` > deprecated `GFLOW_CLI_PREFER_CLASSIC` / `GFLOW_CLI_FORCE_AGENT_UI` > `auto`), and `infer_required_ui_mode()`. Ephemeral agent instructions (`-i`) require `agentic` and raise `ConfigurationError` when combined with explicit `classic`; without instructions, `auto` resolves to `classic` so a media request never silently binds an incompatible arm. Video has only a classic driver: `cli_video.py` rejects explicit `--ui-mode agentic` at the CLI edge (exit 2), while an env-sourced `agentic` clamps to `UiMode.CLASSIC` with a warning in `ui_automation_video.py`.
+- `config.py` defines `UiMode` (`auto` | `classic` | `agentic`), `resolve_ui_mode()` (precedence: `--ui-mode` > `SUPRA_CLI_UI_MODE` > deprecated `SUPRA_CLI_PREFER_CLASSIC` / `SUPRA_CLI_FORCE_AGENT_UI` > `auto`), and `infer_required_ui_mode()`. Ephemeral agent instructions (`-i`) require `agentic` and raise `ConfigurationError` when combined with explicit `classic`; without instructions, `auto` resolves to `classic` so a media request never silently binds an incompatible arm. Video has only a classic driver: `cli_video.py` rejects explicit `--ui-mode agentic` at the CLI edge (exit 2), while an env-sourced `agentic` clamps to `UiMode.CLASSIC` with a warning in `ui_automation_video.py`.
 - `mode_control.py` is a leaf module (no imports from `drivers/`) and the single source of truth for the six ratio-invariant `CROP_SELECTORS` (imported by `drivers/factory.py`; symmetry across `mode_control`, `drivers/factory.py`, `ui_automation.py`, and `ui_automation_video.py` is pinned by `tests/api/transports/test_selector_symmetry.py`). It reads and toggles Flow's `button[aria-pressed]:has(span.content)` Agent pill without relying on translated labels:
   - `read_mode()` returns `"media"`, `"agent"`, or `"unknown"`.
   - `ensure_media_mode(page, *, allow_reload=False)` closes any open chat sidebar, performs a real (actionability-checked) click to toggle the Agent pill off when `aria-pressed="true"` (falling back to a forced click only after re-reading `aria-pressed`), and optionally performs one bounded `page.reload()` when `allow_reload=True` and a real click did not mount `crop_*`. Only pre-bind `get_ui_driver` (via `VideoGenerationMixin._exit_agent_mode`) passes `allow_reload=True` because a reload can re-roll the cohort and must be followed by re-detection.
@@ -389,13 +389,13 @@ Flow serves two composer layouts on `labs.google` via a server-side cohort that 
 
 **Interaction with `direct_http` and `flow.google.com`:**
 
-- Request routing runs before any labs UI driver binds. `src/gflow_cli/api/generation_route.py` (`choose_image_route`, `choose_video_route`, `choose_upscale_route`) sends measured shapes over `src/gflow_cli/api/transports/direct_http/` with a headless reCAPTCHA mint (skipping direct when `ui_mode` is `agentic`).
-- On accounts served `flow.google.com`, `migrated_route()` sends UI-driven runs to `src/gflow_cli/api/transports/migrated_composer.py` instead of the labs `drivers/` layer. Its `_mc_agent_mode.py` mixin handles Flow's migrated Agent toggle, open agent panel, and `#799` agent-only composer classification (`classify_composer`, shared with `gflow doctor --composer`), while `migrated_composer.py` and `_mc_common.py` hand agent-only text-to-image and text-to-video runs to `src/gflow_cli/api/transports/agent_only_composer.py`. If a labs driver path ever lands on `flow.google.com`, `raise_if_migrated()` fails fast with `FlowHostMigratedError` (exit 36) from `get_ui_driver`, `detect_ui_mode`, and `mode_control`.
+- Request routing runs before any labs UI driver binds. `src/supra/api/generation_route.py` (`choose_image_route`, `choose_video_route`, `choose_upscale_route`) sends measured shapes over `src/supra/api/transports/direct_http/` with a headless reCAPTCHA mint (skipping direct when `ui_mode` is `agentic`).
+- On accounts served `flow.google.com`, `migrated_route()` sends UI-driven runs to `src/supra/api/transports/migrated_composer.py` instead of the labs `drivers/` layer. Its `_mc_agent_mode.py` mixin handles Flow's migrated Agent toggle, open agent panel, and `#799` agent-only composer classification (`classify_composer`, shared with `supra doctor --composer`), while `migrated_composer.py` and `_mc_common.py` hand agent-only text-to-image and text-to-video runs to `src/supra/api/transports/agent_only_composer.py`. If a labs driver path ever lands on `flow.google.com`, `raise_if_migrated()` fails fast with `FlowHostMigratedError` (exit 36) from `get_ui_driver`, `detect_ui_mode`, and `mode_control`.
 
-**MCP server safety and auth boundaries (`src/gflow_cli/mcp/`):**
+**MCP server safety and auth boundaries (`src/supra/mcp/`):**
 
-- **No-spend policy (`mcp/server.py`, `cli.py`):** `gflow mcp run --no-spend` and `gflow serve --no-spend` set `GFLOW_MCP_NO_SPEND=1` (also read from the environment or `.env` by `no_spend_active()`). At server boot, `_register_surfaces()` calls `_apply_no_spend_policy()`, which updates MCP initialization `instructions` and removes `_SPEND_TOOLS` (`gflow_generate_image`, `gflow_generate_video`, `gflow_upscale_video`, `gflow_extend_video`, `gflow_edit_video`, `gflow_movie_run`, `gflow_generate_audio`) from the tool registry so they never appear in `tools/list`. `gflow_upscale_image` stays registered and enforces its 2K-only no-spend check per call in `src/gflow_cli/mcp/tools.py`.
-- **Auth status contract (`cli.py::auth_status`, `mcp/tools.py::gflow_auth_status`, `mcp/auth_status_errors.py`):** `gflow_auth_status` runs the same `auth.verification` probe as `gflow auth status` and maps non-expired failures (`PROFILE_MARKER_MISSING`, `COOKIE_STORE_UNREADABLE`, `PROFILE_UNAVAILABLE`, `VERIFICATION_ERROR`) through `auth_status_error()` to typed RFC 9457 envelopes (`409` or `503` with `next_action` and `charged="no"`), reserving the `401` `AuthExpiredError` envelope for dead sessions.
+- **No-spend policy (`mcp/server.py`, `cli.py`):** `supra mcp run --no-spend` and `supra serve --no-spend` set `SUPRA_MCP_NO_SPEND=1` (also read from the environment or `.env` by `no_spend_active()`). At server boot, `_register_surfaces()` calls `_apply_no_spend_policy()`, which updates MCP initialization `instructions` and removes `_SPEND_TOOLS` (`supra_generate_image`, `supra_generate_video`, `supra_upscale_video`, `supra_extend_video`, `supra_edit_video`, `supra_movie_run`, `supra_generate_audio`) from the tool registry so they never appear in `tools/list`. `supra_upscale_image` stays registered and enforces its 2K-only no-spend check per call in `src/supra/mcp/tools.py`.
+- **Auth status contract (`cli.py::auth_status`, `mcp/tools.py::supra_auth_status`, `mcp/auth_status_errors.py`):** `supra_auth_status` runs the same `auth.verification` probe as `supra auth status` and maps non-expired failures (`PROFILE_MARKER_MISSING`, `COOKIE_STORE_UNREADABLE`, `PROFILE_UNAVAILABLE`, `VERIFICATION_ERROR`) through `auth_status_error()` to typed RFC 9457 envelopes (`409` or `503` with `next_action` and `charged="no"`), reserving the `401` `AuthExpiredError` envelope for dead sessions.
 
 ## Testing topology
 
@@ -407,7 +407,7 @@ Flow serves two composer layouts on `labs.google` via a server-side cohort that 
 | `mcp/` | Unit, schema and CLI parity | `tests/mcp/` | no |
 | Cross-module | Integration (`containers` marker for the storage container tests) | `tests/integration/` | no |
 | Behaviour scenarios | BDD (`pytest-bdd` Gherkin) | `tests/features/` | no |
-| Real Flow | E2E (`-m e2e` with `GFLOW_CLI_E2E_PROFILE`, cost sub-markers) | `tests/e2e/` | yes |
+| Real Flow | E2E (`-m e2e` with `SUPRA_CLI_E2E_PROFILE`, cost sub-markers) | `tests/e2e/` | yes |
 | Real Flow, minimal | Smoke (`-m smoke`) | `tests/smoke/` | yes |
 
 The default selection (`pyproject.toml` `addopts`) excludes `e2e`, `live`, `smoke`, `containers` and
@@ -425,8 +425,8 @@ The dependency direction is inviolate. Everything else is preference, not religi
 
 ## See also
 
-- [PLAN.md](https://github.com/ffroliva/gflow-cli/blob/develop/PLAN.md) — phasing, exit criteria, ADRs
-- [CONTRIBUTING.md](https://github.com/ffroliva/gflow-cli/blob/develop/CONTRIBUTING.md) — TDD discipline, test categories
+- [PLAN.md](https://github.com/ajithdo/C-F-mcp/blob/develop/PLAN.md) — phasing, exit criteria, ADRs
+- [CONTRIBUTING.md](https://github.com/ajithdo/C-F-mcp/blob/develop/CONTRIBUTING.md) — TDD discipline, test categories
 - [AUTHENTICATION.md](AUTHENTICATION.md) — full auth flow lifecycle
 
 ---
@@ -435,7 +435,7 @@ The dependency direction is inviolate. Everything else is preference, not religi
 
 ```text
 ┌─────────────────┐
-│  gflow CLI      │ ← Click + Rich
+│  supra CLI      │ ← Click + Rich
 └────────┬────────┘
          │
 ┌────────▼────────┐
@@ -458,15 +458,15 @@ The dependency direction is inviolate. Everything else is preference, not religi
 aisandbox-pa.googleapis.com  (Google's private Flow API)
 ```
 
-The `Provider` interface keeps backends interchangeable. v0.1 shipped `FlowProvider`. Google's separately billed Gemini / Vertex AI generation APIs are out of scope ([ROADMAP](https://github.com/ffroliva/gflow-cli/blob/develop/ROADMAP.md#out-of-scope)).
+The `Provider` interface keeps backends interchangeable. v0.1 shipped `FlowProvider`. Google's separately billed Gemini / Vertex AI generation APIs are out of scope ([ROADMAP](https://github.com/ajithdo/C-F-mcp/blob/develop/ROADMAP.md#out-of-scope)).
 
 ## Auth strategy
 
-`gflow-cli` does **not** reverse-engineer Google's OAuth flow. Instead it piggybacks on Playwright's persistent context: `gflow auth login --browser chrome` opens a real Chrome window, the user signs in normally, and the resulting cookie jar is saved to a per-OS user-data dir via [`platformdirs`](https://github.com/platformdirs/platformdirs):
+`supra` does **not** reverse-engineer Google's OAuth flow. Instead it piggybacks on Playwright's persistent context: `supra auth login --browser chrome` opens a real Chrome window, the user signs in normally, and the resulting cookie jar is saved to a per-OS user-data dir via [`platformdirs`](https://github.com/platformdirs/platformdirs):
 
-- Windows: `%LOCALAPPDATA%\ffroliva\gflow-cli\profile_default\`
-- macOS: `~/Library/Application Support/gflow-cli/profile_default/`
-- Linux: `~/.local/share/gflow-cli/profile_default/`
+- Windows: `%LOCALAPPDATA%\Supra\supra\profile_default\`
+- macOS: `~/Library/Application Support/supra/profile_default/`
+- Linux: `~/.local/share/supra/profile_default/`
 
 Subsequent commands launch a Playwright context using that profile and call REST endpoints via Playwright's HTTP client — which auto-attaches the cookies. No tokens to refresh manually, no SSO scraping. Auth is the only browser interaction users see, and it is a one-time event. A few reads and two writes (media trash and restore, `pGCYOe`, on wherever the direct read is; and, opt-in, `project create`) skip the browser when they can (see [Reads without a browser](#reads-without-a-browser)).
 
@@ -474,9 +474,9 @@ See [docs/AUTHENTICATION.md](AUTHENTICATION.md) for the full lifecycle, multi-ac
 
 ## Reads without a browser
 
-Since [#1229](https://github.com/ffroliva/gflow-cli/issues/1229), the credit balance is first read without starting Chrome. The same wire now also carries the model catalog (`HTrJv`), media trash and restore (`pGCYOe`), the flow.google.com project list for `data sync --names` (`UpteDb`, #1799) and, with `GFLOW_CLI_WIRE_WRITES=1`, a standalone `project create` (`jHPbke`, #1798). Everything else still goes through the browser: generation submits, uploads, reCAPTCHA, and every other read.
+Since [#1229](https://github.com/ffroliva/gflow-cli/issues/1229), the credit balance is first read without starting Chrome. The same wire now also carries the model catalog (`HTrJv`), media trash and restore (`pGCYOe`), the flow.google.com project list for `data sync --names` (`UpteDb`, #1799) and, with `SUPRA_CLI_WIRE_WRITES=1`, a standalone `project create` (`jHPbke`, #1798). Everything else still goes through the browser: generation submits, uploads, reCAPTCHA, and every other read.
 
-**Where it sits.** `services/credits.py::_fetch_once` calls `api/flow_wire.py::read_credits` **before** it builds a `FlowApiClient`, because building one launches Chrome. Putting the choice lower, inside the client, would launch the browser anyway. The kill switch (`GFLOW_CLI_WIRE_READS`) is checked at the same spot.
+**Where it sits.** `services/credits.py::_fetch_once` calls `api/flow_wire.py::read_credits` **before** it builds a `FlowApiClient`, because building one launches Chrome. Putting the choice lower, inside the client, would launch the browser anyway. The kill switch (`SUPRA_CLI_WIRE_READS`) is checked at the same spot.
 
 **What it sends.** The profile's saved cookies, read from its own cookie file (`auth/cookies.py::read_cookies_for`: the profile's own cookie file, and on Windows its own key file, named explicitly so the user's personal Chrome jar is never read; only cookies a browser would send to `https://flow.google.com/`, kept in memory, never written back). With them: one GET of the app shell, for the page's `at` token, session id and build label, then one batchexecute POST of `nzlxg`, whose reply `CreditsInfo.from_nzlxg` already decodes for the browser path. The rules in code:
 
@@ -488,30 +488,30 @@ Since [#1229](https://github.com/ffroliva/gflow-cli/issues/1229), the credit bal
 
 **Fallback.** Any failure raises `WireReadUnavailable` carrying one `WireFallbackReason` value and nothing else (no body, no exception text: replies on this wire can carry signed URLs). The service logs `credits.wire_fallback reason=<value>` and reads in the browser as before. The reasons are `signed_out_shell`, `http_401`, `http_400`, `http_error`, `unparseable`, `store_unreadable` (Chrome runs on the profile and holds the cookie file, the profile has no saved session, or the cookie read did not finish within 5 s), `no_chrome_version`, `proxy_configured`, `network`, `redirect`, `disabled`, and `unexpected` (a bug in the direct read, logged with its class name). The model catalog (`HTrJv`) and project listing (`UpteDb`) reads add `rpc_error`: Flow answered with an in-band status code instead of a frame; an in-band status 8 (resource exhausted) raises `RateLimitError` there instead. Which path answered is logged as `credits.read source=wire|page`; the JSON result has no such field.
 
-**Not a fallback.** A profile outside `GFLOW_CLI_HOME` raises `SecurityError` before anything is read. HTTP 429 and 503 are back-pressure: they raise the browser path's own `RateLimitError` / `NetworkError` and open a throttle window for that profile (`Retry-After`, capped at 60 s; 60 s when Flow names none), because a browser read would send the same requests to a throttled account. The other knobs: [CONFIGURATION § `GFLOW_CLI_WIRE_READS`](CONFIGURATION.md#gflow_cli_wire_reads).
+**Not a fallback.** A profile outside `SUPRA_CLI_HOME` raises `SecurityError` before anything is read. HTTP 429 and 503 are back-pressure: they raise the browser path's own `RateLimitError` / `NetworkError` and open a throttle window for that profile (`Retry-After`, capped at 60 s; 60 s when Flow names none), because a browser read would send the same requests to a throttled account. The other knobs: [CONFIGURATION § `SUPRA_CLI_WIRE_READS`](CONFIGURATION.md#supra_cli_wire_reads).
 
-**Per-profile state, per process.** The shell's tokens are cached, so a second read in the same process sends only the POST; any non-200 or unparseable reply drops them. A profile Flow answered signed out (no `at` in the shell, or a 401) is suppressed for 5 minutes (300 s) in that process rather than failing permanently until server restart, or lifted earlier by a Flow-authenticated `--refresh` renewal (`flow_wire.session_recovered`, including `labs_unverified` and `labs_stale` when the account is not at `/about`) or a `gflow_auth_status` / `flow_wire.health` probe that Flow accepts (`gflow doctor` runs in its own process, so it cannot affect another process); if `health()` cannot reach Flow's verdict (`store_unreadable`, `network`, proxy, throttle, unexpected), the prior signed-out mark is preserved. A browser read that succeeds does not lift it immediately, because the cookies the direct read sends are unchanged. One lock per profile keeps concurrent reads to one shell GET. One profile's state never affects another's.
+**Per-profile state, per process.** The shell's tokens are cached, so a second read in the same process sends only the POST; any non-200 or unparseable reply drops them. A profile Flow answered signed out (no `at` in the shell, or a 401) is suppressed for 5 minutes (300 s) in that process rather than failing permanently until server restart, or lifted earlier by a Flow-authenticated `--refresh` renewal (`flow_wire.session_recovered`, including `labs_unverified` and `labs_stale` when the account is not at `/about`) or a `supra_auth_status` / `flow_wire.health` probe that Flow accepts (`supra doctor` runs in its own process, so it cannot affect another process); if `health()` cannot reach Flow's verdict (`store_unreadable`, `network`, proxy, throttle, unexpected), the prior signed-out mark is preserved. A browser read that succeeds does not lift it immediately, because the cookies the direct read sends are unchanged. One lock per profile keeps concurrent reads to one shell GET. One profile's state never affects another's.
 
-**Where it is off.** On macOS by default, where reading Chrome's cookies can raise a Keychain prompt; while any proxy is configured (`GFLOW_CLI_BROWSER_PROXY`, or an environment/system proxy found by `urllib.request.getproxies()`), so the cookies never leave from a different address than the browser's; and wherever `GFLOW_CLI_WIRE_READS=0`. The direct project create is switched by `GFLOW_CLI_WIRE_WRITES` alone, so `GFLOW_CLI_WIRE_READS=0` does not stop it. The account risk of using the saved session outside Chrome is written up in [KNOWN_ISSUES](KNOWN_ISSUES.md#the-direct-credits-read-uses-the-profiles-saved-google-session-outside-chrome).
+**Where it is off.** On macOS by default, where reading Chrome's cookies can raise a Keychain prompt; while any proxy is configured (`SUPRA_CLI_BROWSER_PROXY`, or an environment/system proxy found by `urllib.request.getproxies()`), so the cookies never leave from a different address than the browser's; and wherever `SUPRA_CLI_WIRE_READS=0`. The direct project create is switched by `SUPRA_CLI_WIRE_WRITES` alone, so `SUPRA_CLI_WIRE_READS=0` does not stop it. The account risk of using the saved session outside Chrome is written up in [KNOWN_ISSUES](KNOWN_ISSUES.md#the-direct-credits-read-uses-the-profiles-saved-google-session-outside-chrome).
 
-**Plain-function module.** `flow_wire` exposes direct-RPC functions consumed by `services/credits.py` (`nzlxg`), `services/doctor.py` and `services/model_catalog.py` (`HTrJv`, #1550 / #1375 — cached per profile for 24 h as parsed family fields under `GFLOW_CLI_HOME` with owner-only permissions; generation paths read at most that local snapshot and never hit the network or launch a browser for catalog reads), `services/media_trash.py` (`pGCYOe`, #1363), `services/project_title_sync.py` (`UpteDb`, #1799; it has no browser fallback: an unavailable read exits with `charged: no`), and `cli_project.py::_direct_create` (`jHPbke`, #1798, only with `GFLOW_CLI_WIRE_WRITES=1`). Keeping `flow_wire` as plain functions avoids a speculative `FlowReader` protocol until a second transport implementation exists.
+**Plain-function module.** `flow_wire` exposes direct-RPC functions consumed by `services/credits.py` (`nzlxg`), `services/doctor.py` and `services/model_catalog.py` (`HTrJv`, #1550 / #1375 — cached per profile for 24 h as parsed family fields under `SUPRA_CLI_HOME` with owner-only permissions; generation paths read at most that local snapshot and never hit the network or launch a browser for catalog reads), `services/media_trash.py` (`pGCYOe`, #1363), `services/project_title_sync.py` (`UpteDb`, #1799; it has no browser fallback: an unavailable read exits with `charged: no`), and `cli_project.py::_direct_create` (`jHPbke`, #1798, only with `SUPRA_CLI_WIRE_WRITES=1`). Keeping `flow_wire` as plain functions avoids a speculative `FlowReader` protocol until a second transport implementation exists.
 
 **Writes.** `jHPbke`, which is not safe to send twice, falls back to the browser only when nothing was created: a stop before the request is sent, or a definite refusal (an HTTP 4xx other than 429, an RPC error whose codes are all 3, 7 or 16). Once the request may have reached Flow it is never retried through the browser: it answers a lost, timed-out or unreadable reply with `RpcResponseUnavailableError` (exit 7, `charged: no`, `next_action: reconcile`), and a throttle (HTTP 429, RPC code 8) is a `RateLimitError` with no fallback. `pGCYOe` is idempotent (it sets an archived flag), so its fallback after a lost reply is safe; an RPC error from it is a `FlowApiError` with no fallback. A new direct write that is not safe to send twice follows the `jHPbke` rule.
 
 ## Browser use — current architecture
 
-gflow-cli exists for automation: agents and harnesses generate on a user's own Flow account,
+supra exists for automation: agents and harnesses generate on a user's own Flow account,
 predictably, and spend the user's credits along an accountable path. The browser is therefore
 used only where it is strictly necessary.
 
 - **Direct HTTP with a headless mint (v0.108.0, #1371).** For the measured request shapes
   (text-to-image, image-to-image with one in-project reference or one saved character, the image
-  rows of `gflow run` that carry no reference, text-to-video at measured settings, image-to-video
+  rows of `supra run` that carry no reference, text-to-video at measured settings, image-to-video
   from a local start frame, the 1080p and 720p video upscale), Chrome starts headless on the profile only to mint the
   reCAPTCHA Enterprise token, and the request goes to Flow over direct HTTP. A refusal Flow
   reports as `PUBLIC_ERROR_UNUSUAL_ACTIVITY`, which is not billed, is retried once from a new
   headless browser process ([KNOWN_ISSUES](KNOWN_ISSUES.md)). The evidence is
-  [the direct video and headless mint spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-11-27-direct-video-and-headless-mint.md):
+  [the direct video and headless mint spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-11-27-direct-video-and-headless-mint.md):
   15/15 headless cold mints accepted on two accounts (30/30 counting both visibilities), and headless and headed video submits
   accepted 6/6 each on fresh browsers.
 - **Video extend on flow.google.com drives Flow's page headless.** It is a UI surface, but a
@@ -531,7 +531,7 @@ used only where it is strictly necessary.
   `auto`. The download menu stays headed (no image upscale scale is in `HEADLESS_UI_SURFACES`);
   `upscale_visibility` decides the launch for the CLI and the MCP tool.
 - **Video upscale of a catalogued clip goes direct** (`choose_upscale_route`,
-  `direct_http/_upscale.py`; [spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-12-07-direct-video-upscale-scales.md)):
+  `direct_http/_upscale.py`; [spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-12-07-direct-video-upscale-scales.md)):
   1080p and 720p-of-360p through `p0UkFb` with a per-scale upsampler key, the 720p original
   through `as29s` and a GET, the 270p GIF through `QZasKb`, the last two with no token. The
   derived record is read before the submit and an existing one is polled, not resubmitted. 4K
@@ -546,15 +546,15 @@ used only where it is strictly necessary.
   instructions and credit-capped video other than a text-to-video of an explicit measured key still drive Flow's page in a headed browser. Headless operation of these
   surfaces is tracked in [#1554](https://github.com/ffroliva/gflow-cli/issues/1554).
 - **`auth login`** is interactive and needs a display once.
-- **Selecting the mode.** `GFLOW_CLI_BROWSER_VISIBILITY=auto|headless|headed` (default `auto`);
-  `GFLOW_CLI_HEADLESS` is a deprecated alias that `gflow doctor` flags. The per-command list is
+- **Selecting the mode.** `SUPRA_CLI_BROWSER_VISIBILITY=auto|headless|headed` (default `auto`);
+  `SUPRA_CLI_HEADLESS` is a deprecated alias that `supra doctor` flags. The per-command list is
   [BROWSER_MODES](BROWSER_MODES.md).
 - **Limits.** The headless browser announces itself as `HeadlessChrome`; it is not a stealth
   technique. macOS, Linux and accounts Flow serves on labs.google are unmeasured. At most 4
   direct submits are in flight per command or job (each MCP tool call and worker job opens its
   own browser session).
 
-**The migrated `flow.google.com` host (#639, v0.67.0).** Google is moving accounts off `labs.google` onto `flow.google.com`, a rewritten frontend with a different widget toolkit and a `batchexecute` wire instead of `aisandbox-pa` REST. `src/gflow_cli/api/transports/migrated_composer.py` drives that editor for text-to-video, local-file image-to-video/reference-to-video, text-to-image, and local-file image-to-image — still through the same real-Chrome Playwright session — by operating the composer UI and then *observing* the app's own replies. Video uses `YhhmEf`/`eb1hJf`/`MZZa6b` submit plus `jwpduf`/`as29s` status/result; image uses synchronous `ogiZ0b` replies carrying signed JPEG URLs. **Both mechanisms are measured, and neither is a push channel**: `ogiZ0b` is one response held open ~19.7 s, while `jwpduf` is a fixed 5.00 s timer owned by *Flow's page* — gflow observes it and adds no traffic, so the interval is a floor we read rather than a latency knob we hold, and "subscribe instead of polling" is refuted on both paths (`docs/superpowers/spikes/2026-09-14-generation-wire-no-push-channel.md`, `docs/superpowers/spikes/2026-09-14-video-poll-is-a-fixed-client-timer.md`). Local files go through the editor's own `maseQ` upload and the resulting media ids are asserted in the outgoing submit body before the run is trusted (`WireFormatError` otherwise). The migrated page owns image reCAPTCHA minting; the client skips the labs token path so moved accounts no longer fail with `RecaptchaError` on the root grid. `GFLOW_CLI_FLOW_HOST` routes between the two (`auto` keeps migrated images on moved accounts and uses labs for them on unmoved accounts; `--project` is required on the migrated path); unsupported UUID/entity/instruction/Imagen-4 image forms still fail before submit. Recon: `docs/superpowers/spikes/2026-09-08-migrated-image-submit-wire.md`.
+**The migrated `flow.google.com` host (#639, v0.67.0).** Google is moving accounts off `labs.google` onto `flow.google.com`, a rewritten frontend with a different widget toolkit and a `batchexecute` wire instead of `aisandbox-pa` REST. `src/supra/api/transports/migrated_composer.py` drives that editor for text-to-video, local-file image-to-video/reference-to-video, text-to-image, and local-file image-to-image — still through the same real-Chrome Playwright session — by operating the composer UI and then *observing* the app's own replies. Video uses `YhhmEf`/`eb1hJf`/`MZZa6b` submit plus `jwpduf`/`as29s` status/result; image uses synchronous `ogiZ0b` replies carrying signed JPEG URLs. **Both mechanisms are measured, and neither is a push channel**: `ogiZ0b` is one response held open ~19.7 s, while `jwpduf` is a fixed 5.00 s timer owned by *Flow's page* — supra observes it and adds no traffic, so the interval is a floor we read rather than a latency knob we hold, and "subscribe instead of polling" is refuted on both paths (`docs/superpowers/spikes/2026-09-14-generation-wire-no-push-channel.md`, `docs/superpowers/spikes/2026-09-14-video-poll-is-a-fixed-client-timer.md`). Local files go through the editor's own `maseQ` upload and the resulting media ids are asserted in the outgoing submit body before the run is trusted (`WireFormatError` otherwise). The migrated page owns image reCAPTCHA minting; the client skips the labs token path so moved accounts no longer fail with `RecaptchaError` on the root grid. `SUPRA_CLI_FLOW_HOST` routes between the two (`auto` keeps migrated images on moved accounts and uses labs for them on unmoved accounts; `--project` is required on the migrated path); unsupported UUID/entity/instruction/Imagen-4 image forms still fail before submit. Recon: `docs/superpowers/spikes/2026-09-08-migrated-image-submit-wire.md`.
 
 **Observing without a page (measured 2026-11-09, #1192).** Submitting needs a reCAPTCHA
 Enterprise token, which is minted on a page. Reading need not, but not over the old `aisandbox-pa` Bearer route:
@@ -569,7 +569,7 @@ a credential until it expires, so it is never logged. The intended split for the
 shell carries no `at`. Caveats and controls:
 `docs/superpowers/spikes/2026-11-09-page-free-reads.md`.
 
-**Standalone-only transports.** `bearer` and `sapisidhash` discard any caller-supplied Playwright page and launch their own browser under a fresh `ProfileLease`, so they are **standalone-only** — they cannot run inside a `FlowApiClient` that already holds the profile lease (the second acquire would self-lock with `ProfileLockedError`). Selecting either via `GFLOW_CLI_TRANSPORT` (or the Python API) while the client owns the profile now fails fast with a clear `ConfigurationError` naming the transport, rather than the opaque lock error. `evaluate_fetch` is exempt: it reuses the client's shared page and takes no second lease. The standalone-only set lives in `STANDALONE_ONLY_TRANSPORTS` (`api/transports/__init__.py`); to drive `bearer`/`sapisidhash`, run them outside an owning client.
+**Standalone-only transports.** `bearer` and `sapisidhash` discard any caller-supplied Playwright page and launch their own browser under a fresh `ProfileLease`, so they are **standalone-only** — they cannot run inside a `FlowApiClient` that already holds the profile lease (the second acquire would self-lock with `ProfileLockedError`). Selecting either via `SUPRA_CLI_TRANSPORT` (or the Python API) while the client owns the profile now fails fast with a clear `ConfigurationError` naming the transport, rather than the opaque lock error. `evaluate_fetch` is exempt: it reuses the client's shared page and takes no second lease. The standalone-only set lives in `STANDALONE_ONLY_TRANSPORTS` (`api/transports/__init__.py`); to drive `bearer`/`sapisidhash`, run them outside an owning client.
 
 <!-- history -->
 ## Before v0.108.0: a headed browser for generation
@@ -577,7 +577,7 @@ shell carries no `at`. Caveats and controls:
 Until v0.108.0 every generation drove Flow's page in a headed Chrome window: reCAPTCHA
 Enterprise rejected the earlier headless approaches, and the UI transport was the only path that
 produced a video. v0.108.0 measured a headless mint as accepted and moved the measured request
-shapes to direct HTTP ([spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-11-27-direct-video-and-headless-mint.md),
+shapes to direct HTTP ([spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-11-27-direct-video-and-headless-mint.md),
 [#1371](https://github.com/ffroliva/gflow-cli/issues/1371)). This section records the earlier
 design and why it was chosen; it does not describe the current product.
 
@@ -595,13 +595,13 @@ We attempted three pure-HTTP transport strategies before settling on `ui_automat
 - **`bearer`** — extract bearer tokens from the live page and replay them via `httpx`. Tokens rotate too aggressively; rate-limited within minutes.
 - **`sapisidhash`** — compute Google's SAPISIDHASH header from session cookies and replay. Works for read endpoints; rejected for any mutation endpoint (including all generation calls).
 
-All three now live as standalone modules under `src/gflow_cli/api/transports/experimental/` (`evaluate_fetch.py` / `bearer.py` / `sapisidhash.py`), preserved for reference and future iteration. None survived Google's anti-bot stack for mutation/generation endpoints, so the production path became `ui_automation`.
+All three now live as standalone modules under `src/supra/api/transports/experimental/` (`evaluate_fetch.py` / `bearer.py` / `sapisidhash.py`), preserved for reference and future iteration. None survived Google's anti-bot stack for mutation/generation endpoints, so the production path became `ui_automation`.
 
 ### What it cost users
 
 - A **persistent Chrome profile** on disk (~150 MB after `playwright install chromium`).
-- A **display server** for the one-time `gflow auth login --browser chrome` (Linux/WSL need X or Wayland; profile transplants freely between machines after).
-- **Per-account horizontal concurrency** is capped by what one warm Page pool can drive — `GFLOW_CLI_CONCURRENCY=N` fans out N Playwright Pages on the same profile, but cannot scale infinitely.
+- A **display server** for the one-time `supra auth login --browser chrome` (Linux/WSL need X or Wayland; profile transplants freely between machines after).
+- **Per-account horizontal concurrency** is capped by what one warm Page pool can drive — `SUPRA_CLI_CONCURRENCY=N` fans out N Playwright Pages on the same profile, but cannot scale infinitely.
 - **No native serverless deployment.** Running on Lambda / Cloud Run / Fly requires a transplanted profile + a desktop-like environment.
 
 <!-- /history -->

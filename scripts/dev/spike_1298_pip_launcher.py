@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # ruff: noqa: S603, S607
-"""Spike: #1298 pip update vs the running gflow.exe launcher on Windows.
+"""Spike: #1298 pip update vs the running supra.exe launcher on Windows.
 
 Measures on Windows:
 1. `build`: Archives HEAD, sets version to 0.98.99, builds wheel with uv.
-2. `venv NAME`: Creates fresh venv, installs gflow-cli 0.98.99 via pip with --find-links.
-3. `reproduce NAME [--tmp-dir DIR]`: Runs `gflow.exe update` (no flags) from launcher.
-4. `locks NAME`: Measures Windows file lock semantics on running gflow.exe & loaded .pyd.
+2. `venv NAME`: Creates fresh venv, installs supra 0.98.99 via pip with --find-links.
+3. `reproduce NAME [--tmp-dir DIR]`: Runs `supra.exe update` (no flags) from launcher.
+4. `locks NAME`: Measures Windows file lock semantics on running supra.exe & loaded .pyd.
 5. `renamed NAME`: Tests if renaming running launcher aside allows clean pip upgrade.
-6. `pymodule NAME`: Control run using `python -m gflow_cli update`.
+6. `pymodule NAME`: Control run using `python -m supra update`.
 7. `pipdry NAME`: Traces pip upgrade execution order (uninstall vs install) via pip -v.
 8. `check-temp NAME`: Compares tempdir volume vs venv drive and tests custom TMP/TEMP.
 
@@ -90,8 +90,8 @@ def cmd_build(args: argparse.Namespace) -> int:
     content = content.replace('version = "0.99.0"', 'version = "0.98.99"')
     pyproject_file.write_text(content, encoding="utf-8")
 
-    # Modify src/gflow_cli/__init__.py
-    init_file = SRC_DIR / "src" / "gflow_cli" / "__init__.py"
+    # Modify src/supra/__init__.py
+    init_file = SRC_DIR / "src" / "supra" / "__init__.py"
     init_content = init_file.read_text(encoding="utf-8")
     assert '__version__ = "0.99.0"' in init_content, "__init__.py does not contain version 0.99.0"
     init_content = init_content.replace('__version__ = "0.99.0"', '__version__ = "0.98.99"')
@@ -138,7 +138,7 @@ def cmd_venv(args: argparse.Namespace) -> int:
     python_exe = venv_dir / "Scripts" / "python.exe"
     assert python_exe.exists(), f"Python not found at {python_exe}"
 
-    print("[venv] Installing gflow-cli==0.98.99 with pip...")
+    print("[venv] Installing supra==0.98.99 with pip...")
     res = subprocess.run(
         [
             str(python_exe),
@@ -147,7 +147,7 @@ def cmd_venv(args: argparse.Namespace) -> int:
             "install",
             "--find-links",
             str(WHEELS_DIR),
-            "gflow-cli==0.98.99",
+            "supra==0.98.99",
         ],
         capture_output=True,
         text=True,
@@ -159,16 +159,16 @@ def cmd_venv(args: argparse.Namespace) -> int:
 
     # Probe version
     probe = subprocess.run(
-        [str(python_exe), "-I", "-c", "import gflow_cli; print(gflow_cli.__version__)"],
+        [str(python_exe), "-I", "-c", "import supra; print(supra.__version__)"],
         capture_output=True,
         text=True,
         check=False,
     )
     ver = probe.stdout.strip()
-    gflow_exe = venv_dir / "Scripts" / "gflow.exe"
+    supra_exe = venv_dir / "Scripts" / "supra.exe"
 
-    rows = [[name, str(venv_dir), ver, str(gflow_exe.exists()), f"exit {res.returncode}"]]
-    _print_table(["Venv", "Path", "Installed Version", "gflow.exe exists", "pip status"], rows)
+    rows = [[name, str(venv_dir), ver, str(supra_exe.exists()), f"exit {res.returncode}"]]
+    _print_table(["Venv", "Path", "Installed Version", "supra.exe exists", "pip status"], rows)
     return 0
 
 
@@ -176,11 +176,11 @@ def cmd_reproduce(args: argparse.Namespace) -> int:
     name = args.name
     print(f"=== Subcommand: reproduce {name} ===")
     venv_dir = _venv_dir(name)
-    gflow_exe = venv_dir / "Scripts" / "gflow.exe"
+    supra_exe = venv_dir / "Scripts" / "supra.exe"
     python_exe = venv_dir / "Scripts" / "python.exe"
 
-    if not gflow_exe.exists():
-        print(f"Error: {gflow_exe} does not exist. Run 'venv {name}' first.")
+    if not supra_exe.exists():
+        print(f"Error: {supra_exe} does not exist. Run 'venv {name}' first.")
         return 1
 
     env = os.environ.copy()
@@ -191,9 +191,9 @@ def cmd_reproduce(args: argparse.Namespace) -> int:
         env["TEMP"] = str(tmp_p)
         print(f"[reproduce] Overriding TMP/TEMP to {tmp_p}")
 
-    print(f"[reproduce] Running {gflow_exe} update...")
+    print(f"[reproduce] Running {supra_exe} update...")
     update_res = subprocess.run(
-        [str(gflow_exe), "update"],
+        [str(supra_exe), "update"],
         capture_output=True,
         text=True,
         env=env,
@@ -214,7 +214,7 @@ def cmd_reproduce(args: argparse.Namespace) -> int:
 
     # Probe import
     probe = subprocess.run(
-        [str(python_exe), "-I", "-c", "import gflow_cli, sys; print(gflow_cli.__version__)"],
+        [str(python_exe), "-I", "-c", "import supra, sys; print(supra.__version__)"],
         capture_output=True,
         text=True,
         check=False,
@@ -226,9 +226,9 @@ def cmd_reproduce(args: argparse.Namespace) -> int:
         probe.stdout.strip() if import_ok else f"FAILED (exit {probe.returncode}: {last_err})"
     )
 
-    # List gflow*.exe*
-    gflow_files = list((venv_dir / "Scripts").glob("gflow*.exe*"))
-    file_summary = ", ".join(f.name for f in gflow_files) if gflow_files else "NONE"
+    # List supra*.exe*
+    supra_files = list((venv_dir / "Scripts").glob("supra*.exe*"))
+    file_summary = ", ".join(f.name for f in supra_files) if supra_files else "NONE"
 
     # pip list
     pip_list = subprocess.run(
@@ -237,10 +237,10 @@ def cmd_reproduce(args: argparse.Namespace) -> int:
         text=True,
         check=False,
     )
-    gflow_in_pip = "NOT LISTED"
+    supra_in_pip = "NOT LISTED"
     for line in pip_list.stdout.splitlines():
-        if line.lower().startswith("gflow-cli"):
-            gflow_in_pip = line.strip()
+        if line.lower().startswith("supra"):
+            supra_in_pip = line.strip()
 
     rows = [
         [
@@ -249,11 +249,11 @@ def cmd_reproduce(args: argparse.Namespace) -> int:
             f"{has_winerror_32}",
             import_report,
             file_summary,
-            gflow_in_pip,
+            supra_in_pip,
         ]
     ]
     _print_table(
-        ["Venv", "update Exit", "WinError 32", "Import Probe", "gflow*.exe* files", "pip list"],
+        ["Venv", "update Exit", "WinError 32", "Import Probe", "supra*.exe* files", "pip list"],
         rows,
     )
     return 0
@@ -263,16 +263,16 @@ def cmd_locks(args: argparse.Namespace) -> int:
     name = args.name
     print(f"=== Subcommand: locks {name} ===")
     venv_dir = _venv_dir(name)
-    gflow_exe = venv_dir / "Scripts" / "gflow.exe"
+    supra_exe = venv_dir / "Scripts" / "supra.exe"
 
-    if not gflow_exe.exists():
-        print(f"Error: {gflow_exe} does not exist.")
+    if not supra_exe.exists():
+        print(f"Error: {supra_exe} does not exist.")
         return 1
 
-    # Start child: gflow.exe mcp run
-    print(f"[locks] Starting child: {gflow_exe} mcp run...")
+    # Start child: supra.exe mcp run
+    print(f"[locks] Starting child: {supra_exe} mcp run...")
     proc = subprocess.Popen(
-        [str(gflow_exe), "mcp", "run"],
+        [str(supra_exe), "mcp", "run"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -292,7 +292,7 @@ def cmd_locks(args: argparse.Namespace) -> int:
     pyd_files = list(site_packages.glob("pydantic_core/_pydantic_core*.pyd"))
     pyd_target = pyd_files[0] if pyd_files else None
 
-    targets = [("gflow.exe", gflow_exe)]
+    targets = [("supra.exe", supra_exe)]
     if pyd_target:
         targets.append((pyd_target.name, pyd_target))
     else:
@@ -372,17 +372,17 @@ def cmd_renamed(args: argparse.Namespace) -> int:
     name = args.name
     print(f"=== Subcommand: renamed {name} ===")
     venv_dir = _venv_dir(name)
-    gflow_exe = venv_dir / "Scripts" / "gflow.exe"
+    supra_exe = venv_dir / "Scripts" / "supra.exe"
     python_exe = venv_dir / "Scripts" / "python.exe"
 
-    if not gflow_exe.exists():
-        print(f"Error: {gflow_exe} does not exist.")
+    if not supra_exe.exists():
+        print(f"Error: {supra_exe} does not exist.")
         return 1
 
-    # Start child: gflow.exe mcp run
-    print(f"[renamed] Starting child: {gflow_exe} mcp run...")
+    # Start child: supra.exe mcp run
+    print(f"[renamed] Starting child: {supra_exe} mcp run...")
     proc = subprocess.Popen(
-        [str(gflow_exe), "mcp", "run"],
+        [str(supra_exe), "mcp", "run"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -397,19 +397,19 @@ def cmd_renamed(args: argparse.Namespace) -> int:
         print(f"[renamed] Child died early:\n{stderr}")
         return 1
 
-    # Rename gflow.exe to gflow.exe.<pid>.old
-    old_exe = gflow_exe.with_name(f"gflow.exe.{child_pid}.old")
-    print(f"[renamed] Renaming {gflow_exe} -> {old_exe}...")
+    # Rename supra.exe to supra.exe.<pid>.old
+    old_exe = supra_exe.with_name(f"supra.exe.{child_pid}.old")
+    print(f"[renamed] Renaming {supra_exe} -> {old_exe}...")
     rename_ok = False
     try:
-        os.rename(gflow_exe, old_exe)
+        os.rename(supra_exe, old_exe)
         rename_ok = True
         print("[renamed] Launcher rename succeeded!")
     except Exception as e:
         print(f"[renamed] Launcher rename failed: {e}")
 
     # Run pip upgrade
-    print("[renamed] Running python -m pip install --upgrade --find-links ... gflow-cli")
+    print("[renamed] Running python -m pip install --upgrade --find-links ... supra")
     pip_res = subprocess.run(
         [
             str(python_exe),
@@ -419,19 +419,19 @@ def cmd_renamed(args: argparse.Namespace) -> int:
             "--upgrade",
             "--find-links",
             str(WHEELS_DIR),
-            "gflow-cli",
+            "supra",
         ],
         capture_output=True,
         text=True,
         check=False,
     )
 
-    # Check new gflow.exe
-    new_exe_exists = gflow_exe.is_file()
+    # Check new supra.exe
+    new_exe_exists = supra_exe.is_file()
 
     # Import probe
     probe = subprocess.run(
-        [str(python_exe), "-I", "-c", "import gflow_cli; print(gflow_cli.__version__)"],
+        [str(python_exe), "-I", "-c", "import supra; print(supra.__version__)"],
         capture_output=True,
         text=True,
         check=False,
@@ -481,7 +481,7 @@ def cmd_renamed(args: argparse.Namespace) -> int:
             "Venv",
             "Rename Aside",
             "pip Exit",
-            "New gflow.exe",
+            "New supra.exe",
             "Import Version",
             "Del Old (Running)",
             "Del Old (Stopped)",
@@ -501,9 +501,9 @@ def cmd_pymodule(args: argparse.Namespace) -> int:
         print(f"Error: {python_exe} does not exist.")
         return 1
 
-    print(f"[pymodule] Running {python_exe} -m gflow_cli update...")
+    print(f"[pymodule] Running {python_exe} -m supra update...")
     update_res = subprocess.run(
-        [str(python_exe), "-m", "gflow_cli", "update"],
+        [str(python_exe), "-m", "supra", "update"],
         capture_output=True,
         text=True,
         check=False,
@@ -518,7 +518,7 @@ def cmd_pymodule(args: argparse.Namespace) -> int:
     log_path.write_text(log_content, encoding="utf-8")
 
     probe = subprocess.run(
-        [str(python_exe), "-I", "-c", "import gflow_cli, sys; print(gflow_cli.__version__)"],
+        [str(python_exe), "-I", "-c", "import supra, sys; print(supra.__version__)"],
         capture_output=True,
         text=True,
         check=False,
@@ -537,15 +537,15 @@ def cmd_pipdry(args: argparse.Namespace) -> int:
     print(f"=== Subcommand: pipdry {name} ===")
     venv_dir = _venv_dir(name)
     python_exe = venv_dir / "Scripts" / "python.exe"
-    gflow_exe = venv_dir / "Scripts" / "gflow.exe"
+    supra_exe = venv_dir / "Scripts" / "supra.exe"
 
     if not python_exe.exists():
         print(f"Error: {python_exe} does not exist.")
         return 1
 
-    mtime_before = gflow_exe.stat().st_mtime if gflow_exe.exists() else 0
+    mtime_before = supra_exe.stat().st_mtime if supra_exe.exists() else 0
 
-    print("[pipdry] Running pip install -v --upgrade gflow-cli...")
+    print("[pipdry] Running pip install -v --upgrade supra...")
     pip_res = subprocess.run(
         [
             str(python_exe),
@@ -556,7 +556,7 @@ def cmd_pipdry(args: argparse.Namespace) -> int:
             "--upgrade",
             "--find-links",
             str(WHEELS_DIR),
-            "gflow-cli",
+            "supra",
         ],
         capture_output=True,
         text=True,
@@ -574,7 +574,7 @@ def cmd_pipdry(args: argparse.Namespace) -> int:
             kw in line_clean
             for kw in [
                 "Found existing installation",
-                "Uninstalling gflow-cli",
+                "Uninstalling supra",
                 "Successfully uninstalled",
                 "Rolling back uninstall",
                 "Installing collected packages",
@@ -589,7 +589,7 @@ def cmd_pipdry(args: argparse.Namespace) -> int:
     for m in milestones:
         print(f"  -> {m}")
 
-    mtime_after = gflow_exe.stat().st_mtime if gflow_exe.exists() else 0
+    mtime_after = supra_exe.stat().st_mtime if supra_exe.exists() else 0
     rows = [
         [
             name,
@@ -635,7 +635,7 @@ def main() -> int:
     parser_venv.add_argument("name", help="Name of venv (e.g. a, b, c, d)")
 
     # reproduce
-    parser_rep = subparsers.add_parser("reproduce", help="Run gflow.exe update and measure failure")
+    parser_rep = subparsers.add_parser("reproduce", help="Run supra.exe update and measure failure")
     parser_rep.add_argument("name", help="Name of venv")
     parser_rep.add_argument("--tmp-dir", default=None, help="Optional custom TMP/TEMP directory")
 
@@ -652,7 +652,7 @@ def main() -> int:
     parser_renamed.add_argument("name", help="Name of venv")
 
     # pymodule
-    parser_pymod = subparsers.add_parser("pymodule", help="Control run: python -m gflow_cli update")
+    parser_pymod = subparsers.add_parser("pymodule", help="Control run: python -m supra update")
     parser_pymod.add_argument("name", help="Name of venv")
 
     # pipdry

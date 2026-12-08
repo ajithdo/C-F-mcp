@@ -22,7 +22,7 @@ Two things it guards that a plain copy would not:
    ``../../KNOWN_ISSUES.md`` and friends. Inside the repo those resolve; inside an installed
    plugin they point at nothing. They are rewritten to absolute GitHub URLs. Links *within*
    a skill (``composition.md``) and links *between* the two shipped skills
-   (``../gflow-cli/SKILL.md``) still resolve under the plugin's own layout, so they are left
+   (``../supra/SKILL.md``) still resolve under the plugin's own layout, so they are left
    exactly as they are.
 
 Usage::
@@ -40,15 +40,15 @@ from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[2]
 _SKILLS = _REPO / "skills"
-_PLUGIN_SKILLS = _REPO / "plugins" / "gflow" / "skills"
+_PLUGIN_SKILLS = _REPO / "plugins" / "supra" / "skills"
 
 #: The only skills a user-facing plugin ships. Everything else in ``skills/`` drives this
 #: repo's own development lifecycle and is useless — or actively confusing — to a user who
 #: just wants to drive Google Flow. Adding a name here ships it to every installed agent, so
 #: add one only after deciding it is a *user* skill.
-SHIPPED = ("gflow-cli", "video-production")
+SHIPPED = ("supra", "video-production")
 
-_BLOB = "https://github.com/ffroliva/gflow-cli/blob/main/"
+_BLOB = "https://github.com/ajithdo/C-F-mcp/blob/main/"
 
 #: ``](../../path)`` — a link climbing out of ``skills/<name>/`` to the repo root. Anything
 #: shallower stays put: it still resolves inside the installed plugin.
@@ -139,7 +139,7 @@ def main(argv: list[str]) -> int:
     if check:
         if drift or strays:
             if drift:
-                print("plugins/gflow/skills is stale — regenerate with:")
+                print("plugins/supra/skills is stale — regenerate with:")
                 print("  python scripts/ci/generate_plugin_skills.py")
                 for d in drift:
                     print(f"  DRIFT: {d}")

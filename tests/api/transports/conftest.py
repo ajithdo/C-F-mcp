@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 import pytest
 import pytest_asyncio
 
-from gflow_cli.api.transports.drivers import factory
+from supra.api.transports.drivers import factory
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import AsyncIterator
@@ -34,7 +34,7 @@ def _fast_ui_detection(monkeypatch: pytest.MonkeyPatch) -> None:
 def _short_guard_judge_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fake pages mostly install no route guard, so a flagged request is never judged and
     a settling run would wait the full 5 s for it (#1518)."""
-    from gflow_cli.api.transports import _mc_submit_observe
+    from supra.api.transports import _mc_submit_observe
 
     monkeypatch.setattr(_mc_submit_observe, "GUARD_JUDGE_WAIT_S", 0.3)
 

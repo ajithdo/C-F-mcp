@@ -10,14 +10,14 @@ as such in §5, not omitted.
 | Date | 2026-09-01 |
 | Profile | `ffroliva` (locale `en`) |
 | Code under test | `feat/video-extend` @ the branch that became `5bd1476` on `develop` |
-| Surface | `gflow video extend` — the one new user-facing command in this release |
+| Surface | `supra video extend` — the one new user-facing command in this release |
 | Source clip | `b9458021-fc2d-4d95-ab53-cf844c6f1079` (landscape) |
 | Veo credits spent | **20** (2 segments × 10). Model resolution, the capability listing read, scene creation and the final concat were all free. |
 
 ## 1. The command chains extends and bills what it said it would
 
 ```
-gflow video extend b9458021-fc2d-4d95-ab53-cf844c6f1079 "..." "..." -n 2 --aspect 16:9 -o live_extend.mp4
+supra video extend b9458021-fc2d-4d95-ab53-cf844c6f1079 "..." "..." -n 2 --aspect 16:9 -o live_extend.mp4
 ```
 
 The pre-flight plan, printed before anything was submitted:
@@ -126,5 +126,5 @@ code-review findings block on this same question, deliberately.
 - **Ctrl+C mid-run, live.** The per-segment interrupt context is unit-tested; no
   live run was interrupted.
 - **`OperationKind.EXTEND` rows.** Asset rows land; the operation row is not
-  written yet, so `gflow data` shows the media but not the operation. Deferred
+  written yet, so `supra data` shows the media but not the operation. Deferred
   with reasons.

@@ -2,11 +2,11 @@
 name: plan
 version: "1.0"
 description: >
-  Creates a structured task-by-task implementation plan for a gflow-cli feature.
+  Creates a structured task-by-task implementation plan for a supra feature.
   Gathers predict/scenario context, asks ≤3 clarifying questions, decomposes the
   feature into atomic committable tasks with step and test checklists, and writes
   .local/plans/<YYYY-MM-DD>-<slug>/PLAN.md (untracked). Invoke after
-  /gflow:predict returns GO or CAUTION and /gflow:scenario output is available.
+  /supra:predict returns GO or CAUTION and /supra:scenario output is available.
 ---
 
 # `plan` — Feature Plan Creator
@@ -15,20 +15,20 @@ Turns a feature description into a task-by-task implementation plan and writes i
 to `.local/plans/<YYYY-MM-DD>-<feature-slug>/PLAN.md` in the main checkout. The plan stays out
 of the repository: see the rule paragraph in AGENTS.md § Standard Workflow Sequence.
 
-**Position in the gflow-cli workflow:**
+**Position in the supra workflow:**
 ```
-/gflow:predict <proposal>   →  GO / CAUTION / STOP verdict
-/gflow:scenario <feature>   →  edge cases + BDD skeleton
-/gflow:plan <feature>       →  writes the task checklist  ← this skill
-/gflow:status               →  surfaces next task during execution
-/gflow:check                →  before each commit
+/supra:predict <proposal>   →  GO / CAUTION / STOP verdict
+/supra:scenario <feature>   →  edge cases + BDD skeleton
+/supra:plan <feature>       →  writes the task checklist  ← this skill
+/supra:status               →  surfaces next task during execution
+/supra:check                →  before each commit
 ```
 
 ---
 
 ## When to invoke
 
-- After `/gflow:predict` returns GO or CAUTION
+- After `/supra:predict` returns GO or CAUTION
 - When a backlog item in `PLAN.md` needs a concrete task breakdown before starting work
 - Any feature larger than a single isolated file change
 
@@ -36,7 +36,7 @@ of the repository: see the rule paragraph in AGENTS.md § Standard Workflow Sequ
 
 - Simple bug fixes (< 10 lines, no boundary crossing) — go straight to the fix
 - Pure doc changes
-- A task already fully specified in a superpowers plan — use `/gflow:status` to find it
+- A task already fully specified in a superpowers plan — use `/supra:status` to find it
 
 ---
 
@@ -44,13 +44,13 @@ of the repository: see the rule paragraph in AGENTS.md § Standard Workflow Sequ
 
 ### Phase 1 — Gather inputs from context
 
-**From `/gflow:predict` output in context (do not ask if already present):**
+**From `/supra:predict` output in context (do not ask if already present):**
 - Verdict (GO / CAUTION) and confidence score
 - Architectural constraints and module placement
 - Security risks and mandatory mitigations
 - Devil's Advocate simplifications or sequencing blockers
 
-**From `/gflow:scenario` output in context (do not ask if already present):**
+**From `/supra:scenario` output in context (do not ask if already present):**
 - Critical and High scenarios → these become must-cover tests in the task checklist
 - BDD `Scenario:` blocks → seeds the BDD scaffold task
 
@@ -83,7 +83,7 @@ Skip any question already answered by predict/scenario output or the feature des
 - Derive test requirements from scenario output: Critical → must-cover (`- [ ]`), High → should-cover.
 - Every task lists: what it does, which files change, step checklist, test checklist.
 
-**Typical task order for a gflow-cli feature:**
+**Typical task order for a supra feature:**
 
 | # | Task | Notes |
 |---|---|---|
@@ -94,10 +94,10 @@ Skip any question already answered by predict/scenario output or the feature des
 | 5 | CLI surface | `cli_*.py` + Click commands + `--help` text. |
 | 6 | **MCP surface mirror** | **Never optional when task 5 exists.** `mcp/tools.py` signature + docstring claims, the queued-path payload keys in `worker/codec.py`, `tests/mcp/test_cli_parity.py` for a new leaf. |
 | 7 | Docs update | `USAGE.md`, `CONFIGURATION.md` (new env vars), `docs/MCP.md`, `KNOWN_ISSUES.md` if relevant. |
-| 8 | Full gates + release prep | `/gflow:check` green; CHANGELOG updated. |
+| 8 | Full gates + release prep | `/supra:check` green; CHANGELOG updated. |
 
 Adjust: not every task applies to every feature. Merge or split tasks as the scope demands —
-**except task 6.** If the plan has a task 5, it has a task 6, because gflow ships every
+**except task 6.** If the plan has a task 5, it has a task 6, because supra ships every
 capability twice and the automated gates cannot see the two drifting apart. A plan that
 touches the CLI and has no MCP task is incomplete, not lean. The mirror axes are enumerated
 once, in `skills/check/SKILL.md` step 1b; cite them, do not copy them.
@@ -136,14 +136,14 @@ Produce the full `PLAN.md` content using this schema:
 ```markdown
 # <Feature Display Name> Implementation Plan
 
-> **For agentic workers:** Run `/gflow:status --feature <slug>` to find the next
-> unchecked task. Implement one task at a time. Run `/gflow:check` before every commit.
+> **For agentic workers:** Run `/supra:status --feature <slug>` to find the next
+> unchecked task. Implement one task at a time. Run `/supra:check` before every commit.
 
 **Goal:** <one sentence — the user-visible outcome>
 
 **Architecture:** <2–3 sentences — which modules change, key design decisions, what stays the same>
 
-**Predict verdict:** <GO / CAUTION — confidence N/10> (or "pending — run /gflow:predict first")
+**Predict verdict:** <GO / CAUTION — confidence N/10> (or "pending — run /supra:predict first")
 
 **Risk register:**
 | Severity | Risk | Mitigation |
@@ -156,7 +156,7 @@ Produce the full `PLAN.md` content using this schema:
 
 ### New files
 \`\`\`
-src/gflow_cli/<module>.py
+src/supra/<module>.py
   <one-line description>
 tests/<module>/test_<module>.py
   <one-line description>
@@ -164,7 +164,7 @@ tests/<module>/test_<module>.py
 
 ### Modified files
 \`\`\`
-src/gflow_cli/<existing>.py
+src/supra/<existing>.py
   <what changes>
 \`\`\`
 
@@ -194,10 +194,10 @@ src/gflow_cli/<existing>.py
 ## Definition of done
 
 - [ ] All task steps checked off
-- [ ] `/gflow:check` green (ruff / format / pyright / pytest ≥ 90% coverage, 95% target)
+- [ ] `/supra:check` green (ruff / format / pyright / pytest ≥ 90% coverage, 95% target)
 - [ ] `CHANGELOG.md` `[Unreleased]` section updated
 - [ ] Docs updated (`USAGE.md` / `CONFIGURATION.md` as applicable)
-- [ ] BDD feature file covers all Critical + High scenarios from `/gflow:scenario`
+- [ ] BDD feature file covers all Critical + High scenarios from `/supra:scenario`
 - [ ] No `# TODO` in diff without a tracked issue link
 - [ ] Task 1's red test failed on the unfixed code, or (refactor) its golden master was seen
   failing on a deliberate mutation and passing on develop
@@ -224,7 +224,7 @@ Write the plan to `.local/plans/<YYYY-MM-DD>-<slug>/PLAN.md` there. Never `git a
 
 Confirm with:
 > Plan written to `.local/plans/<YYYY-MM-DD>-<slug>/PLAN.md`.
-> Run `/gflow:status --feature <slug>` to start working on it.
+> Run `/supra:status --feature <slug>` to start working on it.
 
 ---
 
@@ -233,11 +233,11 @@ Confirm with:
 ```
 # Batch Manifest Ledger Implementation Plan
 
-> **For agentic workers:** Run `/gflow:status --feature batch-manifest-ledger` to
-> find the next unchecked task. Implement one task at a time. Run `/gflow:check`
+> **For agentic workers:** Run `/supra:status --feature batch-manifest-ledger` to
+> find the next unchecked task. Implement one task at a time. Run `/supra:check`
 > before every commit.
 
-**Goal:** Add a local SQLite ledger to `gflow video batch` so interrupted runs skip
+**Goal:** Add a local SQLite ledger to `supra video batch` so interrupted runs skip
 already-completed items on resume.
 
 **Predict verdict:** GO — confidence 8/10
@@ -253,7 +253,7 @@ already-completed items on resume.
 
 ## Integration & Pipeline Continuation (Next Step Handoff)
 
-- **Claude Code:** invoke via `/gflow:plan <feature>` (thin wrapper around this skill).
+- **Claude Code:** invoke via `/supra:plan <feature>` (thin wrapper around this skill).
 - **Cursor / Aider / Codex:** paste this file into your context and call `plan <feature>`.
 - **Antigravity (`agy`):** include in system context before asking for a plan.
-- **Next step:** Upon completing and user-approving `PLAN.md`, proactively announce: **"Implementation Plan approved. Next step: Phase 6 Task Execution (`/gflow:status --feature <slug>`)."**
+- **Next step:** Upon completing and user-approving `PLAN.md`, proactively announce: **"Implementation Plan approved. Next step: Phase 6 Task Execution (`/supra:status --feature <slug>`)."**

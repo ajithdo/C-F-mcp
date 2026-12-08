@@ -16,12 +16,12 @@ import pytest
 import structlog
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.dto import CreditsInfo
-from gflow_cli.auth.cookies import CookieStoreUnreadable
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.profile_store import ProfileMeta
-from gflow_cli.services import credits
+from supra.api import flow_wire
+from supra.api.dto import CreditsInfo
+from supra.auth.cookies import CookieStoreUnreadable
+from supra.config import get_settings, reset_settings
+from supra.profile_store import ProfileMeta
+from supra.services import credits
 
 scenarios("credits_wire.feature")
 
@@ -45,7 +45,7 @@ def _respond(reason: str, request: httpx.Request) -> httpx.Response:
 
 @pytest.fixture
 def ctx(monkeypatch: pytest.MonkeyPatch, fresh_wire: None) -> dict[str, Any]:
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
     monkeypatch.setattr(flow_wire, "profile_last_version", lambda _p: "150.0.1.2")
     monkeypatch.setattr(flow_wire, "read_cookies_for", lambda _p: [("SID", "fake")])

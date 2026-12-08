@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gflow_cli.api.transports.ui_automation import (
+from supra.api.transports.ui_automation import (
     IMAGE_MODEL_PICKER_TRIGGER,
     NEW_PROJECT_SELECTORS,
     PROMPT_FORMAT_SELECTORS,
@@ -131,7 +131,7 @@ class TestClassOnlyAnchorSpansBothCarriers:
         )
 
 
-# Every selector gflow sweeps at runtime. A cascade entry that cannot be PARSED is worse
+# Every selector supra sweeps at runtime. A cascade entry that cannot be PARSED is worse
 # than one that misses: the sweep's `except Exception: continue` swallows it silently, so
 # it costs a round trip on every attempt and can never match on any host.
 _SHIPPED_CASCADES = [

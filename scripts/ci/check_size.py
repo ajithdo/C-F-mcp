@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Size gate for src/gflow_cli: file and class length, function complexity (#1249).
+"""Size gate for src/supra: file and class length, function complexity (#1249).
 
 docs/ARCHITECTURE.md says an oversized module should be split. Nothing enforced it, and four
 classes grew past 2,600 lines. A class that large carries several responsibilities.
 
-Metrics, for every .py file under src/gflow_cli:
+Metrics, for every .py file under src/supra:
     file:<rel>                     lines in the file           <= LIMIT_FILE
     class-lines:<rel>::<qualname>  lines in the class          <= LIMIT_CLASS
     C901:<rel>::<qualname>         cyclomatic complexity       ruff, threshold in pyproject.toml
@@ -23,7 +23,7 @@ fails if the committed baseline adds an entry or raises a value compared with RE
 the file cannot be hand-edited to wave a violation through.
 
 Usage:
-    check_size.py                    check the tree (pre-commit, /gflow:check)
+    check_size.py                    check the tree (pre-commit, /supra:check)
     check_size.py --base-ref REF     the same, plus the hand-edit check against REF (CI)
     check_size.py --update-baseline  lower, drop or re-key entries that improved or moved
 Exit 0 clean, 1 violation.
@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 REPO = Path(__file__).resolve().parents[2]
-SRC = REPO / "src" / "gflow_cli"
+SRC = REPO / "src" / "supra"
 BASELINE = Path(__file__).with_name("size_baseline.json")
 PYPROJECT = REPO / "pyproject.toml"
 

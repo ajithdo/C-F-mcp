@@ -8,8 +8,8 @@
   classic composer exposes an in-input "Agent" toggle that switches it into the
   *same* agentic layout (Slate box + ``tune`` settings, ``crop_*`` removed —
   confirmed live via scripts/e2e/capture_agent_toggle.py). Setting
-  ``GFLOW_CLI_FORCE_AGENT_UI=1`` makes the transport click that toggle after
-  entering the editor, so ``gflow image`` deterministically drives the agentic
+  ``SUPRA_CLI_FORCE_AGENT_UI=1`` makes the transport click that toggle after
+  entering the editor, so ``supra image`` deterministically drives the agentic
   path on *any* load.
 
   This harness runs that forced-agentic generation and verifies the full chain:
@@ -20,7 +20,7 @@
 
   Image generation is free, so this is safe to run repeatedly / in CI-lite.
 
-.PARAMETER Profile  Logged-in gflow profile. Default: denon82.
+.PARAMETER Profile  Logged-in supra profile. Default: denon82.
 .PARAMETER Count    Images to request (validates dedup when >1). Default: 1.
 .PARAMETER Prompt   Image prompt (keep benign). Default: a still life.
 
@@ -38,17 +38,17 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $env:PYTHONUTF8 = "1"
-$env:GFLOW_CLI_FORCE_AGENT_UI = "1"  # the deterministic trigger
+$env:SUPRA_CLI_FORCE_AGENT_UI = "1"  # the deterministic trigger
 
-$RunDir = Join-Path $env:TEMP ("gflow-agentic-e2e-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+$RunDir = Join-Path $env:TEMP ("supra-agentic-e2e-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 New-Item -ItemType Directory -Force $RunDir | Out-Null
 $log = Join-Path $RunDir "run.log"
 
-Write-Host "Deterministic agentic image e2e (GFLOW_CLI_FORCE_AGENT_UI=1)"
+Write-Host "Deterministic agentic image e2e (SUPRA_CLI_FORCE_AGENT_UI=1)"
 Write-Host "  profile: $Profile   count: $Count   aspect: $Aspect"
 Write-Host "  artifacts: $RunDir`n"
 
-uv run gflow image t2i $Prompt --profile $Profile --count $Count --aspect $Aspect --out $RunDir --json *> $log
+uv run supra image t2i $Prompt --profile $Profile --count $Count --aspect $Aspect --out $RunDir --json *> $log
 $code = $LASTEXITCODE
 
 $forced = [bool](Select-String -Path $log -Pattern '"event":\s*"ui_automation.agent_mode_forced".*"activated":\s*true' -Quiet)

@@ -16,16 +16,16 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.cli import main
-from gflow_cli.mcp import tools as mcp_tools
+from supra import config
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.cli import main
+from supra.mcp import tools as mcp_tools
 from tests.e2e._visibility import expected_visibility
 
 scenarios("../features/credit_cap_refusal.feature")
 
-_PROJECT_ENV = "GFLOW_CLI_E2E_PROJECT"
+_PROJECT_ENV = "SUPRA_CLI_E2E_PROJECT"
 _PROMPT = "a single red paper kite above a quiet beach"
 _VIDEO_RPCS = ("YhhmEf", "eb1hJf", "MZZa6b", "nprQif")
 
@@ -140,7 +140,7 @@ def _mcp_video(
         monkeypatch.setenv(key, value)
     config.reset_settings()
     world["mcp"] = asyncio.run(
-        mcp_tools.gflow_generate_video(
+        mcp_tools.supra_generate_video(
             prompt=_PROMPT,
             mode="t2v",
             aspect="9:16",
@@ -160,8 +160,8 @@ def _mcp_video(
 def _paid_video_enabled(
     world: dict[str, Any], e2e_profile_dir: Path, e2e_env: dict[str, str]
 ) -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend about four Veo credits")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend about four Veo credits")
     _live_classic_project(world, e2e_profile_dir, e2e_env)
 
 
@@ -186,7 +186,7 @@ def _mcp_refusal(world: dict[str, Any]) -> None:
     result = world["mcp"]
     assert result["status"] == "failed", result
     world["error"] = result["error"]
-    assert world["error"]["type"] == "https://gflow-cli.dev/errors/credit-cap-exceeded"
+    assert world["error"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/credit-cap-exceeded"
     assert world["error"]["exit_code"] == 45
     assert world["error"]["charged"] == "no"
     assert world["error"]["next_action"] == "fix_input"
@@ -237,7 +237,7 @@ def _mcp_flash_capped(monkeypatch: pytest.MonkeyPatch, world: dict[str, Any]) ->
         monkeypatch.setenv(key, value)
     config.reset_settings()
     world["mcp"] = asyncio.run(
-        mcp_tools.gflow_generate_video(
+        mcp_tools.supra_generate_video(
             prompt=_PROMPT,
             mode="t2v",
             aspect="9:16",
@@ -296,7 +296,7 @@ def _mcp_r2v(monkeypatch: pytest.MonkeyPatch, world: dict[str, Any], tmp_path: P
         monkeypatch.setenv(key, value)
     config.reset_settings()
     world["mcp"] = asyncio.run(
-        mcp_tools.gflow_generate_video(
+        mcp_tools.supra_generate_video(
             prompt=_PROMPT,
             mode="r2v",
             aspect="9:16",
@@ -320,7 +320,7 @@ def _mcp_r2v(monkeypatch: pytest.MonkeyPatch, world: dict[str, Any], tmp_path: P
 def _cli_plain_movie(
     world: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     manifest = tmp_path / "movie.toml"
     manifest.write_text(

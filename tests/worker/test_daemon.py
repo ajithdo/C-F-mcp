@@ -9,19 +9,19 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.video import VideoResult, VideoStatus
-from gflow_cli.config import reset_settings
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import (
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.video import VideoResult, VideoStatus
+from supra.config import reset_settings
+from supra.data.store import DataStore
+from supra.errors import (
     DataIntegrityError,
     DataStoreError,
     FlowApiError,
     MediaAttributionError,
     UiSelectorDriftError,
 )
-from gflow_cli.worker.daemon import FlowWorker
-from gflow_cli.worker.queue import QueueRepository
+from supra.worker.daemon import FlowWorker
+from supra.worker.queue import QueueRepository
 
 
 @dataclass
@@ -73,7 +73,7 @@ class FakeFlowApiClient:
 
 @pytest.fixture
 def temp_db(tmp_path: Path) -> Iterator[DataStore]:
-    db_file = tmp_path / "gflow_test.db"
+    db_file = tmp_path / "supra_test.db"
     # Ensure tables are created by applying migrations
     store = DataStore.open(db_file)
     store.conn.execute(
@@ -146,7 +146,7 @@ async def test_worker_process_t2i_single(temp_db: DataStore) -> None:
     )
     fake_client.generate_image.return_value = FakeGeneratedImage(media_name="media-img-123")
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     # Check database updates
@@ -179,7 +179,7 @@ async def test_worker_process_t2i_batch(temp_db: DataStore) -> None:
         FakeGeneratedImage(media_name="media-img-batch-2"),
     ]
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     # Check database updates
@@ -209,7 +209,7 @@ async def test_a_short_reply_keeps_the_numbered_output_file(
     fake_client.create_project.return_value = MagicMock(project_id="project-abc", title="t")
     fake_client.generate_images_batch.return_value = [FakeGeneratedImage(media_name="media-1")]
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     (call,) = fake_client.download_image.await_args_list
@@ -223,7 +223,7 @@ async def test_a_short_reply_keeps_the_numbered_output_file(
     [
         ("Client pitch deck", "Client pitch deck", False),
         ("Client pitch deck", "Flow default", True),
-        (None, "gflow-cli Dec 05, 09:00 PM", False),
+        (None, "supra Dec 05, 09:00 PM", False),
         (None, "Flow default", True),
     ],
 )
@@ -241,8 +241,8 @@ async def test_an_agent_supplied_project_name_becomes_the_created_project_title(
     ever written — so the name was dropped on every call and each fresh project was
     created as the hardcoded fallback instead.
     """
-    from gflow_cli.api.dto import ProjectInfo
-    from gflow_cli.worker import codec
+    from supra.api.dto import ProjectInfo
+    from supra.worker import codec
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -259,7 +259,7 @@ async def test_an_agent_supplied_project_name_becomes_the_created_project_title(
     )
     fake_client.generate_images_batch.return_value = [FakeGeneratedImage(media_name="media-1")]
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     fake_client.create_project.assert_awaited_once_with(title=project_name)
@@ -277,10 +277,10 @@ async def test_an_agent_supplied_project_name_titles_the_video_project_too(
     temp_db: DataStore, title_unconfirmed: bool
 ) -> None:
     """#864: the MCP video tool writes ``project_name`` exactly as the image tool does,
-    and ``gflow video t2v --project-name`` honours it — the video branch read nothing.
+    and ``supra video t2v --project-name`` honours it — the video branch read nothing.
     #1784: a title Flow did not confirm is reported as a task warning."""
-    from gflow_cli.api.dto import ProjectInfo
-    from gflow_cli.worker import codec
+    from supra.api.dto import ProjectInfo
+    from supra.worker import codec
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -297,7 +297,7 @@ async def test_an_agent_supplied_project_name_titles_the_video_project_too(
     )
     fake_client.generate_video.return_value = _completed_video_result("media-v")
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     fake_client.create_project.assert_awaited_once_with(title="Client reel")
@@ -324,7 +324,7 @@ async def test_worker_process_t2v(temp_db: DataStore) -> None:
     fake_client = FakeFlowApiClient()
     fake_client.generate_video.return_value = _completed_video_result("media-vid-123")
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     # Check database updates
@@ -340,8 +340,8 @@ async def test_worker_process_t2v(temp_db: DataStore) -> None:
 async def test_worker_falls_back_to_configured_video_cap(
     monkeypatch: pytest.MonkeyPatch, temp_db: DataStore
 ) -> None:
-    from gflow_cli.config import Settings
-    from gflow_cli.worker import daemon
+    from supra.config import Settings
+    from supra.worker import daemon
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -354,7 +354,7 @@ async def test_worker_falls_back_to_configured_video_cap(
     client = FakeFlowApiClient()
     client.generate_video.return_value = _completed_video_result()
     monkeypatch.setattr(daemon, "get_settings", lambda: Settings(max_credits=6))
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=client):
         await worker.process_task(task)
     request = client.generate_video.await_args.kwargs["req"]
     assert request.max_credits == 6
@@ -366,11 +366,11 @@ async def test_worker_passes_cached_settings_to_image_client(temp_db: DataStore)
     """The client must reuse the worker's cached settings object.
 
     A bare ``Settings()`` inside FlowApiClient re-reads the .env files live per
-    task, so a mid-run edit to ``$GFLOW_CLI_HOME/.env`` yields a client whose
+    task, so a mid-run edit to ``$SUPRA_CLI_HOME/.env`` yields a client whose
     config disagrees with the headless/transport/out_dir the task derived from
     ``get_settings()`` (#240 review finding).
     """
-    from gflow_cli.config import get_settings
+    from supra.config import get_settings
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -385,7 +385,7 @@ async def test_worker_passes_cached_settings_to_image_client(temp_db: DataStore)
     fake_client.create_project.return_value = MagicMock(project_id="p-1", title="T")
     fake_client.generate_image.return_value = FakeGeneratedImage(media_name="media-img-s")
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client) as client_cls:
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client) as client_cls:
         await worker.process_task(task)
 
     assert client_cls.call_args.kwargs.get("settings") is get_settings()
@@ -394,7 +394,7 @@ async def test_worker_passes_cached_settings_to_image_client(temp_db: DataStore)
 
 @pytest.mark.asyncio
 async def test_worker_passes_cached_settings_to_video_client(temp_db: DataStore) -> None:
-    from gflow_cli.config import get_settings
+    from supra.config import get_settings
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -408,7 +408,7 @@ async def test_worker_passes_cached_settings_to_video_client(temp_db: DataStore)
     fake_client = FakeFlowApiClient()
     fake_client.generate_video.return_value = _completed_video_result("media-vid-s")
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client) as client_cls:
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client) as client_cls:
         await worker.process_task(task)
 
     assert client_cls.call_args.kwargs.get("settings") is get_settings()
@@ -435,8 +435,8 @@ async def test_worker_t2v_recording_failure_does_not_fail_task(temp_db: DataStor
     failing_recorder.record_completed_video.side_effect = RuntimeError("DB write failed")
 
     with (
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client),
-        patch("gflow_cli.worker.daemon.OperationRecorder", return_value=failing_recorder),
+        patch("supra.worker.daemon.FlowApiClient", return_value=fake_client),
+        patch("supra.worker.daemon.OperationRecorder", return_value=failing_recorder),
     ):
         await worker.process_task(task)
 
@@ -473,9 +473,9 @@ async def test_worker_applies_tool_specs_to_prompt(
     ):
         return (f"EXPANDED::{text}", text, None)
 
-    monkeypatch.setattr("gflow_cli._cli_helpers.apply_tool_option", _fake_apply)
+    monkeypatch.setattr("supra._cli_helpers.apply_tool_option", _fake_apply)
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     req = fake_client.generate_image.call_args.kwargs["req"]
@@ -505,9 +505,9 @@ async def test_worker_applies_tool_specs_to_video_prompt(
     ):
         return (f"EXPANDED::{text}", text, None)
 
-    monkeypatch.setattr("gflow_cli._cli_helpers.apply_tool_option", _fake_apply)
+    monkeypatch.setattr("supra._cli_helpers.apply_tool_option", _fake_apply)
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     req = fake_client.generate_video.call_args.kwargs["req"]
@@ -532,8 +532,8 @@ async def test_a_failed_video_task_still_reports_the_tool_fallback(
 ) -> None:
     """The warning is saved when the prompt tool falls back, so a task that fails before
     the submit checkpoint — or right after it, which rewrites the document — keeps it."""
-    from gflow_cli.api.dto import GenerationCheckpoint
-    from gflow_cli.worker import codec
+    from supra.api.dto import GenerationCheckpoint
+    from supra.worker import codec
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -553,9 +553,9 @@ async def test_a_failed_video_task_still_reports_the_tool_fallback(
         raise FlowApiError(429, "Rate limit exceeded", route="video.generate")
 
     fake_client.generate_video.side_effect = _fail
-    monkeypatch.setattr("gflow_cli._cli_helpers.apply_tool_option", _warning_apply)
+    monkeypatch.setattr("supra._cli_helpers.apply_tool_option", _warning_apply)
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     failed = repo.get_task("task-warn")
@@ -578,14 +578,14 @@ async def test_worker_process_failure_logs_rfc9457(temp_db: DataStore) -> None:
 
     worker = FlowWorker("default", str(temp_db.path))
     fake_client = FakeFlowApiClient()
-    # Trigger a typed GFlowError subclass or general error
+    # Trigger a typed SupraError subclass or general error
     fake_client.generate_video.side_effect = FlowApiError(
         429,
         "Rate limit exceeded",
         route="video.generate",
     )
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     # Check database updates
@@ -594,7 +594,7 @@ async def test_worker_process_failure_logs_rfc9457(temp_db: DataStore) -> None:
     assert updated.status == "failed"
     assert updated.flow_media_id is None
     assert updated.error is not None
-    assert updated.error["type"] == "https://gflow-cli.dev/errors/api-error"
+    assert updated.error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/api-error"
     assert updated.error["title"] == "Flow API error"
     assert updated.error["exit_code"] == 1
     assert "Rate limit exceeded" in updated.error["detail"]
@@ -625,7 +625,7 @@ async def test_worker_poll_loop_processes_tasks(temp_db: DataStore) -> None:
         FakeGeneratedImage(media_name="img-2"),
     ]
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         # Run worker loop in background task
         loop_task = asyncio.create_task(worker.start())
         # Let it run briefly
@@ -663,7 +663,7 @@ async def test_worker_loop_reraises_cancellation(temp_db: DataStore) -> None:
 
 
 def test_worker_build_image_request_parses_instructions(temp_db: DataStore) -> None:
-    from gflow_cli.api.image import AgentInstruction
+    from supra.api.image import AgentInstruction
 
     worker = FlowWorker("default", str(temp_db.path))
     payload = {
@@ -682,7 +682,7 @@ def test_worker_build_image_request_parses_instructions(temp_db: DataStore) -> N
 
 
 def test_worker_build_image_request_parses_instructions_with_references(temp_db: DataStore) -> None:
-    from gflow_cli.api.image import AgentInstruction
+    from supra.api.image import AgentInstruction
 
     worker = FlowWorker("default", str(temp_db.path))
     payload = {
@@ -740,9 +740,9 @@ async def test_worker_t2i_guard_blocks_already_recorded_media(temp_db: DataStore
     )
 
     with (
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client),
+        patch("supra.worker.daemon.FlowApiClient", return_value=fake_client),
         patch(
-            "gflow_cli.worker.daemon.OperationRecorder",
+            "supra.worker.daemon.OperationRecorder",
             return_value=already_recorded_recorder,
         ),
     ):
@@ -755,7 +755,7 @@ async def test_worker_t2i_guard_blocks_already_recorded_media(temp_db: DataStore
     assert updated is not None
     assert updated.status == "failed"
     assert updated.error is not None
-    assert updated.error["type"] == "https://gflow-cli.dev/errors/media-attribution"
+    assert updated.error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/media-attribution"
     assert "already-recorded" in updated.error["detail"]
     worker.close()
 
@@ -789,8 +789,8 @@ async def test_worker_t2i_record_data_integrity_error_escalates(temp_db: DataSto
     )
 
     with (
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client),
-        patch("gflow_cli.worker.daemon.OperationRecorder", return_value=failing_recorder),
+        patch("supra.worker.daemon.FlowApiClient", return_value=fake_client),
+        patch("supra.worker.daemon.OperationRecorder", return_value=failing_recorder),
     ):
         await worker.process_task(task)
 
@@ -800,7 +800,7 @@ async def test_worker_t2i_record_data_integrity_error_escalates(temp_db: DataSto
     assert updated is not None
     assert updated.status == "failed"
     assert updated.error is not None
-    assert updated.error["type"] == "https://gflow-cli.dev/errors/media-attribution"
+    assert updated.error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/media-attribution"
     assert "media-collision" in updated.error["detail"]
     worker.close()
 
@@ -834,8 +834,8 @@ async def test_worker_t2i_unrelated_data_integrity_route_is_not_escalated(
     )
 
     with (
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client),
-        patch("gflow_cli.worker.daemon.OperationRecorder", return_value=failing_recorder),
+        patch("supra.worker.daemon.FlowApiClient", return_value=fake_client),
+        patch("supra.worker.daemon.OperationRecorder", return_value=failing_recorder),
     ):
         await worker.process_task(task)
 
@@ -845,8 +845,8 @@ async def test_worker_t2i_unrelated_data_integrity_route_is_not_escalated(
     assert updated is not None
     assert updated.status == "failed"
     assert updated.error is not None
-    assert updated.error["type"] == "https://gflow-cli.dev/errors/data-integrity"
-    assert updated.error["type"] != "https://gflow-cli.dev/errors/media-attribution"
+    assert updated.error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/data-integrity"
+    assert updated.error["type"] != "https://ajithdo.github.io/C-F-mcp/errors/media-attribution"
     worker.close()
 
 
@@ -874,8 +874,8 @@ async def test_worker_t2i_record_generic_data_store_error_unchanged(temp_db: Dat
     failing_recorder.record_generated_images.side_effect = DataStoreError("database is locked")
 
     with (
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client),
-        patch("gflow_cli.worker.daemon.OperationRecorder", return_value=failing_recorder),
+        patch("supra.worker.daemon.FlowApiClient", return_value=fake_client),
+        patch("supra.worker.daemon.OperationRecorder", return_value=failing_recorder),
     ):
         await worker.process_task(task)
 
@@ -885,8 +885,8 @@ async def test_worker_t2i_record_generic_data_store_error_unchanged(temp_db: Dat
     assert updated is not None
     assert updated.status == "failed"
     assert updated.error is not None
-    assert updated.error["type"] == "https://gflow-cli.dev/errors/data-store"
-    assert updated.error["type"] != "https://gflow-cli.dev/errors/media-attribution"
+    assert updated.error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/data-store"
+    assert updated.error["type"] != "https://ajithdo.github.io/C-F-mcp/errors/media-attribution"
     worker.close()
 
 
@@ -894,7 +894,7 @@ async def test_worker_t2i_record_generic_data_store_error_unchanged(temp_db: Dat
 async def test_worker_failure_persists_failed_operation(temp_db: DataStore) -> None:
     """#341: a failed task writes BOTH generation_queue.error_json AND a
     terminal FAILED row in the operations table (operations own terminal truth)."""
-    from gflow_cli.errors import WafRejectionError
+    from supra.errors import WafRejectionError
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -909,7 +909,7 @@ async def test_worker_failure_persists_failed_operation(temp_db: DataStore) -> N
     fake_client.create_project.return_value = MagicMock(project_id="project-abc", title="T")
     fake_client.generate_image.side_effect = WafRejectionError("blocked by WAF", status=403)
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     updated = repo.get_task("task-t2i-fail")
@@ -930,7 +930,7 @@ async def test_worker_failure_persists_failed_operation(temp_db: DataStore) -> N
 async def test_worker_error_json_retryable_matches_cli(temp_db: DataStore) -> None:
     """§6.5 (S24): the persisted queue error payload carries the shared retryable
     classification — FlowAppError must read retryable like every other surface."""
-    from gflow_cli.errors import FlowAppError, is_retryable
+    from supra.errors import FlowAppError, is_retryable
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -946,7 +946,7 @@ async def test_worker_error_json_retryable_matches_cli(temp_db: DataStore) -> No
     exc = FlowAppError("Flow web app crashed")
     fake_client.generate_image.side_effect = exc
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     updated = repo.get_task("task-t2i-flow-app")
@@ -971,7 +971,7 @@ async def test_migrated_host_error_crosses_the_queued_path(temp_db: DataStore) -
     flag (settled 2026-09-04), so ``retryable`` is ``False`` here: an orchestrator that
     re-ran on it would burn a doomed attempt each time.
     """
-    from gflow_cli.errors import FlowHostMigratedError, is_retryable
+    from supra.errors import FlowHostMigratedError, is_retryable
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -987,7 +987,7 @@ async def test_migrated_host_error_crosses_the_queued_path(temp_db: DataStore) -
     exc = FlowHostMigratedError(detail="Flow served this project from flow.google.com")
     fake_client.generate_image.side_effect = exc
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     updated = repo.get_task("task-t2i-migrated-host")
@@ -1006,7 +1006,7 @@ async def test_a_create_with_an_unknown_outcome_is_not_retryable_on_the_queue(
     """#1037: the worker creates the project itself. A create whose click was sent but
     whose outcome is unknown must reach an MCP caller as exit 7, ``retryable: False``:
     an agent that retried on it would make a second project."""
-    from gflow_cli.errors import RpcResponseUnavailableError
+    from supra.errors import RpcResponseUnavailableError
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -1021,7 +1021,7 @@ async def test_a_create_with_an_unknown_outcome_is_not_retryable_on_the_queue(
         detail="no readable jHPbke reply", route="batchexecute:jHPbke"
     )
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     updated = repo.get_task("task-t2i-create-unknown")
@@ -1046,7 +1046,7 @@ async def test_the_no_flow_access_verdict_crosses_the_queued_path(temp_db: DataS
     ``remediation_hint`` is asserted because it is the only part an agent can act on: a
     correct exit code attached to "run auth login" would still send it round the loop.
     """
-    from gflow_cli.errors import FlowAccessUnavailableError, is_retryable
+    from supra.errors import FlowAccessUnavailableError, is_retryable
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -1062,7 +1062,7 @@ async def test_the_no_flow_access_verdict_crosses_the_queued_path(temp_db: DataS
     exc = FlowAccessUnavailableError(detail="Flow served its unavailable screen")
     fake_client.generate_image.side_effect = exc
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     updated = repo.get_task("task-t2i-no-flow-access")
@@ -1099,7 +1099,7 @@ async def _fail_t2v_with(temp_db: DataStore, exc: BaseException, task_id: str) -
     worker = FlowWorker("default", str(temp_db.path))
     fake_client = FakeFlowApiClient()
     fake_client.generate_video.side_effect = exc
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
     updated = repo.get_task(task_id)
     worker.close()
@@ -1111,7 +1111,7 @@ async def _fail_t2v_with(temp_db: DataStore, exc: BaseException, task_id: str) -
 async def test_a_bare_timeout_reaches_an_mcp_caller_as_a_hash(temp_db: DataStore) -> None:
     """The control, and the reason #776 was unactionable over MCP.
 
-    A non-``GFlowError`` takes `daemon.py`'s `else` branch, which ships a SHA-256 of the
+    A non-``SupraError`` takes `daemon.py`'s `else` branch, which ships a SHA-256 of the
     message, never the message (it can carry tokens). #1343: it also names the qualified
     exception class, which is safe to share and tells a Playwright timeout from a builtin one.
     """
@@ -1132,7 +1132,7 @@ async def test_the_typed_failure_reaches_an_mcp_caller_as_problem_details(
     """The fix, measured on the surface it changes most.
 
     Retyping the raise site is the whole MCP repair: the same failure now takes the
-    ``isinstance(exc, GFlowError)`` branch and arrives as RFC 9457 problem details with
+    ``isinstance(exc, SupraError)`` branch and arrives as RFC 9457 problem details with
     exit 23 and the locator intact.
     """
     detail = (
@@ -1162,8 +1162,8 @@ async def test_a_failed_download_still_records_the_media_id_on_the_queue_row(
     The generation is what costs money, and it succeeded — so the id has to survive the
     failure that comes after it.
     """
-    from gflow_cli.api.video import VideoStarted
-    from gflow_cli.errors import NetworkError
+    from supra.api.video import VideoStarted
+    from supra.errors import NetworkError
 
     media_id = "9ad33c78-5762-4cbc-bcbe-07a4c3b061c7"
     repo = QueueRepository(temp_db)
@@ -1188,7 +1188,7 @@ async def test_a_failed_download_still_records_the_media_id_on_the_queue_row(
     worker = FlowWorker("default", str(temp_db.path))
     fake_client = FakeFlowApiClient()
     fake_client.generate_video.side_effect = generate_then_lose_the_download
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
     updated = repo.get_task("task-895-download-lost")
     worker.close()
@@ -1197,7 +1197,7 @@ async def test_a_failed_download_still_records_the_media_id_on_the_queue_row(
     assert updated.status == "failed"
     assert updated.flow_media_id == media_id, (
         "the failed queue row lost the media id, so an agent cannot call "
-        "gflow_download_media to recover a clip it already paid for"
+        "supra_download_media to recover a clip it already paid for"
     )
 
 
@@ -1218,13 +1218,13 @@ async def test_a_mint_failure_reaches_an_mcp_caller_as_problem_details(
     temp_db: DataStore,
 ) -> None:
     """#915: it took the hashed "Unknown Error" branch; now it is typed, redacted, flagged."""
-    from gflow_cli.api.recaptcha import RecaptchaError
+    from supra.api.recaptcha import RecaptchaError
 
     exc = RecaptchaError(
         "reCAPTCHA evaluate failed: Execution context was destroyed", retryable=True
     )
     error = await _fail_t2v_with(temp_db, exc, "task-915")
-    assert error["type"] == "https://gflow-cli.dev/errors/recaptcha-mint"
+    assert error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/recaptcha-mint"
     assert error["exit_code"] == 1
     assert not error["detail"].startswith("sha256:")
     assert "Execution context was destroyed" in error["detail"]
@@ -1273,7 +1273,7 @@ async def test_worker_relocates_output_file_across_filesystems(
         flow_operation_id=result.flow_operation_id,
     )
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     updated = repo.get_task("task-exdev")
@@ -1303,7 +1303,7 @@ async def test_a_flow_failed_video_reads_like_the_cli(temp_db: DataStore) -> Non
         project_id="project-v",
         flow_operation_id="op-f",
     )
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
 
     updated = repo.get_task("task-t2v-flow-failed")
@@ -1312,15 +1312,18 @@ async def test_a_flow_failed_video_reads_like_the_cli(temp_db: DataStore) -> Non
     assert (err["charged"], err["next_action"], err["retryable"]) == ("maybe", "reconcile", False)
     assert err["operation_id"] == "media-f"
     # A documented type (docs/ERRORS.md), not the base class's `about:blank`.
-    assert (err["type"], err["exit_code"]) == ("https://gflow-cli.dev/errors/api-error", 1)
+    assert (err["type"], err["exit_code"]) == (
+        "https://ajithdo.github.io/C-F-mcp/errors/api-error",
+        1,
+    )
     assert "retry" not in err["remediation_hint"]  # a billed clip is reconciled, not retried
     worker.close()
 
 
 async def _run_t2i_aborted(temp_db: DataStore, task_id: str, *, after_submit: bool) -> list[str]:
-    """Run one t2i task whose row `gflow cancel` aborts before or after the submit (#1198)."""
-    from gflow_cli.api.dto import GenerationCheckpoint
-    from gflow_cli.worker.queue import abort_task
+    """Run one t2i task whose row `supra cancel` aborts before or after the submit (#1198)."""
+    from supra.api.dto import GenerationCheckpoint
+    from supra.worker.queue import abort_task
 
     repo = QueueRepository(temp_db)
     repo.enqueue_task(task_id, "default", "t2i", {"prompt": "p", "aspect": "1:1", "count": 1})
@@ -1341,7 +1344,7 @@ async def _run_t2i_aborted(temp_db: DataStore, task_id: str, *, after_submit: bo
     fake_client = FakeFlowApiClient()
     fake_client.create_project.return_value = MagicMock(project_id="project-abc", title="T")
     fake_client.generate_image.side_effect = generate
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
     worker.close()
     return submitted
@@ -1363,7 +1366,7 @@ async def test_a_job_abandoned_after_submit_still_records_its_media_for_reconcil
 ) -> None:
     """The queue row stays `abandoned` (SEP-2663: cancelled stays cancelled); the catalog
     still records what Flow produced, which is where reconcile (#1199) looks."""
-    from gflow_cli.data.repository import DataRepository
+    from supra.data.repository import DataRepository
 
     submitted = await _run_t2i_aborted(temp_db, "post", after_submit=True)
 
@@ -1377,7 +1380,7 @@ async def test_a_job_abandoned_after_submit_still_records_its_media_for_reconcil
 @pytest.mark.asyncio
 async def test_a_failed_submit_gate_never_submits(temp_db: DataStore) -> None:
     """A DB fault in the #1198 gate used to fall through to the submit, so a job that
-    `gflow cancel` had reported as `charged: no` could still be billed. Nothing is sent
+    `supra cancel` had reported as `charged: no` could still be billed. Nothing is sent
     yet at the gate, so stopping there costs nothing."""
     locked = DataStoreError(detail="database is locked")
     with patch.object(QueueRepository, "checkpoint_before_submit", side_effect=locked):
@@ -1397,7 +1400,7 @@ async def _run_t2i_failing(
     temp_db: DataStore, task_id: str, exc: Exception, *, after_submit: bool
 ) -> Any:
     """Run one t2i task that raises ``exc`` before or after its submit checkpoint (#1347)."""
-    from gflow_cli.api.dto import GenerationCheckpoint
+    from supra.api.dto import GenerationCheckpoint
 
     repo = QueueRepository(temp_db)
     repo.enqueue_task(task_id, "default", "t2i", {"prompt": "p", "aspect": "1:1", "count": 1})
@@ -1413,7 +1416,7 @@ async def _run_t2i_failing(
     fake_client = FakeFlowApiClient()
     fake_client.create_project.return_value = MagicMock(project_id="project-abc", title="T")
     fake_client.generate_image.side_effect = generate
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client):
         await worker.process_task(task)
     worker.close()
     row = repo.get_task(task_id)
@@ -1427,9 +1430,9 @@ async def test_redacted_mode_hashes_history_detail_while_keeping_queue_reply_rea
 ) -> None:
     import hashlib
 
-    from gflow_cli.errors import ConfigurationError
+    from supra.errors import ConfigurationError
 
-    monkeypatch.setenv("GFLOW_CLI_HISTORY_PROMPTS", "redacted")
+    monkeypatch.setenv("SUPRA_CLI_HISTORY_PROMPTS", "redacted")
     reset_settings()
     detail = "Unknown mention '@Brume'. Available assets: 雪の森, Ember Finch"
     row = await _run_t2i_failing(
@@ -1467,10 +1470,10 @@ async def test_an_unexpected_error_before_the_submit_stays_failed(temp_db: DataS
 
 
 @pytest.mark.asyncio
-async def test_a_gflow_error_after_the_checkpoint_keeps_its_own_record(temp_db: DataStore) -> None:
+async def test_a_supra_error_after_the_checkpoint_keeps_its_own_record(temp_db: DataStore) -> None:
     """Review: the checkpoint is written before the transport call, so a typed pre-click
     error (selector drift, a WAF block) must keep its own failed / retry record."""
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     row = await _run_t2i_failing(
         temp_db, "typed1347", UiSelectorDriftError(detail="no editor"), after_submit=True
@@ -1495,7 +1498,7 @@ async def test_an_unreadable_checkpoint_fails_safe_to_indeterminate(
 @pytest.mark.asyncio
 async def test_an_error_proven_unsent_after_the_click_stays_failed(temp_db: DataStore) -> None:
     """A guard abort reads charged no: proven unbilled, so the checkpoint does not override it."""
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     unsent = WireFormatError(detail="aborted in the browser")
     unsent.charged = "no"
@@ -1517,10 +1520,10 @@ async def test_worker_i2i_with_only_a_local_ref_plans_the_measured_launch(
     launch: BrowserVisibility,
 ) -> None:
     """#1554: the MCP queued i2i with one local file in an existing project runs headless."""
-    for key in ("GFLOW_CLI_FLOW_HOST", "GFLOW_CLI_TRANSPORT", "GFLOW_CLI_BROWSER_VISIBILITY"):
+    for key in ("SUPRA_CLI_FLOW_HOST", "SUPRA_CLI_TRANSPORT", "SUPRA_CLI_BROWSER_VISIBILITY"):
         monkeypatch.delenv(key, raising=False)
     reset_settings()
-    monkeypatch.setattr("gflow_cli.api.flow_wire.proxy_configured", lambda: False)
+    monkeypatch.setattr("supra.api.flow_wire.proxy_configured", lambda: False)
     ref = tmp_path / "ref.png"
     ref.write_bytes(b"png")
     payload: dict[str, object] = {"prompt": "a cube", "count": 1, "ref_paths": [str(ref)]}
@@ -1535,7 +1538,7 @@ async def test_worker_i2i_with_only_a_local_ref_plans_the_measured_launch(
     fake_client.create_project.return_value = MagicMock(project_id="p-1", title="T")
     fake_client.generate_image.return_value = FakeGeneratedImage(media_name="media-i2i")
 
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client) as client_cls:
+    with patch("supra.worker.daemon.FlowApiClient", return_value=fake_client) as client_cls:
         await worker.process_task(task)
 
     assert client_cls.call_args.kwargs["visibility"] is launch

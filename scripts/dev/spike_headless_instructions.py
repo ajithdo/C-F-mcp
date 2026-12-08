@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""#1554 spike ($0, 0 generations): do the `gflow instructions` commands behave the same in a
+"""#1554 spike ($0, 0 generations): do the `supra instructions` commands behave the same in a
 headless Chrome as in a headed one?
 
 Question
 --------
-Every ``gflow instructions`` subcommand opens ``FlowApiClient`` (a Chrome window, headed under
+Every ``supra instructions`` subcommand opens ``FlowApiClient`` (a Chrome window, headed under
 ``auto`` today) and then sends requests from the page's context: the brief is read from the
 ``flow.projectInitialData`` tRPC query, written with ``PATCH /v1/projects/{id}/agentInfo``, and
 a local ``--ref`` image is uploaded with ``POST /v1/flow/uploadImage``. No step clicks the UI or
@@ -13,7 +13,7 @@ mints a reCAPTCHA token. Does the same sequence work headless?
 Method
 ------
 The real CLI, as a subprocess, once per mode (headless first, then the headed control), with
-``GFLOW_CLI_BROWSER_VISIBILITY`` set to the mode. Each run, on one project:
+``SUPRA_CLI_BROWSER_VISIBILITY`` set to the mode. Each run, on one project:
 
 1. ``list --json`` (read)
 2. ``add <title> --text ...`` (plain card)
@@ -54,11 +54,11 @@ import time
 from typing import Any
 
 
-def _gflow(args: list[str], mode: str) -> tuple[int, str, float]:
-    env = {**os.environ, "GFLOW_CLI_BROWSER_VISIBILITY": mode, "PYTHONUTF8": "1"}
+def _supra(args: list[str], mode: str) -> tuple[int, str, float]:
+    env = {**os.environ, "SUPRA_CLI_BROWSER_VISIBILITY": mode, "PYTHONUTF8": "1"}
     started = time.monotonic()
     proc = subprocess.run(  # noqa: S603 - fixed argv, the spike's own CLI
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -102,7 +102,7 @@ def _run_mode(mode: str, args: argparse.Namespace) -> list[dict[str, Any]]:
     ]
     records: list[dict[str, Any]] = []
     for name, argv in steps:
-        code, out, secs = _gflow(argv, mode)
+        code, out, secs = _supra(argv, mode)
         record: dict[str, Any] = {"mode": mode, "step": name, "exit": code, "seconds": secs}
         titles = _titles(out) if code == 0 and name.startswith("list") else None
         if name == "list after":

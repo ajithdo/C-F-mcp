@@ -12,15 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api._flow_bootstrap import AccountBootstrap
-from gflow_cli.api._flow_characters import CharacterSurface
-from gflow_cli.api._flow_generation import GenerationSurface
-from gflow_cli.api._flow_media_edit import MediaEditSurface
-from gflow_cli.api._flow_session import FlowSession
-from gflow_cli.api._flow_workspace import WorkspaceSurface
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.config import Settings
+from supra.api._flow_bootstrap import AccountBootstrap
+from supra.api._flow_characters import CharacterSurface
+from supra.api._flow_generation import GenerationSurface
+from supra.api._flow_media_edit import MediaEditSurface
+from supra.api._flow_session import FlowSession
+from supra.api._flow_workspace import WorkspaceSurface
+from supra.api.client import FlowApiClient
+from supra.api.submit_policy import BrowserVisibility
+from supra.config import Settings
 
 # Every class between the facade and FlowSession, read from the MRO so a new surface is covered.
 SURFACES = FlowApiClient.__mro__[1 : FlowApiClient.__mro__.index(FlowSession)]
@@ -40,7 +40,7 @@ def test_the_composition_is_the_documented_one() -> None:
 def test_a_surface_built_on_its_own_has_the_session_core(
     surface: type, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for name in [k for k in os.environ if k.startswith("GFLOW_CLI_")]:
+    for name in [k for k in os.environ if k.startswith("SUPRA_CLI_")]:
         monkeypatch.delenv(name)  # a stray developer setting must not decide this test
     settings = Settings(_env_file=None)  # pyright: ignore[reportCallIssue]
     obj = surface(tmp_path / "profile", visibility=BrowserVisibility.HEADLESS, settings=settings)

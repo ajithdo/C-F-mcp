@@ -1,4 +1,4 @@
-"""Tests for gflow_cli.api.image_upscale — value objects + body builder (issue #171).
+"""Tests for supra.api.image_upscale — value objects + body builder (issue #171).
 
 Wire facts (docs/IMAGE_UPSCALE_RECON.md):
     POST /v1/flow/upsampleImage
@@ -12,7 +12,7 @@ import dataclasses
 
 import pytest
 
-from gflow_cli.api.image_upscale import (
+from supra.api.image_upscale import (
     TargetResolution,
     UpsampleImageRequest,
     build_upsample_image_body,

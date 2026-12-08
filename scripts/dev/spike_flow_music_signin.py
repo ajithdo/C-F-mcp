@@ -1,4 +1,4 @@
-r"""Can a gflow profile's Google session sign in to Flow Music, and is the session usable without
+r"""Can a supra profile's Google session sign in to Flow Music, and is the session usable without
 the browser? (#1539) $0. Plan: docs/superpowers/plans/2026-12-05-audio-spikes/PLAN.md, Task 5.
 
     python scripts/dev/spike_flow_music_signin.py --profile denon82 [--fresh]
@@ -31,7 +31,7 @@ Pre-registered readings (2026-12-05, before the run):
 | step 2 is 200 only with cookies | /__api/ reads the session cookie; the client sends cookies |
 | step 2 is 401/403 both ways | settles nothing: the routes may be wrong; Task 7 captures them |
 | step 3 is 200 with a new refresh token | renewal needs no browser |
-| rotated session written back reads again, token gets 200 | gflow can keep it in the profile |
+| rotated session written back reads again, token gets 200 | supra can keep it in the profile |
 | written-back session does not read again | the site rewrote or rejected it |
 | no session within the wait | unmeasured; say where the flow stopped |
 """
@@ -52,9 +52,9 @@ import httpx
 from playwright.async_api import BrowserContext, Page, Request, Response, async_playwright
 from playwright.async_api import Error as PlaywrightError
 
-from gflow_cli.auth import profile_dir as resolve_profile_dir
-from gflow_cli.browser_manager import channel_for_profile
-from gflow_cli.profile_lease import ProfileLease
+from supra.auth import profile_dir as resolve_profile_dir
+from supra.browser_manager import channel_for_profile
+from supra.profile_lease import ProfileLease
 
 SITE = "https://www.flowmusic.app"
 SUPABASE = "https://sb.flowmusic.app"

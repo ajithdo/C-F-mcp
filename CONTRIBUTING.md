@@ -1,4 +1,4 @@
-# Contributing to gflow-cli
+# Contributing to supra
 
 Thanks for considering a contribution! The repo is public and PRs are welcome. Pre-1.0 means APIs may shift between minor versions; check [PLAN.md](PLAN.md) for the active phase before starting a non-trivial change.
 
@@ -9,7 +9,7 @@ The pipeline is written down once, in [AGENTS.md](AGENTS.md) — the **Skill Rou
 table (which skill to load for which situation) and the **Standard Workflow Sequence**
 (the ten phases, their artifacts, and the gates between them). The skills themselves are
 plain Markdown under [`skills/<name>/SKILL.md`](skills/): agent-agnostic by design, so
-Claude Code (`/gflow:<name>`), Codex (`$gflow:<name>`), Cursor, Aider, Antigravity, or a
+Claude Code (`/supra:<name>`), Codex (`$supra:<name>`), Cursor, Aider, Antigravity, or a
 human reading the file all follow the same protocol.
 
 **If you use a coding agent, point it at [AGENTS.md](AGENTS.md) first.** Most tools
@@ -26,7 +26,7 @@ What a contributor PR is expected to have gone through, phase by phase:
 | Every commit | [`check`](skills/check/SKILL.md) | The Impeccable Routine green (it is the exact CI gate), plus the **step 1b** CLI↔MCP mirror sweep no CI gate can see |
 | Any behavior change | [`tests/e2e/`](tests/e2e/) | The e2e test you ran, or the new one you wrote. E2E is the layer that proves the change works against real Flow — unit + integration + BDD green is never the whole story here. Name the test and paste its result |
 | Anything on a generation path | [`live-verify`](skills/live-verify/SKILL.md) | Evidence against real Flow **on top of** the e2e run — the 5-layer ledger; say plainly what you could **not** verify |
-| Opening the PR | [`pr-council-review`](skills/pr-council-review/SKILL.md) / [`branch-review`](.claude/commands/gflow/branch-review.md) | The multi-dimension council (correctness, quality, security, tests, memory, YAGNI, parity …); maintainers run it on every PR, so running it yourself first removes a round trip |
+| Opening the PR | [`pr-council-review`](skills/pr-council-review/SKILL.md) / [`branch-review`](.claude/commands/supra/branch-review.md) | The multi-dimension council (correctness, quality, security, tests, memory, YAGNI, parity …); maintainers run it on every PR, so running it yourself first removes a round trip |
 | Red SonarCloud check | [`sonar`](skills/sonar/SKILL.md) | Zero new issues — the gate measures *new* code |
 | Auth or reCAPTCHA | [`known-issues`](skills/known-issues/SKILL.md) | Known-broken surfaces have documented workarounds; rediscovering them costs days |
 
@@ -53,21 +53,21 @@ does not, and say why — a reviewer can then start from your evidence instead o
 
 ### Reporting that something is broken? Spike it first
 
-File it with the [issue forms](https://github.com/ffroliva/gflow-cli/issues/new/choose): *Bug report*, *Feature request*, or *Flow surface change* when Flow itself seems to have moved. They ask for exactly what triage needs.
+File it with the [issue forms](https://github.com/ajithdo/C-F-mcp/issues/new/choose): *Bug report*, *Feature request*, or *Flow surface change* when Flow itself seems to have moved. They ask for exactly what triage needs.
 
 An e2e test proves a **fix**. A spike proves a **diagnosis** — and it is what turns "this
 does not work for me" into something a maintainer can act on without owning your account.
 
-gflow drives a product we do not control, so the single most useful thing in a bug report is
+supra drives a product we do not control, so the single most useful thing in a bug report is
 what Flow actually rendered or called on your machine. Two harnesses exist, and both are `$0`
 (navigation and DOM reads spend no credits and no quota):
 
 | | where | who drives | use when |
 |---|---|---|---|
-| **In-process probe** | `scripts/dev/spike_*.py` | the script, through gflow's own transport | you can reach the surface and want to see what gflow sees |
-| **HAR + DOM capture** | [`scripts/dev/har-spike/`](scripts/dev/har-spike/README.md) | **you**, by hand, in real Chrome over CDP | gflow cannot get far enough to observe anything |
+| **In-process probe** | `scripts/dev/spike_*.py` | the script, through supra's own transport | you can reach the surface and want to see what supra sees |
+| **HAR + DOM capture** | [`scripts/dev/har-spike/`](scripts/dev/har-spike/README.md) | **you**, by hand, in real Chrome over CDP | supra cannot get far enough to observe anything |
 
-The protocol is [`skills/spike/SKILL.md`](skills/spike/SKILL.md) (`/gflow:spike` in Claude
+The protocol is [`skills/spike/SKILL.md`](skills/spike/SKILL.md) (`/supra:spike` in Claude
 Code). The rule it exists to enforce:
 
 > **A selector that does not match is evidence about the selector. It is never evidence
@@ -86,16 +86,16 @@ a raw HAR or an unredacted incident bundle into an issue.
 
 > **Windows-only today.** The CDP harness is nine PowerShell scripts; a portable Python twin
 > is being ported one script at a time (`probe_agent_mode.py` is the pattern). On macOS or
-> Linux, use the in-process probes, or attach an **incident bundle** — gflow writes one
-> automatically on operational failures under `<GFLOW_CLI_HOME>/incidents/`; see
+> Linux, use the in-process probes, or attach an **incident bundle** — supra writes one
+> automatically on operational failures under `<SUPRA_CLI_HOME>/incidents/`; see
 > [DEBUGGING § Automatic incident bundles](docs/DEBUGGING.md#automatic-incident-bundles) for
 > the layout. Redact account ids and any cookie or token value first.
 
 ## Development setup
 
 ```bash
-git clone git@github.com:ffroliva/gflow-cli.git
-cd gflow-cli
+git clone git@github.com:ajithdo/C-F-mcp.git
+cd supra
 uv sync --extra dev
 uv run playwright install chromium
 ```
@@ -103,22 +103,22 @@ uv run playwright install chromium
 ### Codex project skills
 
 Codex CLI and the Codex desktop app can install the repository's canonical `skills/`
-workflows as the `gflow` plugin. From the repository root, run:
+workflows as the `supra` plugin. From the repository root, run:
 
 ```bash
 codex plugin marketplace add .
-codex plugin add gflow@gflow-cli
+codex plugin add supra@supra
 ```
 
-Start a new Codex session after installation, then invoke a workflow with `$gflow:<skill>`
-(for example, `$gflow:status`, `$gflow:check`, or `$gflow:pr-council-review`). Claude Code
-continues to use the equivalent `/gflow:*` commands. The Codex IDE extension does not
+Start a new Codex session after installation, then invoke a workflow with `$supra:<skill>`
+(for example, `$supra:status`, `$supra:check`, or `$supra:pr-council-review`). Claude Code
+continues to use the equivalent `/supra:*` commands. The Codex IDE extension does not
 currently load plugins; include the relevant `skills/<name>/SKILL.md` directly when using
 that surface.
 
 ## Test-driven development (mandatory)
 
-`gflow-cli` is built test-first. Every change must include tests, and CI rejects PRs that lower coverage.
+`supra` is built test-first. Every change must include tests, and CI rejects PRs that lower coverage.
 
 The cycle:
 
@@ -143,7 +143,7 @@ def test_parse_uuid_from_url(): ...
 @pytest.mark.integration       # Mocked HTTP, real Provider plumbing.
 async def test_upload_returns_asset(): ...
 
-@pytest.mark.e2e               # Hits the real Flow API. Requires GFLOW_CLI_E2E_PROFILE env var.
+@pytest.mark.e2e               # Hits the real Flow API. Requires SUPRA_CLI_E2E_PROFILE env var.
 @pytest.mark.e2e_image         # Cost sub-marker: zero credits; draws on the daily image cap.
 async def test_full_t2i_roundtrip(): ...
 
@@ -155,7 +155,7 @@ async def test_full_i2v_roundtrip(): ...
 async def test_last_and_nth_minus_one_count_a_single_match(): ...
 ```
 
-`engine_contract` tests check gflow against each installed browser engine
+`engine_contract` tests check supra against each installed browser engine
 (`playwright`, and `patchright` when the extra is installed): a locator check on system
 Chrome (#1319) and a parse of the patchright driver bundle's disabled-feature list
 (#1324). They catch driver regressions that the unit suite's fake pages cannot see. They
@@ -181,7 +181,7 @@ CI runs `unit` + `integration` on every push. `e2e` tests require a live authent
 and are excluded from the default run — select them with `-m e2e`:
 
 ```bash
-export GFLOW_CLI_E2E_PROFILE=<profile-name>   # name of a logged-in profile
+export SUPRA_CLI_E2E_PROFILE=<profile-name>   # name of a logged-in profile
 
 # Zero-credit sanity check (auth + health)
 uv run pytest -m e2e_auth -v
@@ -190,11 +190,11 @@ uv run pytest -m e2e_auth -v
 uv run pytest -m "e2e_image and not e2e_batch" -v
 
 # Full regression (all credits)
-GFLOW_CLI_E2E_RUN_VIDEO=1 uv run pytest -m e2e -v
+SUPRA_CLI_E2E_RUN_VIDEO=1 uv run pytest -m e2e -v
 ```
 
 E2e video tests spend real Veo credits (image tests are free, daily-capped). Video tests default to opt-out — set
-`GFLOW_CLI_E2E_RUN_VIDEO=1` to include them. Run the full suite on `develop`
+`SUPRA_CLI_E2E_RUN_VIDEO=1` to include them. Run the full suite on `develop`
 before opening a release PR to `main`.
 
 See [docs/E2E_TESTING.md](docs/E2E_TESTING.md) for the complete layer reference,
@@ -202,17 +202,17 @@ cost table, and run commands.
 
 ### Coverage targets
 
-- **`src/gflow_cli/cli.py`, `src/gflow_cli/cli_image.py`, `src/gflow_cli/cli_video.py`**: 70%+ (CLI plumbing — some Click branches are hard to unit-test)
-- **`src/gflow_cli/api/`**: 90%+ (target 95% — every captured route has a contract test)
-- **`src/gflow_cli/auth.py`, `config.py`, `paths.py`, `profile_store.py`**: 90%+
+- **`src/supra/cli.py`, `src/supra/cli_image.py`, `src/supra/cli_video.py`**: 70%+ (CLI plumbing — some Click branches are hard to unit-test)
+- **`src/supra/api/`**: 90%+ (target 95% — every captured route has a contract test)
+- **`src/supra/auth.py`, `config.py`, `paths.py`, `profile_store.py`**: 90%+
 - **Overall and new code**: 90%+ (target 95%)
 
-`uv run pytest --cov=gflow_cli --cov-fail-under=90` enforces the floor locally, and CI enforces `--fail-under=90` on combined shard coverage. Don't merge below it.
+`uv run pytest --cov=supra --cov-fail-under=90` enforces the floor locally, and CI enforces `--fail-under=90` on combined shard coverage. Don't merge below it.
 
 ## Quality gates (run before commit)
 
-Prefer the skill — [`skills/check/SKILL.md`](skills/check/SKILL.md) (`/gflow:check` in
-Claude Code, `$gflow:check` in Codex) — because it also carries the step 1b CLI↔MCP mirror
+Prefer the skill — [`skills/check/SKILL.md`](skills/check/SKILL.md) (`/supra:check` in
+Claude Code, `$supra:check` in Codex) — because it also carries the step 1b CLI↔MCP mirror
 sweep that no command below can check. The mechanical subset it runs, in order:
 
 ```bash
@@ -226,8 +226,8 @@ uv run python scripts/ci/generate_plugin_skills.py --check  # shipped plugin ski
 uv run python scripts/ci/check_commit_trailers.py  # no AI attribution in branch commits
 uv run ruff check src tests          # lint
 uv run ruff format --check src tests # formatting
-uv run pyright src                   # type-check (strict on src/gflow_cli/)
-uv run pytest -q --cov=gflow_cli      # tests + coverage
+uv run pyright src                   # type-check (strict on src/supra/)
+uv run pytest -q --cov=supra      # tests + coverage
 ```
 
 CI runs all of them (the commit-trailer check on pull requests only; this list is kept identical to AGENTS.md's; a shorter
@@ -246,7 +246,7 @@ The `.pre-commit-config.yaml` already ships ruff and the hygiene gate.
 
 ### Review lenses (over-engineering matters)
 
-`gflow-cli` values **YAGNI / least-code** (see [AGENTS.md § Code style](AGENTS.md)):
+`supra` values **YAGNI / least-code** (see [AGENTS.md § Code style](AGENTS.md)):
 the smallest change that works, no speculative abstractions, no dead code. This is a
 first-class review dimension — **D14 over-engineering** in
 [`pr-council-review`](skills/pr-council-review/SKILL.md), which always runs and carries
@@ -291,7 +291,7 @@ gate blocks this.
        result = await mock_client.new_route(...)
        assert result.some_field
    ```
-3. **Implement** in the `FlowApiClient` surface the route belongs to (`src/gflow_cli/api/_flow_workspace.py`, `_flow_generation.py`, `_flow_media_edit.py` or `_flow_characters.py`; see docs/ARCHITECTURE.md) until green. The size gate stops any of them growing past its limit.
+3. **Implement** in the `FlowApiClient` surface the route belongs to (`src/supra/api/_flow_workspace.py`, `_flow_generation.py`, `_flow_media_edit.py` or `_flow_characters.py`; see docs/ARCHITECTURE.md) until green. The size gate stops any of them growing past its limit.
 4. **Add a `live` test** that runs the real flow end-to-end (skipped in CI by default).
 5. **Update `CHANGELOG.md`** under `[Unreleased] → Added`.
 6. **Document** the route in the README's Architecture section if it's a new capability.

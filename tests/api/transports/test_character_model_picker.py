@@ -28,8 +28,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.errors import ConfigurationError, UiSelectorDriftError
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.errors import ConfigurationError, UiSelectorDriftError
 
 
 def _picker_page(

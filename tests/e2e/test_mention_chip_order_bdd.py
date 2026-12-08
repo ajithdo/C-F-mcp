@@ -3,7 +3,7 @@
 Binds ``tests/features/mention_chip_order.feature`` — see ``docs/E2E_TESTING.md``
 § BDD-bound e2e::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
         uv run pytest -m e2e_auth tests/e2e/test_mention_chip_order_bdd.py -v
 
 Drives production ``attach_existing_references`` (the in-place reference path) on the
@@ -25,9 +25,9 @@ from typing import Any
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import GenerateImageRequest, ImageRef
-from gflow_cli.api.transports.migrated_composer import (
+from supra.api.client import FlowApiClient
+from supra.api.image import GenerateImageRequest, ImageRef
+from supra.api.transports.migrated_composer import (
     _OPTION_TITLES_JS,
     _OPTION_TOKENS_JS,
     COMPOSER,
@@ -36,11 +36,11 @@ from gflow_cli.api.transports.migrated_composer import (
     SUBMIT_RPCS,
     MigratedComposer,
 )
-from gflow_cli.errors import ReferenceNotFoundError
+from supra.errors import ReferenceNotFoundError
 
 scenarios("../features/mention_chip_order.feature")
 
-_PROJECT_ENV = "GFLOW_CLI_E2E_PROJECT"
+_PROJECT_ENV = "SUPRA_CLI_E2E_PROJECT"
 _MENTIONS = 4
 _NO_SUCH_ASSET = "e2e-1143-no-such-asset"
 

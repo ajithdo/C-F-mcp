@@ -18,7 +18,7 @@ if Flow's DOM evolves.
 
 First-run UX:
   1. Script launches Chromium against ``--profile-dir`` (default:
-     ``~/gflow-worker-style-smoke`` — a fresh dir,
+     ``~/supra-worker-style-smoke`` — a fresh dir,
      Playwright-Chromium-compatible).
   2. If not signed in to Flow, polls every 5s until you authenticate
      manually inside the open Chromium window (no stdin needed; works under
@@ -32,7 +32,7 @@ Subsequent runs reuse the same profile dir (cookies + Flow session persist).
 Usage::
 
     uv run python scripts/smoke_worker_style.py \\
-        --profile-dir ~/gflow-worker-style-smoke \\
+        --profile-dir ~/supra-worker-style-smoke \\
         --prompt "a calm forest at dawn, cinematic photography, 16:9"
 """
 
@@ -491,7 +491,7 @@ async def run(profile_dir: Path, prompt_text: str, out_dir: Path, expected_count
     """Drive the smoke using Playwright's persistent context (Worker pattern)."""
     log.info("launching_persistent_context", profile_dir=str(profile_dir))
     async with async_playwright() as pw:
-        from gflow_cli.browser_manager import channel_for_profile
+        from supra.browser_manager import channel_for_profile
         channel = channel_for_profile(profile_dir)
 
         context = await pw.chromium.launch_persistent_context(
@@ -524,9 +524,9 @@ def main() -> None:
     parser.add_argument(
         "--profile-dir",
         type=Path,
-        default=Path.home() / "gflow-worker-style-smoke",
+        default=Path.home() / "supra-worker-style-smoke",
         help="Playwright Chromium user-data-dir "
-        "(default: $HOME/gflow-worker-style-smoke)",
+        "(default: $HOME/supra-worker-style-smoke)",
     )
     parser.add_argument(
         "--prompt",

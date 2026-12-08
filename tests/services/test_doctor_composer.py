@@ -1,4 +1,4 @@
-"""`gflow doctor --composer PROJECT_ID` names the composer Flow serves a profile (#1386).
+"""`supra doctor --composer PROJECT_ID` names the composer Flow serves a profile (#1386).
 
 The probe itself is proven in tests/api/transports/test_composer_probe.py; here the
 browser read is stubbed so only the finding, the opt-in and the wiring are under test.
@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import profile_store
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.services import doctor
+from supra import profile_store
+from supra.cli import main
+from supra.config import get_settings, reset_settings
+from supra.services import doctor
 
 _PROJECT = "11111111-2222-3333-4444-555555555555"
 
@@ -69,12 +69,12 @@ def test_no_profile_is_a_warning_and_opens_no_browser(monkeypatch: pytest.Monkey
     monkeypatch.setattr(profile_store, "resolve_profile", none)
     [finding] = doctor.check_composer(get_settings(), _PROJECT)
     assert finding.severity == "warn"
-    assert "gflow auth login" in finding.remediation
+    assert "supra auth login" in finding.remediation
     assert calls == []
 
 
 def _isolated_db(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / "gflow.db"))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / "supra.db"))
     reset_settings()
 
 
@@ -123,7 +123,7 @@ def test_doctor_composer_unknown_exits_33_in_text(
 def test_a_missing_project_reports_flows_own_reason(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli.errors import ConfigurationError
+    from supra.errors import ConfigurationError
 
     _isolated_db(monkeypatch, tmp_path)
 

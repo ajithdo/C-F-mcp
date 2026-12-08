@@ -21,7 +21,7 @@
 
 ## What was tested
 
-`gflow image t2i` was run against every aspect ratio the CLI exposes.
+`supra image t2i` was run against every aspect ratio the CLI exposes.
 Each row corresponds to one CLI invocation. "Captured" means the
 `batchGenerateImages` HTTP response was observed by the new
 `ui_automation.batch_response_seen` listener log.
@@ -44,7 +44,7 @@ parity if you depend on it.
 Two improvements landed on `develop` as a direct result of these runs:
 
 1. **`1:1` aspect-ratio selector cascade**
-   (`src/gflow_cli/api/transports/ui_automation.py`).
+   (`src/supra/api/transports/ui_automation.py`).
    The previous selector `[role="tab"]:has-text("1:1")` substring-matched
    against an invisible parent on Flow's current UI, causing a 3 s
    timeout and a silent fallback to Flow's default aspect. The fix
@@ -57,7 +57,7 @@ Two improvements landed on `develop` as a direct result of these runs:
    `label` exactly, sidestepping the parent-string ambiguity.
 
 2. **Listener black-hole elimination**
-   (`src/gflow_cli/api/transports/ui_automation.py`,
+   (`src/supra/api/transports/ui_automation.py`,
    `_attach_batch_response_listener`).
    The listener previously dropped any non-matching response silently,
    hiding listener-miss bugs. Now every `batchGenerateImages` URL is
@@ -89,7 +89,7 @@ runs above.
 $env:PYTHONUTF8 = "1"
 mkdir -p tmp\live-verify
 
-uv run gflow --verbose image t2i `
+uv run supra --verbose image t2i `
   "A neon-lit cyberpunk cat reading a book in a rainy alley" `
   --profile <your-profile-name> `
   --count 1 `

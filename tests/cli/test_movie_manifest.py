@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.composition import Scene, StyleSpec
-from gflow_cli.display_names import NameRuleError
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.movie_manifest import (
+from supra.composition import Scene, StyleSpec
+from supra.display_names import NameRuleError
+from supra.errors import ConfigurationError
+from supra.movie_manifest import (
     CharacterState,
     MovieManifest,
     MovieState,
@@ -587,7 +587,7 @@ class TestMovieState:
 
     def test_corrupted_state_file_is_refused(self, tmp_path: Path) -> None:
         """Read as empty, a torn state file would re-bill every scene (#1459)."""
-        from gflow_cli.errors import ConfigurationError
+        from supra.errors import ConfigurationError
 
         path = tmp_path / "movie-state.json"
         path.write_text("not json{{", encoding="utf-8")
@@ -829,8 +829,8 @@ def test_user_defined_style_and_character_variant_names_remain_valid_1520(tmp_pa
 
 
 def test_movie_template_parses_under_strict_key_checks_1520(tmp_path: Path) -> None:
-    """The built-in `gflow movie template` output must remain valid under strict key checks."""
-    from gflow_cli.cli_movie import _TEMPLATE
+    """The built-in `supra movie template` output must remain valid under strict key checks."""
+    from supra.cli_movie import _TEMPLATE
 
     path = _write_toml(tmp_path, _TEMPLATE)
     manifest = MovieManifest.from_toml_path(path)

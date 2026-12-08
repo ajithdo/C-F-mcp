@@ -1,6 +1,6 @@
-"""``gflow feedback`` and ``gflow_feedback`` against an installed wheel (#1803).
+"""``supra feedback`` and ``supra_feedback`` against an installed wheel (#1803).
 
-A real command fails offline: ``gflow image t2i`` meets a profile another process holds,
+A real command fails offline: ``supra image t2i`` meets a profile another process holds,
 so the installed CLI raises ``ProfileLockedError`` through ``run_with_handlers`` and its
 own ``IncidentRecorder`` stages a bundle before any browser starts. Its detail names the
 local profile path; the argv carries a prompt and a project id. The installed CLI and MCP
@@ -21,7 +21,7 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from tests.e2e.conftest import InstalledGFlow
+from tests.e2e.conftest import InstalledSupra
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_config]
 
@@ -32,8 +32,8 @@ PROBES = (PROMPT, PROJECT_ID, "fox", "profile_default")
 # Runs inside the installed venv: holds the default profile's lease until stdin closes.
 HOLD = """
 import sys
-from gflow_cli.auth import profile_dir
-from gflow_cli.profile_lease import ProfileLease
+from supra.auth import profile_dir
+from supra.profile_lease import ProfileLease
 
 path = profile_dir("default")
 path.mkdir(parents=True, exist_ok=True)
@@ -46,13 +46,13 @@ lease.release()
 
 @dataclass(frozen=True)
 class Sandbox:
-    installed: InstalledGFlow
+    installed: InstalledSupra
     home: Path
     env: dict[str, str]
 
     def run(self, *args: str, expect: int = 0) -> subprocess.CompletedProcess[str]:
         result = subprocess.run(
-            [str(self.installed.gflow), *args],
+            [str(self.installed.supra), *args],
             cwd=self.home,
             env=self.env,
             capture_output=True,
@@ -66,21 +66,21 @@ class Sandbox:
 
 
 @pytest.fixture
-def sandbox(installed_gflow: InstalledGFlow, tmp_path: Path) -> Sandbox:
+def sandbox(installed_supra: InstalledSupra, tmp_path: Path) -> Sandbox:
     home = tmp_path / "home"
     home.mkdir()
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.upper().startswith(("GFLOW", "FLOW_CLI_")) and k.upper() != "PYTHONPATH"
+        if not k.upper().startswith(("SUPRA", "FLOW_CLI_")) and k.upper() != "PYTHONPATH"
     }
     env.update(
-        GFLOW_CLI_HOME=str(home),
-        GFLOW_CLI_UPDATE_CHECK="0",
-        GFLOW_CLI_TELEMETRY="0",
+        SUPRA_CLI_HOME=str(home),
+        SUPRA_CLI_UPDATE_CHECK="0",
+        SUPRA_CLI_TELEMETRY="0",
         PYTHONUTF8="1",
     )
-    return Sandbox(installed_gflow, home, env)
+    return Sandbox(installed_supra, home, env)
 
 
 def _stage(sandbox: Sandbox) -> None:
@@ -120,11 +120,11 @@ def test_the_installed_cli_drafts_feedback_from_a_real_bundle(sandbox: Sandbox) 
     assert doc["title"] == "image t2i: ProfileLockedError (exit 11)"
     assert "`image t2i` with flags `--project`, `--json`" in doc["body"]
     assert "Phase / route: profile_lease / -" in doc["body"]
-    assert "(https://gflow-cli.dev/errors/profile-locked)" in doc["body"]
+    assert "(https://ajithdo.github.io/C-F-mcp/errors/profile-locked)" in doc["body"]
     assert "- Fingerprint: `ProfileLockedError" in doc["body"]
     assert "- Fingerprint: `unknown`" not in doc["body"]
     assert doc["url"].startswith(
-        "https://github.com/ffroliva/gflow-cli/issues/new?template=bug_report.yml&title="
+        "https://github.com/ajithdo/C-F-mcp/issues/new?template=bug_report.yml&title="
     )
     assert text.strip().splitlines()[-1] == doc["url"]
 
@@ -133,7 +133,7 @@ def test_the_installed_cli_refuses_without_a_bundle_or_with_an_unsafe_id(
     sandbox: Sandbox,
 ) -> None:
     missing = sandbox.run("feedback", expect=11)
-    assert "GFLOW_CLI_INCIDENT_CAPTURE" in missing.stdout + missing.stderr
+    assert "SUPRA_CLI_INCIDENT_CAPTURE" in missing.stdout + missing.stderr
 
     sandbox.run("feedback", "../../.ssh", expect=2)
 
@@ -144,7 +144,7 @@ async def test_the_installed_mcp_twin_returns_the_same_draft(sandbox: Sandbox) -
     cli = json.loads(sandbox.run("feedback", "--json").stdout)
 
     params = StdioServerParameters(
-        command=str(sandbox.installed.gflow),
+        command=str(sandbox.installed.supra),
         args=["mcp", "run"],
         cwd=sandbox.home,
         env=sandbox.env,
@@ -152,9 +152,9 @@ async def test_the_installed_mcp_twin_returns_the_same_draft(sandbox: Sandbox) -
     async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
         await session.initialize()
         tools = {tool.name: tool for tool in (await session.list_tools()).tools}
-        result = await session.call_tool("gflow_feedback", {})
+        result = await session.call_tool("supra_feedback", {})
 
-    assert set(tools["gflow_feedback"].input_schema["properties"]) == {"incident_id"}
+    assert set(tools["supra_feedback"].input_schema["properties"]) == {"incident_id"}
     reply = json.loads(result.content[0].text)  # type: ignore[union-attr]
     _assert_no_secret(json.dumps(reply))
     assert reply == cli

@@ -1,7 +1,7 @@
 """E2E test verifying asset tagging (@ mentions) resolver end-to-end.
 
 Requires the master opt-in:
-    GFLOW_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e -v \
+    SUPRA_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e -v \
         tests/e2e/test_asset_tagging_e2e.py
 
 Runs 2 image generations (zero credits; daily-capped): one to create a TAGGABLE
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
+from supra.api.client import FlowApiClient
 
 pytestmark = pytest.mark.e2e
 
@@ -32,18 +32,18 @@ async def test_e2e_asset_tagging_resolution(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     # Reset CLI settings to avoid isolation overrides
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
-    from gflow_cli.config import reset_settings
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
+    from supra.config import reset_settings
 
     reset_settings()
 
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
+    from supra.auth import profile_dir as _resolve_profile_dir
 
     # Check profile environment
-    name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not name:
-        pytest.skip("set GFLOW_CLI_E2E_PROFILE to a logged-in profile name")
+        pytest.skip("set SUPRA_CLI_E2E_PROFILE to a logged-in profile name")
     e2e_profile_dir = _resolve_profile_dir(name)
     if not e2e_profile_dir.exists():
         pytest.skip(f"profile dir not found: {e2e_profile_dir}")
@@ -64,7 +64,7 @@ async def test_e2e_asset_tagging_resolution(
         [
             sys.executable,
             "-m",
-            "gflow_cli",
+            "supra",
             "character",
             "create",
             "--project",
@@ -122,7 +122,7 @@ async def test_e2e_asset_tagging_resolution(
         [
             sys.executable,
             "-m",
-            "gflow_cli",
+            "supra",
             "image",
             "t2i",
             "a photo of @Zoro walking",
@@ -155,8 +155,8 @@ async def test_e2e_asset_tagging_resolution(
     # 5. Verify the DB recorded the DE-TAGGED prompt ("@Zoro" -> "Zoro"). There
     # is no operation_inputs table to read back the entity ref from — exit 0
     # above is the authoritative proof that the entity rode the wire.
-    from gflow_cli.config import get_settings
-    from gflow_cli.data.queries import list_images
+    from supra.config import get_settings
+    from supra.data.queries import list_images
 
     db_path = get_settings().resolved_db_path()
     imgs = list_images(db_path=db_path, profile=name, limit=20, offset=0)

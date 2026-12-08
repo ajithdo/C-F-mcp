@@ -18,8 +18,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.errors import ContentPolicyError, FlowApiError, TransportTimeoutError
+from supra.api.client import FlowApiClient
+from supra.errors import ContentPolicyError, FlowApiError, TransportTimeoutError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -51,7 +51,7 @@ def _no_real_sleep(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     async def _fake_sleep(seconds: float) -> None:
         slept.append(seconds)
 
-    monkeypatch.setattr("gflow_cli.api.client.asyncio.sleep", _fake_sleep)
+    monkeypatch.setattr("supra.api.client.asyncio.sleep", _fake_sleep)
     return slept
 
 
@@ -127,7 +127,7 @@ async def test_poll_interval_has_a_floor(tmp_path: Path, _no_real_sleep: list[fl
 async def test_times_out(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     c = _client(tmp_path, [_status("MEDIA_GENERATION_STATUS_ACTIVE")] * 50)
     ticks = iter([0.0] + [1000.0] * 50)
-    monkeypatch.setattr("gflow_cli.api.client.time.monotonic", lambda: next(ticks))
+    monkeypatch.setattr("supra.api.client.time.monotonic", lambda: next(ticks))
     with pytest.raises(TransportTimeoutError):
         await c.poll_video_status(MEDIA, project_id=PROJECT, initial_delay_s=0.0, timeout_s=60.0)
 

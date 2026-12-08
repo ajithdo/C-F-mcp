@@ -1,6 +1,6 @@
 """An e2e that reads log events from a child's stderr opts in to INFO (#1332).
 
-The CLI's default log level is WARNING (#1041), so a ``gflow`` subprocess writes no
+The CLI's default log level is WARNING (#1041), so a ``supra`` subprocess writes no
 INFO event to stderr. A test that asserts on one — ``migrated.character_entities_attached``,
 ``migrated.image_submit_guarded`` — then sees nothing and reports the product broken
 while it works: #1332 read "no character was attached" for a character that was attached.
@@ -22,7 +22,7 @@ _READS_EVENT = re.compile(r"\.get\(\"event\"|\[\"event\"\]")
 # An assignment of INFO (a dict entry, a subscript or a setenv) on a line that is not a
 # comment, so neither a mention nor a commented-out assignment counts.
 _SETS_INFO = re.compile(
-    r"^(?![ \t]*#).*\"GFLOW_CLI_LOG_LEVEL\"(?:\]\s*=|\s*[:,])\s*\"INFO\"", re.MULTILINE
+    r"^(?![ \t]*#).*\"SUPRA_CLI_LOG_LEVEL\"(?:\]\s*=|\s*[:,])\s*\"INFO\"", re.MULTILINE
 )
 # A module whose child runs through another module's runner; that runner must set INFO.
 _VIA_RUNNER = {"test_earlier_run_ref_in_place_bdd.py": "test_image_uuid_ref_e2e.py"}
@@ -60,14 +60,14 @@ def test_the_detector_sees_a_module_that_reads_child_events() -> None:
 
 def test_only_an_info_assignment_counts() -> None:
     for sets in (
-        '{**env, "GFLOW_CLI_LOG_LEVEL": "INFO"}',
-        'env["GFLOW_CLI_LOG_LEVEL"] = "INFO"',
-        'monkeypatch.setenv("GFLOW_CLI_LOG_LEVEL", "INFO")',
+        '{**env, "SUPRA_CLI_LOG_LEVEL": "INFO"}',
+        'env["SUPRA_CLI_LOG_LEVEL"] = "INFO"',
+        'monkeypatch.setenv("SUPRA_CLI_LOG_LEVEL", "INFO")',
     ):
         assert _SETS_INFO.search(sets), sets
     for not_set in (
-        "# GFLOW_CLI_LOG_LEVEL is INFO here",
-        'env["GFLOW_CLI_LOG_LEVEL"] = "WARNING"',
-        '    # env["GFLOW_CLI_LOG_LEVEL"] = "INFO"',
+        "# SUPRA_CLI_LOG_LEVEL is INFO here",
+        'env["SUPRA_CLI_LOG_LEVEL"] = "WARNING"',
+        '    # env["SUPRA_CLI_LOG_LEVEL"] = "INFO"',
     ):
         assert not _SETS_INFO.search(not_set), not_set

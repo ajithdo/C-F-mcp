@@ -1,6 +1,6 @@
 # Live verification — v0.34.0 (2026-07-12)
 
-The release's one user-facing feature — the `--ui-mode` / `GFLOW_CLI_UI_MODE`
+The release's one user-facing feature — the `--ui-mode` / `SUPRA_CLI_UI_MODE`
 ensure-required-mode gate (#299) — exercised against live Flow on the merged
 `develop` tip, profile `denon82`. **Zero credits:** the production
 `get_ui_driver(page, ui_mode=…)` gate was driven directly over 4 real editor
@@ -35,7 +35,7 @@ behavior), which conveniently exercised both switch directions in one run.
 
 ## Behavior-change note (carried from the CHANGELOG)
 
-`GFLOW_CLI_PREFER_CLASSIC` is deprecated → maps to `--ui-mode classic`, and the
+`SUPRA_CLI_PREFER_CLASSIC` is deprecated → maps to `--ui-mode classic`, and the
 old silent agentic fallback is gone: a classic-required run now aborts with exit
 28 instead of producing an agentic-cohort result. Verified above (the timed-out
 case is exactly that abort).

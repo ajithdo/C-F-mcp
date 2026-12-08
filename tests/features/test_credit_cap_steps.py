@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.credit_cap import CreditBudget, enforce_credit_cap, parse_credit_quote
-from gflow_cli.errors import CreditCapExceededError, exit_code_for
+from supra.api.credit_cap import CreditBudget, enforce_credit_cap, parse_credit_quote
+from supra.errors import CreditCapExceededError, exit_code_for
 
 scenarios("credit_cap.feature")
 
@@ -21,7 +21,7 @@ def credit_label(state: dict[str, Any], label: str) -> None:
     state["label"] = label
 
 
-@when("gflow parses the credit quote")
+@when("supra parses the credit quote")
 def parse_quote(state: dict[str, Any]) -> None:
     state["quoted"] = parse_credit_quote(state["label"])
 
@@ -36,7 +36,7 @@ def unreadable_quote(state: dict[str, Any], cap: int) -> None:
     state.update(quoted=None, cap=cap)
 
 
-@when("gflow checks the cap")
+@when("supra checks the cap")
 def check_cap(state: dict[str, Any]) -> None:
     with pytest.raises(CreditCapExceededError) as caught:
         enforce_credit_cap(quoted=state["quoted"], max_credits=state["cap"])
@@ -59,9 +59,9 @@ def format_exit_codes(monkeypatch: pytest.MonkeyPatch, state: dict[str, Any]) ->
     codes = []
     for mode in (None, "2"):
         if mode is None:
-            monkeypatch.delenv("GFLOW_CLI_EXIT_CODES", raising=False)
+            monkeypatch.delenv("SUPRA_CLI_EXIT_CODES", raising=False)
         else:
-            monkeypatch.setenv("GFLOW_CLI_EXIT_CODES", mode)
+            monkeypatch.setenv("SUPRA_CLI_EXIT_CODES", mode)
         codes.append(exit_code_for(state["error"]))
     state["codes"] = codes
 
@@ -97,7 +97,7 @@ def queued_video(state: dict[str, Any], cap: int) -> None:
 
 @when("the worker decodes the request")
 def decode_request(state: dict[str, Any]) -> None:
-    from gflow_cli.worker.codec import build_video_request
+    from supra.worker.codec import build_video_request
 
     state["request"] = build_video_request(state["payload"])
 

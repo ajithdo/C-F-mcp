@@ -35,12 +35,12 @@
 
 | Change | Surface | Verified live? | Cost |
 |---|---|---|---|
-| `gflow run --resume` (#934) | `gflow run` (CLI only, by design) | ✅ `test_run_resume_e2e.py`: only the missing child row is submitted. 1/1 on the PR (#1087) and 1/1 on the release tree | 3 images |
-| A local `--ref` is uploaded into a project once (#772) | `image i2i`, MCP `gflow_generate_image` (worker) | ✅ `test_local_ref_uploaded_once_bdd.py`, three scenarios. CLI: the second run emits `reference_uploads.reused` with the first upload's id, attaches exactly that id in place, and **no** upload event fires. MCP twin: the same. A recorded image the project no longer holds: the in-place search misses, the file is uploaded once more, the new copy is recorded, and the submit guard passes. 3/3 on the PR branch, 3/3 on the release tree | 6 images |
+| `supra run --resume` (#934) | `supra run` (CLI only, by design) | ✅ `test_run_resume_e2e.py`: only the missing child row is submitted. 1/1 on the PR (#1087) and 1/1 on the release tree | 3 images |
+| A local `--ref` is uploaded into a project once (#772) | `image i2i`, MCP `supra_generate_image` (worker) | ✅ `test_local_ref_uploaded_once_bdd.py`, three scenarios. CLI: the second run emits `reference_uploads.reused` with the first upload's id, attaches exactly that id in place, and **no** upload event fires. MCP twin: the same. A recorded image the project no longer holds: the in-place search misses, the file is uploaded once more, the new copy is recorded, and the submit guard passes. 3/3 on the PR branch, 3/3 on the release tree | 6 images |
 | An unwritable output folder is exit 11 (#1091) | image downloads (CLI + MCP) | ✅ `test_image_download_failure_records_bdd.py`: exit 11, "Configuration error: Could not write the output file", no "Unexpected error", no path in the message, media id kept. 2/2 on the PR and on the release tree | 2 images |
-| A corrupt cookie store is not a network problem (#796, part) | `auth status`, MCP `gflow_auth_status` | ✅ on the PR (#1096): a copy of denon82's profile with its `Cookies` file overwritten. develop said "Check network connectivity" (MCP 503, retryable); the branch says the cookie store is corrupt and to close Chrome and log in again (MCP 409, not retryable), 2/2. No browser launched. Regression on the release tree: `test_auth_verification_e2e.py` 4/4 | $0 |
-| MCP `wait` described in `tools/list` (#481) | MCP schema | ✅ on the PR (#1095): real `gflow mcp run` over stdio, isolated home. `tools/list` shows the description on both generation tools, and a `wait=false` call stayed pending while `tasks/get` answered `working` (the gap now filed as #1097) | $0 |
-| `movie.toml` entity + `variants` refused (#724) | manifest parsing | ✅ on the PR (#1094): `gflow movie run` on a sample manifest exits 11 with the fix in the message, before any browser starts. No Flow surface | $0 |
+| A corrupt cookie store is not a network problem (#796, part) | `auth status`, MCP `supra_auth_status` | ✅ on the PR (#1096): a copy of denon82's profile with its `Cookies` file overwritten. develop said "Check network connectivity" (MCP 503, retryable); the branch says the cookie store is corrupt and to close Chrome and log in again (MCP 409, not retryable), 2/2. No browser launched. Regression on the release tree: `test_auth_verification_e2e.py` 4/4 | $0 |
+| MCP `wait` described in `tools/list` (#481) | MCP schema | ✅ on the PR (#1095): real `supra mcp run` over stdio, isolated home. `tools/list` shows the description on both generation tools, and a `wait=false` call stayed pending while `tasks/get` answered `working` (the gap now filed as #1097) | $0 |
+| `movie.toml` entity + `variants` refused (#724) | manifest parsing | ✅ on the PR (#1094): `supra movie run` on a sample manifest exits 11 with the fix in the message, before any browser starts. No Flow surface | $0 |
 | Credit shortfall recognised in every UI language (#745) | migrated submit, exit 37 | ✅ `test_insufficient_credits_e2e.py` 1/1 on the PR (#1088) and on the release tree (denon82 cannot afford `veo-quality`) | $0 |
 | Selector drift watched on flow.google.com (#1083) | selector registry, canary | ✅ `test_migrated_selector_drift_e2e.py` 1/1 on the PR (#1086) and on the release tree ("0 need attention") | $0 |
 | Chip-count refusal states its numbers (#745 item 9) | refusal message | out of scope: message change at an existing raise site; offline | $0 |
@@ -68,15 +68,15 @@
 
 ## Pre-tag gates
 
-- `/gflow:check` on the release tree: the five `scripts/ci` gates, ruff, format and
+- `/supra:check` on the release tree: the five `scripts/ci` gates, ruff, format and
   `pyright src` all green; `pytest -n 8 --cov` **5499 passed, 29 skipped**, coverage 93%.
 - `scripts/ci/check_release_artifacts.py`: OK.
-- `/gflow:doc-review`: mechanical pass (sections 1–7) clean, apart from findings that predate this release (old ledgers not listed in INDEX). Council: completeness YELLOW, drift YELLOW, cross-reference RED (the `website/docs/` mirror lagged the release-prep edits; regenerated). 14 findings: the release-blocking ones fixed in the release-prep commit (USAGE still said an OS-refused write is exit 1; the `gflow_auth_status` tool description still named a daemon; the stale mirror), plus the Tier 2 gaps (exit-11 and exit-37 rows, `auth status` cookie-store shape, MCP `reference_images` reuse and #1091, `--resume` in the agent skill, #772 host scope, an MCP.md self-contradiction about `profile_marker_missing`). Reports at `tmp/council/0{1,2,3}-*.md` (local only).
+- `/supra:doc-review`: mechanical pass (sections 1–7) clean, apart from findings that predate this release (old ledgers not listed in INDEX). Council: completeness YELLOW, drift YELLOW, cross-reference RED (the `website/docs/` mirror lagged the release-prep edits; regenerated). 14 findings: the release-blocking ones fixed in the release-prep commit (USAGE still said an OS-refused write is exit 1; the `supra_auth_status` tool description still named a daemon; the stale mirror), plus the Tier 2 gaps (exit-11 and exit-37 rows, `auth status` cookie-store shape, MCP `reference_images` reuse and #1091, `--resume` in the agent skill, #772 host scope, an MCP.md self-contradiction about `profile_marker_missing`). Reports at `tmp/council/0{1,2,3}-*.md` (local only).
 
 ## Post-tag evidence
 
 - Signed tag `v0.90.0` (SSH signature present) on `164b8d26`, pushed 2026-10-25.
 - `Release` workflow run 40191081861: **success** (`build-and-publish`, `mcp-registry / publish`).
-- PyPI `gflow-cli` reports `0.90.0` as the latest version.
+- PyPI `supra` reports `0.90.0` as the latest version.
 - GitHub Release: https://github.com/ffroliva/gflow-cli/releases/tag/v0.90.0 (not a prerelease).
 - Release PR #1099 merged into `main` (merge commit `c073c531`); back-merge into `develop` `427d39cc`.

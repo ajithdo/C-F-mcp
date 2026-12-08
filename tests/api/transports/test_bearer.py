@@ -18,10 +18,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.api.transports._fingerprint import BrowserFingerprint
-from gflow_cli.api.transports.experimental.bearer import BearerTransport, _BearerCache, _CachedAuth
-from gflow_cli.errors import AuthExpiredError, TransportTimeoutError
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.api.transports._fingerprint import BrowserFingerprint
+from supra.api.transports.experimental.bearer import BearerTransport, _BearerCache, _CachedAuth
+from supra.errors import AuthExpiredError, TransportTimeoutError
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -323,7 +323,7 @@ async def test_generate_images_30s_timeout_raises_transport_timeout(
     import asyncio
 
     # Shortened from the production 30 s (pinned in test_common.py) so the test does not sit it out.
-    monkeypatch.setattr("gflow_cli.api.transports.experimental.bearer.PER_CALL_TIMEOUT_S", 0.2)
+    monkeypatch.setattr("supra.api.transports.experimental.bearer.PER_CALL_TIMEOUT_S", 0.2)
 
     transport = BearerTransport()
     transport._cached = MagicMock(
@@ -421,7 +421,7 @@ async def test_refresh_auth_clears_cached_on_playwright_failure(tmp_path: Path) 
 
     transport._capture_bearer_via_playwright = _boom  # type: ignore[method-assign]
 
-    from gflow_cli.errors import AuthExpiredError as _AuthExpiredError
+    from supra.errors import AuthExpiredError as _AuthExpiredError
 
     with pytest.raises(_AuthExpiredError):
         await transport.refresh_auth()
@@ -447,7 +447,7 @@ async def test_refresh_auth_wraps_arbitrary_exception_as_auth_expired(
 
     transport._capture_bearer_via_playwright = _crash  # type: ignore[method-assign]
 
-    from gflow_cli.errors import AuthExpiredError as _AuthExpiredError
+    from supra.errors import AuthExpiredError as _AuthExpiredError
 
     with pytest.raises(_AuthExpiredError, match="bearer: refresh failed"):
         await transport.refresh_auth()
@@ -470,7 +470,7 @@ class _FakePwCM:
 
 
 def _record_lease_events(monkeypatch: pytest.MonkeyPatch, events: list[str]) -> None:
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
     def acq(self: ProfileLease) -> ProfileLease:
         events.append("acquire")
@@ -508,7 +508,7 @@ async def test_capture_bearer_wraps_launch_in_profile_lease(
 
     monkeypatch.setattr("playwright.async_api.async_playwright", lambda: _FakePwCM(pw))
     monkeypatch.setattr(
-        "gflow_cli.api.transports.experimental.bearer.capture_fingerprint",
+        "supra.api.transports.experimental.bearer.capture_fingerprint",
         AsyncMock(return_value=BrowserFingerprint()),
     )
 

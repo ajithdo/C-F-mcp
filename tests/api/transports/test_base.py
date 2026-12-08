@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import inspect
 
-from gflow_cli.api.transports.base import FlowTransportStrategy
+from supra.api.transports.base import FlowTransportStrategy
 
 
 def test_protocol_has_required_methods():

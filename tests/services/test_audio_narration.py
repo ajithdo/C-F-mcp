@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.services import video_assembly
-from gflow_cli.services.audio_narration import narrate
-from gflow_cli.services.speech_ports import SynthesisRequest, SynthesisResult
+from supra.errors import ConfigurationError
+from supra.services import video_assembly
+from supra.services.audio_narration import narrate
+from supra.services.speech_ports import SynthesisRequest, SynthesisResult
 
 
 class FakeSynthesizer:
@@ -130,7 +130,7 @@ def test_narration_succeeds_when_os_link_fails(
     def failing_link(src: Path | str, dst: Path | str) -> None:
         raise OSError("Operation not supported (cross-device or FAT)")
 
-    monkeypatch.setattr("gflow_cli.services.video_assembly.os.link", failing_link)
+    monkeypatch.setattr("supra.services.video_assembly.os.link", failing_link)
     target = tmp_path / "voice.mp3"
     synthesizer = FakeSynthesizer()
     result = narrate(text="hello", out_file=target, synthesizer=synthesizer)
@@ -215,8 +215,8 @@ def test_provider_os_error_is_not_reported_as_an_output_failure(tmp_path: Path) 
 def test_publish_failures_map_to_output_errors(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.errors import VideoAssemblyError
-    from gflow_cli.services import audio_narration
+    from supra.errors import VideoAssemblyError
+    from supra.services import audio_narration
 
     def exists(*_: object) -> None:
         raise VideoAssemblyError(detail="Output already exists: x", route="video.assemble")
@@ -249,7 +249,7 @@ def test_result_payload_reports_status_ok(tmp_path: Path) -> None:
 def test_output_failure_after_synthesis_reports_the_provider_charge(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, provider: str, charged: str
 ) -> None:
-    from gflow_cli.services import audio_narration
+    from supra.services import audio_narration
 
     def denied(*_: object) -> None:
         raise PermissionError("read-only")
@@ -310,7 +310,7 @@ def test_narrate_provider_setup_failure_keeps_stale_leftover_intact(
     def broken_synthesizer(*_args: object, **_kwargs: object) -> object:
         raise ConfigurationError("provider setup failed", charged="no")
 
-    monkeypatch.setattr("gflow_cli.services.audio_narration._make_synthesizer", broken_synthesizer)
+    monkeypatch.setattr("supra.services.audio_narration._make_synthesizer", broken_synthesizer)
 
     with pytest.raises(ConfigurationError, match="provider setup failed"):
         narrate(text="hello", out_file=stale_out)

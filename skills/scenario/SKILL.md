@@ -1,9 +1,9 @@
 ---
 name: scenario
 description: >
-  Pre-implementation edge-case and scenario explorer for gflow-cli.
+  Pre-implementation edge-case and scenario explorer for supra.
   Decomposes a proposed feature or change across 13 structured dimensions
-  specific to gflow-cli's failure surfaces (WAF/reCAPTCHA, Playwright selectors,
+  specific to supra's failure surfaces (WAF/reCAPTCHA, Playwright selectors,
   auth token lifecycle, batch resume, data layer safety, cross-platform paths).
   Produces a severity-ranked scenario table to feed into the PLAN spec and
   the test matrix before EXECUTE begins.
@@ -13,7 +13,7 @@ description: >
 
 Systematic pre-implementation scenario analysis. For a given feature or change,
 produces a severity-ranked table of test scenarios across 13 dimensions tuned
-to gflow-cli's known failure surfaces. Feed the output into PLAN.md tasks and
+to supra's known failure surfaces. Feed the output into PLAN.md tasks and
 `tests/features/` BDD scenarios before entering EXECUTE mode.
 
 ---
@@ -35,12 +35,12 @@ Skip for: pure doc changes, CHANGELOG/version bumps, `scripts/` tooling with no 
 ## Invocation
 
 ```
-/gflow:scenario <feature or change description>
+/supra:scenario <feature or change description>
 ```
 
 `<feature or change description>` is a brief summary of what you're about to implement. Examples:
 - "SAPISIDHASH auth header wired into `_post_json` for `aisandbox-pa` routes"
-- "gflow video batch manifest ledger (skip already-completed rows)"
+- "supra video batch manifest ledger (skip already-completed rows)"
 - "Image model picker converted from English has-text to structural anchor"
 - "CDP-attach transport as opt-in alongside ui_automation"
 
@@ -53,7 +53,7 @@ things that a basic happy-path test already covers. Focus on things that break
 in production but pass in unit tests.
 
 ### D1 — Auth & session lifecycle
-The SAPISID cookie expires. The user re-runs `gflow auth login` mid-batch. A
+The SAPISID cookie expires. The user re-runs `supra auth login` mid-batch. A
 profile is created but the Flow session was never verified. The session is valid
 for `labs.google` tRPC but not for `aisandbox-pa`. Two profiles are in use
 simultaneously (Chromium profile-lock).
@@ -70,7 +70,7 @@ Google Flow ships a UI update that renames or restructures a selector anchor.
 `FRAME_SLOTS_STRUCT` matches zero elements (the PR #70 regression). The
 structural-first tier matches but selects the wrong element (e.g., two elements
 matching `div[type='button'][aria-haspopup='dialog']` after Flow adds a new
-dialog button). A non-English locale is used (e.g. `GFLOW_CLI_LOCALE=pt-BR` or a Brazilian Google account) and a text-label selector fails because it is not a structural anchor (`a[href*='changelog']`, `button:has(i:text('close'))`); per AGENTS.md § Locale-Invariance Discipline the fix is a structural anchor, never a multi-locale text cascade. A new locale is used whose CMP dialog is not in
+dialog button). A non-English locale is used (e.g. `SUPRA_CLI_LOCALE=pt-BR` or a Brazilian Google account) and a text-label selector fails because it is not a structural anchor (`a[href*='changelog']`, `button:has(i:text('close'))`); per AGENTS.md § Locale-Invariance Discipline the fix is a structural anchor, never a multi-locale text cascade. A new locale is used whose CMP dialog is not in
 `_ONBOARDING_TEXT_SELECTORS`. The `--lang=en-US` Chromium arg is removed before
 `IMAGE_MODEL_OPTION_SELECTORS` is converted to structural anchors.
 
@@ -78,11 +78,11 @@ dialog button). A non-English locale is used (e.g. `GFLOW_CLI_LOCALE=pt-BR` or a
 A 50-row TSV manifest dies at row 23 (auth expiry). On resume, rows 1–22 are
 re-submitted and double-billed. A row has an empty `start_image` field (T2V)
 while the column parser expected a path. The output path already exists on disk
-from a prior run (overwrite vs skip decision). Two `gflow video batch` invocations
+from a prior run (overwrite vs skip decision). Two `supra video batch` invocations
 against the same profile run concurrently (Chromium profile-lock).
 
 ### D5 — Concurrency & Page pool
-`GFLOW_CLI_CONCURRENCY=16` fans out 16 simultaneous `page.evaluate()` reCAPTCHA
+`SUPRA_CLI_CONCURRENCY=16` fans out 16 simultaneous `page.evaluate()` reCAPTCHA
 token mints — do they share site key state safely? A Page is returned to the pool
 while still in a modal dialog (state contamination for the next checkout). A
 `QueueFull` double-checkin race where two coroutines both attempt to return the
@@ -93,7 +93,7 @@ coroutines in a half-completed state with no cleanup path.
 `DataStore` migration runs on a schema that's one version ahead (newer-schema
 detection should raise `DataStoreError` exit 16, not silently corrupt). An
 `OperationRecorder.on_started` callback raises inside a generation loop — does
-the batch continue or crash? `GFLOW_CLI_HISTORY_PROMPTS=redacted` is set — does
+the batch continue or crash? `SUPRA_CLI_HISTORY_PROMPTS=redacted` is set — does
 the new callsite respect the redaction gate? A Windows path with a drive letter
 is stored in the DB and retrieved on Linux (or vice versa). The DB is on a
 network filesystem and the write locks time out.
@@ -123,15 +123,15 @@ a `googleapis.com` host not in the SSRF allowlist.
 
 ### D10 — Headless vs headed environment
 The feature is run in a CI environment with no display server (Linux, no Xvfb).
-The Playwright context is launched headed (user has `GFLOW_CLI_HEADLESS=false`)
-and the window is closed manually mid-batch. `gflow auth login --browser
+The Playwright context is launched headed (user has `SUPRA_CLI_HEADLESS=false`)
+and the window is closed manually mid-batch. `supra auth login --browser
 internal` is used on a machine where Playwright bundled Chromium is flagged by
 Google's G12 block.
 
 ### D11 — Input validation & boundary values
 A prompt string is 4001 characters (Flow's apparent limit). A manifest TSV has
 zero rows (after the header). `--seed` receives a negative integer or a string.
-`-n 5` is passed to `gflow image t2i` (Flow's UI cap is `x4`). An aspect ratio
+`-n 5` is passed to `supra image t2i` (Flow's UI cap is `x4`). An aspect ratio
 of `3:2` is passed (valid-looking but not in the whitelist). A `--profile` name
 contains path-separator characters.
 
@@ -143,7 +143,7 @@ A new `structlog` event is emitted — is its key name stable and documented in
 it propagate into the new code path or is it missing from the event?
 
 ### D13 — MCP surface parity
-gflow ships the same capability twice: as a CLI command and as an MCP tool. Every
+supra ships the same capability twice: as a CLI command and as an MCP tool. Every
 edge case above therefore has an MCP twin — enumerate it, because the paths are not
 the same code. The MCP tool can run **direct** or **queued through
 `worker/codec.py`**, so a param that works via the CLI can be accepted and silently
@@ -158,7 +158,7 @@ them here, scenario's job is only to name the MCP cases that need scenarios.
 ## Artifact location
 
 Write the analysis to **`.local/plans/<YYYY-MM-DD>-<feature-slug>/SCENARIO.md`** in the main
-checkout (the directory the subsequent `/gflow:plan` writes its `PLAN.md` into). It is not
+checkout (the directory the subsequent `/supra:plan` writes its `PLAN.md` into). It is not
 committed: see the rule paragraph in AGENTS.md § Standard Workflow Sequence. Do not leave the analysis only in
 conversation either; the tests cite its scenario numbers in their own words, never its path.
 
@@ -220,18 +220,18 @@ nobody wrote a test for fails normal CI. Mechanics:
 
 ## Integration & Pipeline Continuation (Next Step Handoff)
 
-1. Run `/gflow:predict` first to validate the approach (GO/CAUTION/STOP).
-2. Run `/gflow:scenario` to enumerate edge cases and build the test matrix.
+1. Run `/supra:predict` first to validate the approach (GO/CAUTION/STOP).
+2. Run `/supra:scenario` to enumerate edge cases and build the test matrix.
 3. Use the "Must-cover before merge" list as the acceptance criteria for the PLAN.md task.
 4. Add BDD scenarios **before** coding (TDD is non-negotiable per AGENTS.md), each
    tagged by its surface per the table above — a browser-only scenario is bound from
    `tests/e2e/`, and a mocked stand-in does not discharge it
    ([`skills/issue-resolve`](../issue-resolve/SKILL.md) § The Bug Lane, step 5).
-5. **Next step:** Proactively announce: **"BDD Scenarios generated. Next step: Phase 4 Implementation Plan (`/gflow:plan <feature>`)."**
+5. **Next step:** Proactively announce: **"BDD Scenarios generated. Next step: Phase 4 Implementation Plan (`/supra:plan <feature>`)."**
 
 ---
 
 ## Provenance
 
 Adapted from `vc-scenario` in [vibecode-pro-max-kit](https://github.com/withkynam/vibecode-pro-max-kit) (assessment 2026-05-28).
-13 dimensions re-scoped to gflow-cli's specific failure surfaces: Google WAF/reCAPTCHA, Playwright selector drift, auth token lifecycle, batch resume idempotency, SQLite data layer, RFC 9457 error propagation, cross-platform Windows/macOS/Linux paths.
+13 dimensions re-scoped to supra's specific failure surfaces: Google WAF/reCAPTCHA, Playwright selector drift, auth token lifecycle, batch resume idempotency, SQLite data layer, RFC 9457 error propagation, cross-platform Windows/macOS/Linux paths.

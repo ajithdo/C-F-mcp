@@ -11,10 +11,10 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.config import Settings
-from gflow_cli.diagnostics import IncidentRecorder
-from gflow_cli.errors import FlowAppError, ProfileLockedError
+from supra.api.client import FlowApiClient
+from supra.config import Settings
+from supra.diagnostics import IncidentRecorder
+from supra.errors import FlowAppError, ProfileLockedError
 
 CANARY = "SECRETCANARY-w1r1ng"
 
@@ -199,7 +199,7 @@ class TestLifecycle:
 
         client._launch_persistent_context = _forbidden_launch  # type: ignore[method-assign]  # noqa: SLF001
 
-        import gflow_cli.api.client as client_module
+        import supra.api.client as client_module
 
         class _ContendedLease:
             def __init__(self, _profile_dir: object) -> None: ...
@@ -272,7 +272,7 @@ class TestLifecycle:
             raise FlowAppError("Flow web app crashed")
 
         client.create_project = _boom  # type: ignore[method-assign]
-        from gflow_cli.api.image import GenerateImageRequest
+        from supra.api.image import GenerateImageRequest
 
         with pytest.raises(FlowAppError) as excinfo:
             await client.generate_image(req=GenerateImageRequest(prompt="x"))
@@ -306,7 +306,7 @@ class TestLifecycle:
     async def test_launch_crash_contention_captures_metadata_only(self, tmp_path: Path) -> None:
         """Review fix: the #293 stale-Chrome launch-crash contention (the common
         case) gets the same metadata-only incident the lease path does."""
-        import gflow_cli.api.client as client_module
+        import supra.api.client as client_module
 
         client = _client(tmp_path)
 
@@ -330,7 +330,7 @@ class TestLifecycle:
         assert not (excinfo.value.incident_ref.path / "ui.json").exists()  # metadata-only
 
     async def test_unexpected_exception_gets_ref_attached(self, tmp_path: Path) -> None:
-        """Review fix: bundles for unexpected non-GFlowError exceptions must be
+        """Review fix: bundles for unexpected non-SupraError exceptions must be
         surfaced — the ref rides the exception for the unhandled error paths."""
         client = _client(tmp_path)
 
@@ -338,7 +338,7 @@ class TestLifecycle:
             raise RuntimeError("totally unexpected")
 
         client.create_project = _boom  # type: ignore[method-assign]
-        from gflow_cli.api.image import GenerateImageRequest
+        from supra.api.image import GenerateImageRequest
 
         with pytest.raises(RuntimeError) as excinfo:
             await client.generate_image(req=GenerateImageRequest(prompt="x"))
@@ -348,7 +348,7 @@ class TestLifecycle:
     async def test_character_boundary_wraps_and_captures(self, tmp_path: Path) -> None:
         """Review fix: the character generation path now shares the boundary —
         typed failures carry a bundle ref like the generate_* paths."""
-        from gflow_cli.errors import WireFormatError
+        from supra.errors import WireFormatError
 
         client = _client(tmp_path)
 
@@ -357,7 +357,7 @@ class TestLifecycle:
                 raise WireFormatError("unexpected shape", route="generateCharacterImage")
 
         client.transport = _FailingTransport()  # type: ignore[assignment]
-        from gflow_cli.api.character import CharacterImageRequest
+        from supra.api.character import CharacterImageRequest
 
         with pytest.raises(WireFormatError) as excinfo:
             await client.generate_character_image(

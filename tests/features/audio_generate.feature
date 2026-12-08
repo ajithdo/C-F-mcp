@@ -1,5 +1,5 @@
 Feature: Generate sound effects from a plan file
-  `gflow audio generate PLAN` generates each sound of a TOML plan through a
+  `supra audio generate PLAN` generates each sound of a TOML plan through a
   sound-generation provider (ElevenLabs), keeps files that already exist, caps the
   provider cost it spends, and records every sound's provenance in manifest.json.
 

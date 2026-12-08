@@ -1,4 +1,4 @@
-"""Tests for the `gflow instructions` CLI command group."""
+"""Tests for the `supra instructions` CLI command group."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
-from gflow_cli import cli_instructions
-from gflow_cli.api._flow_workspace import require_labs_instructions
-from gflow_cli.api.dto import AssetInfo
-from gflow_cli.api.image import AgentInstruction, ProjectBrief
-from gflow_cli.cli import main
+from supra import cli_instructions
+from supra.api._flow_workspace import require_labs_instructions
+from supra.api.dto import AssetInfo
+from supra.api.image import AgentInstruction, ProjectBrief
+from supra.cli import main
 
 # ---------------------------------------------------------------------------
 # Fake/Stub DTO instances & Client
@@ -143,7 +143,7 @@ def test_list_cards_json_output(monkeypatch):
 
 
 def test_a_failed_list_read_is_an_uncharged_retry_1810(monkeypatch):
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     client = _FakeClient()
 

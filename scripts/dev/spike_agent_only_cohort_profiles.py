@@ -41,15 +41,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, default_out_path, step  # noqa: E402, isort: skip
 
-from gflow_cli import auth as _auth  # noqa: E402
-from gflow_cli.api.routes import EDITOR_BOOTSTRAP_URL  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra import auth as _auth  # noqa: E402
+from supra.api.routes import EDITOR_BOOTSTRAP_URL  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     AGENT_MODE_CHIP,
     AGENT_MODE_CHIP_ANY,
     READY_ANCHOR,
     MigratedComposer,
 )
-from gflow_cli.errors import ProfileLockedError  # noqa: E402
+from supra.errors import ProfileLockedError  # noqa: E402
 
 SUBMITS = ("fZytfe", "YhhmEf", "eb1hJf", "MZZa6b", "nprQif")
 

@@ -9,18 +9,18 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from gflow_cli import json_output
-from gflow_cli.api._flow_workspace import (
+from supra import json_output
+from supra.api._flow_workspace import (
     MAX_VIDEO_BYTES,
     _is_supported_video_header,
     validate_video_file,
 )
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports import _mc_upload_video as upload_mod
-from gflow_cli.api.transports import migrated_video_edit as edit_mod
-from gflow_cli.api.transports.base import VideoEditCapableTransport
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.video import (
+from supra.api.client import FlowApiClient
+from supra.api.transports import _mc_upload_video as upload_mod
+from supra.api.transports import migrated_video_edit as edit_mod
+from supra.api.transports.base import VideoEditCapableTransport
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.video import (
     MAX_EDIT_REFERENCE_IMAGES,
     Aspect,
     EditVideoRequest,
@@ -31,11 +31,11 @@ from gflow_cli.api.video import (
     VideoStarted,
     VideoStatus,
 )
-from gflow_cli.data.models import OperationKind, OperationStatus
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import (
+from supra.data.models import OperationKind, OperationStatus
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import (
     ConfigurationError,
     FlowHostMigratedError,
     WireFormatError,
@@ -109,7 +109,7 @@ async def test_validate_video_file_rejects_bad_inputs(
 
     huge = tmp_path / "huge.mp4"
     huge.write_bytes(_MP4_BYTES)
-    monkeypatch.setattr("gflow_cli.api._flow_workspace.MAX_VIDEO_BYTES", 8)
+    monkeypatch.setattr("supra.api._flow_workspace.MAX_VIDEO_BYTES", 8)
     with pytest.raises(ValueError, match="too large"):
         await validate_video_file(huge)
     assert MAX_VIDEO_BYTES == 1024**3
@@ -386,8 +386,8 @@ async def test_ui_transport_edit_video_refuses_labs_host(
 ) -> None:
     clip = tmp_path / "clip.mp4"
     clip.write_bytes(_MP4_BYTES)
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "labs.google")
-    from gflow_cli.config import reset_settings
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "labs.google")
+    from supra.config import reset_settings
 
     reset_settings()
     try:
@@ -408,7 +408,7 @@ def test_recorder_and_json_output_for_video_edit(tmp_path: Path) -> None:
     clip.write_bytes(_MP4_BYTES)
     out_mp4.write_bytes(_MP4_BYTES)
 
-    store = DataStore.open(tmp_path / "gflow.db")
+    store = DataStore.open(tmp_path / "supra.db")
     try:
         repo = DataRepository(store)
         rec = OperationRecorder(repo, prompt_mode="store")
@@ -456,7 +456,7 @@ def test_an_in_place_edit_keeps_the_source_row_and_the_earlier_edit(tmp_path: Pa
     seed stay, and a second, failed edit does not rewrite the first edit's operation."""
     out_mp4 = tmp_path / "out.mp4"
     out_mp4.write_bytes(_MP4_BYTES)
-    store = DataStore.open(tmp_path / "gflow.db")
+    store = DataStore.open(tmp_path / "supra.db")
     try:
         repo = DataRepository(store)
         rec = OperationRecorder(repo, prompt_mode="store")
@@ -522,9 +522,9 @@ def test_an_in_place_edit_keeps_the_source_row_and_the_earlier_edit(tmp_path: Pa
 def test_a_failed_in_place_edit_is_recorded_even_after_an_earlier_failed_edit(
     tmp_path: Path,
 ) -> None:
-    from gflow_cli.errors import TransportTimeoutError
+    from supra.errors import TransportTimeoutError
 
-    store = DataStore.open(tmp_path / "gflow.db")
+    store = DataStore.open(tmp_path / "supra.db")
     try:
         repo = DataRepository(store)
         rec = OperationRecorder(repo, prompt_mode="store")

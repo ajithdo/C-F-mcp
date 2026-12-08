@@ -30,7 +30,7 @@ parameter shipped, and each fresh project was created as the hardcoded fallback.
 
 Only one direction is an error. A key written by an MCP tool and read by nobody
 is a silent no-op, which is the defect. The reverse — a key the worker reads that
-the MCP tools never write — is legitimate: the CLI ``gflow serve`` path and
+the MCP tools never write — is legitimate: the CLI ``supra serve`` path and
 ``worker/queue.py`` enqueue tasks too, and some keys (``headless``, ``transport``,
 ``out_dir``) come from there or fall back to settings.
 
@@ -44,9 +44,9 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import gflow_cli
+import supra
 
-_SRC = Path(str(gflow_cli.__file__)).resolve().parent
+_SRC = Path(str(supra.__file__)).resolve().parent
 _TOOLS = _SRC / "mcp" / "tools.py"
 _WORKER = _SRC / "worker"
 

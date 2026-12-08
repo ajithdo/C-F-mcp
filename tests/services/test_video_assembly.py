@@ -13,10 +13,10 @@ import av
 import numpy as np
 import pytest
 
-from gflow_cli.data.models import AssetKind
-from gflow_cli.errors import DataStoreError, VideoAssemblyError
-from gflow_cli.services import video_assembly
-from gflow_cli.services.video_assembly import assemble_videos, resolve_assembly_input
+from supra.data.models import AssetKind
+from supra.errors import DataStoreError, VideoAssemblyError
+from supra.services import video_assembly
+from supra.services.video_assembly import assemble_videos, resolve_assembly_input
 
 
 def _clip(
@@ -537,8 +537,8 @@ def test_resolves_catalog_uuid_only_through_verified_video_path(
     local = tmp_path / "catalog clip.mp4"
     local.touch()
     asset = type("Asset", (), {"kind": AssetKind.VIDEO, "local_files": [object()]})()
-    monkeypatch.setattr("gflow_cli.services.video_assembly.resolve_asset", lambda *a, **k: asset)
-    monkeypatch.setattr("gflow_cli.services.video_assembly.verified_local_path", lambda _: local)
+    monkeypatch.setattr("supra.services.video_assembly.resolve_asset", lambda *a, **k: asset)
+    monkeypatch.setattr("supra.services.video_assembly.verified_local_path", lambda _: local)
 
     assert (
         resolve_assembly_input("123e4567-e89b-12d3-a456-426614174000", profile="default") == local
@@ -549,8 +549,8 @@ def test_rejects_catalog_uuid_without_verified_local_copy(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     asset = type("Asset", (), {"kind": AssetKind.VIDEO, "local_files": [object()]})()
-    monkeypatch.setattr("gflow_cli.services.video_assembly.resolve_asset", lambda *a, **k: asset)
-    monkeypatch.setattr("gflow_cli.services.video_assembly.verified_local_path", lambda _: None)
+    monkeypatch.setattr("supra.services.video_assembly.resolve_asset", lambda *a, **k: asset)
+    monkeypatch.setattr("supra.services.video_assembly.verified_local_path", lambda _: None)
 
     with pytest.raises(DataStoreError, match="no verified local file"):
         resolve_assembly_input("123e4567-e89b-12d3-a456-426614174000")
@@ -729,7 +729,7 @@ def test_missing_pyav_error_is_uncharged_and_names_extra(
     with pytest.raises(VideoAssemblyError) as captured:
         assemble_videos([tmp_path / "unused.mp4"], tmp_path / "out.mp4")
     assert captured.value.charged == "no"
-    assert "gflow-cli[chain]" in captured.value.detail
+    assert "supra[chain]" in captured.value.detail
 
 
 def test_two_publishers_racing_over_stale_file_first_survives_second_refused(
@@ -924,7 +924,7 @@ def test_clear_stale_reservation_probe_failure_raises_specific_error(
     output.touch()
 
     def probe_failed(*args: object, **kwargs: object) -> tuple[int, str]:
-        assert kwargs.get("prefix") == ".gflow-probe-"
+        assert kwargs.get("prefix") == ".supra-probe-"
         raise OSError("read-only filesystem")
 
     monkeypatch.setattr(video_assembly.tempfile, "mkstemp", probe_failed)
@@ -1034,7 +1034,7 @@ def test_rename_aside_mismatch_restore_failure_raises_naming_both_paths(
     assert str(output) in exc_info.value.detail
     stale_path = calls[0][1]
     assert str(stale_path) in exc_info.value.detail
-    assert ".gflow-stale-" in str(stale_path)
+    assert ".supra-stale-" in str(stale_path)
     assert exc_info.value.remediation_hint is not None
     assert str(stale_path) in exc_info.value.remediation_hint
 
@@ -1114,7 +1114,7 @@ def test_clear_stale_reservation_fat_inode_change_clears_by_mtime_and_size(
     ) -> os.stat_result:
         st = original_lstat(path, *args, **kwargs)
         path_str = str(path)
-        if ".gflow-stale-" in path_str:
+        if ".supra-stale-" in path_str:
             return os.stat_result(
                 (
                     st.st_mode,
@@ -1136,7 +1136,7 @@ def test_clear_stale_reservation_fat_inode_change_clears_by_mtime_and_size(
     video_assembly.clear_stale_reservation(output)
 
     assert not output.exists()
-    assert not list(tmp_path.glob(".gflow-stale-*"))
+    assert not list(tmp_path.glob(".supra-stale-*"))
 
 
 def test_reserved_replace_publish_does_not_unlink_non_empty_reservation_on_cleanup(
@@ -1217,7 +1217,7 @@ def test_clear_stale_reservation_unlink_failure_logs_warning_and_continues(
     real_unlink = Path.unlink
 
     def failing_unlink(self: Path, *args: object, **kwargs: object) -> None:
-        if self.name.startswith(".gflow-stale-"):
+        if self.name.startswith(".supra-stale-"):
             raise OSError(errno.EACCES, "unlink failed")
         real_unlink(self, *args, **kwargs)
 
@@ -1225,7 +1225,7 @@ def test_clear_stale_reservation_unlink_failure_logs_warning_and_continues(
 
     video_assembly.clear_stale_reservation(output)
     assert not output.exists()
-    stale_files = list(tmp_path.glob(".gflow-stale-*"))
+    stale_files = list(tmp_path.glob(".supra-stale-*"))
     assert len(stale_files) == 1
 
 

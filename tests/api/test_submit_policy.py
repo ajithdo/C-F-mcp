@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.submit_policy import (
+from supra.api.submit_policy import (
     MAX_IN_FLIGHT,
     Accepted,
     BrowserVisibility,
@@ -26,7 +26,7 @@ from gflow_cli.api.submit_policy import (
     next_step,
     starts_exceed,
 )
-from gflow_cli.errors import ContentPolicyError
+from supra.errors import ContentPolicyError
 
 WF = "11111111-1111-4111-8111-111111111111"
 PROJ = "22222222-2222-4222-8222-222222222222"

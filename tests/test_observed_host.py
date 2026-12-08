@@ -2,8 +2,8 @@
 """Per-profile observed Flow host storage and recording on existing paths (#1212).
 
 Host is a recorded observation with a UTC timestamp, never a capability claim
-(AGENTS.md, Host-Membership Discipline). Storage mirrors `.gflow_account` and
-`.gflow_locale` inside each profile directory.
+(AGENTS.md, Host-Membership Discipline). Storage mirrors `.supra_account` and
+`.supra_locale` inside each profile directory.
 """
 
 from __future__ import annotations
@@ -18,17 +18,17 @@ import httpx
 import pytest
 from playwright.async_api import Error as PlaywrightError
 
-from gflow_cli import profile_store as ps
-from gflow_cli.api import flow_wire
-from gflow_cli.api._flow_bootstrap import AccountBootstrap
-from gflow_cli.api.transports._common import (
+from supra import profile_store as ps
+from supra.api import flow_wire
+from supra.api._flow_bootstrap import AccountBootstrap
+from supra.api.transports._common import (
     migrated_route,
     observed_flow_host,
     record_observed_host,
 )
-from gflow_cli.auth import renew, verification
-from gflow_cli.auth.verification import FlowSessionOutcome, FlowSessionStatus
-from gflow_cli.config import Settings, get_settings
+from supra.auth import renew, verification
+from supra.auth.verification import FlowSessionOutcome, FlowSessionStatus
+from supra.config import Settings, get_settings
 
 # --- profile_store storage ------------------------------------------------------------
 
@@ -296,7 +296,7 @@ async def test_flow_wire_trash_media_records_flow_host(
     pdir = _wire_profile(monkeypatch, "wire_trash")
     _patch_wire_http(monkeypatch, rpc_text=_TRASH_REPLY)
     monkeypatch.setattr(
-        "gflow_cli.api.transports._media_trash_wire.parse_mutation_response",
+        "supra.api.transports._media_trash_wire.parse_mutation_response",
         lambda _frame, *, expected_media_id, archived: {
             "media_id": expected_media_id,
             "archived": archived,
@@ -315,7 +315,7 @@ async def test_flow_wire_never_overwrites_a_browser_observation_under_labs(
     fresh_wire: None, monkeypatch: pytest.MonkeyPatch, op: str
 ) -> None:
     """The wire requests flow.google.com and follows no redirect; under
-    GFLOW_CLI_FLOW_HOST=labs.google the browser's observation stays the record."""
+    SUPRA_CLI_FLOW_HOST=labs.google the browser's observation stays the record."""
     pdir = _wire_profile(monkeypatch, f"wire_labs_{op}")
     earlier = datetime(2026, 12, 1, 9, 0, 0, tzinfo=UTC)
     ps.write_observed_host(pdir, "labs.google", observed_at=earlier)
@@ -324,7 +324,7 @@ async def test_flow_wire_never_overwrites_a_browser_observation_under_labs(
     replies = {"credits": _CREDITS_REPLY, "catalog": _CATALOG_REPLY, "trash": _TRASH_REPLY}
     _patch_wire_http(monkeypatch, rpc_text=replies[op])
     monkeypatch.setattr(
-        "gflow_cli.api.transports._media_trash_wire.parse_mutation_response",
+        "supra.api.transports._media_trash_wire.parse_mutation_response",
         lambda _frame, *, expected_media_id, archived: {"archived": archived},
     )
 
@@ -376,10 +376,10 @@ async def test_auth_renew_records_observed_host(
     cm.__aenter__ = AsyncMock(return_value=pw)
     cm.__aexit__ = AsyncMock(return_value=False)
 
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", MagicMock(return_value=cm))
-    monkeypatch.setattr("gflow_cli.browser_manager.channel_for_profile", lambda _p: None)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", MagicMock(return_value=cm))
+    monkeypatch.setattr("supra.browser_manager.channel_for_profile", lambda _p: None)
     monkeypatch.setattr(
-        "gflow_cli.browser_manager.ensure_profile_engine_compatible", lambda _p, _c: None
+        "supra.browser_manager.ensure_profile_engine_compatible", lambda _p, _c: None
     )
     monkeypatch.setattr(
         renew,
@@ -426,10 +426,10 @@ async def test_migrated_workspace_verification_records_flow_host(
     cm.__aenter__ = AsyncMock(return_value=pw)
     cm.__aexit__ = AsyncMock(return_value=False)
 
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", MagicMock(return_value=cm))
-    monkeypatch.setattr("gflow_cli.browser_manager.channel_for_profile", lambda _p: None)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", MagicMock(return_value=cm))
+    monkeypatch.setattr("supra.browser_manager.channel_for_profile", lambda _p: None)
     monkeypatch.setattr(
-        "gflow_cli.browser_manager.ensure_profile_engine_compatible", lambda _p, _c: None
+        "supra.browser_manager.ensure_profile_engine_compatible", lambda _p, _c: None
     )
     monkeypatch.setattr(
         verification,

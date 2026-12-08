@@ -5,12 +5,12 @@ Feature: Flow credit visibility
 
   Scenario: Read the selected profile balance as JSON
     Given a saved Flow profile with 12 credits
-    When I run "gflow credits user --json"
+    When I run "supra credits user --json"
     Then the credits command exits successfully
     And the credits JSON reports 12 credits
 
   Scenario: Preserve funded profiles when another account fails
     Given an all-profile balance response with one unavailable account
-    When I run "gflow credits list --json"
+    When I run "supra credits list --json"
     Then the credits command exits successfully
     And the credits JSON reports a partial result totaling 12 credits

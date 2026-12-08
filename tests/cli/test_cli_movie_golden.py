@@ -1,4 +1,4 @@
-"""Characterization (golden master) of ``gflow movie run`` before its run loop moves (#1459).
+"""Characterization (golden master) of ``supra movie run`` before its run loop moves (#1459).
 
 The run loop moves out of ``cli_movie.py`` into ``services/movie_run.py`` so the MCP tool can
 call it. Pinned before the move, so the move can prove a CLI user sees nothing change:
@@ -29,12 +29,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports.migrated_recover import RecoveredClip
-from gflow_cli.api.video import VideoResult, VideoStatus
-from gflow_cli.cli import main as cli_main
-from gflow_cli.errors import UiSelectorDriftError
-from gflow_cli.movie_manifest import MovieManifest, MovieState, SceneState
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports.migrated_recover import RecoveredClip
+from supra.api.video import VideoResult, VideoStatus
+from supra.cli import main as cli_main
+from supra.errors import UiSelectorDriftError
+from supra.movie_manifest import MovieManifest, MovieState, SceneState
 
 FIXTURE = Path(__file__).parent / "fixtures" / "movie_run_golden.json"
 RECORD = os.environ.get("RECORD_MOVIE_RUN_GOLDEN") == "1"
@@ -57,9 +57,9 @@ action = "Waves against the rocks"
 def _run_module() -> ModuleType:
     """Where the run loop lives now: the service once it exists, the CLI module before."""
     try:
-        return importlib.import_module("gflow_cli.services.movie_run")
+        return importlib.import_module("supra.services.movie_run")
     except ModuleNotFoundError:
-        return importlib.import_module("gflow_cli.cli_movie")
+        return importlib.import_module("supra.cli_movie")
 
 
 class _FakeClient:
@@ -117,8 +117,8 @@ def _run(tmp_path: Path, outcomes: list[str | Exception]) -> dict[str, Any]:
 
     manifest = tmp_path / "movie.toml"
     with (
-        patch("gflow_cli.cli_movie._resolve_profile", return_value="golden"),
-        patch("gflow_cli.cli_movie._make_provider_dir", return_value=tmp_path / "profile"),
+        patch("supra.cli_movie._resolve_profile", return_value="golden"),
+        patch("supra.cli_movie._make_provider_dir", return_value=tmp_path / "profile"),
         patch.object(module, "FlowApiClient", return_value=_FakeClient(outcomes)),
         patch.object(module, "OperationRecorder") as recorder,
         patch.object(
@@ -168,7 +168,7 @@ def _observed(movie_dir: Path) -> dict[str, Any]:
     resume.mkdir()
     (resume / "movie.toml").write_text(_MANIFEST, encoding="utf-8")
     manifest = MovieManifest.from_toml_path(resume / "movie.toml")
-    from gflow_cli.composition import compose_prompt, resume_hash
+    from supra.composition import compose_prompt, resume_hash
 
     state = MovieState(title=manifest.title, project=manifest.project)
     for scene, media_id in zip(manifest.scenes, ("m-disk", "m-billed"), strict=True):

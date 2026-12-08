@@ -33,8 +33,8 @@ from _spike_common import build_client, resolve_profile_dir  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api.image import GenerateImageRequest  # noqa: E402
-from gflow_cli.errors import ContentPolicyError, WireFormatError  # noqa: E402
+from supra.api.image import GenerateImageRequest  # noqa: E402
+from supra.errors import ContentPolicyError, WireFormatError  # noqa: E402
 
 # Shape taken verbatim from Flow's documented 400 (errors.py ContentPolicyError
 # docstring). The bare variant is what every #528 incident bundle actually showed.

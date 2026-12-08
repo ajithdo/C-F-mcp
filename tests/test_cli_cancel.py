@@ -1,4 +1,4 @@
-"""`gflow cancel <id>`: local abort, honest that Flow cannot cancel what it has (#1198)."""
+"""`supra cancel <id>`: local abort, honest that Flow cannot cancel what it has (#1198)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import EXIT_CODE_MAP, ServerCancelUnavailableError
-from gflow_cli.worker.queue import QueueRepository
+from supra.cli import main
+from supra.config import get_settings
+from supra.data.store import DataStore
+from supra.errors import EXIT_CODE_MAP, ServerCancelUnavailableError
+from supra.worker.queue import QueueRepository
 
 _ABANDON_EXIT = EXIT_CODE_MAP[ServerCancelUnavailableError]
 
@@ -38,7 +38,7 @@ def db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             "r", claimant="worker", phase="submit_attempted", may_have_spent=True
         )
         repo.update_task_status("d", "completed")
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(path))
     return path
 
 
@@ -124,7 +124,7 @@ def test_an_unknown_id_is_a_typed_not_found_error(db: Path) -> None:
     assert doc["status"] == "fail"
     error = doc["error"]
     assert isinstance(error, dict)
-    assert error["type"] == "https://gflow-cli.dev/errors/task-not-found"
+    assert error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/task-not-found"
     assert error["class"] == "TaskNotFoundError"
     assert (error["exit_code"], error["retryable"]) == (1, False)
     assert (error["charged"], error["next_action"]) == ("no", "fix_input")
@@ -133,7 +133,7 @@ def test_an_unknown_id_is_a_typed_not_found_error(db: Path) -> None:
 def test_a_store_failure_is_a_json_error_not_a_traceback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path))  # a directory, not a database
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path))  # a directory, not a database
 
     code, doc = _run("q")
 
@@ -145,8 +145,8 @@ def test_a_store_failure_is_a_json_error_not_a_traceback(
 
 
 def test_an_abandoned_job_is_not_described_as_no_longer_waited_for(db: Path) -> None:
-    """A gflow worker in another process may still be polling it, to record the result for
-    reconcile, so "gflow stopped waiting" would be false (CodeRabbit on #1214)."""
+    """A supra worker in another process may still be polling it, to record the result for
+    reconcile, so "supra stopped waiting" would be false (CodeRabbit on #1214)."""
     plain = CliRunner().invoke(main, ["cancel", "r"]).stdout
     code, doc = _run("r")
 
@@ -163,9 +163,9 @@ def test_cancel_envelopes_carry_both_exit_codes_in_either_mode(
 ) -> None:
     """#1202: exit 22 and exit 1 are unchanged by the stable core, and --json says so."""
     if mode is None:
-        monkeypatch.delenv("GFLOW_CLI_EXIT_CODES", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_EXIT_CODES", raising=False)
     else:
-        monkeypatch.setenv("GFLOW_CLI_EXIT_CODES", mode)
+        monkeypatch.setenv("SUPRA_CLI_EXIT_CODES", mode)
     get_settings.cache_clear()
 
     code, doc = _run("r")
@@ -184,8 +184,8 @@ def test_cancel_envelopes_carry_both_exit_codes_in_either_mode(
 
 
 def test_cancel_after_submit_refused_reports_cancelled_with_no_charge(db: Path) -> None:
-    from gflow_cli.api.dto import GenerationCheckpoint
-    from gflow_cli.worker.daemon import FlowWorker
+    from supra.api.dto import GenerationCheckpoint
+    from supra.worker.daemon import FlowWorker
 
     with DataStore.open(db) as store:
         repo = QueueRepository(store)

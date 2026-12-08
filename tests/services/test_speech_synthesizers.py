@@ -11,9 +11,9 @@ import httpx
 import pytest
 import structlog
 
-from gflow_cli.errors import ConfigurationError, NetworkError, TransportTimeoutError
-from gflow_cli.services.speech_ports import SynthesisRequest
-from gflow_cli.services.speech_synthesizers import (
+from supra.errors import ConfigurationError, NetworkError, TransportTimeoutError
+from supra.services.speech_ports import SynthesisRequest
+from supra.services.speech_synthesizers import (
     EdgeTtsSynthesizer,
     GeminiTtsSynthesizer,
 )
@@ -140,7 +140,7 @@ def test_gemini_uses_dedicated_key_and_parses_audio(monkeypatch: pytest.MonkeyPa
             captured.update(url=url, **kwargs)
             return httpx.Response(200, json=payload)
 
-    monkeypatch.setattr("gflow_cli.services.speech_synthesizers.gemini.httpx.Client", Client)
+    monkeypatch.setattr("supra.services.speech_synthesizers.gemini.httpx.Client", Client)
     result = GeminiTtsSynthesizer(api_key="private-key").synthesize(
         SynthesisRequest("private text", "Algieba")
     )
@@ -171,7 +171,7 @@ def test_provider_failures_are_typed_and_redacted(
         def post(self, *_: object, **__: object) -> httpx.Response:
             return httpx.Response(500, text="private text private-key")
 
-    monkeypatch.setattr("gflow_cli.services.speech_synthesizers.gemini.httpx.Client", Client)
+    monkeypatch.setattr("supra.services.speech_synthesizers.gemini.httpx.Client", Client)
     with pytest.raises(NetworkError) as raised:
         GeminiTtsSynthesizer(api_key="private-key").synthesize(
             SynthesisRequest("private text", "Algieba")
@@ -190,7 +190,7 @@ def test_gemini_rejects_non_default_rate_or_pitch_without_request(
         pytest.fail("Gemini request should not be made")
 
     monkeypatch.setattr(
-        "gflow_cli.services.speech_synthesizers.gemini.httpx.Client", unexpected_request
+        "supra.services.speech_synthesizers.gemini.httpx.Client", unexpected_request
     )
     with pytest.raises(ConfigurationError, match="custom rate or pitch"):
         GeminiTtsSynthesizer(api_key="secret").synthesize(
@@ -199,7 +199,7 @@ def test_gemini_rejects_non_default_rate_or_pitch_without_request(
 
 
 def test_gemini_missing_key_names_dedicated_setting() -> None:
-    with pytest.raises(ConfigurationError, match="GFLOW_CLI_GEMINI_TTS_API_KEY"):
+    with pytest.raises(ConfigurationError, match="SUPRA_CLI_GEMINI_TTS_API_KEY"):
         GeminiTtsSynthesizer(api_key=None).synthesize(SynthesisRequest("hello", None))
 
 
@@ -227,7 +227,7 @@ def test_gemini_malformed_and_timeout_responses_are_typed_and_redacted(
         def post(self, *args: Any, **kwargs: Any) -> Any:
             return post(*args, **kwargs)
 
-    monkeypatch.setattr("gflow_cli.services.speech_synthesizers.gemini.httpx.Client", Client)
+    monkeypatch.setattr("supra.services.speech_synthesizers.gemini.httpx.Client", Client)
     with pytest.raises((ConfigurationError, NetworkError, TransportTimeoutError)) as raised:
         GeminiTtsSynthesizer(api_key="secret-key").synthesize(
             SynthesisRequest("private text", "Algieba")
@@ -278,7 +278,7 @@ def test_gemini_converts_l16_pcm_to_wav_with_parsed_rate(monkeypatch: pytest.Mon
         def post(self, *_: Any, **__: Any) -> httpx.Response:
             return httpx.Response(200, json=payload)
 
-    monkeypatch.setattr("gflow_cli.services.speech_synthesizers.gemini.httpx.Client", Client)
+    monkeypatch.setattr("supra.services.speech_synthesizers.gemini.httpx.Client", Client)
     synthesizer = GeminiTtsSynthesizer(api_key="test-key")
     result = synthesizer.synthesize(SynthesisRequest("hello", "Algieba"))
     assert result.media_type == "audio/wav"
@@ -326,7 +326,7 @@ def test_gemini_timeout_raises_transport_timeout_error(monkeypatch: pytest.Monke
         def post(self, *_: Any, **__: Any) -> Any:
             raise httpx.ReadTimeout("Gemini read timed out")
 
-    monkeypatch.setattr("gflow_cli.services.speech_synthesizers.gemini.httpx.Client", Client)
+    monkeypatch.setattr("supra.services.speech_synthesizers.gemini.httpx.Client", Client)
     with pytest.raises(TransportTimeoutError, match="timed out"):
         GeminiTtsSynthesizer(api_key="secret-key").synthesize(SynthesisRequest("hello", "Algieba"))
 
@@ -509,7 +509,7 @@ def _gemini_replies(monkeypatch: pytest.MonkeyPatch, reply: httpx.Response | Exc
                 raise reply
             return reply
 
-    monkeypatch.setattr("gflow_cli.services.speech_synthesizers.gemini.httpx.Client", Client)
+    monkeypatch.setattr("supra.services.speech_synthesizers.gemini.httpx.Client", Client)
 
 
 @pytest.mark.parametrize(("status", "hint"), [(404, "model"), (400, "shorter"), (403, "API key")])
@@ -527,7 +527,7 @@ def test_gemini_rejection_names_the_status_and_a_matching_hint(
 
 
 def test_gemini_rate_limit_carries_retry_after(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.errors import RateLimitError
+    from supra.errors import RateLimitError
 
     _gemini_replies(monkeypatch, httpx.Response(429, headers={"Retry-After": "7"}))
 
@@ -559,17 +559,20 @@ def test_gemini_charged_is_no_only_when_nothing_was_sent(
 
 
 def test_edge_missing_extra_hint_follows_the_installer(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli import update_check
+    from supra import update_check
 
     monkeypatch.setitem(sys.modules, "edge_tts", None)
     monkeypatch.setattr(update_check, "_installed_extras", lambda: ("patchright",))
     monkeypatch.setattr(
         update_check,
         "installer",
-        lambda: update_check.Installer("uv", ("uv", "tool", "upgrade", "gflow-cli")),
+        lambda: update_check.Installer("uv", ("uv", "tool", "upgrade", "supra")),
     )
 
     with pytest.raises(ConfigurationError) as raised:
         EdgeTtsSynthesizer().synthesize(SynthesisRequest("hello", None))
 
-    assert 'uv tool install --force "gflow-cli[patchright,tts]"' in raised.value.remediation_hint
+    assert (
+        'uv tool install --force "supra[patchright,tts] @ git+https://github.com/ajithdo/C-F-mcp"'
+        in raised.value.remediation_hint
+    )

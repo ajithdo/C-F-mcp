@@ -1,6 +1,6 @@
 """Spike (#1097): what does server shutdown do to a task a tool call detached?
 
-$0, no browser. Runs gflow's REAL `run_stdio` / `run_http` with one extra tool that
+$0, no browser. Runs supra's REAL `run_stdio` / `run_http` with one extra tool that
 `asyncio.create_task`s a long coroutine, then shuts the server down the way a client
 does (stdin EOF for stdio, CTRL_BREAK / SIGINT for http) and reads back what the
 coroutine's `except CancelledError` managed to write.
@@ -29,7 +29,7 @@ _DETACHED: set[asyncio.Task[None]] = set()
 
 
 def _child(transport: str, marker: str, port: int) -> None:
-    from gflow_cli.mcp import server as srv
+    from supra.mcp import server as srv
 
     async def _long(path: Path) -> None:
         path.write_text("started\n")
@@ -72,7 +72,7 @@ _INIT = {
 
 
 def _launch(transport: str, marker: Path, port: int, home: str) -> subprocess.Popen[bytes]:
-    env = {**os.environ, "GFLOW_CLI_HOME": home, "PYTHONUTF8": "1"}
+    env = {**os.environ, "SUPRA_CLI_HOME": home, "PYTHONUTF8": "1"}
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
     return subprocess.Popen(
         [sys.executable, __file__, "--child", transport, str(marker), str(port)],

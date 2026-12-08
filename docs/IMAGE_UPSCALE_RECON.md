@@ -6,9 +6,9 @@
 
 ## Feature
 
-Flow's image editor download menu offers **1K Original / 2K Upscaled / 4K Upscaled**. gflow
+Flow's image editor download menu offers **1K Original / 2K Upscaled / 4K Upscaled**. supra
 today saves only the 1K original (the pre-signed `fifeUrl` from the generation response). This
-feature adds `gflow image upscale <mediaId> --scale 2k|4k` to fetch the upscaled variant.
+feature adds `supra image upscale <mediaId> --scale 2k|4k` to fetch the upscaled variant.
 
 Scope: **platform-generated images only** (referenced by `mediaId`). Uploaded images are not
 supported by this endpoint. **4K is Ultra-tier-gated**; Pro accounts see "Upgrade" in the UI.
@@ -51,7 +51,7 @@ Same host + auth class as image generation (`batchGenerateImages`).
 }
 ```
 - `targetResolution` enum: `UPSAMPLE_IMAGE_RESOLUTION_2K` | `UPSAMPLE_IMAGE_RESOLUTION_4K`.
-  1K = original (no API call — gflow already has it).
+  1K = original (no API call — supra already has it).
 - **The FULL `clientContext` is required.** A minimal `{recaptchaContext}` body returns
   **403 even with a valid token** (confirmed by live smoke). All five fields are needed;
   `projectId` (the project owning the media) is load-bearing.
@@ -107,7 +107,7 @@ generative-class op stays reCAPTCHA-gated.
   - Scale menu item: `[role='menuitem']:has-text('2K')` (and `'4K'`)
   - pt labels are 1K="Tamanho original", 2K/4K="Aumentada" — **never** match on "Aumentada".
 
-## Implementation sketch (from `/gflow:predict` GO, 7.5/10)
+## Implementation sketch (from `/supra:predict` GO, 7.5/10)
 
 - `api/routes.py`: `UPSAMPLE_IMAGE = f"{FLOW_API_BASE}/flow/upsampleImage"`.
 - `api/image.py`: frozen `UpsampleImageRequest(media_id, target_resolution, recaptcha_token="")`;
@@ -115,11 +115,11 @@ generative-class op stays reCAPTCHA-gated.
 - `api/client.py`: `upsample_image()` — mint reCAPTCHA (existing path), POST, validate + decode
   `encodedImage` with `MAX_UPSAMPLE_B64_LEN ≈ 50 MB` cap + `del` + PNG/JPEG magic-byte check
   (mirror `concatenate_scene`).
-- `cli_image.py`: `gflow image upscale <mediaId> --scale 2k|4k [--out]`.
+- `cli_image.py`: `supra image upscale <mediaId> --scale 2k|4k [--out]`.
 - `errors.py`: `UpscaleUnavailableError` (exit 22), distinct from WAF/reCAPTCHA 403; **no auto-retry**
   on a 4K 403.
 - Never log `encodedImage`. Record the output via `OperationRecorder` honoring the redaction gate.
-- Discover mediaIds via the existing `gflow data list images`.
+- Discover mediaIds via the existing `supra data list images`.
 
 ## Credit cost
 

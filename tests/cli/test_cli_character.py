@@ -1,4 +1,4 @@
-"""Tests for `gflow character` CLI group (list / show / voices)."""
+"""Tests for `supra character` CLI group (list / show / voices)."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ import json
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import cli_character
-from gflow_cli.api.character import VOICE_NAMES, VOICES, Character
-from gflow_cli.cli import main
-from gflow_cli.errors import ConfigurationError
+from supra import cli_character
+from supra.api.character import VOICE_NAMES, VOICES, Character
+from supra.cli import main
+from supra.errors import ConfigurationError
 
 # ---------------------------------------------------------------------------
 # Fake helpers
@@ -130,7 +130,7 @@ def test_list_json_output(monkeypatch):
 
 
 def test_a_failed_list_read_is_an_uncharged_retry_1810(monkeypatch):
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     class _Drifting(_FakeClient):
         async def list_characters(self, project_id: str) -> list[Character]:
@@ -176,7 +176,7 @@ def test_show_by_id_happy_path(monkeypatch):
 
 
 def test_a_failed_show_read_is_an_uncharged_retry_1810(monkeypatch):
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     _patch(monkeypatch, get_exc=WireFormatError(detail="batchexecute Zzl0ze: slot 5 is not a list"))
     res = CliRunner().invoke(
@@ -344,7 +344,7 @@ def test_rm_on_blocked_host_never_deletes(monkeypatch, blocked_after_read):
         catch_exceptions=False,
     )
     assert res.exit_code == 36
-    assert "GFLOW_CLI_FLOW_HOST=auto" in res.output
+    assert "SUPRA_CLI_FLOW_HOST=auto" in res.output
     assert deleted == []
     assert reads == (["proj-1"] if blocked_after_read else [])
 

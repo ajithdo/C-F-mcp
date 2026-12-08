@@ -12,7 +12,7 @@ AI-driven development flow.
 
 - **Verified by:** ffroliva (Gemini CLI)
 - **Date:** 2026-06-04
-- **gflow-cli version:** 0.13.0
+- **supra version:** 0.13.0
 - **Status:** 🟢 Green (unanimous council consensus + live E2E passing)
 
 ## 1. Quality Gates
@@ -57,4 +57,4 @@ path, confirming binding to the correct Flow editor slots.
 
 - [x] `gh release view v0.13.0` (pending push)
 - [x] PyPI publish (pending tag push)
-- [x] **Clean-venv install** — `import gflow_cli` -> `0.13.0`.
+- [x] **Clean-venv install** — `import supra` -> `0.13.0`.

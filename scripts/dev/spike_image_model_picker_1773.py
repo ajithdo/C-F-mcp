@@ -42,9 +42,9 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spike_common import build_client, default_out_path, resolve_profile_dir  # noqa: E402
 
-from gflow_cli.api.image import GenerateImageRequest, Model  # noqa: E402
-from gflow_cli.api.transports import _mc_settings_pane  # noqa: E402
-from gflow_cli.api.transports._mc_common import _ligature  # noqa: E402
+from supra.api.image import GenerateImageRequest, Model  # noqa: E402
+from supra.api.transports import _mc_settings_pane  # noqa: E402
+from supra.api.transports._mc_common import _ligature  # noqa: E402
 
 _READ = """
 (btn) => {

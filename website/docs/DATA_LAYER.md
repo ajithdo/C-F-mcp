@@ -1,12 +1,12 @@
 ---
-description: "The gflow-cli local SQLite catalog: what it records for every image, batch and video, how to query it, and how to sync it with your Google Flow projects."
+description: "The supra local SQLite catalog: what it records for every image, batch and video, how to query it, and how to sync it with your Google Flow projects."
 ---
 
 # Data Layer
 
-`gflow-cli` keeps a local SQLite catalog of every new image, batch, and video operation. This document explains what it stores, why, and how to use it.
+`supra` keeps a local SQLite catalog of every new image, batch, and video operation. This document explains what it stores, why, and how to use it.
 
-If you only need quick lookup syntax, jump to [Querying the data layer](#querying-the-data-layer). For env vars, see [`CONFIGURATION.md`](CONFIGURATION.md#gflow_cli_db_path) and [external storage configuration](EXTERNAL_STORAGE.md). For exit codes and recovery, see [`USAGE.md`](USAGE.md#exit-codes).
+If you only need quick lookup syntax, jump to [Querying the data layer](#querying-the-data-layer). For env vars, see [`CONFIGURATION.md`](CONFIGURATION.md#supra_cli_db_path) and [external storage configuration](EXTERNAL_STORAGE.md). For exit codes and recovery, see [`USAGE.md`](USAGE.md#exit-codes).
 
 ---
 
@@ -25,7 +25,7 @@ It is also the foundation for future history browsing, cost tracking, repair/imp
 - No Postgres, cloud-hosted catalog, or `DATABASE_URL` runtime support — SQLite only.
 - No event sourcing, ORM, or remote multi-user semantics.
 - No backfill of existing output folders — only NEW operations are recorded.
-- No user-facing history browser — only the minimal `gflow data media <id>` lookup.
+- No user-facing history browser — only the minimal `supra data media <id>` lookup.
 
 The schema is adapter-shaped so a future Postgres backend can slot in without changing call sites, but that work is backlog.
 
@@ -42,7 +42,7 @@ The schema is adapter-shaped so a future Postgres backend can slot in without ch
 | `operation_assets` | Many-to-many between operations and assets, with role (`input`/`output`/`seed_start`/`seed_end`/`reference`) and ordered position | When the operation links its inputs/outputs |
 | `local_files` | One row per downloaded asset location — local path or cloud URI, sha256/byte count when local, media type, `superseded_at` once a later copy replaced it | After each download/upload completes |
 
-Schema lives in [`src/gflow_cli/data/migrations/0001_initial.sql`](https://github.com/ffroliva/gflow-cli/blob/develop/src/gflow_cli/data/migrations/0001_initial.sql).
+Schema lives in [`src/supra/data/migrations/0001_initial.sql`](https://github.com/ajithdo/C-F-mcp/blob/develop/src/supra/data/migrations/0001_initial.sql).
 
 ### Operation `metadata_json` provenance
 
@@ -75,22 +75,22 @@ Each builder is responsible for redacting its own prompt-derived fields
 ### Asset `metadata_json.sync.*` provenance (#543)
 
 `assets.metadata_json` carries a `sync` object recording what
-`gflow data sync --names` did to the row and when — so a restored name is
+`supra data sync --names` did to the row and when — so a restored name is
 distinguishable from one recorded at generation time, and a ghost mark carries
 its own audit trail:
 
 | Key | Shape | Writer |
 |---|---|---|
 | `sync.named_at` | UTC ISO timestamp | `DataRepository.set_asset_display_name` — set (with `$.display_name`) when a sync sweep writes or overwrites the name; skipped when the stored name is already identical, so re-runs never churn the timestamp |
-| `sync.source` | `"sync"` \| `"refresh"` | Same writer, same statement — provenance for the name value: `"sync"` from a bulk `gflow data sync --names` sweep; `"refresh"` from the refresh-on-miss resolver (#546, `cli_image`), which writes back the freshly fetched name after a picker miss |
+| `sync.source` | `"sync"` \| `"refresh"` | Same writer, same statement — provenance for the name value: `"sync"` from a bulk `supra data sync --names` sweep; `"refresh"` from the refresh-on-miss resolver (#546, `cli_image`), which writes back the freshly fetched name after a picker miss |
 | `sync.status` | `"missing_remote"` | `DataRepository.mark_asset_missing_remote` — the ghost tombstone, set only when a **complete** remote listing lacks the asset; rows are flagged, never deleted, and tombstoned rows are excluded from later sweeps; cleared automatically if the media reappears in a listing |
 | `sync.checked_at` | UTC ISO timestamp | Same writer — when the absence was last confirmed |
 
 All four are written via single-statement atomic `json_set` updates that
 preserve unrelated metadata keys. See
-[USAGE § `gflow data sync`](USAGE.md#gflow-data-sync).
+[USAGE § `supra data sync`](USAGE.md#supra-data-sync).
 
-If `gflow data sync --names` reports `SyncPartialError` (exit 34), it has already
+If `supra data sync --names` reports `SyncPartialError` (exit 34), it has already
 saved the successful projects. Rerun the command to sync the remaining names.
 
 Two caveats: an in-flight generation's recorder completion can overwrite
@@ -104,14 +104,14 @@ SQLite (pre-json1 era, roughly < 3.9) may silently no-op them.
 - Signed CDN URLs (e.g., `fifeUrl?Signature=...`) — they expire and contain bearer-style tokens.
 - reCAPTCHA tokens, `Authorization` headers, cookies — stripped by [`redact_metadata`](#privacy-and-redaction).
 - Thumbnails or preview blobs — only the final local path or cloud URI is recorded.
-- Anything from Flow's anonymous gallery — only operations issued by gflow.
+- Anything from Flow's anonymous gallery — only operations issued by supra.
 
 ### Cloud-backed files
 
-When `GFLOW_CLI_STORAGE_URI` is unset, `local_files.path` stores an absolute
+When `SUPRA_CLI_STORAGE_URI` is unset, `local_files.path` stores an absolute
 local path and the row may include local `sha256` and byte count values.
 
-When `GFLOW_CLI_STORAGE_URI` is set, generated asset bytes are uploaded to the
+When `SUPRA_CLI_STORAGE_URI` is set, generated asset bytes are uploaded to the
 configured bucket instead of local disk. The row stores:
 
 - `storage_provider`: `gcs` or `s3`
@@ -128,8 +128,8 @@ use `cloud_uri` as the authoritative location. See
 `local_files.superseded_at` (migration 0011) is set on a copy that a later file
 replaced, for example the earlier copies of a clip that `video extend` extended in
 place on `flow.google.com` (#1299). The row and its `sha256` stay, so
-`gflow doctor` checks remain clean, but asset lookups, `verified_local_path` and the
-`gflow data` readers skip it and return only the current copy. A NULL value means the
+`supra doctor` checks remain clean, but asset lookups, `verified_local_path` and the
+`supra data` readers skip it and return only the current copy. A NULL value means the
 copy is current.
 
 ---
@@ -145,7 +145,7 @@ copy is current.
                       │
                       ▼
 ┌─────────────────────────────────────────────────────────┐
-│ OperationRecorder (gflow_cli/data/recorder.py,          │
+│ OperationRecorder (supra/data/recorder.py,          │
 │   parts in _recorder_core.py + _recording_*.py)         │
 │ Public methods:                                         │
 │   record_upload_image(...)                              │
@@ -157,7 +157,7 @@ copy is current.
                       │
                       ▼
 ┌─────────────────────────────────────────────────────────┐
-│ DataRepository (gflow_cli/data/repository.py,           │
+│ DataRepository (supra/data/repository.py,           │
 │   table groups in _repo_*.py)                           │
 │ Row-level upserts + read queries                        │
 │ Wraps sqlite3.IntegrityError → DataIntegrityError       │
@@ -167,7 +167,7 @@ copy is current.
                       │
                       ▼
 ┌─────────────────────────────────────────────────────────┐
-│ DataStore (gflow_cli/data/store.py)                     │
+│ DataStore (supra/data/store.py)                     │
 │ Opens connection with foreign_keys=ON, WAL, busy=5000   │
 │ Applies SHA-256-checksummed migrations via              │
 │   importlib.resources (works in wheels + sdists)        │
@@ -177,7 +177,7 @@ copy is current.
 
 **Boundary rules:**
 
-- The `gflow_cli.data` package never imports `playwright`, `click`, or `rich`.
+- The `supra.data` package never imports `playwright`, `click`, or `rich`.
 - Raw `sqlite3.Error` never crosses the package boundary — all failures are wrapped in `DataStoreError` / `DataMigrationError` / `DataIntegrityError`.
 - The recorder is composed at the CLI/client boundary, not inside transports.
 
@@ -185,7 +185,7 @@ copy is current.
 
 ## Recording flow
 
-A typical `gflow image t2i` invocation records this sequence:
+A typical `supra image t2i` invocation records this sequence:
 
 1. `OperationRecorder.open(settings)` opens the DB and applies pending migrations. **This happens BEFORE any Flow call** — a DB failure fails fast with exit code 16, so we never bill the user for a generation we can't track.
 2. `FlowApiClient` creates the project and generates the image.
@@ -209,14 +209,14 @@ Failed generations are first-class catalog citizens: every paid-generation
 orchestrator records a terminal `status="failed"` operation row before
 re-raising the error. The funnel covers `video t2v/i2v/r2v`, `video chain`
 (per-link, via the `on_link_failed` hook), `image t2i/i2i`, multi-prompt
-t2i / `gflow run` / `image batch` manifest rows, `movie run` scenes, and the
+t2i / `supra run` / `image batch` manifest rows, `movie run` scenes, and the
 async worker (which mirrors its `generation_queue.error_json` failure into
 `operations` — the operations table owns terminal truth).
 
 - `error_type` is the last segment of the exception's RFC 9457 `problem_type`
   URI (`waf-rejection`, `content-policy`, `auth-expired`,
-  `transport-timeout`, ...) — the taxonomy is declared per `GFlowError`
-  subclass, never hand-mapped. Non-`GFlowError` exceptions store the class
+  `transport-timeout`, ...) — the taxonomy is declared per `SupraError`
+  subclass, never hand-mapped. Non-`SupraError` exceptions store the class
   name, with `error_detail` reduced to a SHA-256 hash of the message (never
   the text — it may carry tokens).
 - Video failures UPDATE every `on_started` STARTED row to `failed` (a
@@ -226,7 +226,7 @@ async worker (which mirrors its `generation_queue.error_json` failure into
 - A download whose connection drops on every retry AFTER Flow reported the clip done
   (`MediaDownloadError`, exit 6, `error_type=media-download`, #896) also marks that
   clip's asset `MEDIA_GENERATION_STATUS_SUCCESSFUL`: the operation failed, the
-  generation did not, and `gflow data download <media_id>` recovers it for free. An
+  generation did not, and `supra data download <media_id>` recovers it for free. An
   HTTP error answer on the signed URL (e.g. an expired link) is the same
   `MediaDownloadError` and marks it the same way (#941; it was exit 7 and stayed `pending`).
 - A poll that COMPLETES with a Flow-reported failure (`succeeded=false`) is
@@ -239,10 +239,10 @@ async worker (which mirrors its `generation_queue.error_json` failure into
 - The character-create saga deliberately keeps its STARTED rows for resume —
   it is excluded from the failure funnel by design.
 - `failed` rows have **no automatic cap** by design — there is no background
-  pruning. Use `gflow data errors prune --older-than <age>` for explicit
-  retention and `gflow data errors export` to archive history first (see
-  [`data errors`](#gflow-data-errors-bounded-retention-export-345) below,
-  [#345](https://github.com/ffroliva/gflow-cli/issues/345)). Note `gflow data
+  pruning. Use `supra data errors prune --older-than <age>` for explicit
+  retention and `supra data errors export` to archive history first (see
+  [`data errors`](#supra-data-errors-bounded-retention-export-345) below,
+  [#345](https://github.com/ffroliva/gflow-cli/issues/345)). Note `supra data
   prune` is unrelated: it targets stale `local_files`, not failure history.
 
 ---
@@ -255,14 +255,14 @@ The data layer follows a "fail fast before billing, warn after success" contract
 |---|---|---|
 | DB cannot be opened (permission, path) | Raise `DataStoreError` BEFORE Flow call | 16 |
 | Migration fails or detects checksum drift | Raise `DataMigrationError` BEFORE Flow call | 16 |
-| DB has a NEWER schema than installed gflow-cli | Raise `DataMigrationError` BEFORE Flow call | 16 |
+| DB has a NEWER schema than installed supra | Raise `DataMigrationError` BEFORE Flow call | 16 |
 | Recorder write fails AFTER successful paid generation | Emit `data.persistence_failed_after_success` structlog event with `flow_media_id` + `local_path` when available; print yellow warning; **return 0** | 0 |
 | Batch row N fails to persist | Same warning; later rows still recorded | 0 (or 1 if other failure modes apply) |
 | A write cannot take the lock within `busy_timeout` (another process is writing) | `DataStore.transaction()` raises `DataStoreError` (#900): after a successful generation, the warning row above; anywhere else, the error | 0 after success, else 16 |
 
-**Why "warn and continue" after success?** If your `gflow video t2v` succeeds and the file lands on disk, exiting non-zero solely because the local catalog could not be updated would teach scripts to retry the paid generation. The catalog can be reconciled later by a future `gflow data repair`; the file cannot be un-billed.
+**Why "warn and continue" after success?** If your `supra video t2v` succeeds and the file lands on disk, exiting non-zero solely because the local catalog could not be updated would teach scripts to retry the paid generation. The catalog can be reconciled later by a future `supra data repair`; the file cannot be un-billed.
 
-Recovery for "newer schema" failures: either upgrade `gflow-cli` to a version that knows the schema, or set `GFLOW_CLI_DB_PATH` to a compatible database.
+Recovery for "newer schema" failures: either upgrade `supra` to a version that knows the schema, or set `SUPRA_CLI_DB_PATH` to a compatible database.
 
 ---
 
@@ -270,7 +270,7 @@ Recovery for "newer schema" failures: either upgrade `gflow-cli` to a version th
 
 ### Prompt storage
 
-Controlled by `GFLOW_CLI_HISTORY_PROMPTS`:
+Controlled by `SUPRA_CLI_HISTORY_PROMPTS`:
 
 | Value | Stored | Why |
 |---|---|---|
@@ -281,7 +281,7 @@ The hash is always stored so you can correlate without the plaintext.
 
 ### Metadata redaction
 
-[`redact_metadata`](https://github.com/ffroliva/gflow-cli/blob/develop/src/gflow_cli/data/redaction.py) is applied to every dict that lands in `assets.metadata_json`. It strips:
+[`redact_metadata`](https://github.com/ajithdo/C-F-mcp/blob/develop/src/supra/data/redaction.py) is applied to every dict that lands in `assets.metadata_json`. It strips:
 
 | Key (case-insensitive) | Replacement |
 |---|---|
@@ -294,21 +294,21 @@ This means the recorder OWNS redaction — call sites cannot leak signed URLs in
 
 ### `error_detail` redaction (#341)
 
-With `GFLOW_CLI_HISTORY_PROMPTS=redacted`, a new failure row in operation history
+With `SUPRA_CLI_HISTORY_PROMPTS=redacted`, a new failure row in operation history
 stores a nonempty free-text error detail as `sha256:<digest>` of the entire
 detail. Identical details have the same digest. This covers prompt-derived names
 and candidate listings from the catalog, as well as the free-text
 `error_message` fallback; Flow enum `failure_reasons` (`PUBLIC_ERROR_*`) and
-the error type remain readable for filtering (`gflow data list errors`). Live CLI
+the error type remain readable for filtering (`supra data list errors`). Live CLI
 and MCP error replies remain readable so callers can still act on remediation
 advice; in the local database, `generation_queue.error_json` also stores
-secret-scrubbed `GFlowError` details (which may quote lookup names or catalog
-listings) while non-`GFlowError` queue failures store a SHA-256 hash, so avoid
+secret-scrubbed `SupraError` details (which may quote lookup names or catalog
+listings) while non-`SupraError` queue failures store a SHA-256 hash, so avoid
 sharing the raw SQLite file if failed queue payloads must stay confidential.
 
 In the default `store` mode, failure rows persist a scrubbed, readable copy of the
 exception's Problem Details `detail` through
-[`redact_error_detail`](https://github.com/ffroliva/gflow-cli/blob/develop/src/gflow_cli/data/redaction.py). Free-text
+[`redact_error_detail`](https://github.com/ajithdo/C-F-mcp/blob/develop/src/supra/data/redaction.py). Free-text
 `Bearer …` / `SAPISIDHASH …` tokens and auth-cookie pairs become
 `<redacted:secret>`, flow.google.com's bare `at` XSRF value and `0cAF…` reCAPTCHA
 tokens become `<redacted:token>`, URLs carrying signed-query markers and
@@ -316,14 +316,14 @@ tokens become `<redacted:token>`, URLs carrying signed-query markers and
 addresses become `<redacted:email>`, and the result is truncated to 500 chars post-redaction as
 defense-in-depth. The experimental REST transports also redact response bodies
 BEFORE truncating them into exception messages, so a clipped secret can't
-reach the DB. Non-`GFlowError` details are stored only as SHA-256 hashes.
-Prompts on FAILED rows honor `GFLOW_CLI_HISTORY_PROMPTS` exactly like success
+reach the DB. Non-`SupraError` details are stored only as SHA-256 hashes.
+Prompts on FAILED rows honor `SUPRA_CLI_HISTORY_PROMPTS` exactly like success
 rows — note that in `store` mode this includes prompts of content-policy
 REJECTED generations (the same opt-in that stores successful prompts).
 
 ### What the DB still contains
 
-Even with `redacted` mode and metadata stripping, the DB stores: profile names, Flow project/media/workflow/operation IDs, local file paths or cloud URIs, asset dimensions/seeds/timestamps, model and aspect choices, and prompt hashes. If your threat model requires hiding even profile-level activity, exclude `<GFLOW_CLI_HOME>/gflow.db` from backups or set `GFLOW_CLI_DB_PATH` to a per-task ephemeral location.
+Even with `redacted` mode and metadata stripping, the DB stores: profile names, Flow project/media/workflow/operation IDs, local file paths or cloud URIs, asset dimensions/seeds/timestamps, model and aspect choices, and prompt hashes. If your threat model requires hiding even profile-level activity, exclude `<SUPRA_CLI_HOME>/supra.db` from backups or set `SUPRA_CLI_DB_PATH` to a per-task ephemeral location.
 
 See [`SECURITY.md`](SECURITY.md) for the broader threat model.
 
@@ -331,28 +331,28 @@ See [`SECURITY.md`](SECURITY.md) for the broader threat model.
 
 ## Querying the data layer
 
-### `gflow data list {projects,images,videos,profiles,errors}` — browse the catalog (v0.9.0+)
+### `supra data list {projects,images,videos,profiles,errors}` — browse the catalog (v0.9.0+)
 
 ```bash
 # Newest 20 projects across all profiles
-gflow data list projects
+supra data list projects
 
 # All images for one profile, aggregated by asset by default
-gflow data list images --profile ffroliva --limit 50 --offset 0
+supra data list images --profile ffroliva --limit 50 --offset 0
 
 # Show every local file copy instead of aggregating
-gflow data list images --all-copies
+supra data list images --all-copies
 
 # Videos as JSONL for piping into jq
-gflow data list videos --json | jq '.media_id'
+supra data list videos --json | jq '.media_id'
 
 # Profiles with at least one recorded generation
-gflow data list profiles
+supra data list profiles
 
 # Failed generations, newest first (#341): when, which command/mode/model,
 # stable error_type (waf-rejection, content-policy, ...) + redacted detail.
 # The dataset for WAF-cadence and reliability analysis.
-gflow data list errors --profile my-profile --json | jq '{started_at, error_type}'
+supra data list errors --profile my-profile --json | jq '{started_at, error_type}'
 ```
 
 Flags shared by all five subcommands:
@@ -380,11 +380,11 @@ as a single row with a `COPIES` count and the path of the latest copy. Supersede
 reports the clip done, then `MEDIA_GENERATION_STATUS_SUCCESSFUL` — including when only
 the download failed (#896). Images are recorded `ready`.
 
-TTY stdout → Rich table; pipe or `--json` → JSONL. Default sort: newest first. Exit code 16 on data-store errors (same `DataStoreError` family as `gflow data media`). A **missing or freshly-created** DB is NOT a data-store error — `data list` auto-creates the schema via `DataStore.open()` and returns exit 0 with an empty result (see [#88](https://github.com/ffroliva/gflow-cli/issues/88)).
+TTY stdout → Rich table; pipe or `--json` → JSONL. Default sort: newest first. Exit code 16 on data-store errors (same `DataStoreError` family as `supra data media`). A **missing or freshly-created** DB is NOT a data-store error — `data list` auto-creates the schema via `DataStore.open()` and returns exit 0 with an empty result (see [#88](https://github.com/ffroliva/gflow-cli/issues/88)).
 
-> **`data list profiles` vs `gflow auth list`:** `data list profiles` shows profiles that have **recorded generations** in the catalog; `gflow auth list` shows profiles that have ever **logged in** via `gflow auth login`. A profile that logged in but never generated anything will appear in `auth list` but not in `data list profiles`.
+> **`data list profiles` vs `supra auth list`:** `data list profiles` shows profiles that have **recorded generations** in the catalog; `supra auth list` shows profiles that have ever **logged in** via `supra auth login`. A profile that logged in but never generated anything will appear in `auth list` but not in `data list profiles`.
 
-### `gflow data prune` — clean up stale entries (v0.9.1+)
+### `supra data prune` — clean up stale entries (v0.9.1+)
 
 Remove `local_files` rows whose paths no longer exist on disk. Useful after
 test runs that wrote to temporary directories, or after manually deleting
@@ -392,16 +392,16 @@ media files.
 
 ```bash
 # Preview dead rows without deleting
-gflow data prune --dry-run
+supra data prune --dry-run
 
 # Delete stale local_files entries
-gflow data prune
+supra data prune
 ```
 
 Only **local files** (where `storage_provider` is NULL) are scanned; cloud-stored
 assets are ignored to prevent accidental pruning of remote objects.
 
-### `gflow data errors` — bounded retention + export (#345)
+### `supra data errors` — bounded retention + export (#345)
 
 Maintain the failed-operation history (the `data list errors` funnel). Two
 subcommands, both explicit operator actions — there is **no automatic/background
@@ -409,16 +409,16 @@ pruning**.
 
 ```bash
 # Archive every failure as JSONL (unbounded; newest-first) before deleting
-gflow data errors export --out-file failures.jsonl
+supra data errors export --out-file failures.jsonl
 
 # Archive only the slice you are about to prune
-gflow data errors export --older-than 90d --out-file old-failures.jsonl
+supra data errors export --older-than 90d --out-file old-failures.jsonl
 
 # Preview what a retention prune would delete (no changes)
-gflow data errors prune --older-than 90d --dry-run
+supra data errors prune --older-than 90d --dry-run
 
 # Delete failures older than 90 days
-gflow data errors prune --older-than 90d
+supra data errors prune --older-than 90d
 ```
 
 - `--older-than` takes an age like `90d` / `24h` / `30m` (`d` days, `h` hours,
@@ -429,23 +429,23 @@ gflow data errors prune --older-than 90d
 - `export` writes JSONL to `--out-file FILE`, or to stdout when omitted —
   reusing the same serialization as `data list errors --json`.
 - Deletion errors map to **exit 16** (`DataStoreError`), consistent with the
-  rest of `gflow data`.
+  rest of `supra data`.
 
 Archive first if you need the failure history for offline WAF-cadence /
 reliability analysis — pruning is irreversible.
 
-### `gflow data media <media_id>` — read a single asset
+### `supra data media <media_id>` — read a single asset
 
 ```
-gflow data media MEDIA_ID [--profile NAME]
+supra data media MEDIA_ID [--profile NAME]
 ```
 
-Without `--profile`, the lookup spans **every profile** in the catalog (matching the cross-profile default of `gflow data list`). Pass `--profile NAME` to scope to a specific profile in the rare case where the same Flow `media_id` exists under multiple profiles — `data media` refuses to guess and prints the candidate profiles annotated with their `kind` (`image` / `video`) so you can disambiguate. See [#87](https://github.com/ffroliva/gflow-cli/issues/87).
+Without `--profile`, the lookup spans **every profile** in the catalog (matching the cross-profile default of `supra data list`). Pass `--profile NAME` to scope to a specific profile in the rare case where the same Flow `media_id` exists under multiple profiles — `data media` refuses to guess and prints the candidate profiles annotated with their `kind` (`image` / `video`) so you can disambiguate. See [#87](https://github.com/ffroliva/gflow-cli/issues/87).
 
 Returns a Rich-formatted table:
 
 ```
-gflow data media
+supra data media
 ┌────────────────┬─────────────────────────────────┐
 │ field          │ value                           │
 ├────────────────┼─────────────────────────────────┤
@@ -460,7 +460,7 @@ gflow data media
 Cloud-backed rows use `cloud_uri_N` instead:
 
 ```
-│ cloud_uri_1    │ s3://gflow/out/image.jpg        │
+│ cloud_uri_1    │ s3://supra/out/image.jpg        │
 ```
 
 Exits with code 16 if the media ID is not in the DB or if multiple profiles claim it without `--profile` disambiguation. Exits 0 with the table if exactly one match is found.
@@ -470,7 +470,7 @@ Exits with code 16 if the media ID is not in the DB or if multiple profiles clai
 The DB is a plain SQLite file. For ad-hoc reads:
 
 ```bash
-sqlite3 ~/.gflow/gflow.db
+sqlite3 ~/.supra/supra.db
 sqlite> SELECT mode, prompt, model, status, started_at
         FROM operations
         ORDER BY started_at DESC LIMIT 10;
@@ -486,9 +486,9 @@ The schema is fixed at v1; future migrations will be additive (new tables, new n
 ### Programmatic access from your own scripts
 
 ```python
-from gflow_cli.config import get_settings
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.config import get_settings
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 with DataStore.open(get_settings().resolved_db_path()) as store:
     repo = DataRepository(store)
@@ -509,7 +509,7 @@ Cloud-only assets have `LocalFileRecord.path is None` and carry their object
 location in `LocalFileRecord.cloud_uri`; path-based seed-image resolution is
 local-only.
 
-The public read API is `DataRepository` ([`src/gflow_cli/data/repository.py`](https://github.com/ffroliva/gflow-cli/blob/develop/src/gflow_cli/data/repository.py)), whose methods live in the table-group modules `data/_repo_*.py`; all read methods return typed `SeedImage` / `AssetLookup` dataclasses, not raw SQLite rows.
+The public read API is `DataRepository` ([`src/supra/data/repository.py`](https://github.com/ajithdo/C-F-mcp/blob/develop/src/supra/data/repository.py)), whose methods live in the table-group modules `data/_repo_*.py`; all read methods return typed `SeedImage` / `AssetLookup` dataclasses, not raw SQLite rows.
 
 ---
 
@@ -517,9 +517,9 @@ The public read API is `DataRepository` ([`src/gflow_cli/data/repository.py`](ht
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `GFLOW_CLI_DB_PATH` | `<GFLOW_CLI_HOME>/gflow.db` | Override the SQLite file location. Useful for tests or per-account isolation. Use a local disk: SQLite's WAL mode does not work over a network filesystem. |
-| `GFLOW_CLI_HISTORY_PROMPTS` | `store` | `store` keeps prompt text and scrubbed diagnostics; `redacted` hashes prompts and persisted free-text failure `error_detail` (preserving `PUBLIC_ERROR_*` enum codes) with SHA-256. |
-| `GFLOW_CLI_STORAGE_URI` | unset | Optional S3/GCS output prefix; cloud-backed rows store `storage_provider` and `cloud_uri`. |
+| `SUPRA_CLI_DB_PATH` | `<SUPRA_CLI_HOME>/supra.db` | Override the SQLite file location. Useful for tests or per-account isolation. Use a local disk: SQLite's WAL mode does not work over a network filesystem. |
+| `SUPRA_CLI_HISTORY_PROMPTS` | `store` | `store` keeps prompt text and scrubbed diagnostics; `redacted` hashes prompts and persisted free-text failure `error_detail` (preserving `PUBLIC_ERROR_*` enum codes) with SHA-256. |
+| `SUPRA_CLI_STORAGE_URI` | unset | Optional S3/GCS output prefix; cloud-backed rows store `storage_provider` and `cloud_uri`. |
 
 The DB file is created on first run. A missing parent directory is created too. The file is owner-only; see [SECURITY.md](SECURITY.md#database-file-permissions).
 
@@ -529,7 +529,7 @@ See [`CONFIGURATION.md`](CONFIGURATION.md) for the full env-var precedence chain
 
 ## Migrations
 
-All schema changes are SQL files under [`src/gflow_cli/data/migrations/`](https://github.com/ffroliva/gflow-cli/tree/develop/src/gflow_cli/data/migrations), named `NNNN_description.sql` with a 4+ digit zero-padded prefix.
+All schema changes are SQL files under [`src/supra/data/migrations/`](https://github.com/ajithdo/C-F-mcp/tree/develop/src/supra/data/migrations), named `NNNN_description.sql` with a 4+ digit zero-padded prefix.
 
 **How they're applied:**
 
@@ -542,11 +542,11 @@ All schema changes are SQL files under [`src/gflow_cli/data/migrations/`](https:
 **Safety guarantees:**
 
 - **Checksum drift** — if an applied migration's file has changed on disk, `DataMigrationError("checksum drift")` is raised. Migrations are immutable once shipped.
-- **Newer schema** — if the DB contains a migration version higher than any installed in the package, `DataMigrationError("newer")` is raised. Upgrade gflow-cli or point at a compatible DB.
+- **Newer schema** — if the DB contains a migration version higher than any installed in the package, `DataMigrationError("newer")` is raised. Upgrade supra or point at a compatible DB.
 - **Transactional** — each migration's statements run inside a single transaction. A failure rolls back the entire migration.
 - **Statement splitter** — the runner uses a small SQL tokenizer that respects `'`-quoted string literals and `--` line comments, so semicolons inside `'a;b'` don't split prematurely.
 
-**Adding a migration:** drop a new `NNNN_description.sql` file into `src/gflow_cli/data/migrations/`. The packaging test (`tests/data/test_packaging.py`) automatically verifies it ships in the wheel.
+**Adding a migration:** drop a new `NNNN_description.sql` file into `src/supra/data/migrations/`. The packaging test (`tests/data/test_packaging.py`) automatically verifies it ships in the wheel.
 
 ---
 
@@ -574,9 +574,9 @@ All three errors map to **exit code 16**:
 | `DataMigrationError` | Migration apply, checksum drift, or newer-schema |
 | `DataIntegrityError` | Constraint violation surfaced from `sqlite3.IntegrityError` (e.g., natural-key conflict on `(profile_name, flow_media_id)`) |
 
-All three are subclasses of `GFlowError` and re-exported through `gflow_cli.exceptions`. They follow the project's RFC 9457 Problem Details pattern.
+All three are subclasses of `SupraError` and re-exported through `supra.exceptions`. They follow the project's RFC 9457 Problem Details pattern.
 
-See [`errors.py::EXIT_CODE_MAP`](https://github.com/ffroliva/gflow-cli/blob/develop/src/gflow_cli/errors.py) for the complete exit-code mapping.
+See [`errors.py::EXIT_CODE_MAP`](https://github.com/ajithdo/C-F-mcp/blob/develop/src/supra/errors.py) for the complete exit-code mapping.
 
 Distinct from the above (which are errors OF the data layer), the
 `operations.error_type` column stores the taxonomy of RECORDED generation
@@ -584,7 +584,7 @@ failures — the last segment of each exception's `problem_type` URI. Common
 values: `waf-rejection` (reCAPTCHA/WAF refusal — labs HTTP 403, or a flow.google.com `PUBLIC_ERROR_UNUSUAL_ACTIVITY` envelope), `content-policy`, `auth-expired`,
 `transport-timeout`, `wire-format`, `rate-limit`, `ui-mode-unavailable`
 (cohort pin), `media-attribution`, `media-download` (the clip was generated; only
-the transfer failed — recover it with `gflow data download`). Query them with `gflow data list errors`.
+the transfer failed — recover it with `supra data download`). Query them with `supra data list errors`.
 
 ---
 
@@ -592,7 +592,7 @@ the transfer failed — recover it with `gflow data download`). Query them with 
 
 ### Adding a new operation kind
 
-1. Add the enum value to `OperationKind` in [`data/models.py`](https://github.com/ffroliva/gflow-cli/blob/develop/src/gflow_cli/data/models.py).
+1. Add the enum value to `OperationKind` in [`data/models.py`](https://github.com/ajithdo/C-F-mcp/blob/develop/src/supra/data/models.py).
 2. Add a `record_<kind>(...)` method to `OperationRecorder` following the existing patterns (upsert profile → project → asset → insert operation → link → asset location rows).
 3. Wire it into the CLI call site, mirroring the `_run_t2i` / `record_completed_video` patterns: open recorder BEFORE Flow, close in `finally`, wrap the `record_*` call in `try/except DataStoreError` calling `_warn_persistence_failed_after_success(...)`.
 
@@ -638,14 +638,14 @@ Live tests (`@pytest.mark.live`) and E2E tests (`@pytest.mark.e2e`) are opt-in a
 
 ## Backlog (future enhancements)
 
-- **`gflow data import` / `gflow data repair`** — backfill rows from existing output folders.
-- **`gflow data ls` / `gflow data show <operation_id>`** — richer browsing without leaving the terminal.
+- **`supra data import` / `supra data repair`** — backfill rows from existing output folders.
+- **`supra data ls` / `supra data show <operation_id>`** — richer browsing without leaving the terminal.
 - **Cost tracking** — once enough operation metadata is reliable, surface "credits spent this month" per profile / model / aspect.
-- **Local usage counters** — stored separately from the catalog in `<GFLOW_CLI_HOME>/telemetry.db` so metrics never sit in a database holding prompts. See [`TELEMETRY.md`](TELEMETRY.md).
-- **Postgres / Supabase adapter** — for users running gflow on shared workers or wanting cross-machine sync. The repository surface is already designed for this swap.
-- **`gflow data export`** (full catalog → JSON / Parquet) — the failed-operation slice shipped as `gflow data errors export` (JSONL, #345); a full-catalog / Parquet dump for downstream analytics is still open.
+- **Local usage counters** — stored separately from the catalog in `<SUPRA_CLI_HOME>/telemetry.db` so metrics never sit in a database holding prompts. See [`TELEMETRY.md`](TELEMETRY.md).
+- **Postgres / Supabase adapter** — for users running supra on shared workers or wanting cross-machine sync. The repository surface is already designed for this swap.
+- **`supra data export`** (full catalog → JSON / Parquet) — the failed-operation slice shipped as `supra data errors export` (JSONL, #345); a full-catalog / Parquet dump for downstream analytics is still open.
 
-These are tracked in [`PLAN.md`](https://github.com/ffroliva/gflow-cli/blob/develop/PLAN.md) under the data-layer phase backlog.
+These are tracked in [`PLAN.md`](https://github.com/ajithdo/C-F-mcp/blob/develop/PLAN.md) under the data-layer phase backlog.
 
 ---
 
@@ -653,7 +653,7 @@ These are tracked in [`PLAN.md`](https://github.com/ffroliva/gflow-cli/blob/deve
 
 - [`CONFIGURATION.md`](CONFIGURATION.md) — env-var reference.
 - [`EXTERNAL_STORAGE.md`](EXTERNAL_STORAGE.md) — S3, MinIO, and GCS output configuration.
-- [`USAGE.md`](USAGE.md) — `gflow data media` command reference.
+- [`USAGE.md`](USAGE.md) — `supra data media` command reference.
 - [`TELEMETRY.md`](TELEMETRY.md) — local usage counters and telemetry.db design.
 - [`SECURITY.md`](SECURITY.md) — threat model for stored prompts and metadata.
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) — how `gflow_cli.data` fits into the modular monolith.
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — how `supra.data` fits into the modular monolith.

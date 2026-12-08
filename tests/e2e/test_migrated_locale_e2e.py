@@ -8,7 +8,7 @@ over the settings trigger (exit 23). This runs the shipped ``apply_video_setting
 
 Evidence: docs/superpowers/spikes/2026-10-10-duration-locale-and-notice-only-cookie-bar.md
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
         uv run pytest -m e2e_auth tests/e2e/test_migrated_locale_e2e.py -v
 """
 
@@ -19,9 +19,9 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.transports.migrated_composer import RADIO, MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+from supra.api.transports.migrated_composer import RADIO, MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
 from tests.e2e.conftest import until_retired
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
@@ -30,9 +30,9 @@ pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 @pytest.mark.asyncio
 @until_retired(VideoModel.OMNI_FLASH)  # the duration radio is Omni 1.1's
 async def test_e2e_duration_binds_in_a_vietnamese_pane(e2e_profile_dir: Path) -> None:
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing Flow project id")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing Flow project id")
     composer = MigratedComposer()
     transport = UiAutomationTransport()
     try:
@@ -78,9 +78,9 @@ async def test_e2e_duration_binds_in_a_vietnamese_pane(e2e_profile_dir: Path) ->
 @pytest.mark.asyncio
 async def test_e2e_count_binds_in_a_german_pane(e2e_profile_dir: Path) -> None:
     """#1312: $0 proof that count radios bind in a German-translated pane (1-mal, 2-mal)."""
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing Flow project id")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing Flow project id")
     composer = MigratedComposer()
     transport = UiAutomationTransport()
     try:

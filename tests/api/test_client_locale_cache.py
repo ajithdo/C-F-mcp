@@ -12,8 +12,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.profile_store import (
+from supra.api.client import FlowApiClient
+from supra.profile_store import (
     NOT_REDIRECTED,
     PROVISIONAL,
     read_account_locale,

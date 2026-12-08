@@ -7,7 +7,7 @@ sites in the (since retired) `api/credits.py`; these are the three that were lef
 `upsampleImage` and every other aisandbox route through
 `_run_with_aisandbox_retry`.
 
-The bug is not cosmetic: the remediation tells the user to re-run `gflow auth
+The bug is not cosmetic: the remediation tells the user to re-run `supra auth
 login`, which on an account Google serves from flow.google.com can roll the
 profile's Chrome-strategy marker back and start the #791 re-login spiral. So a
 wrong hint here costs the user their working session.
@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.errors import AisandboxAuthError
+from supra.api.client import FlowApiClient
+from supra.errors import AisandboxAuthError
 
 
 class _FakeResp:

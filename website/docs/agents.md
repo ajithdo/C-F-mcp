@@ -1,22 +1,22 @@
 ---
-description: "Drive gflow-cli from an AI assistant: Claude Code, Cursor, Codex or VS Code connect through its MCP server; CI checks each command for a tool or an exemption."
+description: "Drive supra from an AI assistant: Claude Code, Cursor, Codex or VS Code connect through its MCP server; CI checks each command for a tool or an exemption."
 ---
 
 # Let your assistant drive it
 
-gflow-cli is built to be driven by an AI assistant. It ships an **MCP server**, so Claude Code, Cursor, Codex, or VS Code connects to it natively — no pasting docs, no copying commands back and forth. CI checks that every CLI command has an MCP tool or a recorded reason it does not, so your assistant can do almost anything the terminal can.
+supra is built to be driven by an AI assistant. It ships an **MCP server**, so Claude Code, Cursor, Codex, or VS Code connects to it natively — no pasting docs, no copying commands back and forth. CI checks that every CLI command has an MCP tool or a recorded reason it does not, so your assistant can do almost anything the terminal can.
 
 ## Start the server
 
 ```bash
-gflow mcp run
+supra mcp run
 #   serving over stdio:
-#   • gflow_generate_image
-#   • gflow_generate_video
+#   • supra_generate_image
+#   • supra_generate_video
 #   ready — your assistant can drive Flow.
 ```
 
-`gflow mcp run` speaks MCP over stdio; `gflow serve` exposes a Streamable HTTP endpoint at `/mcp` if you'd rather connect over the network. `gflow mcp setup` helps wire it into a client.
+`supra mcp run` speaks MCP over stdio; `supra serve` exposes a Streamable HTTP endpoint at `/mcp` if you'd rather connect over the network. `supra mcp setup` helps wire it into a client.
 
 ## Point your agent at it
 
@@ -37,11 +37,11 @@ The agent picks the Veo model, aspect, and prompt tooling, runs the generation o
 ## What the agent leans on
 
 - **`--tool creative-director`** — expands a terse prompt with Google's 5-component formula before spending credits.
-- **`gflow instructions`** — persistent, credit-free brief cards that steer look and tone across generations.
+- **`supra instructions`** — persistent, credit-free brief cards that steer look and tone across generations.
 - **Asset reuse by UUID** — chain a still into a video by its id, no re-upload.
 - **`--ui-mode`** — aborts up front when Flow's UI cohort isn't what the command needs, instead of burning a generation.
 
 !!! note "It runs on your account"
-    Even when an agent drives it, gflow-cli still uses your own headed Flow session and bills your own credits. The same account-risk caveats apply.
+    Even when an agent drives it, supra still uses your own headed Flow session and bills your own credits. The same account-risk caveats apply.
 
 Next: [**Known issues →**](KNOWN_ISSUES.md).

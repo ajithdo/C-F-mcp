@@ -1,5 +1,5 @@
 name: Feature request
-description: Something gflow should do that it does not.
+description: Something supra should do that it does not.
 labels: ["enhancement"]
 body:
   - type: textarea
@@ -32,7 +32,7 @@ body:
     id: flow
     attributes:
       label: Does Flow already do this in the web app?
-      description: If yes, which host served it (flow.google.com / labs.google) and how you reach it there. A feature gflow cannot drive yet is usually "not ported yet", not missing from Flow.
+      description: If yes, which host served it (flow.google.com / labs.google) and how you reach it there. A feature supra cannot drive yet is usually "not ported yet", not missing from Flow.
   - type: textarea
     id: alternatives
     attributes:

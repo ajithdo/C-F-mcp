@@ -12,12 +12,12 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.api.image import GenerateImageRequest, ImageRef
-from gflow_cli.config import get_settings
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.errors import ReferenceNotFoundError
-from gflow_cli.services.reference_uploads import generate_reusing_uploads
+from supra.api.dto import ProjectInfo
+from supra.api.image import GenerateImageRequest, ImageRef
+from supra.config import get_settings
+from supra.data.recorder import OperationRecorder
+from supra.errors import ReferenceNotFoundError
+from supra.services.reference_uploads import generate_reusing_uploads
 
 _PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 _PROJECT = ProjectInfo(project_id="11111111-1111-1111-1111-111111111111", title="p")

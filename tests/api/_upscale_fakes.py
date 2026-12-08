@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock, MagicMock
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.transports._mc_common import PROMO_DIALOG_CLOSE
+from supra.api.transports._mc_common import PROMO_DIALOG_CLOSE
 
 MENU_SELECTOR = '[role="menuitem"]'
 BATCHEXECUTE_URL = "https://flow.google.com/_/AiSandboxAngularFrontend/data/batchexecute"
@@ -106,7 +106,7 @@ def fake_page(
 ) -> MagicMock:
     """A page whose tile/download/menu lookups are driven by the arguments.
 
-    ``captured_b64`` is what the upscale transports' ``window._gflowCapturedBase64``
+    ``captured_b64`` is what the upscale transports' ``window._supraCapturedBase64``
     poll returns. ``page.response_handlers`` holds the registered response hooks.
     """
     page = MagicMock()
@@ -131,7 +131,7 @@ def fake_page(
     page.remove_listener = MagicMock(side_effect=_off)
 
     async def _evaluate(expr: str, *_: Any) -> Any:
-        return captured_b64 if "window._gflowCapturedBase64" in expr else None
+        return captured_b64 if "window._supraCapturedBase64" in expr else None
 
     page.evaluate = AsyncMock(side_effect=_evaluate)
 

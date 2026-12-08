@@ -12,7 +12,7 @@ broken — this file closes that loop.
 
 **How to run manually**::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_LOCALE=de-DE GFLOW_CLI_E2E_RUN_LOCALE_SMOKE=1 \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_LOCALE=de-DE SUPRA_CLI_E2E_RUN_LOCALE_SMOKE=1 \\
         .venv/Scripts/python.exe -m pytest -q \\
         tests/e2e/test_locale_selectors_e2e.py -s
 
@@ -31,7 +31,7 @@ import pytest
 
 from tests.e2e._redacted_env import RedactedEnv
 
-_LIVE_SMOKE_ENABLED = os.environ.get("GFLOW_CLI_E2E_RUN_LOCALE_SMOKE") == "1"
+_LIVE_SMOKE_ENABLED = os.environ.get("SUPRA_CLI_E2E_RUN_LOCALE_SMOKE") == "1"
 
 pytestmark = [
     pytest.mark.e2e,
@@ -39,7 +39,7 @@ pytestmark = [
     pytest.mark.live,
     pytest.mark.skipif(
         not _LIVE_SMOKE_ENABLED,
-        reason="manual: set GFLOW_CLI_E2E_RUN_LOCALE_SMOKE=1 (spends Flow credits)",
+        reason="manual: set SUPRA_CLI_E2E_RUN_LOCALE_SMOKE=1 (spends Flow credits)",
     ),
 ]
 
@@ -48,7 +48,7 @@ pytestmark = [
 def test_image_t2i_succeeds_under_non_en_locale(
     e2e_env: RedactedEnv, locale: str, tmp_path: Path
 ) -> None:
-    """Run ``gflow image t2i`` under a non-EN locale and assert mp4-or-png exists.
+    """Run ``supra image t2i`` under a non-EN locale and assert mp4-or-png exists.
 
     The selector cascade is exercised end-to-end: onboarding bypass, "+ New
     project" click (NEW_PROJECT_SELECTORS), prompt entry, submit
@@ -56,7 +56,7 @@ def test_image_t2i_succeeds_under_non_en_locale(
     Playwright timeout will fail this test before any image is produced.
     """
     env = e2e_env.copy()
-    env["GFLOW_CLI_LOCALE"] = locale
+    env["SUPRA_CLI_LOCALE"] = locale
     out_dir = tmp_path / f"locale_{locale}"
     out_dir.mkdir()
 
@@ -64,7 +64,7 @@ def test_image_t2i_succeeds_under_non_en_locale(
         [
             sys.executable,
             "-m",
-            "gflow_cli",
+            "supra",
             "image",
             "t2i",
             "a calm forest at dawn",
@@ -81,7 +81,7 @@ def test_image_t2i_succeeds_under_non_en_locale(
     )
 
     assert result.returncode == 0, (
-        f"gflow image t2i failed for locale={locale}: stderr={result.stderr[-500:]}"
+        f"supra image t2i failed for locale={locale}: stderr={result.stderr[-500:]}"
     )
 
     images = list(out_dir.rglob("*.png")) + list(out_dir.rglob("*.jpg"))

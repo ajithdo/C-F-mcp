@@ -7,7 +7,7 @@ in `movie.toml`** (Issue #239, PR #259) — express a visual style arc once
 (completed scenes persist a `style_hash`; a scene whose composed prompt changed
 is regenerated instead of silently skipped).
 
-Verification run: 2026-07-07, real CLI (`gflow movie run --dry-run`), Windows,
+Verification run: 2026-07-07, real CLI (`supra movie run --dry-run`), Windows,
 `.venv` build of the release tree. **Deliberately credit-free**: this release is
 pure local prompt composition + state logic — the Flow wire path (transports,
 selectors, auth) is untouched, so no live Veo generation was spent. The dry-run
@@ -70,12 +70,12 @@ before PR #259; cosmetic; tracked as a follow-up.
 
 ## Pre-tag gates
 
-- `/gflow:check`: hygiene ✅ · ruff ✅ (no rewrites) · pyright `0 errors` ✅ ·
+- `/supra:check`: hygiene ✅ · ruff ✅ (no rewrites) · pyright `0 errors` ✅ ·
   full suite 2054 passed / 7 skipped ✅ (local), 3.11/3.12/3.13 matrix +
   SonarCloud quality gate ✅ on PR #259 (same tree).
 - `/code-review` (independent, 8-angle): 10 findings — all fixed in
   `61a9887` before merge.
-- `/gflow:doc-review`: mechanical pass UPDATED×2 (PROJECT_STATUS current
+- `/supra:doc-review`: mechanical pass UPDATED×2 (PROJECT_STATUS current
   release was stale at v0.24.0 — v0.25.0/v0.26.0/v0.27.0 entries added; 3 docs
   added to INDEX), links 23/23 green. Council verdict: **GREEN/YELLOW/YELLOW**
   across 3 auditors — 1 Tier-1 finding (this doc overclaimed "91
@@ -90,8 +90,8 @@ before PR #259; cosmetic; tracked as a follow-up.
 - Signed tag `v0.27.0` pushed 2026-07-07; `Release` workflow green
   (build-and-publish 37s, digital attestations generated).
 - GitHub Release **v0.27.0** published 2026-07-07T21:16:40Z (not draft).
-- PyPI: `gflow-cli 0.27.0` live — `gflow_cli-0.27.0-py3-none-any.whl` +
-  `gflow_cli-0.27.0.tar.gz` (verified via the PyPI JSON API).
+- PyPI: `supra 0.27.0` live — `supra-0.27.0-py3-none-any.whl` +
+  `supra-0.27.0.tar.gz` (verified via the PyPI JSON API).
 - Release PR #260 (`chore/release-v0.27.0 → main`) merged with a merge commit
   after a fully green matrix + SonarCloud gate; branch deleted.
 - `main` back-merged into `develop` (`2909cb6`) — branches aligned.

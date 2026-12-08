@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoModel, max_duration_for
+from supra.api.video import GenerateVideoRequest, Mode, VideoModel, max_duration_for
 
 
 @pytest.mark.parametrize("seconds", range(3, 16))

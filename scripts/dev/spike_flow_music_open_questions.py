@@ -60,9 +60,9 @@ from urllib.parse import urljoin
 import httpx
 from playwright.async_api import async_playwright
 
-from gflow_cli.auth import profile_dir as resolve_profile_dir  # noqa: E402
-from gflow_cli.browser_manager import channel_for_profile  # noqa: E402
-from gflow_cli.profile_lease import ProfileLease  # noqa: E402
+from supra.auth import profile_dir as resolve_profile_dir  # noqa: E402
+from supra.browser_manager import channel_for_profile  # noqa: E402
+from supra.profile_lease import ProfileLease  # noqa: E402
 
 SITE = "https://www.flowmusic.app"
 OUT = Path(__file__).parent / "_spike_out"
@@ -510,11 +510,11 @@ def main() -> int:
     parser.add_argument(
         "phase", choices=("self-check", "bundle", "read", "tool-call", "conversation")
     )
-    parser.add_argument("--profile", help="gflow profile holding a Flow Music session")
+    parser.add_argument("--profile", help="supra profile holding a Flow Music session")
     parser.add_argument(
         "--session-stdin",
         action="store_true",
-        help="read a `SESSION:<base64 JSON>` line from stdin (a browser outside gflow)",
+        help="read a `SESSION:<base64 JSON>` line from stdin (a browser outside supra)",
     )
     args = parser.parse_args()
     _self_check()

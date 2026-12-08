@@ -9,7 +9,7 @@
 
 - **Verified by:** ffroliva (Claude Code)
 - **Date:** 2026-06-12 (fresh run on the release tree, `develop @ 5444de8`)
-- **gflow-cli version:** 0.17.0 (pre-tag verification)
+- **supra version:** 0.17.0 (pre-tag verification)
 - **Status:** 🟢 Green — cookie verification live-verified credit-free; the #174 hint
   is intentionally not live-triggerable this cycle (reason recorded below)
 
@@ -23,7 +23,7 @@ All verification below is **credit-free**: session verification probes
 - [x] **Type check** — `pyright src`: 0 errors.
 - [x] **Unit + BDD tests** — full suite green in CI on the exact release tree
   (`develop @ 5444de8`, CI run 2026-06-12 13:58 UTC, success).
-- [x] **`/gflow:doc-review`** — mechanical pass + 3-auditor council. *Council verdict:
+- [x] **`/supra:doc-review`** — mechanical pass + 3-auditor council. *Council verdict:
   GREEN / YELLOW / GREEN. 5 findings; 0 Tier 1 (release-blocking); 4 fixed in the
   release-prep commit (KNOWN_ISSUES → AUTHENTICATION link path, AGENTS.md exit-code
   range 3–22, new AUTHENTICATION § Session verification section, INDEX routing row);
@@ -32,7 +32,7 @@ All verification below is **credit-free**: session verification probes
 
 ## 2. PR #168 — cookie-store session verification (`verify_flow_profile`)
 
-`gflow_cli.auth.verification.verify_flow_profile` verifies a Flow session directly
+`supra.auth.verification.verify_flow_profile` verifies a Flow session directly
 from the Chrome cookie store via `browser_cookie3` + `httpx` (fast path), falling
 back to a marker-gated Playwright probe when the store is encrypted/locked. The two
 Fixed entries harden the same path: Windows DPAPI `RuntimeError` now triggers the
@@ -44,7 +44,7 @@ with backoff.
 Fresh run on the release tree, 2026-06-12 15:5x (UTC+1), profile **denon82**:
 
 ```
-$env:GFLOW_CLI_E2E_PROFILE='denon82'
+$env:SUPRA_CLI_E2E_PROFILE='denon82'
 .venv\Scripts\python.exe -m pytest tests/e2e/test_auth_verification_e2e.py -m e2e_auth -v
 ```
 

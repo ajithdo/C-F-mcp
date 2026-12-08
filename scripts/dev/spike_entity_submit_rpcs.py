@@ -42,13 +42,13 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     MODEL_KEY,
     SUBMIT_RPCS,
     MigratedComposer,
     _ligature,
 )
-from gflow_cli.api.video import (  # noqa: E402
+from supra.api.video import (  # noqa: E402
     _VIDEO_MODEL_FROM_CLI,
     Aspect,
     GenerateVideoRequest,

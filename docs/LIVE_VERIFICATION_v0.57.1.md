@@ -24,7 +24,7 @@
   website PII (23), mirror in sync (18) — all green.
 - `/code-review xhigh`: **15 findings, all addressed** — including a hole where
   `model is None` bypassed the new guard (so i2v's *default* path still failed)
-  and a shipped `gflow movie template` scaffold that raised at request
+  and a shipped `supra movie template` scaffold that raised at request
   construction.
 - `/ponytail:ponytail-review`: **-330 lines** — two superseded spike scripts
   deleted, a triplicated field tuple collapsed to one helper.
@@ -90,7 +90,7 @@ identically on playwright 1.59 **and** 1.61 (correctly exonerating the version
 bound), and the locale hypothesis was correctly refuted. It was never either.
 
 ```
-$ gflow video t2v "…" --model veo-lite --duration 8
+$ supra video t2v "…" --model veo-lite --duration 8
 Error: --duration is not supported by --model veo-lite — Flow renders no duration
 control for it (verified live; refs #451/#288). Only omni-flash exposes a
 duration (4/6/8/10s). …

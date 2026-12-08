@@ -16,7 +16,7 @@ materially non-zero baseline 403 rate justifies building and A/B-testing Camoufo
 Phase 3, gated on this very spike. Passing ``--engine camoufox`` therefore fails fast
 with a pointer back to the baseline: measure the problem before building the fix.
 
-NOT imported by the ``gflow_cli`` package — ``scripts/`` only. No product code changes.
+NOT imported by the ``supra`` package — ``scripts/`` only. No product code changes.
 
 Usage:
     # Dry-run — validate setup, print the plan + credit estimate, spend NOTHING:
@@ -55,7 +55,7 @@ if _SRC.exists() and str(_SRC) not in sys.path:
 sys.path.insert(0, str(_ROOT / "scripts" / "dev"))
 
 from _spike_common import default_out_path, resolve_profile_dir, step  # noqa: E402
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra.api.submit_policy import BrowserVisibility
 
 if TYPE_CHECKING:
     pass
@@ -116,7 +116,7 @@ class SpikeResult:
 
 def _classify(exc: BaseException) -> tuple[str, str]:
     """Map an exception to (outcome_class, error_type_name)."""
-    from gflow_cli.errors import AuthExpiredError, RateLimitError, WafRejectionError
+    from supra.errors import AuthExpiredError, RateLimitError, WafRejectionError
 
     name = type(exc).__name__
     if isinstance(exc, WafRejectionError):
@@ -129,8 +129,8 @@ def _classify(exc: BaseException) -> tuple[str, str]:
 
 
 async def _run(args: argparse.Namespace, profile_dir: Path) -> SpikeResult:
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
+    from supra.api.client import FlowApiClient
+    from supra.api.image import Aspect, GenerateImageRequest, Model
 
     started = time.time()
     started_iso = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(started))
@@ -294,8 +294,8 @@ def main() -> int:
 
     # Select the engine the same way a user would: via the env var, then rebuild
     # the cached settings so FlowApiClient picks it up.
-    os.environ["GFLOW_CLI_BROWSER_ENGINE"] = args.engine
-    from gflow_cli.config import get_settings, reset_settings
+    os.environ["SUPRA_CLI_BROWSER_ENGINE"] = args.engine
+    from supra.config import get_settings, reset_settings
 
     reset_settings()
     settings = get_settings()
@@ -323,7 +323,7 @@ def main() -> int:
     # per-attempt loop. Surface it as a clean re-auth prompt, never a traceback —
     # a locally-present cookie is not a live server session. No credits are spent
     # on this path (it dies before the first generation).
-    from gflow_cli.errors import AuthExpiredError
+    from supra.errors import AuthExpiredError
 
     try:
         result = asyncio.run(_run(args, profile_dir))
@@ -331,7 +331,7 @@ def main() -> int:
         step(
             "auth",
             f"session for profile '{args.profile_name}' is expired (HTTP 401) — no credits "
-            f"spent. Re-auth with `gflow auth login --profile {args.profile_name}` and re-run.",
+            f"spent. Re-auth with `supra auth login --profile {args.profile_name}` and re-run.",
         )
         return 4
 

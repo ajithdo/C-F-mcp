@@ -14,7 +14,7 @@ _NAME = re.compile(r"_RPC(ID)?S?$")
 def _src_rpc_ids() -> set[str]:
     """String values of module-level `*_RPC`, `*_RPCID`, `*_RPCS`, `*_RPCIDS` assignments."""
     ids: set[str] = set()
-    for path in (_ROOT / "src" / "gflow_cli").rglob("*.py"):
+    for path in (_ROOT / "src" / "supra").rglob("*.py"):
         for node in ast.parse(path.read_text(encoding="utf-8")).body:
             if isinstance(node, ast.AnnAssign):
                 targets, value = [node.target], node.value

@@ -1,4 +1,4 @@
-"""``gflow voice tts`` and the deprecated ``gflow audio narrate`` name."""
+"""``supra voice tts`` and the deprecated ``supra audio narrate`` name."""
 
 from __future__ import annotations
 
@@ -11,18 +11,18 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli._cli_helpers import cli_leaves
-from gflow_cli.cli import main
-from gflow_cli.services.audio_narration import NarrationResult
+from supra._cli_helpers import cli_leaves
+from supra.cli import main
+from supra.services.audio_narration import NarrationResult
 
-NOTICE = "Warning: 'gflow audio narrate' is deprecated; use 'gflow voice tts'."
+NOTICE = "Warning: 'supra audio narrate' is deprecated; use 'supra voice tts'."
 NAMES = [["voice", "tts"], ["audio", "narrate"]]
 _ERROR_LINE = re.compile(r"^Error: .*$", re.MULTILINE)
 
 
 @pytest.fixture(autouse=True)
 def _no_update_check(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_UPDATE_CHECK", "0")
+    monkeypatch.setenv("SUPRA_CLI_UPDATE_CHECK", "0")
 
 
 def _result(tmp_path: Path) -> NarrationResult:
@@ -30,7 +30,7 @@ def _result(tmp_path: Path) -> NarrationResult:
 
 
 def test_tts_writes_the_file(tmp_path: Path) -> None:
-    with patch("gflow_cli.cli_audio.narrate", return_value=_result(tmp_path)) as handler:
+    with patch("supra.cli_audio.narrate", return_value=_result(tmp_path)) as handler:
         response = CliRunner().invoke(
             main, ["voice", "tts", "hi", "--out-file", str(tmp_path / "voice.mp3")]
         )
@@ -42,7 +42,7 @@ def test_tts_writes_the_file(tmp_path: Path) -> None:
 def test_tts_and_narrate_print_the_same_success_line(tmp_path: Path) -> None:
     outputs = []
     for name in NAMES:
-        with patch("gflow_cli.cli_audio.narrate", return_value=_result(tmp_path)):
+        with patch("supra.cli_audio.narrate", return_value=_result(tmp_path)):
             response = CliRunner().invoke(
                 main, [*name, "hi", "--out-file", str(tmp_path / "voice.mp3")]
             )
@@ -77,7 +77,7 @@ def test_bare_voice_matches_bare_audio() -> None:
 
 
 def test_narrate_prints_the_notice_on_stderr_only(tmp_path: Path) -> None:
-    with patch("gflow_cli.cli_audio.narrate", return_value=_result(tmp_path)):
+    with patch("supra.cli_audio.narrate", return_value=_result(tmp_path)):
         response = CliRunner().invoke(
             main, ["audio", "narrate", "hi", "--out-file", str(tmp_path / "voice.mp3")]
         )
@@ -87,7 +87,7 @@ def test_narrate_prints_the_notice_on_stderr_only(tmp_path: Path) -> None:
 
 
 def test_narrate_json_stdout_stays_parseable(tmp_path: Path) -> None:
-    with patch("gflow_cli.cli_audio.narrate", return_value=_result(tmp_path)):
+    with patch("supra.cli_audio.narrate", return_value=_result(tmp_path)):
         response = CliRunner().invoke(
             main, ["audio", "narrate", "hi", "--out-file", str(tmp_path / "v.mp3"), "--json"]
         )
@@ -97,7 +97,7 @@ def test_narrate_json_stdout_stays_parseable(tmp_path: Path) -> None:
 
 
 def test_tts_prints_no_notice(tmp_path: Path) -> None:
-    with patch("gflow_cli.cli_audio.narrate", return_value=_result(tmp_path)):
+    with patch("supra.cli_audio.narrate", return_value=_result(tmp_path)):
         response = CliRunner().invoke(
             main, ["voice", "tts", "hi", "--out-file", str(tmp_path / "voice.mp3")]
         )
@@ -167,7 +167,7 @@ def test_tts_params_equal_narrate_params() -> None:
 def test_help_text_carries_the_deprecation_and_the_provider_disclosure() -> None:
     narrate = CliRunner().invoke(main, ["audio", "narrate", "--help"]).output
     tts = CliRunner().invoke(main, ["voice", "tts", "--help"]).output
-    assert "Deprecated: use 'gflow voice tts'." in narrate
+    assert "Deprecated: use 'supra voice tts'." in narrate
     assert "Deprecated" not in tts
     for text in (narrate, tts):
         assert "sent to the selected third-party provider" in " ".join(text.lower().split())
@@ -177,4 +177,4 @@ def test_voice_group_summary_is_a_single_line() -> None:
     result = CliRunner().invoke(main, ["--help"])
     assert re.search(r"^\s+voice\s+Synthesize speech from text\.$", result.output, re.MULTILINE)
     group_help = CliRunner().invoke(main, ["voice", "--help"]).output
-    assert "gflow character voices" in group_help
+    assert "supra character voices" in group_help

@@ -5,9 +5,9 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.dto import CreditsInfo
-from gflow_cli.errors import AisandboxAuthError, AuthExpiredError, SecurityError
-from gflow_cli.profile_store import ProfileMeta
+from supra.api.dto import CreditsInfo
+from supra.errors import AisandboxAuthError, AuthExpiredError, SecurityError
+from supra.profile_store import ProfileMeta
 
 
 class _FakeClient:
@@ -32,7 +32,7 @@ class _FakeClient:
 
 def _install_reader(monkeypatch: pytest.MonkeyPatch, read: Any) -> None:
     """Stand in for the browser read (`FlowApiClient.get_credits`, nzlxg since #795)."""
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     class _Reader(_FakeClient):
         async def get_credits(self) -> CreditsInfo:
@@ -54,7 +54,7 @@ def _meta(name: str, *, default: bool = False) -> ProfileMeta:
 
 
 async def test_inspect_profile_returns_stable_schema(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     async def fast(profile_dir: Path) -> CreditsInfo:
         assert profile_dir.name == "one"
@@ -85,7 +85,7 @@ async def test_inspect_profile_returns_stable_schema(monkeypatch: pytest.MonkeyP
 async def test_inspect_all_preserves_success_when_one_profile_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     async def fast(profile_dir: Path) -> CreditsInfo:
         if profile_dir.name == "one":
@@ -108,10 +108,10 @@ async def test_inspect_all_preserves_success_when_one_profile_fails(
     assert "secret text" not in str(result)
 
 
-def test_failure_uses_gflow_error_title_and_all_dto_fields() -> None:
+def test_failure_uses_supra_error_title_and_all_dto_fields() -> None:
     from dataclasses import fields
 
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     error = AisandboxAuthError(status=401, route="credits")
 
@@ -125,7 +125,7 @@ def test_failure_uses_gflow_error_title_and_all_dto_fields() -> None:
 def test_a_recorded_failure_carries_the_remediation_not_just_the_title() -> None:
     """#795: `credits list` renders `error` (the generic class title), so without the
     hint the multi-profile surface is the one place that still cannot say why."""
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     result = credits._failure(  # pyright: ignore[reportPrivateUsage]
         _meta("one"),
@@ -138,7 +138,7 @@ def test_a_recorded_failure_carries_the_remediation_not_just_the_title() -> None
 
 def test_a_recorded_failure_has_a_remediation_key_even_for_an_unexpected_error() -> None:
     """The key is part of the shape both doors read — never conditionally absent."""
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     result = credits._failure(_meta("one"), RuntimeError("boom"))  # pyright: ignore[reportPrivateUsage]
 
@@ -154,8 +154,8 @@ def test_a_recorded_failure_has_a_remediation_key_even_for_an_unexpected_error()
 def _verdict(
     outcome: str, *, landing: str | None = None, labs_stale: bool | None = False
 ) -> object:
-    from gflow_cli.auth.renew import RenewResult
-    from gflow_cli.auth.verification import FlowSessionOutcome, FlowSessionStatus
+    from supra.auth.renew import RenewResult
+    from supra.auth.verification import FlowSessionOutcome, FlowSessionStatus
 
     verdict = FlowSessionStatus(
         outcome=FlowSessionOutcome(outcome), user_email=None, source="credits_refresh"
@@ -170,7 +170,7 @@ def _install_expiring_fast_path(
     renewed: str = "authenticated",
 ) -> list[str]:
     """Fast path refuses until the profile is renewed. Returns the renew-call log."""
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     renewals: list[str] = []
 
@@ -194,7 +194,7 @@ def _install_expiring_fast_path(
 async def test_refresh_renews_an_expired_session_and_retries_the_fast_path(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     renewals = _install_expiring_fast_path(monkeypatch, [_meta("one")])
 
@@ -209,7 +209,7 @@ async def test_without_refresh_an_expired_session_is_never_renewed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The default stays #802's: no browser once aisandbox-pa has answered."""
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     renewals = _install_expiring_fast_path(monkeypatch, [_meta("one")])
 
@@ -224,7 +224,7 @@ async def test_a_failed_renewal_reports_the_fast_paths_diagnosis(
 ) -> None:
     """A revoked session cannot be renewed; the user still needs the accurate hint,
     and the read is not re-asked a question whose answer cannot have changed."""
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     renewals = _install_expiring_fast_path(
         monkeypatch, [_meta("one")], renewed="google_session_only"
@@ -241,7 +241,7 @@ async def test_refresh_does_not_renew_a_non_auth_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Renewal fixes stale cookies, nothing else. A malformed reply is not stale cookies."""
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     renewals: list[str] = []
 
@@ -266,7 +266,7 @@ async def test_refresh_does_not_renew_a_non_auth_failure(
 async def test_refresh_list_renews_only_the_profiles_that_failed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     renewals = _install_expiring_fast_path(monkeypatch, [_meta("one"), _meta("two")])
     real_fast = credits.FlowApiClient.read  # type: ignore[attr-defined]
@@ -288,8 +288,8 @@ async def test_refresh_list_renews_only_the_profiles_that_failed(
 async def test_refresh_list_records_a_profile_in_use_and_carries_on(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.errors import ProfileLockedError
-    from gflow_cli.services import credits
+    from supra.errors import ProfileLockedError
+    from supra.services import credits
 
     _install_expiring_fast_path(monkeypatch, [_meta("one"), _meta("two")])
     calls: list[str] = []
@@ -318,7 +318,7 @@ async def test_a_renewal_that_cannot_launch_keeps_the_fast_paths_diagnosis(
     not replace an accurate AisandboxAuthError with an UnexpectedError."""
     from playwright.async_api import Error as PlaywrightError
 
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     _install_expiring_fast_path(monkeypatch, [_meta("one")])
 
@@ -339,7 +339,7 @@ async def test_an_about_account_is_not_re_asked(
     monkeypatch: pytest.MonkeyPatch, labs_stale: bool
 ) -> None:
     """The verifier says AUTHENTICATED on an /about account; renewal did not fix it."""
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     renewals = _install_expiring_fast_path(monkeypatch, [_meta("one")])
     asked: list[str] = []
@@ -368,7 +368,7 @@ async def test_an_unverified_or_stale_labs_state_is_still_re_asked(
 ) -> None:
     """`labs_unverified` / `labs_stale` fail labs, but the Flow visit already authenticated:
     the direct read only needs flow.google.com's cookies, so retry and keep the answer."""
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     renewals = _install_expiring_fast_path(monkeypatch, [_meta("one")])
 
@@ -402,7 +402,7 @@ async def test_a_flow_verified_renewal_lifts_the_wire_signed_out_mark(
 ) -> None:
     """The direct read only needs flow.google.com's cookies, so any non-/about renewal Flow
     authenticated gets the wire one more try regardless of labs_stale (#1242)."""
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     _install_expiring_fast_path(monkeypatch, [_meta("one")])
     recovered: list[str] = []

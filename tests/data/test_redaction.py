@@ -1,4 +1,4 @@
-from gflow_cli.data.redaction import prompt_fields, redact_error_detail, redact_metadata
+from supra.data.redaction import prompt_fields, redact_error_detail, redact_metadata
 
 
 def test_prompt_fields_store_mode_stores_text_and_hash() -> None:
@@ -165,7 +165,7 @@ class TestBatchexecuteSecrets:
     def test_a_flow_media_id_survives(self) -> None:
         """Review of slice 1: a generic "120+ token chars" rule erased Flow media ids
         (162 chars, the token alphabet), and the billed-but-not-downloaded message names
-        exactly that id for `gflow_download_media`. Only credential SHAPES are scrubbed."""
+        exactly that id for `supra_download_media`. Only credential SHAPES are scrubbed."""
         media_id = "CAUSJGI" + "x2Y_-z" * 26  # 163 chars, fake
         text = f"Flow took segment 2 ({media_id}), so it may have billed"
         assert redact_error_detail(text) == text

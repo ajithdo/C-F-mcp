@@ -32,8 +32,8 @@ import pytest
 from playwright.async_api import Route, async_playwright
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import UiSelectorDriftError, is_retryable
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import UiSelectorDriftError, is_retryable
 
 scenarios("../features/click_attribution.feature")
 
@@ -250,7 +250,7 @@ def _drive_open_pane(world: dict[str, Any]) -> None:
 
 @then("it fails with exit 23")
 def _exit_23(world: dict[str, Any]) -> None:
-    from gflow_cli.errors import EXIT_CODE_MAP
+    from supra.errors import EXIT_CODE_MAP
 
     error = world["error"]
     assert isinstance(error, UiSelectorDriftError), (

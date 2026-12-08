@@ -1,33 +1,28 @@
-<!-- mcp-name: io.github.ffroliva/gflow-cli -->
+<!-- mcp-name: io.github.ajithdo/supra -->
 
-# gflow-cli: MCP server and CLI for Google Flow (Veo 3.1, Omni, Nano Banana)
+# supra: MCP server and CLI for Google Flow (Veo 3.1, Omni, Nano Banana)
 
-**English** | [简体中文](https://github.com/ffroliva/gflow-cli/blob/main/README.zh-CN.md)
+**English** | [简体中文](https://github.com/ajithdo/C-F-mcp/blob/main/README.zh-CN.md)
 
-> **gflow-cli is an open-source MCP server and command-line tool that automates [Google Flow](https://labs.google/fx/tools/flow).** It generates Veo 3.1 and Omni video and Nano Banana and Imagen images from Claude Code, Claude Desktop, Cursor, Codex, VS Code or your terminal, billed to your own Google account's Flow credits. Use it as a Google Flow CLI or a Veo MCP server. Install it from PyPI with `uv tool install gflow-cli` (MIT, macOS, Windows and Linux).
+> **supra is an open-source MCP server and command-line tool that automates [Google Flow](https://labs.google/fx/tools/flow).** It generates Veo 3.1 and Omni video and Nano Banana and Imagen images from Claude Code, Claude Desktop, Cursor, Codex, VS Code or your terminal, billed to your own Google account's Flow credits. Use it as a Google Flow CLI or a Veo MCP server. Install it from GitHub with `uv tool install git+https://github.com/ajithdo/C-F-mcp` (MIT, macOS, Windows and Linux).
 
-[![PyPI version](https://img.shields.io/pypi/v/gflow-cli.svg)](https://pypi.org/project/gflow-cli/)
-[![CI](https://github.com/ffroliva/gflow-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/ffroliva/gflow-cli/actions/workflows/ci.yml)
-[![Python versions](https://img.shields.io/pypi/pyversions/gflow-cli.svg)](https://pypi.org/project/gflow-cli/)
-[![PyPI downloads](https://static.pepy.tech/badge/gflow-cli/month)](https://pepy.tech/project/gflow-cli)
+> Based on [gflow-cli](https://github.com/ffroliva/gflow-cli) by ffroliva (MIT).
+
+[![CI](https://github.com/ajithdo/C-F-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ajithdo/C-F-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Status: beta](https://img.shields.io/badge/status-beta-blue.svg)](docs/PROJECT_STATUS.md)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=ffroliva_gflow-cli&metric=coverage)](https://sonarcloud.io/component_measures?id=ffroliva_gflow-cli&metric=coverage)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ffroliva/gflow-cli/badge)](https://scorecard.dev/viewer/?uri=github.com/ffroliva/gflow-cli)
-[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/ffroliva/gflow-cli)
-
-<p align="center"><a href="https://trendshift.io/repositories/51593?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-51593" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/51593/daily?language=Python" alt="ffroliva%2Fgflow-cli | Trendshift" width="250" height="55"/></a></p>
+[![GitHub: ajithdo/C-F-mcp](https://img.shields.io/badge/GitHub-ajithdo%2FC--F--mcp-181717?logo=github)](https://github.com/ajithdo/C-F-mcp)
 
 <!-- Gold sponsors appear here: filled by scripts/ci/update_sponsors.py, empty until there is one. -->
 <!-- sponsors-gold:start -->
 
 <!-- sponsors-gold:end -->
 
-**Why it exists: automation.** gflow-cli lets agents, harnesses and scripts generate images and videos on a user's own Google Flow account, predictably, and spend the credits the user pays for along a correct, accountable path. For these users Flow's web interface is noise. The browser is used only where it is strictly necessary, to mint the reCAPTCHA token each request carries, and it runs headless by default; the measured request shapes then go to Flow over direct HTTP. Which commands use a browser, and how, is listed per command in [BROWSER_MODES](docs/BROWSER_MODES.md). The remaining limits are stated under [Architecture & current limitations](#architecture--current-limitations).
+**Why it exists: automation.** supra lets agents, harnesses and scripts generate images and videos on a user's own Google Flow account, predictably, and spend the credits the user pays for along a correct, accountable path. For these users Flow's web interface is noise. The browser is used only where it is strictly necessary, to mint the reCAPTCHA token each request carries, and it runs headless by default; the measured request shapes then go to Flow over direct HTTP. Which commands use a browser, and how, is listed per command in [BROWSER_MODES](docs/BROWSER_MODES.md). The remaining limits are stated under [Architecture & current limitations](#architecture--current-limitations).
 
 <!-- browser-modes-table -->
 
-Which commands open a browser, with the default `GFLOW_CLI_BROWSER_VISIBILITY=auto` (copied from [BROWSER_MODES](docs/BROWSER_MODES.md), the single source):
+Which commands open a browser, with the default `SUPRA_CLI_BROWSER_VISIBILITY=auto` (copied from [BROWSER_MODES](docs/BROWSER_MODES.md), the single source):
 
 **Headless** (direct HTTP; the browser only mints the reCAPTCHA token)
 
@@ -40,7 +35,7 @@ Which commands open a browser, with the default `GFLOW_CLI_BROWSER_VISIBILITY=au
 | `video t2v` | headless | `--model omni-1.2-flash --duration 4 --resolution 360p`, 9:16 or 16:9, count 1: the measured text-to-video key. With no `--model`, the key is built from the model selected in the account's Flow settings, and the command goes direct when that selection forms a measured key |
 | `video i2v` | headless | A **local** start frame, 9:16, the default model (Veo 3.1 Lite) or `--model veo-lite`, no `--duration` / `--resolution`: the measured image-to-video key. A JPEG whose EXIF orientation is a quarter turn (a phone photo taken upright) takes the UI path |
 | `video generate` | headless | Resolves to `t2v` / `i2v` / `r2v`; the rules of the resolved command apply |
-| `video upscale` | headless | A catalogued clip with a workflow id and a 16:9 or 9:16 aspect, any model: 1080p and 720p over Flow's export request (token minted in the browser), the 720p original and the 270p GIF read with no token. 4K goes the same way by decision, not measured (no Ultra account; spends credits); with `GFLOW_CLI_MAX_CREDITS` set it keeps the menu ([#1554](https://github.com/ffroliva/gflow-cli/issues/1554)) |
+| `video upscale` | headless | A catalogued clip with a workflow id and a 16:9 or 9:16 aspect, any model: 1080p and 720p over Flow's export request (token minted in the browser), the 720p original and the 270p GIF read with no token. 4K goes the same way by decision, not measured (no Ultra account; spends credits); with `SUPRA_CLI_MAX_CREDITS` set it keeps the menu ([#1554](https://github.com/ffroliva/gflow-cli/issues/1554)) |
 | `image upscale` | headless | 2K over Flow's upscale request with a token minted in the browser, measured on two accounts, 0 credits ([#1592](https://github.com/ffroliva/gflow-cli/issues/1592)). An account that refuses the headless token is retried once headed. 4K goes the same way by decision (not measured) |
 | `video chain` | per clip | Direct when every clip is a measured shape; a chain with any UI clip launches headed for the whole chain |
 | `serve` | same rules | The MCP tools and the HTTP endpoint route each request exactly as the CLI does; `browser_visibility` is the per-call twin of `--browser-visibility` |
@@ -50,8 +45,8 @@ Which commands open a browser, with the default `GFLOW_CLI_BROWSER_VISIBILITY=au
 
 | Command | Browser mode | Why |
 |---|---|---|
-| `video extend` | headless on `flow.google.com`; headed on labs.google | Drives Flow's Extend control; a billed headless extend was measured ([#1554](https://github.com/ffroliva/gflow-cli/issues/1554)). `GFLOW_CLI_TRANSPORT=ui_automation` keeps it headed |
-| `media trash` | none or headless | Sent with no browser when the direct read is available; otherwise from a flow.google.com page, measured headless ([#1554](https://github.com/ffroliva/gflow-cli/issues/1554)). Also `media restore`. `GFLOW_CLI_TRANSPORT=ui_automation` keeps the page fallback headed |
+| `video extend` | headless on `flow.google.com`; headed on labs.google | Drives Flow's Extend control; a billed headless extend was measured ([#1554](https://github.com/ffroliva/gflow-cli/issues/1554)). `SUPRA_CLI_TRANSPORT=ui_automation` keeps it headed |
+| `media trash` | none or headless | Sent with no browser when the direct read is available; otherwise from a flow.google.com page, measured headless ([#1554](https://github.com/ffroliva/gflow-cli/issues/1554)). Also `media restore`. `SUPRA_CLI_TRANSPORT=ui_automation` keeps the page fallback headed |
 | `image i2i --ref` | headless with one local file | One local reference file in an existing project, on a request that would go direct once the file is uploaded: a new file is uploaded and generated directly, a file already in the project is attached through Flow's UI, both from a headless browser ([#1554](https://github.com/ffroliva/gflow-cli/issues/1554)). More files, another reference, a character or an unmeasured model keep it headed |
 | `image upload --project` | headless into an existing project | The same upload a local `image i2i --ref` file takes; it follows that row by decision ([#1200](https://github.com/ffroliva/gflow-cli/issues/1200)). Without `--project` the new project is created in Flow's UI, headed |
 | `video upscale --scale 720p` (menu) | headless on `flow.google.com` | A clip the direct row does not cover drives the download menu; 720p and the 270p GIF measured headless, 0 credits ([#1554](https://github.com/ffroliva/gflow-cli/issues/1554)) |
@@ -66,7 +61,7 @@ Which commands open a browser, with the default `GFLOW_CLI_BROWSER_VISIBILITY=au
 |---|---|---|
 | `auth login` | headed | Interactive sign-in; needs a display once |
 | `auth accept-upload-terms` | headed | The account owner records Flow's video upload terms once per profile, in a terminal; headless persistence of the value is unmeasured |
-| `image batch` | headed | The stay-mounted UI batch drives the composer; on an account served flow.google.com, gflow cannot drive it yet (exit 36, [#639](https://github.com/ffroliva/gflow-cli/issues/639)) |
+| `image batch` | headed | The stay-mounted UI batch drives the composer; on an account served flow.google.com, supra cannot drive it yet (exit 36, [#639](https://github.com/ffroliva/gflow-cli/issues/639)) |
 | `image upscale` (menu) | headed | The download menu runs under the kill switch, with a proxy, or when the direct request could not be sent (labs.google sends `upsampleImage` from a headed browser instead); headless was refused on one of two accounts while headed passed ([#1554](https://github.com/ffroliva/gflow-cli/issues/1554)) |
 | `movie run` (with characters or instruction cards) | headed | Characters and instruction cards are set up in Flow's UI, which is not measured headless |
 | agent-only composer | the command's own launch (unmeasured) | Recognised only after the page loads, so it runs in the browser the command launched; no account available was served it ([#799](https://github.com/ffroliva/gflow-cli/issues/799)), so headless on it is unmeasured |
@@ -79,7 +74,7 @@ Which commands open a browser, with the default `GFLOW_CLI_BROWSER_VISIBILITY=au
 | `character create` | headed | Character creation is a UI surface |
 | `character list` | headed | Reads the project's characters in the UI (also `character show` and `character rm`) |
 | `instructions add` | headed | Agent-mode instruction cards are a UI surface (every `instructions` subcommand) |
-| `project create` | headed | Creates the project in the UI (also `project rename`); with `GFLOW_CLI_WIRE_WRITES=1` (off by default) a standalone create sends Flow's create request with no browser ([BROWSER_MODES](docs/BROWSER_MODES.md)) |
+| `project create` | headed | Creates the project in the UI (also `project rename`); with `SUPRA_CLI_WIRE_WRITES=1` (off by default) a standalone create sends Flow's create request with no browser ([BROWSER_MODES](docs/BROWSER_MODES.md)) |
 | `doctor --composer` | headed | Opens one project and reads which composer rendered, clicking nothing on the project page; plain `doctor` opens no browser |
 | `video t2v --max-credits` (other shapes) | headed | A credit-capped video of an unmeasured shape reads Flow's quote in the UI; direct video has no wire quote |
 
@@ -104,58 +99,58 @@ Which commands open a browser, with the default `GFLOW_CLI_BROWSER_VISIBILITY=au
 | `credits user` | none or headless | Read directly when the saved session is accepted; otherwise in the profile's browser (also `credits list`) |
 | `video upscale` | none, else as above | The 270p GIF, the 720p original and an export Flow already holds are read directly with the saved session; anything needing a token runs headless, and so does any failed read ([#1554](https://github.com/ffroliva/gflow-cli/issues/1554)) |
 
-A direct submit that Flow refuses as unusual activity is retried **once** from a new headless browser; a second refusal is final, and a headed window opens only when `--browser-visibility headed` (or `GFLOW_CLI_BROWSER_VISIBILITY=headed`) is set. Measured on Windows; macOS and Linux are unmeasured. The route rule and the conditions that force the UI path: [BROWSER_MODES](docs/BROWSER_MODES.md).
+A direct submit that Flow refuses as unusual activity is retried **once** from a new headless browser; a second refusal is final, and a headed window opens only when `--browser-visibility headed` (or `SUPRA_CLI_BROWSER_VISIBILITY=headed`) is set. Measured on Windows; macOS and Linux are unmeasured. The route rule and the conditions that force the UI path: [BROWSER_MODES](docs/BROWSER_MODES.md).
 
 <!-- /browser-modes-table -->
 
 An independent project, not affiliated with Google. It works on your own signed-in Flow session, so Google's terms apply to your account: read the [DISCLAIMER](DISCLAIMER.md) and [ACCOUNT_SAFETY](docs/ACCOUNT_SAFETY.md).
 
-## gflow-cli at a glance
+## supra at a glance
 
 | | |
 |---|---|
-| **What it is** | One Python package that is both a CLI (`gflow`) and an MCP server (`gflow mcp run`, `gflow serve`) for Google Flow |
-| **Agent surface** | **35 MCP tools** plus resources and prompts, over stdio and Streamable HTTP; listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.ffroliva/gflow-cli` |
-| **Terminal surface** | 70+ commands with typed exit codes, most with `--json` output; `gflow --help --json` prints the whole tree for agents |
+| **What it is** | One Python package that is both a CLI (`supra`) and an MCP server (`supra mcp run`, `supra serve`) for Google Flow |
+| **Agent surface** | **35 MCP tools** plus resources and prompts, over stdio and Streamable HTTP; listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.ajithdo/supra` |
+| **Terminal surface** | 70+ commands with typed exit codes, most with `--json` output; `supra --help --json` prints the whole tree for agents |
 | **Video models** | Veo 3.1 Lite, Fast and Quality; Omni Flash and Omni 1.2 Flash (up to 15 s, up to 7 reference images) |
 | **Image models** | Nano Banana 2.1, Nano Banana Pro, Nano Banana 2 Lite, Imagen 4 |
 | **Works with** | Claude Code (plugin), Claude Desktop, Cursor, VS Code, Codex, any MCP client, shell scripts and CI |
 | **Cost** | Free and MIT-licensed. Video bills your own Flow credits; images spend no credits (they count against a daily image quota) |
-| **Maturity** | Releases are listed in the [changelog](https://github.com/ffroliva/gflow-cli/blob/main/CHANGELOG.md); every release since v0.54.0 is live-verified against real Google Flow before it ships |
+| **Maturity** | Releases are listed in the [changelog](https://github.com/ajithdo/C-F-mcp/blob/main/CHANGELOG.md); every release since v0.54.0 is live-verified against real Google Flow before it ships |
 
-## What can gflow-cli do?
+## What can supra do?
 
-- **Generate video**: text-to-video, image-to-video with a start and an end frame, and reference-to-video, on Veo 3.1 and Omni (`gflow video t2v | i2v | r2v`, or `gflow video generate` to pick the mode for you).
-- **Make long videos**: `gflow video extend --segments N` continues a clip past Flow's 8 s limit with a continuous join, `gflow video chain` links shots frame to frame, and `gflow scene create` stitches clips server-side for free.
-- **Generate images**: text-to-image and image-to-image, 1–4 per call, five aspect ratios (`gflow image t2i | i2i`).
-- **Keep characters consistent**: `gflow character create` makes a reusable Flow Character (face, body, voice), and prompts can mention it as `@Name`.
+- **Generate video**: text-to-video, image-to-video with a start and an end frame, and reference-to-video, on Veo 3.1 and Omni (`supra video t2v | i2v | r2v`, or `supra video generate` to pick the mode for you).
+- **Make long videos**: `supra video extend --segments N` continues a clip past Flow's 8 s limit with a continuous join, `supra video chain` links shots frame to frame, and `supra scene create` stitches clips server-side for free.
+- **Generate images**: text-to-image and image-to-image, 1–4 per call, five aspect ratios (`supra image t2i | i2i`).
+- **Keep characters consistent**: `supra character create` makes a reusable Flow Character (face, body, voice), and prompts can mention it as `@Name`.
 - **Upscale**: video to 4K where Flow offers it for the item, 1080p or a GIF; images to 2K, or 4K on an Ultra plan.
-- **Run batches and pipelines**: JSON batch runs where a row can build on an earlier row (`gflow run`), multi-scene films from a manifest (`gflow movie run`), and persistent Agent-Mode briefs (`gflow instructions`).
+- **Run batches and pipelines**: JSON batch runs where a row can build on an earlier row (`supra run`), multi-scene films from a manifest (`supra movie run`), and persistent Agent-Mode briefs (`supra instructions`).
 - **Rewrite prompts**: `--tool creative-director` and two other built-in prompt tools (`reverse-engineer`, `storyboard`), or your own ([TOOLS](docs/TOOLS.md)).
-- **Track spend and media**: the Veo credit balance (`gflow credits`), a local media catalog (`gflow data`), a health check (`gflow doctor`), a bug report drafted from a local incident bundle (`gflow feedback`), and output to S3, MinIO or Google Cloud Storage.
+- **Track spend and media**: the Veo credit balance (`supra credits`), a local media catalog (`supra data`), a health check (`supra doctor`), a bug report drafted from a local incident bundle (`supra feedback`), and output to S3, MinIO or Google Cloud Storage.
 
 Features on the way are tracked in [#1367](https://github.com/ffroliva/gflow-cli/issues/1367).
 
 ## How do I connect Claude Code, Cursor or Codex to Google Flow?
 
-Install gflow-cli and sign in once, then register the MCP server with your client.
+Install supra and sign in once, then register the MCP server with your client.
 
 ```bash
-uv tool install gflow-cli
-gflow auth login --browser chrome
+uv tool install git+https://github.com/ajithdo/C-F-mcp
+supra auth login --browser chrome
 ```
 
 | Client | One step |
 |---|---|
-| **Claude Code** | `/plugin marketplace add ffroliva/gflow-cli` then `/plugin install gflow@gflow-cli` (adds the MCP server plus the `gflow-cli` and `video-production` skills) |
-| **Claude Desktop** | `gflow mcp setup` |
-| **Cursor** | `gflow mcp setup --target cursor` |
-| **VS Code** | `gflow mcp setup --target vscode` |
-| **Codex** | Skills: from a clone, `codex plugin marketplace add .` then `codex plugin add gflow@gflow-cli`; MCP: register `gflow mcp run` as a stdio server |
-| **Any MCP client** | command `uvx`, arguments `gflow-cli mcp run`; or `gflow serve` for Streamable HTTP at `/mcp` |
-| **OpenAI SDK code** | `gflow serve`, then `base_url="http://127.0.0.1:8000/v1"`: `POST /v1/images/generations` and `POST /v1/images/edits` with Flow image models, `b64_json` responses, and `GET /v1/models` ([docs/MCP.md](docs/MCP.md#openai-compatible-image-endpoint)) |
+| **Claude Code** | `/plugin marketplace add ajithdo/C-F-mcp` then `/plugin install supra@supra` (adds the MCP server plus the `supra` and `video-production` skills) |
+| **Claude Desktop** | `supra mcp setup` |
+| **Cursor** | `supra mcp setup --target cursor` |
+| **VS Code** | `supra mcp setup --target vscode` |
+| **Codex** | Skills: from a clone, `codex plugin marketplace add .` then `codex plugin add supra@supra`; MCP: register `supra mcp run` as a stdio server |
+| **Any MCP client** | command `uvx`, arguments `supra mcp run`; or `supra serve` for Streamable HTTP at `/mcp` |
+| **OpenAI SDK code** | `supra serve`, then `base_url="http://127.0.0.1:8000/v1"`: `POST /v1/images/generations` and `POST /v1/images/edits` with Flow image models, `b64_json` responses, and `GET /v1/models` ([docs/MCP.md](docs/MCP.md#openai-compatible-image-endpoint)) |
 
-The Claude Code plugin ships disabled, because enabling it starts a server that can spend your Veo credits. For a hard guarantee, register `gflow mcp run --no-spend`, which never registers the credit-spending tools. Full setup: [docs/MCP.md](docs/MCP.md).
+The Claude Code plugin ships disabled, because enabling it starts a server that can spend your Veo credits. For a hard guarantee, register `supra mcp run --no-spend`, which never registers the credit-spending tools. Full setup: [docs/MCP.md](docs/MCP.md).
 
 ## 60-second quick start
 
@@ -166,49 +161,49 @@ The Claude Code plugin ships disabled, because enabling it starts a server that 
 - a display only for the one-time sign-in and for the commands that still drive Flow's interface ([BROWSER_MODES](docs/BROWSER_MODES.md));
 - a Google account with Flow access, in a [region where Google offers Flow](https://support.google.com/flow/answer/16353544).
 
-If PyPI, the Chromium download or Google is not reachable directly, read [Behind a proxy or a package mirror](https://github.com/ffroliva/gflow-cli/blob/develop/docs/USER_GUIDE.md#15-behind-a-proxy-or-a-package-mirror) first.
+If PyPI, the Chromium download or Google is not reachable directly, read [Behind a proxy or a package mirror](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/USER_GUIDE.md#15-behind-a-proxy-or-a-package-mirror) first.
 
 Compatible with **macOS** (Apple Silicon & Intel), **Windows**, and **Linux** (x86_64). The headless mint and direct HTTP transport were measured on Windows; macOS and Linux are unmeasured.
 
 ```bash
-# 1 · Install (uv recommended; also: pip install gflow-cli)
-uv tool install gflow-cli
-uv tool run --from gflow-cli playwright install chromium     # one-time, ~150 MB
-# optional extras: 'gflow-cli[tts]' for `voice tts` (Edge), 'gflow-cli[chain]' for `video chain`/`assemble`/`captions`
-# later: `gflow update` upgrades in place (other commands show a banner when a newer release is out)
+# 1 · Install (uv recommended; also: pip install git+https://github.com/ajithdo/C-F-mcp)
+uv tool install git+https://github.com/ajithdo/C-F-mcp
+uv tool run --from git+https://github.com/ajithdo/C-F-mcp playwright install chromium     # one-time, ~150 MB
+# optional extras: 'supra[tts]' for `voice tts` (Edge), 'supra[chain]' for `video chain`/`assemble`/`captions`
+# later: `supra update` upgrades in place (other commands show a banner when a newer release is out)
 # Windows pip install at 0.99.0 or older? Upgrade once by hand first (#1298):
-#   close every gflow process, then <venv>\Scripts\python.exe -m pip install --upgrade gflow-cli
-#   (keep your extras in the spec, e.g. "gflow-cli[patchright]", or their pins stay behind)
-#   (a --user install: py -3.X -m pip install --user --upgrade gflow-cli; see https://github.com/ffroliva/gflow-cli/blob/main/docs/USAGE.md#gflow-update)
+#   close every supra process, then <venv>\Scripts\python.exe -m pip install --upgrade git+https://github.com/ajithdo/C-F-mcp
+#   (keep your extras in the spec, e.g. "supra[patchright]", or their pins stay behind)
+#   (a --user install: py -3.X -m pip install --user --upgrade git+https://github.com/ajithdo/C-F-mcp; see https://github.com/ajithdo/C-F-mcp/blob/main/docs/USAGE.md#supra-update)
 
 # 2 · Authenticate (one-time, opens a real Chrome window)
-# Behind a proxy (e.g. Clash)? Set GFLOW_CLI_BROWSER_PROXY=http://127.0.0.1:7897 first; mirrors and details: docs/USER_GUIDE.md#15-behind-a-proxy-or-a-package-mirror
-gflow auth login --browser chrome
+# Behind a proxy (e.g. Clash)? Set SUPRA_CLI_BROWSER_PROXY=http://127.0.0.1:7897 first; mirrors and details: docs/USER_GUIDE.md#15-behind-a-proxy-or-a-package-mirror
+supra auth login --browser chrome
 
 # Check the session (spends nothing)
-gflow auth status
-gflow credits user          # Veo credit balance (no browser when the direct read is on and the saved session is accepted; spends nothing)
-gflow capabilities          # what gflow can drive here: yes/no/partial per capability (no call to Flow)
-gflow models list           # image and video models, aliases, durations, live or static retirement dates (no browser, no spend)
-gflow doctor                # read-only pre-flight check; exit 33 means it found something to fix, not a crash
+supra auth status
+supra credits user          # Veo credit balance (no browser when the direct read is on and the saved session is accepted; spends nothing)
+supra capabilities          # what supra can drive here: yes/no/partial per capability (no call to Flow)
+supra models list           # image and video models, aliases, durations, live or static retirement dates (no browser, no spend)
+supra doctor                # read-only pre-flight check; exit 33 means it found something to fix, not a crash
 # Every error says whether Flow may have charged you and what to do next: docs/ERRORS.md
 
 # 3 · Generate
-gflow image t2i "a hot air balloon over Tokyo at sunrise"
+supra image t2i "a hot air balloon over Tokyo at sunrise"
 # or:
-gflow video t2v "Slow cinematic push-in on a sunlit forest clearing" --aspect 16:9
+supra video t2v "Slow cinematic push-in on a sunlit forest clearing" --aspect 16:9
 # or mint a reusable Character (face + body reference); it needs a project id:
-# `gflow project create` makes a project; `gflow project list` shows the projects recorded in the local catalog
-gflow character create --project <project-id> --name "Aria" --face-prompt "..." --body-prompt "..."
-# or build one from your own images (free; see docs/USAGE.md, `gflow character create`):
-gflow character create --project <project-id> --name "Aria" --image face.png --body-image body.png
+# `supra project create` makes a project; `supra project list` shows the projects recorded in the local catalog
+supra character create --project <project-id> --name "Aria" --face-prompt "..." --body-prompt "..."
+# or build one from your own images (free; see docs/USAGE.md, `supra character create`):
+supra character create --project <project-id> --name "Aria" --image face.png --body-image body.png
 ```
 
-Outputs land under `$GFLOW_CLI_OUTPUT_DIR` (default: `gflow-cli` in your platform's Downloads folder, typically `~/Downloads/gflow-cli`), or you can route them to S3, MinIO, or Google Cloud Storage with [`GFLOW_CLI_STORAGE_URI`](docs/EXTERNAL_STORAGE.md). The first call takes 30 to 90 seconds while Chromium warms up; later calls reuse the warm session.
+Outputs land under `$SUPRA_CLI_OUTPUT_DIR` (default: `supra` in your platform's Downloads folder, typically `~/Downloads/supra`), or you can route them to S3, MinIO, or Google Cloud Storage with [`SUPRA_CLI_STORAGE_URI`](docs/EXTERNAL_STORAGE.md). The first call takes 30 to 90 seconds while Chromium warms up; later calls reuse the warm session.
 
-To save one result at an exact path, pass `--out-file PATH` (for example `gflow image t2i "..." --out-file hero.png`). Use `-o/--output` to select the output format (`json|table|id`). Non-format arguments to `-o` fail fast with exit 2 reminding you to use `--out-file`. See [USAGE](docs/USAGE.md#gflow-image-t2i).
+To save one result at an exact path, pass `--out-file PATH` (for example `supra image t2i "..." --out-file hero.png`). Use `-o/--output` to select the output format (`json|table|id`). Non-format arguments to `-o` fail fast with exit 2 reminding you to use `--out-file`. See [USAGE](docs/USAGE.md#supra-image-t2i).
 
-Scripts that branch on exit codes can opt in to the stable core now (0 ok, 1 error, 2 usage, 3 auth, 130 interrupted) by setting `GFLOW_CLI_EXIT_CODES=2`. It becomes the default in a later release. See [ERRORS: the stable core](docs/ERRORS.md#exit-codes-the-stable-core-opt-in-in-this-release).
+Scripts that branch on exit codes can opt in to the stable core now (0 ok, 1 error, 2 usage, 3 auth, 130 interrupted) by setting `SUPRA_CLI_EXIT_CODES=2`. It becomes the default in a later release. See [ERRORS: the stable core](docs/ERRORS.md#exit-codes-the-stable-core-opt-in-in-this-release).
 
 > **Why `--browser chrome`?** It is the only strategy that marks the profile as a real-Chrome profile, which is what later generation runs open it with. The default `auto` picks it whenever Chrome is installed — see [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
 
@@ -218,13 +213,13 @@ Scripts that branch on exit codes can opt in to the stable core now (0 ok, 1 err
 > uv tool install --force --with playwright==1.65.2 .
 > ```
 >
-> Installing from PyPI (`uv tool install gflow-cli`) is unaffected — the published range is upper-bounded. Check what you actually have with `uv tool run --from gflow-cli python -c "import importlib.metadata as m; print(m.version('playwright'))"`.
+> Installing from GitHub (`uv tool install git+https://github.com/ajithdo/C-F-mcp`) is unaffected — the published range is upper-bounded. Check what you actually have with `uv tool run --from git+https://github.com/ajithdo/C-F-mcp python -c "import importlib.metadata as m; print(m.version('playwright'))"`.
 
 For the full 10-minute walkthrough with troubleshooting and multi-account setup, see **[USER_GUIDE: Journey 1](docs/USER_GUIDE.md#journey-1--first-time-setup-10-minutes)**.
 
-## Which Google Flow models does gflow-cli support?
+## Which Google Flow models does supra support?
 
-`gflow models list` prints the full list from the installed version (including `veo-lite-lp`, a lower-priority Veo 3.1 Lite). Its `retires on` column reads retirement dates from Flow's live model catalog (page-free, cached 24 h per profile; pass `--refresh` to re-read) when a saved session is available, falling back to the built-in static dates with no browser and no spend.
+`supra models list` prints the full list from the installed version (including `veo-lite-lp`, a lower-priority Veo 3.1 Lite). Its `retires on` column reads retirement dates from Flow's live model catalog (page-free, cached 24 h per profile; pass `--refresh` to re-read) when a saved session is available, falling back to the built-in static dates with no browser and no spend.
 
 | Kind | Model | Alias | Max length / refs |
 |---|---|---|---|
@@ -240,36 +235,36 @@ For the full 10-minute walkthrough with troubleshooting and multi-account setup,
 
 For the three models Flow retires on 2026-12-07, use `veo-lite` or `omni-1.2` instead ([known issue](KNOWN_ISSUES.md#flow-retires-omni-11-flash-veo-31-fast-and-veo-31-quality-on-2026-12-07)).
 
-Video comes in 16:9 and 9:16; images in 16:9, 4:3, 1:1, 3:4 and 9:16. Which models and durations your account sees depends on your Flow plan; `gflow capabilities` reports what this install can drive.
+Video comes in 16:9 and 9:16; images in 16:9, 4:3, 1:1, 3:4 and 9:16. Which models and durations your account sees depends on your Flow plan; `supra capabilities` reports what this install can drive.
 
-## How does gflow-cli protect my Flow credits and my account?
+## How does supra protect my Flow credits and my account?
 
 - **Only video spends credits.** Image generation spends no credits (it counts against a daily image quota), and Scene stitching is free.
-- **A server that cannot spend.** `gflow mcp run --no-spend` never registers the credit-spending tools, so an agent cannot call them at all.
+- **A server that cannot spend.** `supra mcp run --no-spend` never registers the credit-spending tools, so an agent cannot call them at all.
 - **Cost before commitment on multi-clip runs.** `video chain`, `video extend` and `movie run` take `--dry-run` to show the plan without submitting anything, and `chain` and `extend` ask before they spend.
-- **Never billed twice.** A billed request is sent once and never retried automatically, and `gflow run --resume` regenerates only the rows the local catalog does not already hold.
+- **Never billed twice.** A billed request is sent once and never retried automatically, and `supra run --resume` regenerates only the rows the local catalog does not already hold.
 - **Every error says whether you were charged.** Errors carry `charged: yes | no | maybe` and a `next_action` (`retry`, `reauth`, `reconcile`) in both the CLI's `--json` output and MCP replies ([ERRORS](docs/ERRORS.md)).
-- **Paced, not disguised.** gflow paces its submissions, and the commands that still drive Flow's interface use randomised interaction timing. The headless browser reports itself as `HeadlessChrome`. It does no IP rotation, uses no proxy unless you set one, and does no fingerprint spoofing by default ([ACCOUNT_SAFETY](docs/ACCOUNT_SAFETY.md)).
+- **Paced, not disguised.** supra paces its submissions, and the commands that still drive Flow's interface use randomised interaction timing. The headless browser reports itself as `HeadlessChrome`. It does no IP rotation, uses no proxy unless you set one, and does no fingerprint spoofing by default ([ACCOUNT_SAFETY](docs/ACCOUNT_SAFETY.md)).
 - **Fails loudly.** When Flow's interface changes, the run stops with a distinct exit code (selector drift is exit 23) instead of guessing.
 
-## How does gflow-cli compare with other Google Flow automation tools?
+## How does supra compare with other Google Flow automation tools?
 
 Compared from each project's own README on 2026-11-25. "—" means that README does not state it.
 
-| | gflow-cli | [GTAI-1/flow-mcp](https://github.com/GTAI-1/flow-mcp) | [ByteLandTechnology/flow-mcp](https://github.com/ByteLandTechnology/flow-mcp) | [kodelyx/flow-agent](https://github.com/kodelyx/flow-agent) | [swissmarley/gflow-cli](https://github.com/swissmarley/gflow-cli) | [crisng95/flowkit](https://github.com/crisng95/flowkit) |
+| | supra | [GTAI-1/flow-mcp](https://github.com/GTAI-1/flow-mcp) | [ByteLandTechnology/flow-mcp](https://github.com/ByteLandTechnology/flow-mcp) | [kodelyx/flow-agent](https://github.com/kodelyx/flow-agent) | [swissmarley/supra](https://github.com/swissmarley/supra) | [crisng95/flowkit](https://github.com/crisng95/flowkit) |
 |---|---|---|---|---|---|---|
 | Surfaces | CLI and MCP server (35 tools), parity enforced in CI | MCP server, local web panel | MCP server | CLI, MCP server (5 tools), OpenAI-compatible REST API | CLI | Chrome extension, local REST API, dashboards |
-| Install | `uv tool install gflow-cli` (PyPI) | git clone, npm build | npm, binaries | clone, `pip install -e`, unpacked Chrome extension, bridge process | npm | git clone, load unpacked extension |
+| Install | `uv tool install git+https://github.com/ajithdo/C-F-mcp` (GitHub) | git clone, npm build | npm, binaries | clone, `pip install -e`, unpacked Chrome extension, bridge process | npm | git clone, load unpacked extension |
 | Official MCP Registry | Yes | — | — | — | no MCP | no MCP |
-| MCP over HTTP | Yes (`gflow serve`) | — | — | SSE (per its `docs/MCP_GUIDE.md`) | no MCP | no MCP |
+| MCP over HTTP | Yes (`supra serve`) | — | — | SSE (per its `docs/MCP_GUIDE.md`) | no MCP | no MCP |
 | macOS / Windows / Linux | All three | macOS, Windows | All three | — | — | macOS, Linux; Windows through WSL or Git Bash |
 | Licence | MIT | — | MIT | MIT (README; no licence file in the repository) | MIT | MIT |
 | Video, image, start/end frames, references | Yes | Yes | Yes | Text- and image-to-video, text-to-image | Yes | Yes |
 | Extend past 8 s | Yes | Yes | Yes | — | Yes (to 148 s) | — |
 | Characters | Yes | Yes, with edit | Yes, with edit | — | Yes | Yes |
 | Upscale | Video 4K/1080p, image 2K/4K | 1080p, 2K | — | — | 2K, 4K | Image 2K/4K export; video upscale not ported |
-| OpenAI-compatible API | Images (`POST /v1/images/generations` and `/v1/images/edits` on `gflow serve`); video planned ([#1365](https://github.com/ffroliva/gflow-cli/issues/1365)) | — | — | Yes | — | — |
-| Pool credits across Google accounts | No (one profile per call; switch with `gflow auth use`) | — | — | Yes | — | — |
+| OpenAI-compatible API | Images (`POST /v1/images/generations` and `/v1/images/edits` on `supra serve`); video planned ([#1365](https://github.com/ffroliva/gflow-cli/issues/1365)) | — | — | Yes | — | — |
+| Pool credits across Google accounts | No (one profile per call; switch with `supra auth use`) | — | — | Yes | — | — |
 | Spend lockout for agents (`--no-spend`) | Yes | — | — | — | — | — |
 | `charged` field on every error | Yes | — | — | — | — | — |
 | Per-call credit cap | Yes (`--max-credits`, read from Flow's own quote) | Yes (`max_credits`) | — | — | — | — |
@@ -286,17 +281,17 @@ The full list of planned items is in [#1367](https://github.com/ffroliva/gflow-c
 
 ## Frequently asked questions
 
-### Is gflow-cli an official Google tool?
+### Is supra an official Google tool?
 
 No. It is an independent, MIT-licensed project that drives your own signed-in Google Flow session.
 
-### Is this the gflow-cli package on npm or JSR?
+### Is this the supra package on npm or JSR?
 
-No. Other projects use the name, including Node.js packages on npm and JSR. This gflow-cli is the Python package on PyPI, maintained at [github.com/ffroliva/gflow-cli](https://github.com/ffroliva/gflow-cli) and listed in the MCP Registry as `io.github.ffroliva/gflow-cli`.
+No. Other projects use the name, including Node.js packages on npm and JSR. This supra is a Python package installed from GitHub (the PyPI name `supra` belongs to an unrelated project), maintained at [github.com/ajithdo/C-F-mcp](https://github.com/ajithdo/C-F-mcp) and listed in the MCP Registry as `io.github.ajithdo/supra`.
 
 ### Do I need a Gemini or Vertex AI API key?
 
-No. gflow-cli uses your Google account's Flow access and Flow credits, not the pay-per-use API.
+No. supra uses your Google account's Flow access and Flow credits, not the pay-per-use API.
 
 ### Does it cost anything?
 
@@ -304,7 +299,7 @@ The tool is free. Video generation spends your Flow credits; image generation sp
 
 ### Can an AI agent spend my credits without asking?
 
-Not when you register `gflow mcp run --no-spend`: the credit-spending tools are never registered. The Claude Code plugin also ships disabled.
+Not when you register `supra mcp run --no-spend`: the credit-spending tools are never registered. The Claude Code plugin also ships disabled.
 
 ### Does it run headless or on a server?
 
@@ -316,40 +311,40 @@ Yes. It drives both Flow frontends and chooses the driver from the host that Flo
 
 ### Which Python version?
 
-Python 3.11 or newer. `uv tool install gflow-cli` handles it for you.
+Python 3.11 or newer. `uv tool install git+https://github.com/ajithdo/C-F-mcp` handles it for you.
 
 ### Is there a Google Flow API?
 
-Google does not publish a public Flow API. gflow-cli drives your own signed-in Flow session and exposes it as a command-line tool, MCP tools and an OpenAI-compatible image endpoint (`gflow serve`: `POST /v1/images/generations`, `/v1/images/edits`, `GET /v1/models`).
+Google does not publish a public Flow API. supra drives your own signed-in Flow session and exposes it as a command-line tool, MCP tools and an OpenAI-compatible image endpoint (`supra serve`: `POST /v1/images/generations`, `/v1/images/edits`, `GET /v1/models`).
 
 ### Is there a Veo 3 CLI?
 
-Yes. `gflow video t2v`, `i2v` and `r2v` generate Veo 3.1 video from the terminal, and the same operations are MCP tools. Omni models use the same commands.
+Yes. `supra video t2v`, `i2v` and `r2v` generate Veo 3.1 video from the terminal, and the same operations are MCP tools. Omni models use the same commands.
 
 ### Where is Google Flow available?
 
-Google lists the supported countries and territories in [Where you can use Google Flow](https://support.google.com/flow/answer/16353544). gflow-cli adds no regional access. If your network needs a proxy or a package mirror, see [Behind a proxy or a package mirror](https://github.com/ffroliva/gflow-cli/blob/develop/docs/USER_GUIDE.md#15-behind-a-proxy-or-a-package-mirror).
+Google lists the supported countries and territories in [Where you can use Google Flow](https://support.google.com/flow/answer/16353544). supra adds no regional access. If your network needs a proxy or a package mirror, see [Behind a proxy or a package mirror](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/USER_GUIDE.md#15-behind-a-proxy-or-a-package-mirror).
 
 
-## Made with gflow-cli: a talking avatar
+## Made with supra: a talking avatar
 
-[![Avalyn, a Google Flow avatar made with gflow-cli: watch on YouTube](https://img.youtube.com/vi/4In3FZYw5S4/maxresdefault.jpg)](https://youtu.be/4In3FZYw5S4)
+[![Avalyn, a Google Flow avatar made with supra: watch on YouTube](https://img.youtube.com/vi/4In3FZYw5S4/maxresdefault.jpg)](https://youtu.be/4In3FZYw5S4)
 
-Avalyn is one consistent character, speaking three lines across three camera angles. Every shot was generated on Google Flow by gflow-cli (Nano Banana 2 for the portrait, Veo Omni 1.2 Flash for the takes), with no clicks in the Flow UI: a character with a voice, three reference-to-video takes, a lip-sync check per take, and `gflow video assemble` to join them. The TV graphics are a [Remotion composition](https://github.com/ffroliva/gflow-cli-remotion).
+Avalyn is one consistent character, speaking three lines across three camera angles. Every shot was generated on Google Flow by supra (Nano Banana 2 for the portrait, Veo Omni 1.2 Flash for the takes), with no clicks in the Flow UI: a character with a voice, three reference-to-video takes, a lip-sync check per take, and `supra video assemble` to join them. The TV graphics are a [Remotion composition](https://github.com/ajithdo/C-F-mcp-remotion).
 
 **Make your own:** the [avatar video recipe](docs/AVATAR_VIDEO_RECIPE.md) lists the requirements, the engines and every command, and [`examples/avatar-video/`](examples/avatar-video/) has the prompts and a script that runs it end to end (at most 48 Flow credits). The script checks lip sync unless `SKIP_QA` is set, and does not check the words: watch each take before you publish the cut.
 
 ## Examples
 
-One command in, real Flow output back. Left: `gflow image t2i` generating a photorealistic scene in your library. Right: a frame-to-frame transform.
+One command in, real Flow output back. Left: `supra image t2i` generating a photorealistic scene in your library. Right: a frame-to-frame transform.
 
-![gflow-cli examples: text-to-image generation, and a before/after frame transform](https://raw.githubusercontent.com/ffroliva/gflow-cli/main/docs/assets/examples.webp)
+![supra examples: text-to-image generation, and a before/after frame transform](https://raw.githubusercontent.com/ajithdo/C-F-mcp/main/docs/assets/examples.webp)
 
 ## Demo
 
-![gflow image t2i runs a single 9:16 prompt, streams structlog output, and writes a PNG to disk](https://raw.githubusercontent.com/ffroliva/gflow-cli/main/docs/assets/example-run.gif)
+![supra image t2i runs a single 9:16 prompt, streams structlog output, and writes a PNG to disk](https://raw.githubusercontent.com/ajithdo/C-F-mcp/main/docs/assets/example-run.gif)
 
-A single `gflow image t2i "..." --aspect 9:16 --model nano2` call against a logged-in Flow profile. The terminal streams the run's `structlog` JSON, then lists the written PNG. Chrome starts headless only to mint the reCAPTCHA token; the request itself goes to Flow over direct HTTP, so no browser window opens.
+A single `supra image t2i "..." --aspect 9:16 --model nano2` call against a logged-in Flow profile. The terminal streams the run's `structlog` JSON, then lists the written PNG. Chrome starts headless only to mint the reCAPTCHA token; the request itself goes to Flow over direct HTTP, so no browser window opens.
 
 Reproduce the recording with [`scripts/record_demo.ps1`](scripts/record_demo.ps1) (Windows, OBS, ffmpeg, gifski). More formats, including the side-by-side split-screen: **[docs/DEMOS.md](docs/DEMOS.md)**.
 
@@ -357,14 +352,14 @@ Reproduce the recording with [`scripts/record_demo.ps1`](scripts/record_demo.ps1
 
 [**docs/INDEX.md**](docs/INDEX.md) is the master routing layer. Quick links:
 
-**Usage data:** gflow stores local usage counters and, after an interactive notice (and explicit consent in the EU/EEA), uploads weekly totals without an identifier. See [the privacy notice](docs/TELEMETRY.md) and [how to turn it off](docs/TELEMETRY.md#turn-usage-uploads-off-or-on).
+**Usage data:** supra stores local usage counters and, after an interactive notice (and explicit consent in the EU/EEA), uploads weekly totals without an identifier. See [the privacy notice](docs/TELEMETRY.md) and [how to turn it off](docs/TELEMETRY.md#turn-usage-uploads-off-or-on).
 
 | Topic | Read |
 |---|---|
 | 🎯 **Getting started** | [User Guide](docs/USER_GUIDE.md) · [Usage](docs/USAGE.md) · [Configuration](docs/CONFIGURATION.md) |
 | **Storage & catalog** | [External Storage](docs/EXTERNAL_STORAGE.md) · [Data Layer](docs/DATA_LAYER.md) |
-| 🎭 **Characters** | [Characters](docs/CHARACTER.md), reusable subjects (`gflow character`) |
-| 🤖 **Agentic & automation** | [Instructions](docs/INSTRUCTIONS.md) (`gflow instructions`, persistent brief cards) · [Movie](docs/MOVIE.md) (`gflow movie`, multi-scene manifests) · [Tools](docs/TOOLS.md) (`--tool`, prompt rewriting) · [MCP server](docs/MCP.md) (`gflow mcp run` / `gflow serve`) |
+| 🎭 **Characters** | [Characters](docs/CHARACTER.md), reusable subjects (`supra character`) |
+| 🤖 **Agentic & automation** | [Instructions](docs/INSTRUCTIONS.md) (`supra instructions`, persistent brief cards) · [Movie](docs/MOVIE.md) (`supra movie`, multi-scene manifests) · [Tools](docs/TOOLS.md) (`--tool`, prompt rewriting) · [MCP server](docs/MCP.md) (`supra mcp run` / `supra serve`) |
 | 🔐 **Auth & sessions** | [Authentication](docs/AUTHENTICATION.md) · [Known issues](KNOWN_ISSUES.md) |
 | 📣 **Where to install from** | [Marketplaces](docs/MARKETPLACES.md) (every channel and what each actually delivers) · [Container](docs/CONTAINER.md) (why the image introspects but cannot generate) |
 | 🏗️ **Internals** | [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Usage data notice](docs/TELEMETRY.md) · [Debugging](docs/DEBUGGING.md) |
@@ -373,32 +368,32 @@ Reproduce the recording with [`scripts/record_demo.ps1`](scripts/record_demo.ps1
 
 ## For AI agents & LLMs
 
-gflow-cli ships four agent entry points. Pick the one your tool reads first.
+supra ships four agent entry points. Pick the one your tool reads first.
 
 | File | Audience | Tools |
 |---|---|---|
 | [**AGENTS.md**](AGENTS.md) | Universal coding-agent spec | Cursor · Codex · Aider · Antigravity · Jules · Devin · Windsurf · Zed · Warp · opencode · Copilot |
 | [**CLAUDE.md**](CLAUDE.md) | Claude Code's auto-loaded memory | Claude Code |
 | [**llms.txt**](llms.txt) | LLM-readable summary (llmstxt.org format) | Paste into ChatGPT, Claude, or Gemini to onboard the model |
-| [`skills/gflow-cli/SKILL.md`](skills/gflow-cli/SKILL.md) | Claude Code Skill | Symlink into `~/.claude/skills/` |
+| [`skills/supra/SKILL.md`](skills/supra/SKILL.md) | Claude Code Skill | Symlink into `~/.claude/skills/` |
 
-An agent can also read the whole command tree from the CLI itself: `gflow --help --json`. Once per session, it should read `gflow docs overview` (the MCP server sends the same brief as its initialization instructions); MCP clients read every published page (or individual `##` sections) as the resources `gflow://docs`, `gflow://docs/{topic}`, and `gflow://docs/{topic}/{section}`, and each error's `docs` member names the topic to read next.
+An agent can also read the whole command tree from the CLI itself: `supra --help --json`. Once per session, it should read `supra docs overview` (the MCP server sends the same brief as its initialization instructions); MCP clients read every published page (or individual `##` sections) as the resources `supra://docs`, `supra://docs/{topic}`, and `supra://docs/{topic}/{section}`, and each error's `docs` member names the topic to read next.
 
 To connect an MCP client, see [How do I connect Claude Code, Cursor or Codex to Google Flow?](#how-do-i-connect-claude-code-cursor-or-codex-to-google-flow)
 
 Onboard any agent in one line. Paste this into your agent of choice:
 
-> *"Read [AGENTS.md](https://github.com/ffroliva/gflow-cli/blob/main/AGENTS.md) and [docs/INDEX.md](https://github.com/ffroliva/gflow-cli/blob/main/docs/INDEX.md), then help me with my Flow batch."*
+> *"Read [AGENTS.md](https://github.com/ajithdo/C-F-mcp/blob/main/AGENTS.md) and [docs/INDEX.md](https://github.com/ajithdo/C-F-mcp/blob/main/docs/INDEX.md), then help me with my Flow batch."*
 
 ## Architecture & current limitations
 
 ```text
-gflow CLI / MCP server
+supra CLI / MCP server
    ├─ measured shapes ─→ headless Chrome mints the reCAPTCHA token ─→ direct HTTP ─→ Flow
    └─ other surfaces  ─→ headed Chrome drives Flow's interface (ui_automation)    ─→ Flow
 ```
 
-**Current transport.** For the request shapes that have been measured, gflow-cli starts Chrome headless only to mint the reCAPTCHA token and sends the request to Flow over direct HTTP: text-to-image, image-to-image with one in-project reference or one saved character, the image rows of `gflow run` that carry no reference, text-to-video at measured settings, image-to-video from a local start frame, the 1080p video upscale, and the 2K image upscale. `gflow serve` and `gflow mcp run` follow the same rules. Flow refuses some submits as unusual activity without billing them; such a refusal is retried once, from a new headless browser process (a headed one for an image upscale under `auto`). `GFLOW_CLI_BROWSER_VISIBILITY` (`auto`, `headless`, `headed`; default `auto`) or `--browser-visibility headed` shows the window. The per-command list is in [BROWSER_MODES](docs/BROWSER_MODES.md); the evidence is the [direct video and headless mint spike](https://github.com/ffroliva/gflow-cli/blob/main/docs/superpowers/spikes/2026-11-27-direct-video-and-headless-mint.md) ([#1371](https://github.com/ffroliva/gflow-cli/issues/1371)). How the product worked before v0.108.0 is recorded once, in [ARCHITECTURE § Before v0.108.0](docs/ARCHITECTURE.md#before-v01080-a-headed-browser-for-generation).
+**Current transport.** For the request shapes that have been measured, supra starts Chrome headless only to mint the reCAPTCHA token and sends the request to Flow over direct HTTP: text-to-image, image-to-image with one in-project reference or one saved character, the image rows of `supra run` that carry no reference, text-to-video at measured settings, image-to-video from a local start frame, the 1080p video upscale, and the 2K image upscale. `supra serve` and `supra mcp run` follow the same rules. Flow refuses some submits as unusual activity without billing them; such a refusal is retried once, from a new headless browser process (a headed one for an image upscale under `auto`). `SUPRA_CLI_BROWSER_VISIBILITY` (`auto`, `headless`, `headed`; default `auto`) or `--browser-visibility headed` shows the window. The per-command list is in [BROWSER_MODES](docs/BROWSER_MODES.md); the evidence is the [direct video and headless mint spike](https://github.com/ajithdo/C-F-mcp/blob/main/docs/superpowers/spikes/2026-11-27-direct-video-and-headless-mint.md) ([#1371](https://github.com/ffroliva/gflow-cli/issues/1371)). How the product worked before v0.108.0 is recorded once, in [ARCHITECTURE § Before v0.108.0](docs/ARCHITECTURE.md#before-v01080-a-headed-browser-for-generation).
 
 **Two Flow frontends:** Google is moving accounts from `labs.google` to `flow.google.com` ([#639](https://github.com/ffroliva/gflow-cli/issues/639)). It is the same product with a different widget toolkit and wire protocol (`batchexecute` instead of `aisandbox-pa`). The migrated driver covers:
 
@@ -406,9 +401,9 @@ gflow CLI / MCP server
 - text-to-image and image-to-image from local files;
 - a single-segment `video extend`.
 
-Image generation supports Nano Banana 2.1 (`nano2`, [#958](https://github.com/ffroliva/gflow-cli/issues/958)), 2 Lite and Pro. It supports the five aspect ratios measured on that host (16:9, 4:3, 1:1, 3:4, 9:16) and counts 1–4. An existing project is required at the transport boundary. Images can tag a character by `@Name`. Reference-to-video takes a named character with `--reference-entity` and `--reference-entity-name` ([#723](https://github.com/ffroliva/gflow-cli/issues/723)). An account that is served the **agent-only** composer ([#799](https://github.com/ffroliva/gflow-cli/issues/799)) gets text-to-image and text-to-video only. An image `--ref <uuid>` ([#995](https://github.com/ffroliva/gflow-cli/issues/995)) or a video `i2v` `--initial-frame` / `--end-frame <uuid>` ([#1542](https://github.com/ffroliva/gflow-cli/issues/1542)) is bound in place, with no upload, when the catalog records it in the same `--project` with a stored Flow caption. One image `--ref <uuid>` from another project, or one gflow never catalogued, is sent by its id with the default `nano2` model ([#933](https://github.com/ffroliva/gflow-cli/issues/933)).
+Image generation supports Nano Banana 2.1 (`nano2`, [#958](https://github.com/ffroliva/gflow-cli/issues/958)), 2 Lite and Pro. It supports the five aspect ratios measured on that host (16:9, 4:3, 1:1, 3:4, 9:16) and counts 1–4. An existing project is required at the transport boundary. Images can tag a character by `@Name`. Reference-to-video takes a named character with `--reference-entity` and `--reference-entity-name` ([#723](https://github.com/ffroliva/gflow-cli/issues/723)). An account that is served the **agent-only** composer ([#799](https://github.com/ffroliva/gflow-cli/issues/799)) gets text-to-image and text-to-video only. An image `--ref <uuid>` ([#995](https://github.com/ffroliva/gflow-cli/issues/995)) or a video `i2v` `--initial-frame` / `--end-frame <uuid>` ([#1542](https://github.com/ffroliva/gflow-cli/issues/1542)) is bound in place, with no upload, when the catalog records it in the same `--project` with a stored Flow caption. One image `--ref <uuid>` from another project, or one supra never catalogued, is sent by its id with the default `nano2` model ([#933](https://github.com/ffroliva/gflow-cli/issues/933)).
 
-These keep the labs driver until they are ported: other UUID media references, an entity id without a name, instructions, Imagen 4, and the rest of the matrix (`GFLOW_CLI_FLOW_HOST`, see [CONFIGURATION](docs/CONFIGURATION.md#gflow_cli_flow_host)).
+These keep the labs driver until they are ported: other UUID media references, an entity id without a name, instructions, Imagen 4, and the rest of the matrix (`SUPRA_CLI_FLOW_HOST`, see [CONFIGURATION](docs/CONFIGURATION.md#supra_cli_flow_host)).
 
 **Remaining limits.**
 
@@ -429,36 +424,33 @@ These keep the labs driver until they are ported: other UUID media references, a
 
 Beyond single generations:
 
-- `gflow movie` renders multi-scene manifests;
-- `gflow instructions` manages persistent Agent-Mode brief cards (credits-free);
-- `gflow character` handles reusable subjects;
-- `gflow scene` does credit-free server-side stitching;
+- `supra movie` renders multi-scene manifests;
+- `supra instructions` manages persistent Agent-Mode brief cards (credits-free);
+- `supra character` handles reusable subjects;
+- `supra scene` does credit-free server-side stitching;
 - `--tool` applies prompt-rewriting tools.
 
-An MCP server (`gflow mcp run` for stdio, `gflow serve` for Streamable HTTP) exposes the core surface to AI agents. A CI-enforced CLI↔MCP parity contract keeps the two surfaces in step.
+An MCP server (`supra mcp run` for stdio, `supra serve` for Streamable HTTP) exposes the core surface to AI agents. A CI-enforced CLI↔MCP parity contract keeps the two surfaces in step.
 
 Full milestone history lives in [CHANGELOG.md](CHANGELOG.md). Where the project is heading: [ROADMAP.md](ROADMAP.md).
 
-## Support gflow-cli
+## Support supra
 
-gflow-cli is maintained by one person. Every release is verified against real Google Flow, which spends real AI credits. Sponsorship pays for that verification.
+supra is maintained by one person. Every release is verified against real Google Flow, which spends real AI credits. Sponsorship pays for that verification.
 
-[![Sponsor $5 one-time](https://img.shields.io/badge/☕_sponsor-$5_one--time-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ffroliva/sponsorships?frequency=one-time&amount=5)
-[![Sponsor $5 a month](https://img.shields.io/badge/💖_sponsor-$5_a_month-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ffroliva/sponsorships?frequency=monthly&amount=5)
+Relying on supra at work, or want to reach its users? Companies can sponsor a featured banner or a sponsor row here, each with a tracked link. Details: [docs/SPONSORS.md](docs/SPONSORS.md).
 
-Relying on gflow-cli at work, or want to reach its users? Companies can sponsor a featured banner or a sponsor row here, each with a tracked link. Details: [docs/SPONSORS.md](docs/SPONSORS.md).
-
-Patched gflow-cli in your fork? Please [open an issue](https://github.com/ffroliva/gflow-cli/issues) or a pull request — a fix that lands upstream helps everyone.
+Patched supra in your fork? Please [open an issue](https://github.com/ajithdo/C-F-mcp/issues) or a pull request — a fix that lands upstream helps everyone.
 
 ### Hall of fame
 
 <!-- sponsors:start -->
-No sponsors yet. <a href="https://github.com/sponsors/ffroliva/sponsorships?frequency=one-time&amp;amount=5">Be the first</a> — every public sponsor is listed here.
+No sponsors yet.
 <!-- sponsors:end -->
 
 ## License & legal
 
-[MIT License](LICENSE) © 2026 Flavio Oliva (`ffroliva`). The MIT license covers `gflow-cli`'s code only. It grants no rights to Flow, Veo model output, or any Google service. Google's own terms (Labs Additional Terms and any plan-specific subscription terms) govern your generations. See the [DISCLAIMER](DISCLAIMER.md).
+[MIT License](LICENSE) © 2026 Flavio Oliva (`ffroliva`), © 2026 Supra. supra is based on [gflow-cli](https://github.com/ffroliva/gflow-cli) by ffroliva. The MIT license covers `supra`'s code only. It grants no rights to Flow, Veo model output, or any Google service. Google's own terms (Labs Additional Terms and any plan-specific subscription terms) govern your generations. See the [DISCLAIMER](DISCLAIMER.md).
 
 ## Acknowledgements
 
@@ -470,37 +462,21 @@ No sponsors yet. <a href="https://github.com/sponsors/ffroliva/sponsorships?freq
 
 ## Stats
 
-[![GitHub stars](https://img.shields.io/github/stars/ffroliva/gflow-cli?style=social&cacheSeconds=3600)](https://github.com/ffroliva/gflow-cli/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/ffroliva/gflow-cli?style=social&cacheSeconds=3600)](https://github.com/ffroliva/gflow-cli/network/members)
-[![GitHub watchers](https://img.shields.io/github/watchers/ffroliva/gflow-cli?style=social&cacheSeconds=3600)](https://github.com/ffroliva/gflow-cli/watchers)
-[![GitHub issues](https://img.shields.io/github/issues/ffroliva/gflow-cli?cacheSeconds=3600)](https://github.com/ffroliva/gflow-cli/issues)
-[![GitHub pull requests](https://img.shields.io/github/issues-pr/ffroliva/gflow-cli?cacheSeconds=3600)](https://github.com/ffroliva/gflow-cli/pulls)
-[![GitHub last commit](https://img.shields.io/github/last-commit/ffroliva/gflow-cli?cacheSeconds=3600)](https://github.com/ffroliva/gflow-cli/commits/main)
-[![GitHub repo size](https://img.shields.io/github/repo-size/ffroliva/gflow-cli?cacheSeconds=3600)](https://github.com/ffroliva/gflow-cli)
-[![PyPI downloads](https://static.pepy.tech/badge/gflow-cli/month)](https://pepy.tech/project/gflow-cli)
+[![GitHub stars](https://img.shields.io/github/stars/ajithdo/C-F-mcp?style=social&cacheSeconds=3600)](https://github.com/ajithdo/C-F-mcp/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/ajithdo/C-F-mcp?style=social&cacheSeconds=3600)](https://github.com/ajithdo/C-F-mcp/network/members)
+[![GitHub watchers](https://img.shields.io/github/watchers/ajithdo/C-F-mcp?style=social&cacheSeconds=3600)](https://github.com/ajithdo/C-F-mcp/watchers)
+[![GitHub issues](https://img.shields.io/github/issues/ajithdo/C-F-mcp?cacheSeconds=3600)](https://github.com/ajithdo/C-F-mcp/issues)
+[![GitHub pull requests](https://img.shields.io/github/issues-pr/ajithdo/C-F-mcp?cacheSeconds=3600)](https://github.com/ajithdo/C-F-mcp/pulls)
+[![GitHub last commit](https://img.shields.io/github/last-commit/ajithdo/C-F-mcp?cacheSeconds=3600)](https://github.com/ajithdo/C-F-mcp/commits/main)
+[![GitHub repo size](https://img.shields.io/github/repo-size/ajithdo/C-F-mcp?cacheSeconds=3600)](https://github.com/ajithdo/C-F-mcp)
 
 ### Project quality
 
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=ffroliva_gflow-cli&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ffroliva_gflow-cli)
-[![Release](https://github.com/ffroliva/gflow-cli/actions/workflows/release.yml/badge.svg)](https://github.com/ffroliva/gflow-cli/actions/workflows/release.yml)
+[![Release](https://github.com/ajithdo/C-F-mcp/actions/workflows/release.yml/badge.svg)](https://github.com/ajithdo/C-F-mcp/actions/workflows/release.yml)
 [![Type checked: pyright](https://img.shields.io/badge/type%20checked-pyright-blue.svg)](https://github.com/microsoft/pyright)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 [![Tests: TDD](https://img.shields.io/badge/tests-TDD-brightgreen.svg)](CONTRIBUTING.md)
 [![Platforms: macOS · Windows · Linux](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-lightgrey.svg)](docs/CONFIGURATION.md)
-[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1f6feb.svg)](https://deepwiki.com/ffroliva/gflow-cli)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1f6feb.svg)](https://deepwiki.com/ajithdo/C-F-mcp)
 
-### Star history
-
-<!-- DO NOT strip `sealed_token` from the URLs below. GitHub restricted the public
-     /stargazers endpoint (2026-06-30), so star-history can only build this chart from a
-     token-authenticated request. Its per-repo cache expires in <3 days, so a tokenless
-     URL renders a "GitHub restricted access to star data" placard — served as HTTP 200,
-     which is why nothing catches it. `.github/workflows/star-history-watch.yml` probes
-     for exactly that. The token is sealed with star-history's key and grants metadata
-     read on a public repo; it is safe in a public README, and they recommend it. -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ffroliva/gflow-cli&type=date&theme=dark&legend=top-left&sealed_token=7kTiE_HExjjY2aT7O-_hMxY_Mf6n-ET17mi_RXcRjCSS5rHSBDMd7xFYCzT_yaXhAXrgF8AGTQc6mny_qfuJc7473KGqb-5U41Dpu-tpZIS1IYl-xVQR9ziGJtL0KWQVyWZU1IoUmLWwo43PhgVTo4MJfmWOvluFJq2zlGxE_iLl9wMRgpwQaiC4ufOK" />
-  <img alt="Star history chart for ffroliva/gflow-cli" src="https://api.star-history.com/chart?repos=ffroliva/gflow-cli&type=date&legend=top-left&sealed_token=7kTiE_HExjjY2aT7O-_hMxY_Mf6n-ET17mi_RXcRjCSS5rHSBDMd7xFYCzT_yaXhAXrgF8AGTQc6mny_qfuJc7473KGqb-5U41Dpu-tpZIS1IYl-xVQR9ziGJtL0KWQVyWZU1IoUmLWwo43PhgVTo4MJfmWOvluFJq2zlGxE_iLl9wMRgpwQaiC4ufOK" />
-</picture>
-
-If `gflow-cli` saves you time, please ⭐ the repo. It is the cheapest way to support the project.
+If `supra` saves you time, please ⭐ the repo. It is the cheapest way to support the project.

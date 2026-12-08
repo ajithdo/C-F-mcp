@@ -218,7 +218,7 @@ async def _sample(page: Any, *, samples: int, interval_s: float) -> list[dict[st
 async def _visit(
     client: Any, url: str, *, label: str, samples: int, dismiss: bool = False
 ) -> dict[str, Any]:
-    page = client.transport._page  # noqa: SLF001 - the spike drives gflow's own page
+    page = client.transport._page  # noqa: SLF001 - the spike drives supra's own page
     step(label, f"goto {url}")
     nav_error: str | None = None
     try:
@@ -241,7 +241,7 @@ async def _visit(
     if dismiss:
         # The driver's OWN dismissal, imported rather than reimplemented: a probe that
         # clicked the bar itself would measure my click, not the one that ships.
-        from gflow_cli.api.transports.migrated_composer import (  # noqa: PLC0415
+        from supra.api.transports.migrated_composer import (  # noqa: PLC0415
             MigratedComposer,
         )
 

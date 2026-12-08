@@ -3,7 +3,7 @@
 Binds ``tests/features/character_create_from_prompts.feature``. Selected by
 ``-m e2e_character``; see ``docs/E2E_TESTING.md`` § BDD-bound e2e::
 
-    GFLOW_CLI_E2E_RUN_CHARACTER=1 GFLOW_CLI_E2E_PROFILE=<profile> \\
+    SUPRA_CLI_E2E_RUN_CHARACTER=1 SUPRA_CLI_E2E_PROFILE=<profile> \\
         uv run pytest -m e2e_character tests/e2e/test_character_create_from_prompts_bdd.py -v
 
 **Why an e2e.** Offline tests model the editor's ``C4BZMd`` / ``ogiZ0b`` / ``rzMKMb``
@@ -38,11 +38,11 @@ from typing import Any, TypeVar
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.mcp import character_tools  # noqa: F401  # registers the tool on the server
+from supra.mcp import character_tools  # noqa: F401  # registers the tool on the server
 
 scenarios("../features/character_create_from_prompts.feature")
 
-_RUN_ENV = "GFLOW_CLI_E2E_RUN_CHARACTER"
+_RUN_ENV = "SUPRA_CLI_E2E_RUN_CHARACTER"
 _FACE = "a calm studio portrait of a woman in her forties with short dark hair"
 _BODY = "a long navy wool coat over a grey sweater, dark trousers, leather boots"
 _UNUSUAL = "PUBLIC_ERROR_UNUSUAL_ACTIVITY"
@@ -57,9 +57,9 @@ def world(tmp_path: Path) -> dict[str, Any]:
     return {"tmp": tmp_path}
 
 
-def _gflow(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
+def _supra(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603 - fixed argv, our own CLI
-        [sys.executable, "-m", "gflow_cli", *args, "--profile", env["GFLOW_CLI_PROFILE"], "--json"],
+        [sys.executable, "-m", "supra", *args, "--profile", env["SUPRA_CLI_PROFILE"], "--json"],
         env=env,
         capture_output=True,
         text=True,
@@ -75,11 +75,11 @@ def _ok(proc: subprocess.CompletedProcess[str]) -> dict[str, Any]:
 
 
 def _list(env: dict[str, str], project: str) -> list[dict[str, Any]]:
-    return _ok(_gflow(env, "character", "list", "--project", project))["characters"]
+    return _ok(_supra(env, "character", "list", "--project", project))["characters"]
 
 
 def _new_project(world: dict[str, Any], env: dict[str, str]) -> None:
-    payload = _ok(_gflow(env, "project", "create", "--name", "e2e character from prompts"))
+    payload = _ok(_supra(env, "project", "create", "--name", "e2e character from prompts"))
     world["project"] = str(payload["project_id"])
 
 
@@ -137,7 +137,7 @@ def _cli_create(
     world: dict[str, Any], e2e_env: dict[str, str], name: str, voice: str, pers: str
 ) -> None:
     def attempt() -> subprocess.CompletedProcess[str]:
-        return _gflow(
+        return _supra(
             e2e_env,
             "character",
             "create",
@@ -159,14 +159,14 @@ def _cli_create(
 
 
 async def _call_tool(arguments: dict[str, Any]) -> dict[str, Any]:
-    """Call ``gflow_character_create`` through a real MCP client, as an agent would."""
+    """Call ``supra_character_create`` through a real MCP client, as an agent would."""
     from mcp import Client
 
-    from gflow_cli.mcp.server import server
+    from supra.mcp.server import server
 
     async with Client(server, mode="2026-07-28") as client:
         result = await asyncio.wait_for(
-            client.call_tool("gflow_character_create", arguments), timeout=_TIMEOUT_S
+            client.call_tool("supra_character_create", arguments), timeout=_TIMEOUT_S
         )
     assert result.structured_content is not None, result
     payload = dict(result.structured_content)
@@ -189,7 +189,7 @@ def _mcp_create(
     voice: str,
     pers: str,
 ) -> None:
-    del e2e_profile_dir  # selects the real authenticated gflow home
+    del e2e_profile_dir  # selects the real authenticated supra home
     prompts = {
         "a face prompt": {"face_prompt": _FACE},
         "a face prompt and a body prompt": {"face_prompt": _FACE, "body_prompt": _BODY},
@@ -202,7 +202,7 @@ def _mcp_create(
             **prompts,
             "voice": voice,
             "personality": pers,
-            "profile": e2e_env["GFLOW_CLI_PROFILE"],
+            "profile": e2e_env["SUPRA_CLI_PROFILE"],
         }
         return asyncio.run(_call_tool(arguments))
 
@@ -211,7 +211,7 @@ def _mcp_create(
 
 @when(parsers.parse('the CLI generates "{name}" from a face prompt with --model nanopro'))
 def _cli_refused(world: dict[str, Any], e2e_env: dict[str, str], name: str) -> None:
-    world["proc"] = _gflow(
+    world["proc"] = _supra(
         e2e_env,
         "character",
         "create",

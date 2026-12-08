@@ -5,11 +5,11 @@ disabled" (or 401 for a session without a labs token), so every no-project path 
 creates the project on flow.google.com. Each surface the change touches is driven here,
 and each MCP twin separately — they share a service, not an adapter::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e tests/e2e/test_project_create_e2e.py -v
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e tests/e2e/test_project_create_e2e.py -v
 
 Cost: $0 in credits. ``e2e_auth`` tests create empty projects (free) and, for video,
 intercept the submit with ``route.abort()`` so Flow never sees it. ``e2e_image`` tests use
-Flow's daily image quota. Every created project is titled ``gflow-e2e-864-*``; there is no
+Flow's daily image quota. Every created project is titled ``supra-e2e-864-*``; there is no
 delete route, so remove them in Flow when convenient.
 """
 
@@ -27,29 +27,29 @@ import pytest
 import structlog
 from click.testing import CliRunner
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.submit_policy import not_sent
-from gflow_cli.api.transports import migrated_composer
-from gflow_cli.api.transports.direct_http import DirectHttpTransport
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode
-from gflow_cli.cli import main
-from gflow_cli.config import Settings, reset_settings
-from gflow_cli.errors import (
+from supra.api.client import FlowApiClient
+from supra.api.submit_policy import not_sent
+from supra.api.transports import migrated_composer
+from supra.api.transports.direct_http import DirectHttpTransport
+from supra.api.video import Aspect, GenerateVideoRequest, Mode
+from supra.cli import main
+from supra.config import Settings, reset_settings
+from supra.errors import (
     BrowserSessionClosedError,
     InsufficientCreditsError,
     TransportTimeoutError,
 )
-from gflow_cli.json_output import error_payload
-from gflow_cli.mcp import tools as mcp_tools
+from supra.json_output import error_payload
+from supra.mcp import tools as mcp_tools
 
 pytestmark = pytest.mark.e2e
 
 _UUID = migrated_composer.UUID_RE
 
 
-def _gflow(env: dict[str, str], *args: str) -> dict[str, Any]:
+def _supra(env: dict[str, str], *args: str) -> dict[str, Any]:
     proc = subprocess.run(  # noqa: S603 - fixed argv, our own CLI
-        [sys.executable, "-m", "gflow_cli.cli", *args, "--json"],
+        [sys.executable, "-m", "supra.cli", *args, "--json"],
         env=env,
         capture_output=True,
         text=True,
@@ -66,12 +66,12 @@ def _gflow(env: dict[str, str], *args: str) -> dict[str, Any]:
 
 
 def _title(kind: str) -> str:
-    return f"gflow-e2e-864-{kind}-{uuid.uuid4().hex[:6]}"
+    return f"supra-e2e-864-{kind}-{uuid.uuid4().hex[:6]}"
 
 
 @pytest.fixture
 def auto_host(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
 
 
@@ -96,12 +96,12 @@ async def test_cli_project_create_and_rename_land_on_flow(
     e2e_env: dict[str, str], e2e_profile_dir: Path, auto_host: None
 ) -> None:
     """The commands users run, then Flow's own header as the witness."""
-    created = _gflow(e2e_env, "project", "create", "--name", _title("create"))
+    created = _supra(e2e_env, "project", "create", "--name", _title("create"))
     project_id = created["project_id"]
     assert _UUID.fullmatch(project_id), created
 
     renamed = _title("renamed")
-    _gflow(e2e_env, "project", "rename", project_id, renamed)
+    _supra(e2e_env, "project", "rename", project_id, renamed)
 
     assert await _read_title(e2e_profile_dir, project_id) == renamed
 
@@ -139,9 +139,9 @@ def test_cli_standalone_project_rename_on_closed_page(
     e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Close the CLI's live Playwright page before it can issue a rename."""
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "flow.google.com")
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "ui_automation")
-    monkeypatch.setenv("GFLOW_CLI_INCIDENT_CAPTURE", "0")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "flow.google.com")
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "ui_automation")
+    monkeypatch.setenv("SUPRA_CLI_INCIDENT_CAPTURE", "0")
     reset_settings()
 
     checkout_page = FlowApiClient._checkout_page
@@ -155,7 +155,7 @@ def test_cli_standalone_project_rename_on_closed_page(
         return page
 
     monkeypatch.setattr(FlowApiClient, "_checkout_page", checkout_closed_page)
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     result = CliRunner().invoke(
         main, ["project", "rename", str(uuid.uuid4()), "unused", "--profile", profile, "--json"]
     )
@@ -179,7 +179,7 @@ def test_cli_standalone_project_rename_on_closed_page(
 def test_cli_image_t2i_without_a_project_at_three_four(e2e_env: dict[str, str]) -> None:
     """Both halves of #864 on the image path: no `--project`, and the 3:4 radio that
     flow.google.com now renders (refused with exit 36 before)."""
-    result = _gflow(
+    result = _supra(
         e2e_env, "image", "t2i", "a teal origami crane on a wooden table", "--aspect", "3:4"
     )
 
@@ -192,10 +192,10 @@ def test_cli_image_t2i_without_a_project_at_three_four(e2e_env: dict[str, str]) 
 
 @pytest.mark.e2e_image
 async def test_mcp_image_without_a_project(e2e_profile_dir: Path, auto_host: None) -> None:
-    del e2e_profile_dir  # fixture selects the real authenticated gflow home
-    result = await mcp_tools.gflow_generate_image(
+    del e2e_profile_dir  # fixture selects the real authenticated supra home
+    result = await mcp_tools.supra_generate_image(
         prompt="a teal origami crane on a wooden table",
-        profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+        profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
         wait=True,
     )
 
@@ -306,11 +306,11 @@ async def test_mcp_video_without_a_project_reaches_the_submit(
     captured: list[str] = []
     _abort_video_submits(monkeypatch, captured)
 
-    result = await mcp_tools.gflow_generate_video(
+    result = await mcp_tools.supra_generate_video(
         prompt="a teal origami crane",
         mode="t2v",
         aspect="16:9",
-        profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+        profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
         project_name=_title("mcp-video"),
         wait=True,
     )

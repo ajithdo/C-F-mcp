@@ -17,10 +17,10 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
-from gflow_cli.api.transports.direct_http import _gateway
-from gflow_cli.errors import RateLimitError, RpcResponseUnavailableError
+from supra.api import flow_wire
+from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
+from supra.api.transports.direct_http import _gateway
+from supra.errors import RateLimitError, RpcResponseUnavailableError
 from tests.api.test_flow_wire import (
     _FAKE_COOKIES,
     _REPLY,

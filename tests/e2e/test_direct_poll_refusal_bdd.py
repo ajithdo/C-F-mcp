@@ -21,7 +21,7 @@ upscales are real ``p0UkFb`` submits, so each run leaves up to two 1080p exports
 in its project.
 
 Run with:
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \
         tests/e2e/test_direct_poll_refusal_bdd.py -v
 """
 
@@ -39,13 +39,13 @@ import httpx
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.generation_route import Route
-from gflow_cli.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
-from gflow_cli.api.transports.direct_http import DirectHttpTransport
-from gflow_cli.api.transports.migrated_video_upscale import mp4_track_dimensions
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.errors import WafRejectionError, exit_code_for
+from supra.api.client import FlowApiClient
+from supra.api.generation_route import Route
+from supra.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
+from supra.api.transports.direct_http import DirectHttpTransport
+from supra.api.transports.migrated_video_upscale import mp4_track_dimensions
+from supra.config import get_settings, reset_settings
+from supra.errors import WafRejectionError, exit_code_for
 
 scenarios("../features/direct_poll_refusal.feature")
 
@@ -99,10 +99,10 @@ def world(
 ) -> Iterator[dict[str, Any]]:
     """One client and one event loop for the whole scenario (a relaunch per step races
     Chrome's exit on the profile lock)."""
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE required")
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)  # the user's real catalog
+        pytest.skip("SUPRA_CLI_E2E_PROFILE required")
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)  # the user's real catalog
     reset_settings()
     media_id, project_id = _source(get_settings().resolved_db_path(), profile)
     world: dict[str, Any] = {
@@ -162,7 +162,7 @@ def _refused_download_read(world: dict[str, Any]) -> None:
     _refused(world, "as29s")
 
 
-@then("gflow raises a WAF rejection with exit code 10 after one p0UkFb")
+@then("supra raises a WAF rejection with exit code 10 after one p0UkFb")
 def _waf(world: dict[str, Any]) -> None:
     assert world["fulfilled"] == 1, "the refusal did not come from the replaced reply"
     assert world["error"].route == f"batchexecute:{world['refuse']}"

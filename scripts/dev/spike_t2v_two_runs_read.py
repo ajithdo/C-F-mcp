@@ -19,8 +19,8 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.transports import migrated_composer as mc  # noqa: E402
-from gflow_cli.api.transports.batchexecute import _at, _is_record, parse_frames  # noqa: E402
+from supra.api.transports import migrated_composer as mc  # noqa: E402
+from supra.api.transports.batchexecute import _at, _is_record, parse_frames  # noqa: E402
 
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402, isort: skip
 

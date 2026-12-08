@@ -16,16 +16,16 @@ import argparse
 import asyncio
 from typing import Any
 
-from gflow_cli.api.transports._mc_common import LISTING_RPC
-from gflow_cli.api.transports.agent_only_composer import _VIDEO_JS  # pyright: ignore[reportPrivateUsage]
-from gflow_cli.api.transports.batchexecute import (
+from supra.api.transports._mc_common import LISTING_RPC
+from supra.api.transports.agent_only_composer import _VIDEO_JS  # pyright: ignore[reportPrivateUsage]
+from supra.api.transports.batchexecute import (
     asb_token,
     generation_record_by_poster,
     parse_frames,
 )
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
 
 
 def _join(listing: Any, src: str) -> str:

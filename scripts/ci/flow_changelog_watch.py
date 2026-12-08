@@ -113,7 +113,7 @@ def body(entry: Entry) -> str:
         f"Flow published a changelog entry: **{entry.title}** ({entry.date}).\n\n"
         f"- Entry: {DETAIL_URL}{entry.id}.html\n"
         f"- All entries: {CHANGELOG_PAGE}\n\n"
-        "Read it and decide whether it changes a surface gflow drives: a model added or "
+        "Read it and decide whether it changes a surface supra drives: a model added or "
         "retired, a composer or settings change, a new tool, or a wire change. If it does, "
         "open a spike or a fix and link it here; otherwise close this issue as not planned.\n\n"
         "This issue is opened by the scheduled `flow-changelog` job "

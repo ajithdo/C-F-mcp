@@ -1,7 +1,7 @@
 """Tests for the stable exit-code core (#1202).
 
 Pins every class in EXIT_CODE_MAP to its legacy and v2 exit codes, and tests CLI
-behavior under GFLOW_CLI_EXIT_CODES=2, default (unset), and invalid values.
+behavior under SUPRA_CLI_EXIT_CODES=2, default (unset), and invalid values.
 """
 
 from __future__ import annotations
@@ -14,9 +14,9 @@ import pytest
 import structlog
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings
-from gflow_cli.errors import (
+from supra.cli import main
+from supra.config import get_settings
+from supra.errors import (
     EXIT_CODE_MAP,
     AuthBrowserRejectedError,
     AuthExpiredError,
@@ -38,7 +38,6 @@ from gflow_cli.errors import (
     FlowAppError,
     FlowHostMigratedError,
     FrameExtractionError,
-    GFlowError,
     InsufficientCreditsError,
     MediaAttributionError,
     MediaUploadRejectedError,
@@ -51,6 +50,7 @@ from gflow_cli.errors import (
     SceneConcatError,
     SecurityError,
     ServerCancelUnavailableError,
+    SupraError,
     SyncPartialError,
     TransportTimeoutError,
     UiModeUnavailableError,
@@ -66,7 +66,7 @@ from gflow_cli.errors import (
 
 #: Complete table of (legacy_code, mode_2_code) for every class in EXIT_CODE_MAP.
 #: Mode 2 maps: 4->40, 5->41, 6->42, 7->43, 8->3, 9->44. All other codes unchanged.
-EXIT_CODE_TABLE: dict[type[GFlowError], tuple[int, int]] = {
+EXIT_CODE_TABLE: dict[type[SupraError], tuple[int, int]] = {
     ChainPartialError: (21, 21),
     FrameExtractionError: (20, 20),
     DataMigrationError: (16, 16),
@@ -122,7 +122,7 @@ def test_all_classes_in_exit_code_map_are_covered_in_table() -> None:
     ids=lambda cls: cls.__name__ if isinstance(cls, type) else str(cls),
 )
 def test_exit_code_for_both_modes(
-    exc_cls: type[GFlowError],
+    exc_cls: type[SupraError],
     expected_legacy: int,
     expected_v2: int,
     monkeypatch: pytest.MonkeyPatch,
@@ -130,25 +130,25 @@ def test_exit_code_for_both_modes(
     exc = exc_cls.__new__(exc_cls)
 
     # 1. Unset env var -> default legacy mode
-    monkeypatch.delenv("GFLOW_CLI_EXIT_CODES", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_EXIT_CODES", raising=False)
     get_settings.cache_clear()
     assert legacy_exit_code_for(exc) == expected_legacy
     assert exit_code_for(exc) == expected_legacy
 
-    # 2. Explicit GFLOW_CLI_EXIT_CODES=1 -> legacy mode
-    monkeypatch.setenv("GFLOW_CLI_EXIT_CODES", "1")
+    # 2. Explicit SUPRA_CLI_EXIT_CODES=1 -> legacy mode
+    monkeypatch.setenv("SUPRA_CLI_EXIT_CODES", "1")
     get_settings.cache_clear()
     assert legacy_exit_code_for(exc) == expected_legacy
     assert exit_code_for(exc) == expected_legacy
 
     # 3. Bogus value -> legacy mode (never crashes)
-    monkeypatch.setenv("GFLOW_CLI_EXIT_CODES", "invalid_value")
+    monkeypatch.setenv("SUPRA_CLI_EXIT_CODES", "invalid_value")
     get_settings.cache_clear()
     assert legacy_exit_code_for(exc) == expected_legacy
     assert exit_code_for(exc) == expected_legacy
 
-    # 4. Opt-in GFLOW_CLI_EXIT_CODES=2 -> stable core mode
-    monkeypatch.setenv("GFLOW_CLI_EXIT_CODES", "2")
+    # 4. Opt-in SUPRA_CLI_EXIT_CODES=2 -> stable core mode
+    monkeypatch.setenv("SUPRA_CLI_EXIT_CODES", "2")
     get_settings.cache_clear()
     assert legacy_exit_code_for(exc) == expected_legacy
     assert exit_code_for(exc) == expected_v2
@@ -167,17 +167,17 @@ def test_cli_rate_limit_json_exit_codes(
     tmp_path: Path,
 ) -> None:
     """Test CLI command raising RateLimitError with --json under mode 2, default, and bogus."""
-    monkeypatch.setattr("gflow_cli.cli_image._resolve_profile", lambda _profile: "test")
-    monkeypatch.setattr("gflow_cli.cli_image._make_provider_dir", lambda _name: tmp_path)
+    monkeypatch.setattr("supra.cli_image._resolve_profile", lambda _profile: "test")
+    monkeypatch.setattr("supra.cli_image._make_provider_dir", lambda _name: tmp_path)
     monkeypatch.setattr(
-        "gflow_cli.cli_image._run_t2i",
+        "supra.cli_image._run_t2i",
         _make_async_raiser(RateLimitError(detail="rate limited", status=429)),
     )
 
     runner = CliRunner()
 
-    # 1. GFLOW_CLI_EXIT_CODES=2 opts in to core: exits 40 and JSON carries 40 / 4
-    monkeypatch.setenv("GFLOW_CLI_EXIT_CODES", "2")
+    # 1. SUPRA_CLI_EXIT_CODES=2 opts in to core: exits 40 and JSON carries 40 / 4
+    monkeypatch.setenv("SUPRA_CLI_EXIT_CODES", "2")
     get_settings.cache_clear()
     res_v2 = runner.invoke(main, ["image", "t2i", "test prompt", "--json"])
     assert res_v2.exit_code == 40, res_v2.output
@@ -186,7 +186,7 @@ def test_cli_rate_limit_json_exit_codes(
     assert data_v2["error"]["exit_code_legacy"] == 4
 
     # 2. Default (unset) -> legacy: exits 4 and JSON carries 4 / 4
-    monkeypatch.delenv("GFLOW_CLI_EXIT_CODES", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_EXIT_CODES", raising=False)
     get_settings.cache_clear()
     res_def = runner.invoke(main, ["image", "t2i", "test prompt", "--json"])
     assert res_def.exit_code == 4, res_def.output
@@ -195,7 +195,7 @@ def test_cli_rate_limit_json_exit_codes(
     assert data_def["error"]["exit_code_legacy"] == 4
 
     # 3. Bogus value -> behaves as legacy: exits 4 and JSON carries 4 / 4
-    monkeypatch.setenv("GFLOW_CLI_EXIT_CODES", "bogus")
+    monkeypatch.setenv("SUPRA_CLI_EXIT_CODES", "bogus")
     get_settings.cache_clear()
     res_bogus = runner.invoke(main, ["image", "t2i", "test prompt", "--json"])
     assert res_bogus.exit_code == 4, res_bogus.output
@@ -205,17 +205,17 @@ def test_cli_rate_limit_json_exit_codes(
 
 
 def test_opt_in_is_read_from_dotenv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """#1202: the opt-in works from .env like every other GFLOW_CLI_* setting."""
-    monkeypatch.delenv("GFLOW_CLI_EXIT_CODES", raising=False)
+    """#1202: the opt-in works from .env like every other SUPRA_CLI_* setting."""
+    monkeypatch.delenv("SUPRA_CLI_EXIT_CODES", raising=False)
     monkeypatch.chdir(tmp_path)
-    (tmp_path / ".env").write_text("GFLOW_CLI_EXIT_CODES=2\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("SUPRA_CLI_EXIT_CODES=2\n", encoding="utf-8")
     get_settings.cache_clear()
     assert exit_code_for(RateLimitError.__new__(RateLimitError)) == 40
 
 
 def test_batch_priority_does_not_depend_on_the_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     """#1202: out-of-credits (legacy 37) still outranks a network blip (legacy 6 -> 42)."""
-    from gflow_cli.image_batch import BatchOutcome, BatchPromptItem, render_image_batch_summary
+    from supra.image_batch import BatchOutcome, BatchPromptItem, render_image_batch_summary
 
     prompt = BatchPromptItem(text="p")
     rows = [
@@ -231,7 +231,7 @@ def test_batch_priority_does_not_depend_on_the_mode(monkeypatch: pytest.MonkeyPa
             ),
         ),
     ]
-    monkeypatch.setenv("GFLOW_CLI_EXIT_CODES", "2")
+    monkeypatch.setenv("SUPRA_CLI_EXIT_CODES", "2")
     get_settings.cache_clear()
     assert render_image_batch_summary(rows, title="t") == 37
     rows[1] = BatchOutcome(

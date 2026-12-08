@@ -31,9 +31,9 @@ _SKILL = _ROOT / "skills" / "release" / "SKILL.md"
 
 # Sites whose version is not a bare `"version"` JSON key or a `version = "x"` line.
 _CUSTOM_READERS: dict[str, re.Pattern[str]] = {
-    "docker/Dockerfile": re.compile(r"^ARG\s+GFLOW_VERSION=(?P<v>.+?)\s*$", re.MULTILINE),
-    "src/gflow_cli/__init__.py": re.compile(r'^__version__\s*=\s*"(?P<v>[^"]+)"', re.MULTILINE),
-    "uv.lock": re.compile(r'^name = "gflow-cli"\r?\nversion = "(?P<v>[^"]+)"', re.MULTILINE),
+    "docker/Dockerfile": re.compile(r"^ARG\s+SUPRA_VERSION=(?P<v>.+?)\s*$", re.MULTILINE),
+    "src/supra/__init__.py": re.compile(r'^__version__\s*=\s*"(?P<v>[^"]+)"', re.MULTILINE),
+    "uv.lock": re.compile(r'^name = "supra"\r?\nversion = "(?P<v>[^"]+)"', re.MULTILINE),
     "pyproject.toml": re.compile(r'^version\s*=\s*"(?P<v>[^"]+)"', re.MULTILINE),
 }
 

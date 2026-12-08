@@ -10,12 +10,12 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.transports import migrated_video_edit as edit_mod
-from gflow_cli.api.transports._mc_upload_video import UploadedVideo
-from gflow_cli.api.transports.batchexecute import GenerationRecord
-from gflow_cli.api.transports.migrated_extend import SourceClip
-from gflow_cli.api.video import Aspect, EditVideoRequest, VideoModel, VideoStarted
-from gflow_cli.errors import (
+from supra.api.transports import migrated_video_edit as edit_mod
+from supra.api.transports._mc_upload_video import UploadedVideo
+from supra.api.transports.batchexecute import GenerationRecord
+from supra.api.transports.migrated_extend import SourceClip
+from supra.api.video import Aspect, EditVideoRequest, VideoModel, VideoStarted
+from supra.errors import (
     ConfigurationError,
     CreditCapExceededError,
     FlowHostMigratedError,
@@ -633,7 +633,7 @@ async def test_references_on_an_existing_clip_are_refused_before_anything(
             EditVideoRequest(prompt="g", source_media_id=_MID, reference_images=(files["ref"],))
         )
     assert info.value.charged == "no"
-    assert "gflow data download" in (info.value.remediation_hint or "")
+    assert "supra data download" in (info.value.remediation_hint or "")
     composer.upload.assert_not_called()
     composer.ensure_editor_for.assert_not_called()
     edit_mod._source_clip.assert_not_called()  # type: ignore[attr-defined]

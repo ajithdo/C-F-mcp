@@ -38,8 +38,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.transports.ui_automation_video import (  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.transports.ui_automation_video import (  # noqa: E402
     ADD_MEDIA_BUTTON,
     PICKER_INCLUDE_BUTTON,
     VideoGenerationMixin,
@@ -96,7 +96,7 @@ async def _run(
                 # submode -> aspect -> count -> duration -> Escape) for the chosen
                 # model — used to verify a model (e.g. omni-flash) preserves the
                 # referenceEntities on submit.
-                from gflow_cli.api.video import Aspect, VideoModel
+                from supra.api.video import Aspect, VideoModel
 
                 vmodel = VideoModel.from_cli(model)
                 await VideoGenerationMixin._select_video_model(  # noqa: SLF001
@@ -215,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         description="Verify referenceEntities ride (0 credits, route-abort)."
     )
-    p.add_argument("--profile", default=os.environ.get("GFLOW_CLI_PROFILE", "denon82"))
+    p.add_argument("--profile", default=os.environ.get("SUPRA_CLI_PROFILE", "denon82"))
     p.add_argument("--project", required=True)
     p.add_argument("--thumb", default="", help="thumbnail_media_id (tudo-include gesture only)")
     p.add_argument(

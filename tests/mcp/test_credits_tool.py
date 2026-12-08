@@ -5,7 +5,7 @@ import pytest
 
 @pytest.mark.asyncio
 async def test_get_credits_single_uses_shared_service(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
     expected = {"status": "ok", "profile": "demo", "credits": 5}
 
@@ -16,12 +16,12 @@ async def test_get_credits_single_uses_shared_service(monkeypatch: pytest.Monkey
 
     monkeypatch.setattr(tools, "inspect_credit_profile", fake)
     monkeypatch.setattr(tools, "_resolve_and_validate_profile", lambda profile: "demo")
-    assert await tools.gflow_get_credits(profile="demo") == expected
+    assert await tools.supra_get_credits(profile="demo") == expected
 
 
 @pytest.mark.asyncio
 async def test_get_credits_all_uses_shared_service(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
     expected = {"status": "ok", "profiles": [], "total_credits": 0, "count": 0}
 
@@ -30,19 +30,19 @@ async def test_get_credits_all_uses_shared_service(monkeypatch: pytest.MonkeyPat
         return expected
 
     monkeypatch.setattr(tools, "inspect_all_credit_profiles", fake)
-    assert await tools.gflow_get_credits(all_profiles=True) == expected
+    assert await tools.supra_get_credits(all_profiles=True) == expected
 
 
 @pytest.mark.asyncio
 async def test_get_credits_rejects_missing_profile_before_service(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
     error = {"status": "error", "error": {"title": "No Profile Found"}}
     monkeypatch.setattr(tools, "_resolve_and_validate_profile", lambda profile: error)
 
-    assert await tools.gflow_get_credits() == error
+    assert await tools.supra_get_credits() == error
 
 
 @pytest.mark.asyncio
@@ -51,7 +51,7 @@ async def test_get_credits_forwards_refresh(
     monkeypatch: pytest.MonkeyPatch, all_profiles: bool
 ) -> None:
     """MCP twin of `credits user|list --refresh`."""
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
     seen: list[bool] = []
 
@@ -67,6 +67,6 @@ async def test_get_credits_forwards_refresh(
     monkeypatch.setattr(tools, "inspect_all_credit_profiles", many)
     monkeypatch.setattr(tools, "_resolve_and_validate_profile", lambda profile: "demo")
 
-    await tools.gflow_get_credits(all_profiles=all_profiles, refresh=True)
+    await tools.supra_get_credits(all_profiles=all_profiles, refresh=True)
 
     assert seen == [True]

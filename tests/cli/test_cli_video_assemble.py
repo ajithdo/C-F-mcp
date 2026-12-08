@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import cli_video
-from gflow_cli.cli import main
-from gflow_cli.services import video_assembly
-from gflow_cli.services.video_assembly import AssemblyResult
+from supra import cli_video
+from supra.cli import main
+from supra.services import video_assembly
+from supra.services.video_assembly import AssemblyResult
 
 
 def test_video_assemble_help_documents_normalization_and_options() -> None:

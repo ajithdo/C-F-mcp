@@ -7,7 +7,7 @@ reproducing. As of 2026-09-11 it reproduces **stably** on `denon82` -- 5/5, see
 stable reproducer is the condition a cause becomes measurable in. That state is
 perishable: `ci-probe` went from reproducing to not in two days with nobody watching.
 
-One clue is already in hand and it is a sharp one: `gflow project list` on `denon82`
+One clue is already in hand and it is a sharp one: `supra project list` on `denon82`
 returns 50 projects INCLUDING the one that redirects. So the backend grants access to it
 while the frontend declines to open it. That rules out "the account cannot see the
 project" and points at what the app asks for between `goto` and the hop.

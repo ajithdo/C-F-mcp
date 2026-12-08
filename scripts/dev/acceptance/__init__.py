@@ -17,7 +17,7 @@ verdict, an exhausted model pool, or a model that fails its sight proof all rais
 `JudgeUnavailableError`. None of them yields a clean assessment.
 
 Provider names appear nowhere in this package. Where a judge lives is configuration,
-resolved from `GFLOW_CLI_LLM_*` in `acceptance.settings`.
+resolved from `SUPRA_CLI_LLM_*` in `acceptance.settings`.
 """
 
 from acceptance.domain import (

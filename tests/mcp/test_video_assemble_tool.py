@@ -11,8 +11,8 @@ import av
 import numpy as np
 import pytest
 
-from gflow_cli.mcp import tools
-from gflow_cli.mcp import video_assembly as assembly_tool
+from supra.mcp import tools
+from supra.mcp import video_assembly as assembly_tool
 
 
 def _clip(path: Path) -> None:
@@ -44,7 +44,7 @@ async def test_direct_tool_returns_assembly_result_and_keeps_no_spend_available(
     )
     monkeypatch.setattr(assembly_tool, "resolve_assembly_input", lambda value, **_: source)
 
-    result = await tools.gflow_video_assemble(clips=[str(source)], out_file="nested/joined")
+    result = await tools.supra_video_assemble(clips=[str(source)], out_file="nested/joined")
 
     assert result["status"] == "succeeded"
     assert result["clips_count"] == 1
@@ -66,16 +66,16 @@ async def test_direct_tool_maps_local_failure_to_problem_details(
     )
     monkeypatch.setattr(assembly_tool, "resolve_assembly_input", lambda value, **_: source)
 
-    result = await tools.gflow_video_assemble(clips=[str(source)], out_file="clip.mp4")
+    result = await tools.supra_video_assemble(clips=[str(source)], out_file="clip.mp4")
 
     assert result["status"] == "error"
-    assert result["error"]["type"] == "https://gflow-cli.dev/errors/video-assembly"
+    assert result["error"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/video-assembly"
     assert result["error"]["charged"] == "no"
 
 
 def test_video_assembly_adapter_imports_first_in_fresh_interpreter() -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import gflow_cli.mcp.video_assembly"],
+        [sys.executable, "-c", "import supra.mcp.video_assembly"],
         capture_output=True,
         text=True,
         timeout=30,

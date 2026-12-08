@@ -1,4 +1,4 @@
-"""Regression tests for `gflow auth list` rendering on non-UTF-8 consoles.
+"""Regression tests for `supra auth list` rendering on non-UTF-8 consoles.
 
 Covers issue #82 (`UnicodeEncodeError` on cp1252 / cmd.exe when the default
 profile marker `●` cannot be encoded).
@@ -13,13 +13,13 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli import cli as cli_mod
-from gflow_cli.cli import (
+from supra import cli as cli_mod
+from supra.cli import (
     _default_marker_glyph,
     _profile_name_from_account,
     _render_profiles_table,
 )
-from gflow_cli.profile_store import _SAFE_PROFILE_NAME_RE, ProfileMeta
+from supra.profile_store import _SAFE_PROFILE_NAME_RE, ProfileMeta
 
 
 @pytest.mark.parametrize(

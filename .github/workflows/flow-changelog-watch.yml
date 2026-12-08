@@ -1,15 +1,14 @@
 name: Flow changelog watch
 
 # Flow announces product changes (models added or retired, composer and settings changes)
-# on flow.google.com/changelogs. gflow drives Flow's private surfaces, so an entry there is
+# on flow.google.com/changelogs. supra drives Flow's private surfaces, so an entry there is
 # often the first warning of a change that will break a command. The entries ship in the
 # public shell bundle, so this job reads them with no account and no browser and opens one
 # issue per new entry (label `flow-changelog`). A bundle that stops parsing fails the run.
 # Spike: docs/superpowers/spikes/2026-12-05-changelog-bundle-discovery.md
 
 on:
-  schedule:
-    - cron: "30 6 * * *" # daily, 06:30 UTC
+  # Scheduled runs turned off; run manually via workflow_dispatch.
   workflow_dispatch:
     inputs:
       dry_run:

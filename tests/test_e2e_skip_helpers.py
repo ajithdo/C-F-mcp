@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.errors import FlowHostMigratedError, WireFormatError
+from supra.errors import FlowHostMigratedError, WireFormatError
 from tests.e2e.conftest import skip_on_migrated_host
 
 

@@ -2,13 +2,13 @@
 
 > Evidence for [#626](https://github.com/ffroliva/gflow-cli/issues/626): lifting the
 > `omni-flash` i2v END-frame guard. The paid surface under test is
-> `gflow video i2v START PROMPT --model omni-flash --end-frame END`, which was rejected
+> `supra video i2v START PROMPT --model omni-flash --end-frame END`, which was rejected
 > pre-submit with exit 17 before this release.
 
 ## Environment
 
 - Date: 2026-09-02
-- gflow-cli version: 0.63.0 → 0.64.0 (branch `feature/omni-flash-end-frame-626`)
+- supra version: 0.63.0 → 0.64.0 (branch `feature/omni-flash-end-frame-626`)
 - Python: 3.13 local; CI matrix 3.11 / 3.12 / 3.13
 - Chrome: headed, real-Chrome strategy (`--browser chrome` profile)
 - OS: Windows 11
@@ -40,7 +40,7 @@ Artifacts: `tmp/i2v_626/evidence.json`, `tmp/i2v_626_denon82/evidence.json`.
 ### B1 — omni-flash + start + end frame, `--duration 4` — ✅ VERIFIED
 
 ```bash
-gflow video i2v <start>.jpg "she rises from the chair and turns toward the window, \
+supra video i2v <start>.jpg "she rises from the chair and turns toward the window, \
     warm afternoon light" --model omni-flash --end-frame <end>.jpg \
     --duration 4 --aspect 9:16 --profile ffroliva
 ```
@@ -74,7 +74,7 @@ exercised end-to-end on this model.
 | 4–5 | not reached |
 
 A single retry failed earlier still, at `project.create` with HTTP 401, before any submit — so
-no second credit was spent. `gflow auth status` verified the Flow session as valid
+no second credit was spent. `supra auth status` verified the Flow session as valid
 immediately before and after both attempts.
 
 **This is [#561](https://github.com/ffroliva/gflow-cli/issues/561)**, a pre-existing defect

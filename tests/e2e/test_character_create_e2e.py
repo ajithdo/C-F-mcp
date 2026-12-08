@@ -1,4 +1,4 @@
-"""Live E2E for ``gflow character create`` / ``gflow character show`` (issue #145, Phase-2 Task 12).
+"""Live E2E for ``supra character create`` / ``supra character show`` (issue #145, Phase-2 Task 12).
 
 These tests CODIFY the formal Definition-of-Done for the Character-creation
 feature. The live happy path was first verified MANUALLY on 2026-06-02 against
@@ -11,21 +11,21 @@ confirmed in the existing project). The tests below make that manual proof
 
 ``character create`` drives real image generation, zero credits (it runs a real face image
 generation, optionally a body one). The tests are therefore **default-OFF** so
-CI and ``/gflow:check`` never burn credits. Two gates must BOTH be satisfied:
+CI and ``/supra:check`` never burn credits. Two gates must BOTH be satisfied:
 
-  - ``GFLOW_CLI_E2E_PROFILE``        master gate; Chrome-strategy profile name
+  - ``SUPRA_CLI_E2E_PROFILE``        master gate; Chrome-strategy profile name
                                      (provided by the ``e2e_env`` fixture).
-  - ``GFLOW_CLI_E2E_RUN_CHARACTER``  set to ``1`` to actually run these tests.
+  - ``SUPRA_CLI_E2E_RUN_CHARACTER``  set to ``1`` to actually run these tests.
 
 Env-parameterized (sensible defaults so a bare opt-in works on ``denon82``):
 
-  - ``GFLOW_CLI_E2E_CHARACTER_PROJECT``  Flow project id the character is created
+  - ``SUPRA_CLI_E2E_CHARACTER_PROJECT``  Flow project id the character is created
                                           IN (must be an EXISTING project — the
                                           read-back asserts no new project is
                                           spun up). REQUIRED when opted-in.
-  - ``GFLOW_CLI_E2E_CHARACTER_LOCALE``   BCP-47 locale; default ``pt``.
-  - ``GFLOW_CLI_E2E_CHARACTER_FACE``     face prompt; sensible default below.
-  - ``GFLOW_CLI_E2E_CHARACTER_PERSONALITY`` personality notes; default below.
+  - ``SUPRA_CLI_E2E_CHARACTER_LOCALE``   BCP-47 locale; default ``pt``.
+  - ``SUPRA_CLI_E2E_CHARACTER_FACE``     face prompt; sensible default below.
+  - ``SUPRA_CLI_E2E_CHARACTER_PERSONALITY`` personality notes; default below.
 
 # Spending
 
@@ -60,11 +60,11 @@ from tests.e2e._redacted_env import RedactedEnv
 # File-level e2e + cost sub-marker (registered in pyproject.toml).
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_character]
 
-_RUN_CHARACTER_ENV = "GFLOW_CLI_E2E_RUN_CHARACTER"
-_PROJECT_ENV = "GFLOW_CLI_E2E_CHARACTER_PROJECT"
-_LOCALE_ENV = "GFLOW_CLI_E2E_CHARACTER_LOCALE"
-_FACE_ENV = "GFLOW_CLI_E2E_CHARACTER_FACE"
-_PERSONALITY_ENV = "GFLOW_CLI_E2E_CHARACTER_PERSONALITY"
+_RUN_CHARACTER_ENV = "SUPRA_CLI_E2E_RUN_CHARACTER"
+_PROJECT_ENV = "SUPRA_CLI_E2E_CHARACTER_PROJECT"
+_LOCALE_ENV = "SUPRA_CLI_E2E_CHARACTER_LOCALE"
+_FACE_ENV = "SUPRA_CLI_E2E_CHARACTER_FACE"
+_PERSONALITY_ENV = "SUPRA_CLI_E2E_CHARACTER_PERSONALITY"
 
 _DEFAULT_LOCALE = "pt"
 _DEFAULT_FACE_PROMPT = (
@@ -94,12 +94,12 @@ _SHOW_TIMEOUT_S = 60
 
 
 def _require_character_optin() -> None:
-    """Skip unless ``GFLOW_CLI_E2E_RUN_CHARACTER=1`` (these tests spend credits)."""
+    """Skip unless ``SUPRA_CLI_E2E_RUN_CHARACTER=1`` (these tests spend credits)."""
     if os.environ.get(_RUN_CHARACTER_ENV, "0").strip() != "1":
         pytest.skip(
             f"{_RUN_CHARACTER_ENV} != 1 — character-create e2e is opt-in because "
             "it drives a real browser image generation (zero credits; daily-capped). "
-            "Set GFLOW_CLI_E2E_RUN_CHARACTER=1 (and "
+            "Set SUPRA_CLI_E2E_RUN_CHARACTER=1 (and "
             f"{_PROJECT_ENV}) to run it."
         )
 
@@ -118,22 +118,22 @@ def _require_project() -> str:
 def _character_env(e2e_env: RedactedEnv) -> RedactedEnv:
     """Overlay character-locale + UTF-8 onto the isolated ``e2e_env``.
 
-    ``e2e_env`` already pins PYTHONUTF8=1, an isolated GFLOW_CLI_DB_PATH, an
+    ``e2e_env`` already pins PYTHONUTF8=1, an isolated SUPRA_CLI_DB_PATH, an
     isolated output dir, and the active profile. The DB is isolated so the
     idempotency assertion counts only THIS test's rows.
     """
     env = e2e_env.copy()
     env["PYTHONUTF8"] = "1"  # explicit: accented names must round-trip byte-for-byte
-    # `e2e_env` restores the developer's real GFLOW_CLI_HOME (or drops the
+    # `e2e_env` restores the developer's real SUPRA_CLI_HOME (or drops the
     # autouse isolation if none was configured) so the subprocess resolves
     # the profile session while keeping DB and output dir isolated (#745).
     return env
 
 
-def _run_gflow(
+def _run_supra(
     args: list[str], env: RedactedEnv, timeout: float
 ) -> subprocess.CompletedProcess[str]:
-    """Run ``gflow`` in a subprocess and capture stdout/stderr/exit-code.
+    """Run ``supra`` in a subprocess and capture stdout/stderr/exit-code.
 
     A timeout must FAIL, and it must fail WITH the output. Pipes give neither here.
     ``subprocess.run(timeout=...)`` kills the child and re-enters ``communicate()``
@@ -146,11 +146,11 @@ def _run_gflow(
 
     Redirecting to files removes the class rather than the symptom: nothing blocks
     on a reader, and whatever the run logged before it died is on disk and readable
-    afterwards. Five sibling e2e modules carry their own pipe-based ``_run_gflow``;
+    afterwards. Five sibling e2e modules carry their own pipe-based ``_run_supra``;
     only this one drives a browser long enough today for the difference to show.
     """
-    cmd = [sys.executable, "-m", "gflow_cli", *args]
-    with tempfile.TemporaryDirectory(prefix="gflow-e2e-") as td:
+    cmd = [sys.executable, "-m", "supra", *args]
+    with tempfile.TemporaryDirectory(prefix="supra-e2e-") as td:
         out_path = Path(td) / "stdout.txt"
         err_path = Path(td) / "stderr.txt"
         with (
@@ -188,7 +188,7 @@ def _parse_json_stdout(result: subprocess.CompletedProcess[str], what: str) -> d
 
 
 def _open_db(env: dict[str, str]) -> sqlite3.Connection:
-    db_path = Path(env["GFLOW_CLI_DB_PATH"])
+    db_path = Path(env["SUPRA_CLI_DB_PATH"])
     assert db_path.exists(), f"data layer never wrote to {db_path}"
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
@@ -215,13 +215,13 @@ def test_character_create_binds_parent_entity(e2e_env: RedactedEnv) -> None:
     _require_character_optin()
     project_id = _require_project()
     env = _character_env(e2e_env)
-    profile = env["GFLOW_CLI_PROFILE"]
+    profile = env["SUPRA_CLI_PROFILE"]
     locale = os.environ.get(_LOCALE_ENV, _DEFAULT_LOCALE)
     face = os.environ.get(_FACE_ENV, _DEFAULT_FACE_PROMPT)
     # Unique name so the entity is unambiguous on read-back.
     name = f"e2e-bind-{uuid.uuid4().hex[:8]}"
 
-    result = _run_gflow(
+    result = _run_supra(
         [
             "character",
             "create",
@@ -261,7 +261,7 @@ def test_character_create_binds_parent_entity(e2e_env: RedactedEnv) -> None:
     )
 
     # ---- read-back: same entity, same project, thumbnail bound ----
-    show = _run_gflow(
+    show = _run_supra(
         [
             "character",
             "show",
@@ -316,7 +316,7 @@ def test_character_create_partial_saga_recoverable(e2e_env: RedactedEnv) -> None
     (``recorder.record_character_completed``), so ``find_incomplete_character`` never
     matched it, the saga took its ``else`` branch and minted a second entity — every
     time, on every host. The assertion was red by construction for two months and nobody
-    saw it, because ``e2e_character`` is opt-in (``GFLOW_CLI_E2E_RUN_CHARACTER=1``) and
+    saw it, because ``e2e_character`` is opt-in (``SUPRA_CLI_E2E_RUN_CHARACTER=1``) and
     the nightly canary runs only ``e2e_auth``. First observed in the 2026-09-07 sweep.
 
     Note what is NOT claimed: ``character create`` is **not** idempotent on name. Two
@@ -334,7 +334,7 @@ def test_character_create_partial_saga_recoverable(e2e_env: RedactedEnv) -> None
     _require_character_optin()
     project_id = _require_project()
     env = _character_env(e2e_env)
-    profile = env["GFLOW_CLI_PROFILE"]
+    profile = env["SUPRA_CLI_PROFILE"]
     locale = os.environ.get(_LOCALE_ENV, _DEFAULT_LOCALE)
     face = os.environ.get(_FACE_ENV, _DEFAULT_FACE_PROMPT)
     # FIXED name shared by both runs so the second run resumes the first.
@@ -356,7 +356,7 @@ def test_character_create_partial_saga_recoverable(e2e_env: RedactedEnv) -> None
         "--json",
     ]
 
-    first = _run_gflow(create_args, env=env, timeout=_CREATE_TIMEOUT_S)
+    first = _run_supra(create_args, env=env, timeout=_CREATE_TIMEOUT_S)
     assert first.returncode == 0, (
         f"first character create exited {first.returncode}\n"
         f"STDOUT:\n{first.stdout}\nSTDERR:\n{first.stderr}"
@@ -397,7 +397,7 @@ def test_character_create_partial_saga_recoverable(e2e_env: RedactedEnv) -> None
         conn.close()
     assert flipped == 1, f"expected exactly one character row to interrupt, flipped {flipped}"
 
-    second = _run_gflow(create_args, env=env, timeout=_CREATE_TIMEOUT_S)
+    second = _run_supra(create_args, env=env, timeout=_CREATE_TIMEOUT_S)
     assert second.returncode == 0, (
         f"second (resume) character create exited {second.returncode}\n"
         f"STDOUT:\n{second.stdout}\nSTDERR:\n{second.stderr}"
@@ -453,7 +453,7 @@ def test_character_personality_utf8(e2e_env: RedactedEnv) -> None:
     _require_character_optin()
     project_id = _require_project()
     env = _character_env(e2e_env)
-    profile = env["GFLOW_CLI_PROFILE"]
+    profile = env["SUPRA_CLI_PROFILE"]
     locale = os.environ.get(_LOCALE_ENV, _DEFAULT_LOCALE)
     face = os.environ.get(_FACE_ENV, _DEFAULT_FACE_PROMPT)
     personality = os.environ.get(_PERSONALITY_ENV, _DEFAULT_PERSONALITY)
@@ -461,7 +461,7 @@ def test_character_personality_utf8(e2e_env: RedactedEnv) -> None:
     # Accented display name with a unique suffix for an unambiguous read-back.
     accented_name = f"Renée Désirée Côrtes {uuid.uuid4().hex[:6]}"
 
-    result = _run_gflow(
+    result = _run_supra(
         [
             "character",
             "create",
@@ -496,7 +496,7 @@ def test_character_personality_utf8(e2e_env: RedactedEnv) -> None:
     assert entity_id
 
     # ---- read-back: accented chars survive byte-for-byte ----
-    show = _run_gflow(
+    show = _run_supra(
         [
             "character",
             "show",
@@ -548,20 +548,20 @@ def test_character_create_format_prompt_clicks_format_button(e2e_env: RedactedEn
 
     What this does NOT assert: the *content* of Flow's rewrite. The reshaped
     text lives in Flow's editor, is authored server-side, and is not returned
-    to the CLI — the recorded prompt is the one gflow typed. Verifying the
+    to the CLI — the recorded prompt is the one supra typed. Verifying the
     rewrite itself stays a human read of the generated character.
     """
     _require_character_optin()
     project_id = _require_project()
     env = _character_env(e2e_env)
-    env["GFLOW_CLI_LOG_FORMAT"] = "json"  # make the transport events assertable
-    env["GFLOW_CLI_LOG_LEVEL"] = "INFO"  # they are INFO; the CLI defaults to WARNING (#1332)
-    profile = env["GFLOW_CLI_PROFILE"]
+    env["SUPRA_CLI_LOG_FORMAT"] = "json"  # make the transport events assertable
+    env["SUPRA_CLI_LOG_LEVEL"] = "INFO"  # they are INFO; the CLI defaults to WARNING (#1332)
+    profile = env["SUPRA_CLI_PROFILE"]
     locale = os.environ.get(_LOCALE_ENV, _DEFAULT_LOCALE)
     face = os.environ.get(_FACE_ENV, _DEFAULT_FACE_PROMPT)
     name = f"e2e-fmt-{uuid.uuid4().hex[:8]}"
 
-    result = _run_gflow(
+    result = _run_supra(
         [
             "character",
             "create",
@@ -653,7 +653,7 @@ def test_create_never_leaves_an_untitled_orphan(e2e_env: RedactedEnv) -> None:
     name = f"e2e-orphan-{uuid.uuid4().hex[:8]}"
 
     def _entities() -> dict[str, str]:
-        listed = _run_gflow(
+        listed = _run_supra(
             ["character", "list", "--project", project_id, "--json"], env, _SHOW_TIMEOUT_S
         )
         assert listed.returncode == 0, (
@@ -665,7 +665,7 @@ def test_create_never_leaves_an_untitled_orphan(e2e_env: RedactedEnv) -> None:
 
     before = _entities()
 
-    created = _run_gflow(
+    created = _run_supra(
         [
             "character",
             "create",
@@ -729,7 +729,7 @@ def test_character_create_attaches_voice_and_personality(e2e_env: RedactedEnv) -
     ``docs/CHARACTER.md`` calls the Capitalized UI name canonical (and flags the
     question UNVERIFIED in the same section), while ``docs/CHARACTER_RECON.md`` records
     ``presetVoiceId: "gacrux"`` from a live capture and states the preset id is the
-    lowercased name. gflow normalises to Capitalized and sends that. Pinning either
+    lowercased name. supra normalises to Capitalized and sends that. Pinning either
     spelling would make this red for a reason that is not the defect it exists to catch
     — the defect is a voice that does not attach AT ALL. The spelling Flow actually
     returned is reported in the assertion message so a single run settles the
@@ -740,7 +740,7 @@ def test_character_create_attaches_voice_and_personality(e2e_env: RedactedEnv) -
     _require_character_optin()
     project_id = _require_project()
     env = _character_env(e2e_env)
-    profile = env["GFLOW_CLI_PROFILE"]
+    profile = env["SUPRA_CLI_PROFILE"]
     locale = os.environ.get(_LOCALE_ENV, _DEFAULT_LOCALE)
     face = os.environ.get(_FACE_ENV, _DEFAULT_FACE_PROMPT)
 
@@ -752,7 +752,7 @@ def test_character_create_attaches_voice_and_personality(e2e_env: RedactedEnv) -
     # Unique marker so the read-back cannot match a leftover character.
     personality = f"{_DEFAULT_PERSONALITY} — marcador {marker}"
 
-    result = _run_gflow(
+    result = _run_supra(
         [
             "character",
             "create",
@@ -784,15 +784,15 @@ def test_character_create_attaches_voice_and_personality(e2e_env: RedactedEnv) -
     entity_id = created.get("entity_id")
     assert entity_id, f"create returned empty entity_id: {created}"
 
-    # ---- the create payload reports what gflow believes it sent ----
+    # ---- the create payload reports what supra believes it sent ----
     created_voice = created.get("voice")
     assert created_voice, (
-        f"create payload carries no voice at all: {created} — gflow was asked for "
+        f"create payload carries no voice at all: {created} — supra was asked for "
         f"{voice!r} and reported nothing, so the PATCH never carried audioReferences"
     )
 
     # ---- read-back from Flow: the authoritative check ----
-    show = _run_gflow(
+    show = _run_supra(
         [
             "character",
             "show",
@@ -826,7 +826,7 @@ def test_character_create_attaches_voice_and_personality(e2e_env: RedactedEnv) -
         f"read-back voice {shown_voice!r} is not {voice!r} (compared case-insensitively)"
     )
     # Evidence for the CHARACTER.md / CHARACTER_RECON.md contradiction: record the
-    # spelling Flow returned against the spelling gflow sent. Never fails on case.
+    # spelling Flow returned against the spelling supra sent. Never fails on case.
     print(  # noqa: T201 -- e2e evidence line, read from the run's captured output
         f"[voice-case-evidence] sent={voice!r} stored={shown_voice!r} "
         f"identical={shown_voice == voice}"

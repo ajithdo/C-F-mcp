@@ -2,7 +2,7 @@ import hashlib
 
 import pytest
 
-from gflow_cli.api._sapisidhash import compute_sapisidhash
+from supra.api._sapisidhash import compute_sapisidhash
 
 
 @pytest.mark.unit

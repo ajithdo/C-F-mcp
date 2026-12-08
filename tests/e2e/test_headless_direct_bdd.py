@@ -1,11 +1,11 @@
 """Live E2E: measured shapes run direct, at the visibility planned before launch.
 
 Binds ``tests/features/headless_direct_live.feature`` (see ``docs/E2E_TESTING.md``
-§ BDD-bound e2e). Runs the real ``gflow`` in a subprocess with the default transport
-(``direct_http``); nothing sets ``GFLOW_CLI_TRANSPORT``. The video scenarios spend Veo
+§ BDD-bound e2e). Runs the real ``supra`` in a subprocess with the default transport
+(``direct_http``); nothing sets ``SUPRA_CLI_TRANSPORT``. The video scenarios spend Veo
 credits (4 per text-to-video clip, measured; the upscale scenario makes one first)::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_RUN_VIDEO=1 \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_RUN_VIDEO=1 \\
         uv run pytest -m e2e tests/e2e/test_headless_direct_bdd.py -v
 
 The ``route`` and ``visibility`` keys of the ``--json`` result are the observability fields
@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.transports.migrated_video_upscale import mp4_track_dimensions
+from supra.api.transports.migrated_video_upscale import mp4_track_dimensions
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -42,29 +42,29 @@ def world() -> dict[str, Any]:
     return {}
 
 
-def _gflow(world: dict[str, Any], *args: str) -> subprocess.CompletedProcess[str]:
+def _supra(world: dict[str, Any], *args: str) -> subprocess.CompletedProcess[str]:
     env: RedactedEnv = world["env"]
     return subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         check=False,
-        env=env | {"GFLOW_CLI_BROWSER_VISIBILITY": world["visibility"]},
+        env=env | {"SUPRA_CLI_BROWSER_VISIBILITY": world["visibility"]},
     )
 
 
 def _require_video_opt_in() -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend Veo credits on this scenario")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend Veo credits on this scenario")
 
 
 def _t2v(world: dict[str, Any], out: Path, aspect: str) -> dict[str, Any]:
-    proc = _gflow(
+    proc = _supra(
         world,
         *("video", "t2v", "a paper boat drifting on a pond", *_T2V_KEY),
         *("--aspect", aspect, "--out-file", str(out), "--json"),
     )
-    assert proc.returncode == 0, f"gflow video t2v failed (exit {proc.returncode})"
+    assert proc.returncode == 0, f"supra video t2v failed (exit {proc.returncode})"
     return json.loads(proc.stdout)
 
 
@@ -101,12 +101,12 @@ def _source_clip(world: dict[str, Any], tmp_path: Path) -> None:
 @when("I upscale it to 1080p")
 def _upscale(world: dict[str, Any], tmp_path: Path) -> None:
     world["out_dir"] = tmp_path / "upscaled"
-    proc = _gflow(
+    proc = _supra(
         world,
         *("video", "upscale", world["source"], "--scale", "1080p"),
         *("--out", str(world["out_dir"])),
     )
-    assert proc.returncode == 0, f"gflow video upscale failed (exit {proc.returncode})"
+    assert proc.returncode == 0, f"supra video upscale failed (exit {proc.returncode})"
 
 
 @then("a 1080p clip is written")
@@ -121,8 +121,8 @@ def _image_batch(world: dict[str, Any], tmp_path: Path) -> None:
     config = tmp_path / "batch.json"
     rows = [{"text": f"a lighthouse at dusk, study {i}"} for i in range(4)]
     config.write_text(json.dumps({"prompts": rows}), encoding="utf-8")
-    proc = _gflow(world, "run", "--config", str(config), "--output-dir", str(world["out_dir"]))
-    assert proc.returncode == 0, f"gflow run failed (exit {proc.returncode})"
+    proc = _supra(world, "run", "--config", str(config), "--output-dir", str(world["out_dir"]))
+    assert proc.returncode == 0, f"supra run failed (exit {proc.returncode})"
 
 
 @then("four images are written")

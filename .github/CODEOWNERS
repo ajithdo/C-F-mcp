@@ -19,5 +19,5 @@
 /.gitignore             @ajithdo
 
 # Auth handling — sensitive, never bypass review
-/src/gflow_cli/auth.py  @ajithdo
-/src/gflow_cli/auth/    @ajithdo
+/src/supra/auth.py  @ajithdo
+/src/supra/auth/    @ajithdo

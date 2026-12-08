@@ -2,7 +2,7 @@
 
 This directory holds **internal maintainer workflows** that are bundled with the repo so any contributor running Claude Code in this checkout gets the same environment.
 
-> Distinct from `skills/gflow-cli/SKILL.md` at the repo root, which is the **published** Skill end users install into their own Claude Code to learn how to use `gflow` from agent contexts. `.claude/` is for *us*, the maintainers; `skills/` is for *them*, the users.
+> Distinct from `skills/supra/SKILL.md` at the repo root, which is the **published** Skill end users install into their own Claude Code to learn how to use `supra` from agent contexts. `.claude/` is for *us*, the maintainers; `skills/` is for *them*, the users.
 
 ## Layout
 
@@ -10,15 +10,15 @@ This directory holds **internal maintainer workflows** that are bundled with the
 .claude/
 ├── README.md              ← this file
 └── commands/              ← repo-local slash commands
-    └── gflow/             ← `/gflow:*` namespace (avoids collision with built-ins)
-        ├── check.md       ← `/gflow:check` — hygiene + ruff + pyright + pytest
-        ├── status.md      ← `/gflow:status` — full plan state (file, goal, progress, next task)
-        ├── next.md        ← `/gflow:next` — next unchecked task only
-        ├── active.md      ← `/gflow:active` — which plan is active, goal only
-        ├── plan.md        ← `/gflow:plan <feature>` — create a task-by-task implementation plan
-        ├── known-issues.md← `/gflow:known-issues` — open/mitigated items
-        ├── changelog.md   ← `/gflow:changelog` — [Unreleased] + last tagged
-        └── release.md     ← `/gflow:release` — full release flow (signed tags)
+    └── supra/             ← `/supra:*` namespace (avoids collision with built-ins)
+        ├── check.md       ← `/supra:check` — hygiene + ruff + pyright + pytest
+        ├── status.md      ← `/supra:status` — full plan state (file, goal, progress, next task)
+        ├── next.md        ← `/supra:next` — next unchecked task only
+        ├── active.md      ← `/supra:active` — which plan is active, goal only
+        ├── plan.md        ← `/supra:plan <feature>` — create a task-by-task implementation plan
+        ├── known-issues.md← `/supra:known-issues` — open/mitigated items
+        ├── changelog.md   ← `/supra:changelog` — [Unreleased] + last tagged
+        └── release.md     ← `/supra:release` — full release flow (signed tags)
 ```
 
 Optional additions when needed:
@@ -33,13 +33,13 @@ Optional additions when needed:
 
 ## Adding a slash command
 
-Drop a Markdown file into `commands/gflow/` to add a `/gflow:<name>` command. Filename (without `.md`) becomes the command name. The first paragraph is the description Claude shows in `/help`. The rest is the prompt the agent executes. **Use the `gflow/` subdirectory** so commands stay namespaced and don't collide with Claude Code built-ins or user-global commands.
+Drop a Markdown file into `commands/supra/` to add a `/supra:<name>` command. Filename (without `.md`) becomes the command name. The first paragraph is the description Claude shows in `/help`. The rest is the prompt the agent executes. **Use the `supra/` subdirectory** so commands stay namespaced and don't collide with Claude Code built-ins or user-global commands.
 
-Example: `commands/gflow/foo.md` → invoked as `/gflow:foo`.
+Example: `commands/supra/foo.md` → invoked as `/supra:foo`.
 
 ## Adding an internal skill
 
-Same shape as the published one in `skills/gflow-cli/`:
+Same shape as the published one in `skills/supra/`:
 
 ```markdown
 ---

@@ -3,12 +3,12 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from gflow_cli.tools.invocation import (
+from supra.tools.invocation import (
     ToolInvocation,
     applied_tool_from_spec,
     config_hash,
 )
-from gflow_cli.tools.spec import ToolConfig, ToolSpec
+from supra.tools.spec import ToolConfig, ToolSpec
 
 
 def _spec() -> ToolSpec:
@@ -94,7 +94,7 @@ def test_tool_invocation_rejects_a_malformed_item() -> None:
 )
 def test_an_mcp_tool_item_survives_the_spec_round_trip(options: dict[str, str]) -> None:
     """What the worker parses back is what the agent sent (#1841)."""
-    from gflow_cli._cli_helpers import _parse_tool_spec  # pyright: ignore[reportPrivateUsage]
+    from supra._cli_helpers import _parse_tool_spec  # pyright: ignore[reportPrivateUsage]
 
     spec = ToolInvocation(name="creative-director", options=options).to_spec()
     assert _parse_tool_spec(spec) == ("creative-director", options)

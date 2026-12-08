@@ -1,10 +1,10 @@
-"""The rule for a project title or character name gflow creates or renames (#1808)."""
+"""The rule for a project title or character name supra creates or renames (#1808)."""
 
 from __future__ import annotations
 
 import pytest
 
-from gflow_cli.display_names import (
+from supra.display_names import (
     MAX_NAME_LENGTH,
     NameRuleError,
     check_lookup_name,

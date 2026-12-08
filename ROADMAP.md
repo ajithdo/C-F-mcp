@@ -1,6 +1,6 @@
 # Roadmap
 
-> Themes, not deadlines. `gflow-cli` drives a product it does not own: a single change
+> Themes, not deadlines. `supra` drives a product it does not own: a single change
 > upstream in Google Flow can rearrange the order of everything below. Each theme names
 > its tracking issue; the issue, not this file, holds the current state.
 
@@ -12,11 +12,11 @@ Everything it listed has shipped or been superseded; see [CHANGELOG.md](CHANGELO
 **Tracking: [#1191](https://github.com/ffroliva/gflow-cli/issues/1191)** ·
 milestone "Generation lifecycle & automation"
 
-Give gflow the lifecycle that hosted generative-media APIs and mature cloud CLIs share:
+Give supra the lifecycle that hosted generative-media APIs and mature cloud CLIs share:
 **submit → status → wait → download**. Capabilities are reported honestly, errors are
 something a pipeline can act on, and a small exit-code core is stable.
 
-- Machine-readable discovery: `gflow capabilities` + MCP `capabilities://self` ([#1197](https://github.com/ffroliva/gflow-cli/issues/1197)),
+- Machine-readable discovery: `supra capabilities` + MCP `capabilities://self` ([#1197](https://github.com/ffroliva/gflow-cli/issues/1197)),
   `--help --json` command tree ([#1203](https://github.com/ffroliva/gflow-cli/issues/1203)), `models list` / `models show` ([#1196](https://github.com/ffroliva/gflow-cli/issues/1196)).
 - Actionable errors: `charged`, `next_action`, `operation_id` on every problem
   document ([#1201](https://github.com/ffroliva/gflow-cli/issues/1201)), and a stable exit-code core with a deprecation cycle ([#1202](https://github.com/ffroliva/gflow-cli/issues/1202), breaking).
@@ -33,7 +33,7 @@ something a pipeline can act on, and a small exit-code core is stable.
 
 **Tracking: [#639](https://github.com/ffroliva/gflow-cli/issues/639)**
 
-Google is moving Flow accounts to `flow.google.com`, a rewritten frontend. gflow already
+Google is moving Flow accounts to `flow.google.com`, a rewritten frontend. supra already
 drives text-to-video, image-to-video, reference-to-video, text-to-image, image-to-image,
 characters and a single-segment extend there. Still to port: local-file image-to-image on
 the agent-only composer ([#1190](https://github.com/ffroliva/gflow-cli/issues/1190)), `--ref <media uuid>` ([#933](https://github.com/ffroliva/gflow-cli/issues/933)), a 4th+ reference ([#997](https://github.com/ffroliva/gflow-cli/issues/997)),
@@ -41,8 +41,8 @@ custom voices ([#826](https://github.com/ffroliva/gflow-cli/issues/826)), and ho
 
 ## Reliability against a blackbox
 
-gflow reverse-engineers Flow, so every claim is measured before it is encoded
-(`/gflow:spike`). Ongoing work:
+supra reverse-engineers Flow, so every claim is measured before it is encoded
+(`/supra:spike`). Ongoing work:
 
 - Failures that keep Flow's own reason and say whether credits were spent: [#1111](https://github.com/ffroliva/gflow-cli/issues/1111), [#1159](https://github.com/ffroliva/gflow-cli/issues/1159),
   [#1160](https://github.com/ffroliva/gflow-cli/issues/1160), [#1110](https://github.com/ffroliva/gflow-cli/issues/1110).
@@ -57,7 +57,7 @@ The CLI and the MCP server are two doors onto one product, and every CLI capabil
 MCP twin or a recorded reason it does not.
 
 - Server-directed tasks and bounded waits: [#1105](https://github.com/ffroliva/gflow-cli/issues/1105), [#481](https://github.com/ffroliva/gflow-cli/issues/481).
-- Missing twins: video extend ([#884](https://github.com/ffroliva/gflow-cli/issues/884)), character create from a prompt ([#691](https://github.com/ffroliva/gflow-cli/issues/691); the `--image` path has `gflow_character_create`).
+- Missing twins: video extend ([#884](https://github.com/ffroliva/gflow-cli/issues/884)), character create from a prompt ([#691](https://github.com/ffroliva/gflow-cli/issues/691); the `--image` path has `supra_character_create`).
 - Distribution: Docker MCP Catalog ([#822](https://github.com/ffroliva/gflow-cli/issues/822)).
 
 ## Onboarding and evidence
@@ -68,7 +68,7 @@ MCP twin or a recorded reason it does not.
 
 ## Out of scope
 
-Google's separately billed Gemini / Vertex AI generation APIs. gflow drives Flow, with the
+Google's separately billed Gemini / Vertex AI generation APIs. supra drives Flow, with the
 user's own Google account.
 
 ---

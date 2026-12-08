@@ -11,18 +11,18 @@ from typing import Any
 import pytest
 from rich.console import Console
 
-from gflow_cli import image_batch, json_output
-from gflow_cli.api.dto import GeneratedImage, ProjectInfo
-from gflow_cli.api.image import (
+from supra import image_batch, json_output
+from supra.api.dto import GeneratedImage, ProjectInfo
+from supra.api.image import (
     Aspect,
     GenerateImageRequest,
     ImageRef,
     describe_result_warning,
     saved_images_warnings,
 )
-from gflow_cli.image_batch import BatchOutcome, BatchPromptItem, render_image_batch_summary
-from gflow_cli.worker import codec
-from gflow_cli.worker.queue import make_checkpoint_document
+from supra.image_batch import BatchOutcome, BatchPromptItem, render_image_batch_summary
+from supra.worker import codec
+from supra.worker.queue import make_checkpoint_document
 
 
 def _png(width: int, height: int, size: int = 20_000) -> bytes:
@@ -209,7 +209,7 @@ def test_mcp_task_warnings_report_the_result_checks(checkpoint: Any, types: list
     assert [w["type"] for w in codec.task_warnings(task).get("warnings", [])] == types
 
 
-# --- batch / gflow run: the summary table ----------------------------------------------
+# --- batch / supra run: the summary table ----------------------------------------------
 
 
 def test_batch_summary_shows_a_row_warning(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -284,8 +284,8 @@ def test_cli_i2i_console_reports_an_echoed_local_reference(tmp_path: Path) -> No
 def test_mcp_generate_image_reports_the_checks(
     tmp_path: Path, data: bytes, types: list[str]
 ) -> None:
-    from gflow_cli.data.store import DataStore
-    from gflow_cli.mcp.tools import task_payload
+    from supra.data.store import DataStore
+    from supra.mcp.tools import task_payload
     from tests.test_image_download_failure_records import _image, _mcp_generate, _worker_client
 
     with DataStore.open(tmp_path / "worker.db") as store:
@@ -334,11 +334,11 @@ def test_a_check_that_raises_never_fails_the_run(tmp_path: Path) -> None:
     assert event["log_level"] == "warning"
 
 
-def test_gflow_run_rows_report_an_echoed_reference(tmp_path: Path) -> None:
+def test_supra_run_rows_report_an_echoed_reference(tmp_path: Path) -> None:
     """A local-file ref and a ``batch:N`` parent both reach the echo check."""
     import asyncio
 
-    from gflow_cli.image_batch import run_image_batch
+    from supra.image_batch import run_image_batch
     from tests.test_batch_outcomes import FakeClient
 
     data = _png(1024, 1024)
@@ -378,8 +378,8 @@ def test_gflow_run_rows_report_an_echoed_reference(tmp_path: Path) -> None:
 def test_a_manifest_batch_row_carries_its_check_warnings(tmp_path: Path) -> None:
     import asyncio
 
-    from gflow_cli.api.dto import BatchSubmissionResult
-    from gflow_cli.image_batch import _process_ok_row  # pyright: ignore[reportPrivateUsage]
+    from supra.api.dto import BatchSubmissionResult
+    from supra.image_batch import _process_ok_row  # pyright: ignore[reportPrivateUsage]
     from tests.test_batch_outcomes import FakeClient
 
     client = FakeClient(fail_generate=set(), fail_download=set())  # writes 4 bytes

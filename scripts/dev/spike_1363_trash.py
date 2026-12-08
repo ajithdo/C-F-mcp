@@ -96,18 +96,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api.transports import migrated_composer as mc  # noqa: E402
-from gflow_cli.api.transports import migrated_extend as mx  # noqa: E402
-from gflow_cli.api.transports._common import raise_if_known_landing  # noqa: E402
-from gflow_cli.api.transports.batchexecute import parse_frames, rpc_errors  # noqa: E402
-from gflow_cli.api.transports.migrated_upscale import wait_for_or_none  # noqa: E402
-from gflow_cli.config import get_settings  # noqa: E402
-from gflow_cli.data.models import AssetKind  # noqa: E402
-from gflow_cli.data.queries import ImageRow, list_images  # noqa: E402
-from gflow_cli.data.repository import DataRepository  # noqa: E402
-from gflow_cli.data.store import DataStore  # noqa: E402
-from gflow_cli.errors import DataStoreError  # noqa: E402
-from gflow_cli.services.media_recovery import resolve_asset  # noqa: E402
+from supra.api.transports import migrated_composer as mc  # noqa: E402
+from supra.api.transports import migrated_extend as mx  # noqa: E402
+from supra.api.transports._common import raise_if_known_landing  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames, rpc_errors  # noqa: E402
+from supra.api.transports.migrated_upscale import wait_for_or_none  # noqa: E402
+from supra.config import get_settings  # noqa: E402
+from supra.data.models import AssetKind  # noqa: E402
+from supra.data.queries import ImageRow, list_images  # noqa: E402
+from supra.data.repository import DataRepository  # noqa: E402
+from supra.data.store import DataStore  # noqa: E402
+from supra.errors import DataStoreError  # noqa: E402
+from supra.services.media_recovery import resolve_asset  # noqa: E402
 
 OUT_ROOT = _ROOT / "scripts" / "dev" / "_spike_out"
 
@@ -2804,7 +2804,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--profile",
         default=None,
-        help="gflow profile name (resolved from catalog when --media-id is unambiguous).",
+        help="supra profile name (resolved from catalog when --media-id is unambiguous).",
     )
     parser.add_argument(
         "--project",
@@ -2893,7 +2893,7 @@ def main(argv: list[str] | None = None) -> int:
                     profile = rows[0].profile
         if not profile:
             with contextlib.suppress(Exception):
-                from gflow_cli.profile_store import resolve_profile
+                from supra.profile_store import resolve_profile
 
                 profile = resolve_profile(None)
         if not profile:

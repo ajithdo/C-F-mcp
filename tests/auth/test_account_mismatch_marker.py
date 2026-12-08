@@ -1,4 +1,4 @@
-"""A failed ``gflow auth login --account`` marks the profile, and the next run refuses (#773).
+"""A failed ``supra auth login --account`` marks the profile, and the next run refuses (#773).
 
 Before #773 the mismatch raised exit 38 once and left nothing behind, so the next
 command re-used a profile signed in as someone else, and on a billed product that
@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.errors import FlowAccountChooserError, exit_code_for
-from gflow_cli.profile_store import (
+from supra.errors import FlowAccountChooserError, exit_code_for
+from supra.profile_store import (
     ACCOUNT_MISMATCH_FILE,
     refuse_if_account_mismatch,
 )
@@ -23,15 +23,15 @@ def _login_as(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, held: str) -> Non
     async def _mock_login(name: str, browser: str = "auto", headless: bool = False) -> Path:
         pdir = tmp_path / f"profile_{name}"
         pdir.mkdir(parents=True, exist_ok=True)
-        (pdir / ".gflow_account").write_text(held, encoding="utf-8")
+        (pdir / ".supra_account").write_text(held, encoding="utf-8")
         return pdir
 
-    monkeypatch.setattr("gflow_cli.auth.login", _mock_login)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setattr("supra.auth.login", _mock_login)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
 
 
 def _invoke(*args: str) -> int:
-    from gflow_cli.cli import main as cli
+    from supra.cli import main as cli
 
     return CliRunner().invoke(cli, ["auth", "login", "--profile", "test", *args]).exit_code
 
@@ -80,22 +80,20 @@ def test_a_marker_that_cannot_be_written_still_exits_38(
     def _fail(*_a: object) -> None:
         raise PermissionError("read-only profile")
 
-    monkeypatch.setattr("gflow_cli.profile_store.mark_account_mismatch", _fail)
+    monkeypatch.setattr("supra.profile_store.mark_account_mismatch", _fail)
     _login_as(tmp_path, monkeypatch, "actual@example.com")
     assert _invoke("--account", "expected@example.com") == 38
 
 
 def _with_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setattr(
-        "gflow_cli.auth.status", lambda name: {"exists": True, "cookies_present": True}
-    )
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setattr("supra.auth.status", lambda name: {"exists": True, "cookies_present": True})
 
 
 def test_auth_status_reports_a_marked_profile_with_exit_38(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.cli import main as cli
+    from supra.cli import main as cli
 
     _mark(tmp_path)
     _with_session(tmp_path, monkeypatch)
@@ -103,7 +101,7 @@ def test_auth_status_reports_a_marked_profile_with_exit_38(
     async def _never(*_a: object, **_k: object) -> object:
         raise AssertionError("a marked profile needs no session probe")
 
-    monkeypatch.setattr("gflow_cli.auth.verification.verify_flow_profile", _never)
+    monkeypatch.setattr("supra.auth.verification.verify_flow_profile", _never)
     result = CliRunner().invoke(cli, ["auth", "status", "--profile", "test"])
     assert result.exit_code == 38, result.output
     assert "expected@example.com" in result.output
@@ -112,7 +110,7 @@ def test_auth_status_reports_a_marked_profile_with_exit_38(
 def test_auth_renew_refuses_a_marked_profile_with_exit_38(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.cli import main as cli
+    from supra.cli import main as cli
 
     _mark(tmp_path)
     _with_session(tmp_path, monkeypatch)
@@ -120,21 +118,21 @@ def test_auth_renew_refuses_a_marked_profile_with_exit_38(
     async def _never(*_a: object, **_k: object) -> object:
         raise AssertionError("a marked profile must not be renewed")
 
-    monkeypatch.setattr("gflow_cli.auth.renew.renew_profile", _never)
+    monkeypatch.setattr("supra.auth.renew.renew_profile", _never)
     result = CliRunner().invoke(cli, ["auth", "renew", "--profile", "test"])
     assert result.exit_code == 38, result.output
     flat = " ".join(result.output.split())  # Rich wraps the hint
-    assert "gflow auth login --profile test --account expected@example.com" in flat
+    assert "supra auth login --profile test --account expected@example.com" in flat
 
 
 async def test_mcp_auth_status_reports_a_marked_profile(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.config import reset_settings
-    from gflow_cli.mcp import tools
+    from supra.config import reset_settings
+    from supra.mcp import tools
 
     _mark(tmp_path)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
     reset_settings()
     monkeypatch.setattr(tools, "_resolve_and_validate_profile", lambda p: "test")
 
@@ -142,7 +140,7 @@ async def test_mcp_auth_status_reports_a_marked_profile(
         raise AssertionError("a marked profile needs no session probe")
 
     monkeypatch.setattr(tools.verification, "verify_flow_profile", _never)
-    result = await tools.gflow_auth_status()
+    result = await tools.supra_auth_status()
     assert result["status"] == "error"
     assert result["error"]["type"].endswith("/flow-account-chooser")
     assert "expected@example.com" in result["error"]["remediation_hint"]
@@ -151,12 +149,12 @@ async def test_mcp_auth_status_reports_a_marked_profile(
 def test_doctor_warns_on_a_marked_default_profile(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.config import get_settings, reset_settings
-    from gflow_cli.services import doctor
+    from supra.config import get_settings, reset_settings
+    from supra.services import doctor
 
     _mark(tmp_path)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "test")
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "test")
     reset_settings()
     [finding] = doctor._check_wire_read(get_settings())
     assert finding.severity == "warn"
@@ -166,12 +164,12 @@ def test_doctor_warns_on_a_marked_default_profile(
 async def test_title_sync_names_the_account_to_sign_in_as(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.services import project_title_sync as sync
+    from supra.services import project_title_sync as sync
 
     marker = _mark(tmp_path)
 
     async def _refuse(*_a: object, **_k: object) -> object:
-        from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
+        from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
 
         raise WireReadUnavailable(WireFallbackReason.ACCOUNT_MISMATCH)
 
@@ -182,11 +180,11 @@ async def test_title_sync_names_the_account_to_sign_in_as(
 
 
 def test_openai_route_maps_the_refusal_to_a_4xx() -> None:
-    from gflow_cli.mcp.openai_errors import classify
+    from supra.mcp.openai_errors import classify
 
     envelope = {
         "status": "error",
-        "error": {"type": "https://gflow-cli.dev/errors/flow-account-chooser"},
+        "error": {"type": "https://ajithdo.github.io/C-F-mcp/errors/flow-account-chooser"},
     }
     assert 400 <= classify(envelope).status < 500
 
@@ -198,7 +196,7 @@ def test_the_refusal_is_exit_38_and_names_the_repair(tmp_path: Path) -> None:
     with pytest.raises(FlowAccountChooserError) as info:
         refuse_if_account_mismatch(pdir)
     assert exit_code_for(info.value) == 38
-    assert "gflow auth login --profile work --account expected@example.com" in (
+    assert "supra auth login --profile work --account expected@example.com" in (
         info.value.remediation_hint or ""
     )
 
@@ -210,8 +208,8 @@ def test_an_unmarked_profile_passes(tmp_path: Path) -> None:
 async def test_the_client_refuses_before_any_browser_starts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api import client as client_module
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api import client as client_module
+    from supra.api.client import FlowApiClient
 
     def _no_browser() -> object:
         raise AssertionError("a browser started on a mismatched profile")
@@ -227,10 +225,10 @@ async def test_the_direct_wire_declines_a_mismatched_profile(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The wire declines so its callers fall back to the client, which refuses with exit 38."""
-    from gflow_cli.api import flow_wire
+    from supra.api import flow_wire
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    from gflow_cli.config import reset_settings
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    from supra.config import reset_settings
 
     reset_settings()
     pdir = tmp_path / "profile_x"
@@ -244,12 +242,12 @@ async def test_the_direct_wire_declines_a_mismatched_profile(
 async def test_wire_health_reports_the_mark_for_doctor_and_auth_status(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api import flow_wire
-    from gflow_cli.config import reset_settings
-    from gflow_cli.services.doctor import _WIRE_HINTS
+    from supra.api import flow_wire
+    from supra.config import reset_settings
+    from supra.services.doctor import _WIRE_HINTS
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
     monkeypatch.setattr(flow_wire, "_proxy_configured", lambda _settings: False)  # host proxy
     pdir = tmp_path / "profile_x"

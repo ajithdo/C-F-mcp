@@ -3,12 +3,12 @@ startCommand:
   configSchema:
     type: object
     properties:
-      gflowHome:
+      supraHome:
         type: string
-        description: "Path where gflow-cli stores browser profile, configuration, and data"
+        description: "Path where supra stores browser profile, configuration, and data"
   commandFunction: |-
     (config) => ({
       command: 'uvx',
-      args: ['gflow-cli', 'mcp', 'run'],
-      env: config.gflowHome ? { GFLOW_CLI_HOME: config.gflowHome } : {}
+      args: ['--from', 'git+https://github.com/ajithdo/C-F-mcp', 'supra', 'mcp', 'run'],
+      env: config.supraHome ? { SUPRA_CLI_HOME: config.supraHome } : {}
     })

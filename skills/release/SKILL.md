@@ -2,10 +2,10 @@
 name: release
 version: "1.0"
 description: >
-  Cut a new gflow-cli release — bump version, update CHANGELOG, tag, push, and back-merge.
+  Cut a new supra release — bump version, update CHANGELOG, tag, push, and back-merge.
 ---
 
-# `/gflow:release` — Cut a new release
+# `/supra:release` — Cut a new release
 
 Follow this sequence verbatim. Every step matters.
 
@@ -22,7 +22,7 @@ Follow this sequence verbatim. Every step matters.
 
 Ask the user (if not already provided):
 
-1. **Version** — the new version (e.g. `0.4.0`, `0.4.0a3`, `1.0.0rc1`). Use PEP 440 prerelease suffixes (`aN`, `bN`, `rcN`). If they don't know, run `/gflow:changelog` first and propose the next bump (PATCH for fixes only, MINOR for new features, MAJOR for breaks).
+1. **Version** — the new version (e.g. `0.4.0`, `0.4.0a3`, `1.0.0rc1`). Use PEP 440 prerelease suffixes (`aN`, `bN`, `rcN`). If they don't know, run `/supra:changelog` first and propose the next bump (PATCH for fixes only, MINOR for new features, MAJOR for breaks).
 2. **Pre-release?** — prerelease versions stay marked as GitHub prereleases. Only the user can say when a release line is ready for the stable tag.
 
 ---
@@ -31,7 +31,7 @@ Ask the user (if not already provided):
 
 **1. Review what's queued.**
 
-Run `/gflow:changelog` — confirm the `[Unreleased]` block is non-empty and accurate before proceeding.
+Run `/supra:changelog` — confirm the `[Unreleased]` block is non-empty and accurate before proceeding.
 
 **2. Verify (or triage) a clean working tree.**
 
@@ -71,7 +71,7 @@ memory) or the release branch will hit conflicts on `pyproject.toml` / `__init__
 
 **4. Run quality gates.**
 
-Run `/gflow:check` — all gates must pass. Abort if any fail.
+Run `/supra:check` — all gates must pass. Abort if any fail.
 
 **4b. Live-verify the release's user-facing features (REQUIRED gate).**
 
@@ -84,7 +84,7 @@ artifact). Add it to the "what was live-verified" entry in `docs/INDEX.md`. This
 doc shipped for every release v0.7.0→v0.13.0, then lapsed for v0.14.0–v0.15.1 —
 which is why it is now an explicit gate. If a feature genuinely cannot be verified
 this cycle, record that and the reason in the doc; never silently omit it. Include one
-plain `gflow video t2v` on the release tree, whatever changed (`live-verify` step 0, #1153). Stage
+plain `supra video t2v` on the release tree, whatever changed (`live-verify` step 0, #1153). Stage
 the doc into the release-prep commit (step 11).
 
 **5. Create a release branch off `develop` — in its own worktree, after telling every
@@ -126,12 +126,12 @@ failure mid-release (#839). **If you add a version site, add it here.**
 | # | Site | Caught by |
 |---|---|---|
 | 1 | `pyproject.toml` `[project].version` | `check_repo_hygiene._check_version_agreement` |
-| 2 | `src/gflow_cli/__init__.py` `__version__` | same |
+| 2 | `src/supra/__init__.py` `__version__` | same |
 | 3 | `.codex-plugin/plugin.json` `"version"` | same |
-| 4 | `uv.lock` (the `gflow-cli` package block) | same — re-resolved by `uv lock` |
+| 4 | `uv.lock` (the `supra` package block) | same — re-resolved by `uv lock` |
 | 5 | `server.json` `.version` **and** `.packages[*].version` (twice) | same |
-| 6 | `plugins/gflow/.claude-plugin/plugin.json` `"version"` | `tests/test_plugin_manifests.py::test_plugin_version_tracks_pyproject` |
-| 7 | `docker/Dockerfile` `ARG GFLOW_VERSION` | `tests/test_dockerfile_version_pin.py` |
+| 6 | `plugins/supra/.claude-plugin/plugin.json` `"version"` | `tests/test_plugin_manifests.py::test_plugin_version_tracks_pyproject` |
+| 7 | `docker/Dockerfile` `ARG SUPRA_VERSION` | `tests/test_dockerfile_version_pin.py` |
 | 8 | `lhm.plugin.json` `"version"` (LobeHub marketplace manifest) | nothing yet: it stayed at 0.99.0 for three releases |
 
 `server.json` is the one that bites quietly: it is the MCP Registry's copy of our
@@ -139,7 +139,7 @@ metadata, and the registry publish carries whatever the ref says. Forget it and 
 listing points at a superseded version with nothing downstream noticing.
 
 **Do not bulk-replace the old version across the repo.** `docker/README.md` quotes
-measured results (`gflow_cli : <version>`, `✅ measured`); rewriting those turns a
+measured results (`supra : <version>`, `✅ measured`); rewriting those turns a
 record of what was tested into a false claim. Bump declaration sites only — the eight
 above — and leave measurement records alone unless the measurement was re-run.
 
@@ -156,7 +156,7 @@ version = "<NEW_VERSION>"
 }
 ```
 
-**7. Bump package version** in `src/gflow_cli/__init__.py`:
+**7. Bump package version** in `src/supra/__init__.py`:
 
 ```python
 __version__ = "<NEW_VERSION>"
@@ -165,7 +165,7 @@ __version__ = "<NEW_VERSION>"
 **8. Update version assertion tests** if present:
 
 ```bash
-rg -n "__version__|<OLD_VERSION>|version assertion" tests src pyproject.toml .codex-plugin/plugin.json plugins/gflow/.claude-plugin/plugin.json
+rg -n "__version__|<OLD_VERSION>|version assertion" tests src pyproject.toml .codex-plugin/plugin.json plugins/supra/.claude-plugin/plugin.json
 ```
 
 **9. Migrate CHANGELOG.**
@@ -174,7 +174,7 @@ rg -n "__version__|<OLD_VERSION>|version assertion" tests src pyproject.toml .co
 - Leave `## [Unreleased]` empty.
 - Update the link footer. Match the repo's existing convention — every prior entry
   uses the `compare/vPREV...vNEW` form, so use that for the new version too (NOT the
-  `releases/tag/` form), or `/gflow:doc-review` will flag the inconsistency:
+  `releases/tag/` form), or `/supra:doc-review` will flag the inconsistency:
   ```
   [Unreleased]: https://github.com/ffroliva/gflow-cli/compare/v<NEW_VERSION>...HEAD
   [<NEW_VERSION>]: https://github.com/ffroliva/gflow-cli/compare/v<PREV_VERSION>...v<NEW_VERSION>
@@ -203,7 +203,7 @@ Doing this at step 9b rather than discovering it at step 10 is the point: doc-re
 
 **10. Run the documentation review gate.**
 
-Run `/gflow:doc-review` — audit all version refs, INDEX completeness, evidence files, **the published `website/docs/` mirror (PII gate + content-drift check, §4b)**, **code↔docs parity via git log (§4c)**, skill files, CHANGELOG footer, and memory files. Fix every **FAIL** before continuing. Fold all discovered fixes into the release prep commit — **including any `website/docs/` re-sync** (the mirror is anonymized and hand-synced; a canonical doc change this release must be mirrored, and `CHANGELOG.md` must never appear under `website/docs/`).
+Run `/supra:doc-review` — audit all version refs, INDEX completeness, evidence files, **the published `website/docs/` mirror (PII gate + content-drift check, §4b)**, **code↔docs parity via git log (§4c)**, skill files, CHANGELOG footer, and memory files. Fix every **FAIL** before continuing. Fold all discovered fixes into the release prep commit — **including any `website/docs/` re-sync** (the mirror is anonymized and hand-synced; a canonical doc change this release must be mirrored, and `CHANGELOG.md` must never appear under `website/docs/`).
 
 Also **consolidate shipped planning artifacts** here: extract any durable patterns
 into auto-memory, then remove the now-shipped `docs/superpowers/` plan / spec /
@@ -216,10 +216,10 @@ will fail the gate.
 ```bash
 # All eight version sites from step 6 — a bumped-but-unstaged site fails the gate
 # on the release branch, after the tag is already in your fingers.
-git add pyproject.toml .codex-plugin/plugin.json plugins/gflow/.claude-plugin/plugin.json
-git add src/gflow_cli/__init__.py uv.lock server.json docker/Dockerfile lhm.plugin.json CHANGELOG.md
+git add pyproject.toml .codex-plugin/plugin.json plugins/supra/.claude-plugin/plugin.json
+git add src/supra/__init__.py uv.lock server.json docker/Dockerfile lhm.plugin.json CHANGELOG.md
 git add docs/PROJECT_STATUS.md                 # step 9b — enforced by check_release_artifacts
-git add docs/ website/docs/ skills/ .claude/commands/gflow/   # include any doc-review + mirror fixes
+git add docs/ website/docs/ skills/ .claude/commands/supra/   # include any doc-review + mirror fixes
 # doc-review version-currency fixes often also touch ROOT docs — stage them too:
 git add README.md PLAN.md KNOWN_ISSUES.md AGENTS.md llms.txt 2>/dev/null || true
 git status --short                            # review EVERYTHING staged before committing
@@ -293,7 +293,7 @@ git cat-file -p v<NEW_VERSION> | grep -c "BEGIN SSH SIGNATURE"   # expect 1 (or 
 git push origin v<NEW_VERSION>
 ```
 
-CI will start building the release. Watch <https://github.com/ffroliva/gflow-cli/actions>.
+CI will start building the release. Watch <https://github.com/ajithdo/C-F-mcp/actions>.
 Wait for the `Release` run to report **completed / success** and confirm the GitHub
 Release published before continuing (`gh release view v<NEW_VERSION>`).
 
@@ -307,7 +307,7 @@ gh pr create --base main --head chore/release-v<NEW_VERSION> \
 
 Wait for PR CI to go green (`gh pr checks <N> --watch`). **The `SonarCloud analysis`
 check must be green (gate passed) — not just the test matrix.** If it is red or you
-want the verdict, run `/gflow:sonar <N>` and drive it to zero before merging.
+want the verdict, run `/supra:sonar <N>` and drive it to zero before merging.
 
 Before merging, leave the release worktree and remove it — `--delete-branch` deletes the
 local branch too, and git refuses to delete a branch a worktree has checked out
@@ -315,7 +315,7 @@ local branch too, and git refuses to delete a branch a worktree has checked out
 lost:
 
 ```bash
-cd <main checkout>                                   # e.g. C:/development/github/gflow-cli
+cd <main checkout>                                   # e.g. C:/development/github/supra
 git worktree remove --force .claude/worktrees/release-v<NEW_VERSION>
 git worktree prune
 ```
@@ -355,7 +355,7 @@ gh run list --branch main --workflow ci.yml --limit 1 --json conclusion,headSha
   means CI never ran. `gh run rerun` cannot recover it (it failed the same way again), so start
   a fresh run with `gh workflow run ci.yml --ref main` and watch that one. This happened on the
   v0.97.0 merge, and nobody noticed until the README badge turned red the next day.
-- Then run `/gflow:sonar main`. It must report the gate OK. On 2026-11-10 main went red while
+- Then run `/supra:sonar main`. It must report the gate OK. On 2026-11-10 main went red while
   the release PR and develop were both green: SonarSource updated its built-in Python
   profile that afternoon, and main's new-code window, which had no project version, had
   covered everything since 2026-05-16. CI now sends `sonar.projectVersion`, so the window
@@ -383,7 +383,7 @@ If there are conflicts (rare — only if `develop` has commits that touched the 
 
 Tell the user:
 - Tag push triggered `.github/workflows/release.yml`.
-- Watch <https://github.com/ffroliva/gflow-cli/actions> for the release workflow.
+- Watch <https://github.com/ajithdo/C-F-mcp/actions> for the release workflow.
 - On success: PyPI publish + GitHub Release with auto-generated notes.
 - On failure (most common: PyPI Trusted Publishing not yet configured): point to <https://pypi.org/manage/account/publishing/>.
 - `develop` is now synced with `main` (back-merge done in step 15).
@@ -398,7 +398,7 @@ Tell the user:
 ### Pipeline Continuation (Next Step Handoff)
 
 Upon completing a Release:
-1. Proactively announce: **"Release v<NEW_VERSION> shipped to PyPI & GitHub Releases! Back-merge to develop complete. Next step: Phase 1 Triage (`/gflow:issue-assessment <N>`) for the next development cycle."**
+1. Proactively announce: **"Release v<NEW_VERSION> shipped to PyPI & GitHub Releases! Back-merge to develop complete. Next step: Phase 1 Triage (`/supra:issue-assessment <N>`) for the next development cycle."**
 
 ---
 

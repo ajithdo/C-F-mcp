@@ -16,7 +16,7 @@ Verification run: 2026-07-08, live Flow against profile `ffroliva` (agentic coho
 
 ## Live scenario
 
-`tests/e2e/test_live_agentic_instructions.py` (`-m e2e_image`, `GFLOW_CLI_FORCE_AGENT_UI=1`)
+`tests/e2e/test_live_agentic_instructions.py` (`-m e2e_image`, `SUPRA_CLI_FORCE_AGENT_UI=1`)
 drove the REAL transport: create project → force agent → reconcile PATCH → conversational
 submit → DOM scrape. Prompt was **style-neutral** ("a cat sitting on a wooden chair next to
 a window") with a single **enabled** instruction card: "Every image MUST be rendered as a
@@ -53,7 +53,7 @@ green. CI on PR #263: tests (3.11/3.12/3.13) + **SonarCloud quality gate** all g
 
 ## Known follow-ups (not in this release)
 
-- `gflow instructions` persistent CRUD subcommand.
+- `supra instructions` persistent CRUD subcommand.
 - `movie.toml` per-scene instruction wiring.
-- `GFLOW_CLI_FORCE_AGENT_UI` binding is ~50/50 flaky on fresh projects (may bind classic).
+- `SUPRA_CLI_FORCE_AGENT_UI` binding is ~50/50 flaky on fresh projects (may bind classic).
 - H4: reference images (`imageReferenceMediaIds`) on cards — untested.

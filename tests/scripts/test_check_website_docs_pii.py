@@ -13,10 +13,10 @@ from scripts.ci import check_website_docs_pii as guard
 
 # Public references that contain 'ffroliva' but MUST pass — the #362 trap.
 ALLOWED = [
-    "See https://github.com/ffroliva/gflow-cli for the source.",
+    "See https://github.com/ajithdo/C-F-mcp for the source.",
     "Report a vulnerability: https://github.com/ffroliva/gflow-cli/security/advisories/new",
-    "Subscribe to GitHub Releases for `ffroliva/gflow-cli`.",
-    r"type $env:LOCALAPPDATA\ffroliva\gflow-cli\profile_<name>\Default",
+    "Subscribe to GitHub Releases for `ajithdo/C-F-mcp`.",
+    r"type $env:LOCALAPPDATA\Supra\supra\profile_<name>\Default",
     "Use a placeholder like you@gmail.com or your.name@gmail.com.",
     "Example: user+flow@gmail.com works too.",
     "Log in as your-name with profile_your-name.",  # already-anonymized output
@@ -51,7 +51,7 @@ def test_private_tokens_are_flagged(line: str, token: str) -> None:
 
 def test_ffrol_word_boundary_does_not_match_ffroliva() -> None:
     """The username guard 'ffrol' must not fire on the public owner 'ffroliva'."""
-    assert guard.find_pii("owner is ffroliva/gflow-cli") == []
+    assert guard.find_pii("owner is ajithdo/C-F-mcp") == []
 
 
 def test_lineno_is_reported() -> None:

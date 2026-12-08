@@ -48,9 +48,9 @@ from _spike_common import (  # noqa: E402, isort: skip
     step,
 )
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest  # noqa: E402
-from gflow_cli.api.image import Model as ImageModel  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest  # noqa: E402
+from supra.api.image import Model as ImageModel  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     IMAGE_SUBMIT_RPC,
     MENU_ITEM,
     MigratedComposer,

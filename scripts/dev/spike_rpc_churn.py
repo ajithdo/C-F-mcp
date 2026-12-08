@@ -28,7 +28,7 @@ Pre-registered reading (written before the arms ran):
 | C. Id set, per consecutive pair | identical | ids did not churn across that pair |
 |  | <5% added+removed | additive churn: new methods, old ones kept |
 |  | >=5% | real churn |
-| C. Catalogued ids (live rows) | all present in every build | no id gflow uses was renamed |
+| C. Catalogued ids (live rows) | all present in every build | no id supra uses was renamed |
 | D. Fingerprint candidate: share of common ids | >=95% | stable: can re-find a renamed id |
 |  that keep it across every measured pair | | |
 |  | 50-95% | weak: a tiebreaker only |
@@ -53,7 +53,7 @@ characters.
 
 Output: ``--out`` (default: the MAIN checkout's ``scripts/dev/_spike_out/rpc_churn/``,
 gitignored) holds one ``<build>.json`` record and one ``<build>.js`` bundle per build. It never
-writes to ``~/.gflow-canary/rpc-inventory/``, which belongs to the nightly. Only build labels,
+writes to ``~/.supra-canary/rpc-inventory/``, which belongs to the nightly. Only build labels,
 ids, counts and minified names are printed; the JS is public and carries no account data.
 
 Usage: ``uv run python scripts/dev/spike_rpc_churn.py [--out DIR] [--captures DIR]``

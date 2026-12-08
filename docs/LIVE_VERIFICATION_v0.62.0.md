@@ -18,7 +18,7 @@ The whole point of the fix is what happens with **no flags and no env vars**, wh
 is what a new user gets:
 
 ```bash
-gflow --verbose image t2i "a single red cube on a white studio table, soft light" --profile ci-probe
+supra --verbose image t2i "a single red cube on a white studio table, soft light" --profile ci-probe
 ```
 
 The decisive pair of events:
@@ -35,7 +35,7 @@ Five-layer ledger for the generation that followed:
 
 | Layer | Observed |
 |---|---|
-| File count | 1 file in `~/Downloads/gflow-cli/images/2026-08-28/` |
+| File count | 1 file in `~/Downloads/supra/images/2026-08-28/` |
 | Magic bytes | `ff d8 ff e0` + `JFIF` at offset 6 — a real JPEG, not an HTML error page |
 | Size / dimensions | 418 079 bytes, **768x1376** (the requested portrait 9:16) |
 | Structlog invariants | `mode_switch_trigger` matched → `image_mode_tab` matched → `image_mode_entered` → `image_model_selected NARWHAL` → `aspect_ratio_set 9:16` → `count_setter_completed 1` → `prompt_submitted` → `batch_response_captured status=200` |
@@ -49,7 +49,7 @@ evidence that closed **#183**, which reported those exact selectors as unfindabl
 Run against the **real catalog** (not a fixture), 500 rows:
 
 ```bash
-gflow data list images --limit 500 --json
+supra data list images --limit 500 --json
 ```
 
 | | count |
@@ -73,7 +73,7 @@ From the same run's log:
 Exactly **one** `client.account_locale_cached` event for the whole command, and both
 navigation settles report `settle_skipped: true` — the per-command ~4 s probe is gone.
 
-## 4. `gflow project list` / `project show` (the release's new feature)
+## 4. `supra project list` / `project show` (the release's new feature)
 
 Both are read-only and credit-free. `project list --limit 3` returned the project
 created by §1 with a correct rollup (`IMG 1`, `VID 0`), and `project show` on that id

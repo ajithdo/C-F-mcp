@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Register the nightly gflow live-e2e canary as a Windows Scheduled Task (#502).
+    Register the nightly supra live-e2e canary as a Windows Scheduled Task (#502).
 
 .DESCRIPTION
     Hosted CI cannot run the live tiers (real Chrome profile + Google bot
@@ -19,12 +19,12 @@
 .EXAMPLE
     # one-time, from an ordinary PowerShell prompt
     .\scripts\canary\register_task.ps1 -CanaryProfile denon82 -Issue 600 `
-        -RepoRoot C:\development\canary\gflow-cli
+        -RepoRoot C:\development\canary\supra
 
 .EXAMPLE
     # verify it end to end without waiting for 03:00
-    Start-ScheduledTask -TaskName 'gflow-canary'
-    Get-ScheduledTaskInfo -TaskName 'gflow-canary'
+    Start-ScheduledTask -TaskName 'supra-canary'
+    Get-ScheduledTaskInfo -TaskName 'supra-canary'
 #>
 [CmdletBinding()]
 param(
@@ -32,7 +32,7 @@ param(
     [Parameter(Mandatory)][int]$Issue,
     [string]$RepoRoot = (Resolve-Path "$PSScriptRoot\..\.."),
     [string]$Time = '03:00',
-    [string]$TaskName = 'gflow-canary',
+    [string]$TaskName = 'supra-canary',
     [string]$Markers = 'e2e_auth or canary',
     # A project the profile owns: the migrated selector-drift e2e skips without it (#1083).
     [string]$Project = ''
@@ -71,7 +71,7 @@ $settings  = New-ScheduledTaskSettingsSet -StartWhenAvailable -Priority 5 `
     -ExecutionTimeLimit (New-TimeSpan -Hours 2)
 
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger `
-    -Settings $settings -Description 'Nightly gflow live-e2e canary (#502)' -Force | Out-Null
+    -Settings $settings -Description 'Nightly supra live-e2e canary (#502)' -Force | Out-Null
 
 Write-Host "Registered '$TaskName' — daily at $Time"
 Write-Host "  repo:    $RepoRoot"

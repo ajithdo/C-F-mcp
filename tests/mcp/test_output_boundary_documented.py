@@ -19,6 +19,6 @@ def test_every_tool_taking_a_write_path_names_the_output_dir_limit(mcp_server: A
         for name, tool in tools.items()
         if set(_PATH_PARAMS) & set(tool.parameters.get("properties", {}))
     }
-    assert {"gflow_generate_image", "gflow_generate_video", "gflow_download_media"} <= set(writers)
+    assert {"supra_generate_image", "supra_generate_video", "supra_download_media"} <= set(writers)
     for name, tool in writers.items():
         assert "inside the configured output directory" in (tool.description or ""), name

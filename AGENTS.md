@@ -1,4 +1,4 @@
-# AGENTS.md — gflow-cli
+# AGENTS.md — supra
 
 > Universal entry point for AI coding agents. Read this first; everything else routes from here.
 
@@ -6,7 +6,7 @@ Supported tools that auto-discover this file: Cursor, Codex, Aider, Antigravity 
 
 ## Skill Routing — the default workflow, not a menu
 
-**The `/gflow:` skills ARE this project's development lifecycle.** They are not
+**The `/supra:` skills ARE this project's development lifecycle.** They are not
 optional tooling you may reach for; they are how work is done here. If a row below
 matches your situation, load that skill **before acting** — before exploring the
 codebase, before answering, before editing. A skill loaded after the work is a skill
@@ -14,26 +14,26 @@ that did not run.
 
 | If you are about to… | Load first | Non-negotiable because |
 |---|---|---|
-| Claim a Flow surface is broken, missing, or impossible | `/gflow:spike <question>` | A selector that misses is evidence about the SELECTOR; "labs-only, ever" came from one 20 s timeout and cost a day |
-| Are handed an issue number, a PR number, or a feature to build, end to end | `/gflow:workflow <N \| request>` | The entry point: it runs the validity gate, picks the lane and drives the phase skills in order up to a reviewed PR and its merge gate, so the sequence is never re-derived per task |
-| Touch a GitHub issue | `/gflow:issue-assessment <N>` | Read-only triage precedes any fix; classification changes what "fixing" means |
+| Claim a Flow surface is broken, missing, or impossible | `/supra:spike <question>` | A selector that misses is evidence about the SELECTOR; "labs-only, ever" came from one 20 s timeout and cost a day |
+| Are handed an issue number, a PR number, or a feature to build, end to end | `/supra:workflow <N \| request>` | The entry point: it runs the validity gate, picks the lane and drives the phase skills in order up to a reviewed PR and its merge gate, so the sequence is never re-derived per task |
+| Touch a GitHub issue | `/supra:issue-assessment <N>` | Read-only triage precedes any fix; classification changes what "fixing" means |
 | Explain a symptom, or fix a bug whose cause is not yet proven | The **Bug Lane** — [`skills/issue-resolve/SKILL.md`](skills/issue-resolve/SKILL.md) | The issue names a symptom; the cause is usually a caller above it. Skipping to the fix patches one path and leaves its siblings broken |
 | Write the test for a scenario that can only happen in a browser | [`docs/E2E_TESTING.md`](docs/E2E_TESTING.md) § BDD-bound e2e | A mocked page asserts *our* code; the bug was that Flow did something else. The Gherkin tag is what makes it an e2e test |
-| Propose a transport, auth, selector, or schema change | `/gflow:predict <proposal>` | Five adversarial personas return GO / CAUTION / STOP before code exists |
-| Start a feature | `/gflow:scenario` → `/gflow:plan` | Edge cases before tasks; tasks before code |
-| Resume work / ask "where are we?" | `/gflow:status` | The current plan's next unchecked task is the answer, not your guess |
-| Commit **anything** | `/gflow:check` | It is the exact CI gate; skipping it is how a format failure shipped past an 8-agent council (PR #269) |
-| Open or review a PR | `/gflow:pr-council-review <N>` (or `/gflow:branch-review`) | Standing-authorized. Run it — do not ask permission first |
-| Claim a generation feature works | `/gflow:live-verify` | Offline-green is never done-done on a generation path |
-| Cut a release | `/gflow:release` | It hard-gates on changelog → check → live-verify → doc-review; each is a STOP |
-| Audit docs before shipping | `/gflow:doc-review` | Catches same-release errors a read-through cannot |
-| See a red SonarCloud check | `/gflow:sonar <N>` | The gate measures *new* code; the fix is rarely where you would look |
-| Find CI outside 3-5 min, a slow suite, or e2e run one test at a time | `/gflow:optimize [ci\|local\|e2e]` | Speed is quality here: e2e is the evidence layer, and a slow loop gets run less. Measure first; never weaken a test |
-| Touch auth or reCAPTCHA | `/gflow:known-issues` | Known-broken surfaces have documented workarounds; rediscovering them costs days |
+| Propose a transport, auth, selector, or schema change | `/supra:predict <proposal>` | Five adversarial personas return GO / CAUTION / STOP before code exists |
+| Start a feature | `/supra:scenario` → `/supra:plan` | Edge cases before tasks; tasks before code |
+| Resume work / ask "where are we?" | `/supra:status` | The current plan's next unchecked task is the answer, not your guess |
+| Commit **anything** | `/supra:check` | It is the exact CI gate; skipping it is how a format failure shipped past an 8-agent council (PR #269) |
+| Open or review a PR | `/supra:pr-council-review <N>` (or `/supra:branch-review`) | Standing-authorized. Run it — do not ask permission first |
+| Claim a generation feature works | `/supra:live-verify` | Offline-green is never done-done on a generation path |
+| Cut a release | `/supra:release` | It hard-gates on changelog → check → live-verify → doc-review; each is a STOP |
+| Audit docs before shipping | `/supra:doc-review` | Catches same-release errors a read-through cannot |
+| See a red SonarCloud check | `/supra:sonar <N>` | The gate measures *new* code; the fix is rarely where you would look |
+| Find CI outside 3-5 min, a slow suite, or e2e run one test at a time | `/supra:optimize [ci\|local\|e2e]` | Speed is quality here: e2e is the evidence layer, and a slow loop gets run less. Measure first; never weaken a test |
+| Touch auth or reCAPTCHA | `/supra:known-issues` | Known-broken surfaces have documented workarounds; rediscovering them costs days |
 
 **Canonical bodies live in `skills/<name>/SKILL.md`** — plain Markdown, agent-agnostic
 by construction, so Codex / Cursor / Aider / `agy` read exactly what Claude Code reads.
-`.claude/commands/gflow/*.md` are thin Claude-Code wrappers that point at them.
+`.claude/commands/supra/*.md` are thin Claude-Code wrappers that point at them.
 
 > **This table exists because routing by memory failed.** On 2026-09-01 an agent worked
 > a full session — recovering two interrupted sessions, merging five PRs — without ever
@@ -46,29 +46,29 @@ by construction, so Codex / Cursor / Aider / `agy` read exactly what Claude Code
 
 ## Project at a glance
 
-- Python CLI and MCP server for [Google Flow](https://labs.google/fx/tools/flow), built for automation: agents and harnesses generate on a user's own Flow account predictably and spend its credits along an accountable path, with the browser used only to mint the reCAPTCHA token (headless by default) where a request shape is measured — drives Veo (image-to-video, text-to-video) and Imagen (text-to-image) generations from the terminal by reverse-engineering Flow's private REST API at `aisandbox-pa.googleapis.com` — and, for accounts Google has moved to `flow.google.com`, that frontend's `batchexecute` wire (text-to-video, image-to-video from local `--initial-frame`/`--end-frame` files or captioned image UUIDs catalogued in the same `--project` (#1542), reference-to-video from local `--ref` files and/or a named character, and text-to-image/local-file or same-`--project` UUID image-to-image (one UUID from another project goes by id over direct HTTP, #933) with `@Character` mentions by name, and a single-segment `video extend`, and `character list` / `show`, and `character create --image` from local files, and `character rm` (to Flow's Trash, #1445), and `image upload --project` (#1200), today — an agent-only composer, #799, takes text-to-image and text-to-video only; `GFLOW_CLI_FLOW_HOST`).
+- Python CLI and MCP server for [Google Flow](https://labs.google/fx/tools/flow), built for automation: agents and harnesses generate on a user's own Flow account predictably and spend its credits along an accountable path, with the browser used only to mint the reCAPTCHA token (headless by default) where a request shape is measured — drives Veo (image-to-video, text-to-video) and Imagen (text-to-image) generations from the terminal by reverse-engineering Flow's private REST API at `aisandbox-pa.googleapis.com` — and, for accounts Google has moved to `flow.google.com`, that frontend's `batchexecute` wire (text-to-video, image-to-video from local `--initial-frame`/`--end-frame` files or captioned image UUIDs catalogued in the same `--project` (#1542), reference-to-video from local `--ref` files and/or a named character, and text-to-image/local-file or same-`--project` UUID image-to-image (one UUID from another project goes by id over direct HTTP, #933) with `@Character` mentions by name, and a single-segment `video extend`, and `character list` / `show`, and `character create --image` from local files, and `character rm` (to Flow's Trash, #1445), and `image upload --project` (#1200), today — an agent-only composer, #799, takes text-to-image and text-to-video only; `SUPRA_CLI_FLOW_HOST`).
 - Python 3.11+ · `uv`-managed · `hatchling` builds · headless-mint direct HTTP plus Playwright Chrome UI transport · `pyright` strict · `ruff` · `pytest`.
-- Single-package modular monolith. Top-level modules under `src/gflow_cli/`: `_errors/` (the shared error classes; import them from `errors.py`), `api/`, `auth/`, `data/`, `mcp/`, `services/`, `tools/`, `ui/`, `worker/`, `browser_manager.py`, `cli.py`, `_cli_helpers.py`, `diagnostics.py`, `display_names.py`, `json_output.py`, `media.py`, `profile_lease.py`, `redaction.py`, `storage.py`, `winsec.py`, `_win_owner_only.py`, `cli_project.py`, `cli_cancel.py`, `cli_capabilities.py`, `cli_character.py`, `cli_credits.py`, `cli_data.py`, `cli_audio.py`, `cli_voice.py`, `cli_image.py`, `cli_image_params.py`, `cli_image_upload.py`, `cli_instructions.py`, `cli_media.py`, `cli_models.py`, `cli_movie.py`, `cli_run.py`, `cli_scene.py`, `cli_telemetry.py`, `cli_config.py`, `dotenv_file.py`, `telemetry_upload.py`, `cli_tools.py`, `cli_video.py`, `cli_video_captions.py`, `cli_video_edit.py`, `cli_video_extend.py`, `cli_video_reporting.py`, `cli_video_upscale.py`, `chain.py`, `chain_manifest.py`, `cli_doctor.py`, `cli_docs.py`, `cli_feedback.py`, `cli_gen.py`, `docs_catalog.py`, `cli_update.py`, `composition.py`, `config.py`, `errors.py`, `error_docs.py`, `file_integrity.py`, `flow_selectors/`, `update_check.py`, `exceptions.py`, `image_batch.py`, `movie_manifest.py`, `observability.py`, `paths.py`, `profile_store.py`, `refresh_resolver.py`, `telemetry.py`.
-- Command surface: `gflow auth` (login/status/renew/list/use/logout/accept-upload-terms — `accept-upload-terms` lets the account owner record Flow's one-time video upload terms in a profile, from a terminal only, never from an agent; `renew` refreshes saved sessions headlessly, no sign-in), `gflow credits` (user/list — Veo balance; read from flow.google.com's own balance reply, #795 — directly, with no browser, when the direct read is on (`GFLOW_CLI_WIRE_READS`; off by default on macOS, skipped while any proxy is configured) and the profile's saved session is accepted, otherwise in the profile's browser, #1229; read-only unless `--refresh`, which renews signed-out sessions first), `gflow voice` (`tts TEXT --out-file PATH`; sends text to Edge or Gemini TTS, no Flow credits) and `gflow audio` (`generate PLAN` generates the sound effects of a TOML plan through ElevenLabs (`ELEVENLABS_API_KEY`), keeps existing files unless `--force`, `--dry-run` needs no key, `--max-credits` caps the summed ElevenLabs cost, writes `manifest.json` with each sound's provenance; MCP twin `gflow_generate_audio`, #1797; `narrate` is deprecated), `gflow image` (t2i/i2i/batch/upload/upscale, and `generate` (alias `gen`), which resolves to t2i or i2i from the inputs), `gflow video` (t2v/i2v/r2v/chain/extend/edit/upscale/assemble/transcribe/captions, and `generate` (alias `gen`), which resolves to t2v/i2v/r2v from the inputs and refuses a frame plus `--ref` with exit 2 — `extend` continues an existing clip past Flow's 8s ceiling, server-seeded from the source so the join is continuous; `edit` edits an existing clip or local video with a prompt on flow.google.com (MCP twin `gflow_edit_video`); `assemble` joins local or locally catalogued clips with optional music/voiceover, credit-free, normalizing to the first clip's size and frame rate; `transcribe` exports SRT through a configured OpenAI-compatible endpoint; `captions` burns subtitles locally, credit-free; `upscale` exports to 4K (Ultra, spends credits), 1080p, 720p, or 270p GIF; no `batch` subcommand; loop `gflow video t2v`/`i2v` from the shell for generated multi-clip runs), `gflow character` (create/list/show/rm/voices — reusable project-scoped Flow Character entities), `gflow scene` (create/show — Add Clip / Scenes, with `create --out-file` for credit-free server-side extended video), `gflow instructions` (persistent Agent-Mode brief cards — add/list/enable/disable/rm/apply/toggle-mode, credits-free, `--project` required), `gflow movie` (run/template — multi-scene manifest pipeline; MCP twin `gflow_movie_run`, resumable by `run_id`, cap required, #1459), `gflow tools` (list/show/run — prompt-rewriting tools, also `--tool` on generation commands), `gflow data` (catalog queries and stats; `data media ID --check` reads Flow's own generation state and the local copy state without downloading or spending credits, MCP twin `gflow_check_media`; top-level aliases `gflow download` and `gflow generations list/show/purge`), `gflow media` (`trash ID --yes` / `restore ID` — move a generated item to Flow's Trash and back, 0 credits), `gflow telemetry` (on/off/status/show; uploads weekly usage totals after the notice), `gflow config` (list/get/set/unset/path — reads and writes the `.env` files gflow loads, `<home>/.env` and, with `--local`, `./.env`; validates as start-up does, masks secrets, `--show-origin` names where each value comes from; secrets come from a hidden prompt or `--stdin`, never argv; `GFLOW_CLI_PROFILE` and `GFLOW_CLI_TELEMETRY` run `gflow auth use` and `gflow telemetry on|off`; still runs when a bad `.env` value stops every other command, so it can repair it; MCP twin is the read-only resource `gflow://config`, writes are CLI-only), `gflow docs` (browse the bundled documentation — bare lists every topic, `gflow docs <topic>` prints one as Markdown, `gflow docs --search TERM` searches all of them; there are **no** `list`/`print`/`search` subcommands — read-only, offline; MCP twin is the resources `gflow://docs`, `gflow://docs/{topic}`, and `gflow://docs/{topic}/{section}` for published docs, while `--search` stays CLI-only), `gflow feedback` (`[INCIDENT_ID] [--json]` — drafts a GitHub issue from the newest local incident bundle: allow-listed metadata only, flag names never values, prints the body and a URL to the prefilled Bug report form, sends nothing and cannot file; unsafe id exit 2, no bundle exit 11 naming `GFLOW_CLI_INCIDENT_CAPTURE`; MCP twin `gflow_feedback` returns `{status, title, body, url}`, #1803), `gflow doctor` (read-only pre-flight diagnostic, exit 33 = findings present; `--composer PROJECT_ID` opts in to a browser read of which composer Flow serves, clicking nothing on the project page, MCP twin `gflow_doctor_composer`, #1386), `gflow update` (self-update through the installer that put it here — uv tool / pipx / pip; `--check` only reports; source installs refused, exit 11; deliberately no MCP twin), `gflow project`, `gflow models` (list/show — bare is `list`; plain `gflow models` already reads live retirement dates from Flow's `HTrJv` catalog once a day through the default profile (its cookies, no browser), with a 24 h per-profile snapshot and the static table as fallback; `--profile` picks another profile and `--refresh` forces a read; `provenance` is recorded in `--json`; a family whose date slot is absent or unreadable keeps the static date, while a slot Flow sends as a literal null withdraws it (no warning), so a retirement date can differ from the static table; `show <id> --json` is one `gflow_list_models` entry), `gflow --help --json` (the whole command tree as JSON, #1203), `gflow capabilities` (no call to Flow; yes/no/partial/unknown per capability; MCP twin is the resource `capabilities://self`, docs/CAPABILITIES.md), `gflow cancel <id>` (local abort of a queued job: queued or claimed-not-submitted -> `cancelled`, exit 0, nothing charged; already submitted by a gflow worker -> `abandoned`, exit 22, Flow cannot cancel it and may still charge it; MCP twin is the protocol method `tasks/cancel`), `gflow run` (JSON image-batch config; a row may generate from an earlier row with `"ref": "batch:N"`, referenced in place, no upload, or from a local image file, uploaded once per run), `gflow mcp` (run/setup — stdio MCP server), and `gflow serve` (Streamable HTTP at `/mcp`; `--transport sse` is deprecated; also an OpenAI-compatible `POST /v1/images/generations` and `POST /v1/images/edits` (image-to-image) over `gflow_generate_image`, Flow image models only, plus a static `GET /v1/models` listing them (#1365, #1830), `b64_json` responses, OpenAI-shaped errors, #1365).
-- Billed video commands accept `--max-credits` (default `GFLOW_CLI_MAX_CREDITS`) and MCP `max_credits`; they enforce Flow's own quote before submission and refuse unreadable quotes with exit 45.
+- Single-package modular monolith. Top-level modules under `src/supra/`: `_errors/` (the shared error classes; import them from `errors.py`), `api/`, `auth/`, `data/`, `mcp/`, `services/`, `tools/`, `ui/`, `worker/`, `browser_manager.py`, `cli.py`, `_cli_helpers.py`, `diagnostics.py`, `display_names.py`, `json_output.py`, `media.py`, `profile_lease.py`, `redaction.py`, `storage.py`, `winsec.py`, `_win_owner_only.py`, `cli_project.py`, `cli_cancel.py`, `cli_capabilities.py`, `cli_character.py`, `cli_credits.py`, `cli_data.py`, `cli_audio.py`, `cli_voice.py`, `cli_image.py`, `cli_image_params.py`, `cli_image_upload.py`, `cli_instructions.py`, `cli_media.py`, `cli_models.py`, `cli_movie.py`, `cli_run.py`, `cli_scene.py`, `cli_telemetry.py`, `cli_config.py`, `dotenv_file.py`, `telemetry_upload.py`, `cli_tools.py`, `cli_video.py`, `cli_video_captions.py`, `cli_video_edit.py`, `cli_video_extend.py`, `cli_video_reporting.py`, `cli_video_upscale.py`, `chain.py`, `chain_manifest.py`, `cli_doctor.py`, `cli_docs.py`, `cli_feedback.py`, `cli_gen.py`, `docs_catalog.py`, `cli_update.py`, `composition.py`, `config.py`, `errors.py`, `error_docs.py`, `file_integrity.py`, `flow_selectors/`, `update_check.py`, `exceptions.py`, `image_batch.py`, `movie_manifest.py`, `observability.py`, `paths.py`, `profile_store.py`, `refresh_resolver.py`, `telemetry.py`.
+- Command surface: `supra auth` (login/status/renew/list/use/logout/accept-upload-terms — `accept-upload-terms` lets the account owner record Flow's one-time video upload terms in a profile, from a terminal only, never from an agent; `renew` refreshes saved sessions headlessly, no sign-in), `supra credits` (user/list — Veo balance; read from flow.google.com's own balance reply, #795 — directly, with no browser, when the direct read is on (`SUPRA_CLI_WIRE_READS`; off by default on macOS, skipped while any proxy is configured) and the profile's saved session is accepted, otherwise in the profile's browser, #1229; read-only unless `--refresh`, which renews signed-out sessions first), `supra voice` (`tts TEXT --out-file PATH`; sends text to Edge or Gemini TTS, no Flow credits) and `supra audio` (`generate PLAN` generates the sound effects of a TOML plan through ElevenLabs (`ELEVENLABS_API_KEY`), keeps existing files unless `--force`, `--dry-run` needs no key, `--max-credits` caps the summed ElevenLabs cost, writes `manifest.json` with each sound's provenance; MCP twin `supra_generate_audio`, #1797; `narrate` is deprecated), `supra image` (t2i/i2i/batch/upload/upscale, and `generate` (alias `gen`), which resolves to t2i or i2i from the inputs), `supra video` (t2v/i2v/r2v/chain/extend/edit/upscale/assemble/transcribe/captions, and `generate` (alias `gen`), which resolves to t2v/i2v/r2v from the inputs and refuses a frame plus `--ref` with exit 2 — `extend` continues an existing clip past Flow's 8s ceiling, server-seeded from the source so the join is continuous; `edit` edits an existing clip or local video with a prompt on flow.google.com (MCP twin `supra_edit_video`); `assemble` joins local or locally catalogued clips with optional music/voiceover, credit-free, normalizing to the first clip's size and frame rate; `transcribe` exports SRT through a configured OpenAI-compatible endpoint; `captions` burns subtitles locally, credit-free; `upscale` exports to 4K (Ultra, spends credits), 1080p, 720p, or 270p GIF; no `batch` subcommand; loop `supra video t2v`/`i2v` from the shell for generated multi-clip runs), `supra character` (create/list/show/rm/voices — reusable project-scoped Flow Character entities), `supra scene` (create/show — Add Clip / Scenes, with `create --out-file` for credit-free server-side extended video), `supra instructions` (persistent Agent-Mode brief cards — add/list/enable/disable/rm/apply/toggle-mode, credits-free, `--project` required), `supra movie` (run/template — multi-scene manifest pipeline; MCP twin `supra_movie_run`, resumable by `run_id`, cap required, #1459), `supra tools` (list/show/run — prompt-rewriting tools, also `--tool` on generation commands), `supra data` (catalog queries and stats; `data media ID --check` reads Flow's own generation state and the local copy state without downloading or spending credits, MCP twin `supra_check_media`; top-level aliases `supra download` and `supra generations list/show/purge`), `supra media` (`trash ID --yes` / `restore ID` — move a generated item to Flow's Trash and back, 0 credits), `supra telemetry` (on/off/status/show; uploads weekly usage totals after the notice), `supra config` (list/get/set/unset/path — reads and writes the `.env` files supra loads, `<home>/.env` and, with `--local`, `./.env`; validates as start-up does, masks secrets, `--show-origin` names where each value comes from; secrets come from a hidden prompt or `--stdin`, never argv; `SUPRA_CLI_PROFILE` and `SUPRA_CLI_TELEMETRY` run `supra auth use` and `supra telemetry on|off`; still runs when a bad `.env` value stops every other command, so it can repair it; MCP twin is the read-only resource `supra://config`, writes are CLI-only), `supra docs` (browse the bundled documentation — bare lists every topic, `supra docs <topic>` prints one as Markdown, `supra docs --search TERM` searches all of them; there are **no** `list`/`print`/`search` subcommands — read-only, offline; MCP twin is the resources `supra://docs`, `supra://docs/{topic}`, and `supra://docs/{topic}/{section}` for published docs, while `--search` stays CLI-only), `supra feedback` (`[INCIDENT_ID] [--json]` — drafts a GitHub issue from the newest local incident bundle: allow-listed metadata only, flag names never values, prints the body and a URL to the prefilled Bug report form, sends nothing and cannot file; unsafe id exit 2, no bundle exit 11 naming `SUPRA_CLI_INCIDENT_CAPTURE`; MCP twin `supra_feedback` returns `{status, title, body, url}`, #1803), `supra doctor` (read-only pre-flight diagnostic, exit 33 = findings present; `--composer PROJECT_ID` opts in to a browser read of which composer Flow serves, clicking nothing on the project page, MCP twin `supra_doctor_composer`, #1386), `supra update` (self-update through the installer that put it here — uv tool / pipx / pip; `--check` only reports; source installs refused, exit 11; deliberately no MCP twin), `supra project`, `supra models` (list/show — bare is `list`; plain `supra models` already reads live retirement dates from Flow's `HTrJv` catalog once a day through the default profile (its cookies, no browser), with a 24 h per-profile snapshot and the static table as fallback; `--profile` picks another profile and `--refresh` forces a read; `provenance` is recorded in `--json`; a family whose date slot is absent or unreadable keeps the static date, while a slot Flow sends as a literal null withdraws it (no warning), so a retirement date can differ from the static table; `show <id> --json` is one `supra_list_models` entry), `supra --help --json` (the whole command tree as JSON, #1203), `supra capabilities` (no call to Flow; yes/no/partial/unknown per capability; MCP twin is the resource `capabilities://self`, docs/CAPABILITIES.md), `supra cancel <id>` (local abort of a queued job: queued or claimed-not-submitted -> `cancelled`, exit 0, nothing charged; already submitted by a supra worker -> `abandoned`, exit 22, Flow cannot cancel it and may still charge it; MCP twin is the protocol method `tasks/cancel`), `supra run` (JSON image-batch config; a row may generate from an earlier row with `"ref": "batch:N"`, referenced in place, no upload, or from a local image file, uploaded once per run), `supra mcp` (run/setup — stdio MCP server), and `supra serve` (Streamable HTTP at `/mcp`; `--transport sse` is deprecated; also an OpenAI-compatible `POST /v1/images/generations` and `POST /v1/images/edits` (image-to-image) over `supra_generate_image`, Flow image models only, plus a static `GET /v1/models` listing them (#1365, #1830), `b64_json` responses, OpenAI-shaped errors, #1365).
+- Billed video commands accept `--max-credits` (default `SUPRA_CLI_MAX_CREDITS`) and MCP `max_credits`; they enforce Flow's own quote before submission and refuse unreadable quotes with exit 45.
 - Works with any Google account that has Flow access. All generations bill against the user's own Google account.
 
 ## Browser use (architectural reality)
 
-gflow-cli exists for automation, so the browser is used only where it is strictly necessary.
+supra exists for automation, so the browser is used only where it is strictly necessary.
 In v0.115.0:
 
 - **Measured request shapes go over direct HTTP.** Chrome starts headless only to mint the
   reCAPTCHA token (text-to-image, image-to-image with one in-project reference or one
-  saved character, `gflow run` image rows without a reference, text-to-video at measured settings,
+  saved character, `supra run` image rows without a reference, text-to-video at measured settings,
   image-to-video from a local start frame, a 1080p or 720p video upscale, a 2K image upscale; `serve` and `mcp run` follow the same rules).
   An unbilled `PUBLIC_ERROR_UNUSUAL_ACTIVITY` refusal is retried once from a new headless process
   (an image upscale retries headed under `auto`).
-- **Two project surfaces can skip the browser.** With `GFLOW_CLI_WIRE_WRITES=1` (off by
-  default), a standalone `gflow project create` sends Flow's create RPC (`jHPbke`) with no
+- **Two project surfaces can skip the browser.** With `SUPRA_CLI_WIRE_WRITES=1` (off by
+  default), a standalone `supra project create` sends Flow's create RPC (`jHPbke`) with no
   browser when Flow accepts it, under the default `direct_http` transport unless
-  `GFLOW_CLI_FLOW_HOST=labs.google` (#1798); a refusal falls back to a headed browser.
-  `gflow data sync --names` on flow.google.com reads Flow's project list
+  `SUPRA_CLI_FLOW_HOST=labs.google` (#1798); a refusal falls back to a headed browser.
+  `supra data sync --names` on flow.google.com reads Flow's project list
   (`UpteDb`) with no browser (#1799).
 - **`video extend` on flow.google.com drives Flow's UI in a headless browser** under `auto`
   (a billed headless run was measured, #1554); the kill switch keeps it headed.
@@ -87,7 +87,7 @@ In v0.115.0:
   goes over direct HTTP:
   1080p and 720p-of-360p through `p0UkFb` (token minted headless), the 720p original and the 270p
   GIF (`QZasKb`) read with no token (measured, 0 credits, spike 2026-12-07). With
-  `GFLOW_CLI_WIRE_READS` on, the token-free reads (270p, the 720p original, an export Flow already
+  `SUPRA_CLI_WIRE_READS` on, the token-free reads (270p, the 720p original, an export Flow already
   holds) run with **no browser at all**, from the saved cookies (measured on two accounts,
   2026-12-08). 4K goes direct by decision, not measured (no Ultra account); a credit cap or a
   refusal before acceptance keeps it on the menu, and so does a clip resolved from the listing. Other clips drive the download menu headless at
@@ -100,7 +100,7 @@ In v0.115.0:
   `auto` (measured, #1554).
 - **The remaining UI surfaces stay headed** (`ui_automation`: `image batch`, `movie run` with characters or instruction cards, other r2v, edit, end-frame i2v,
   1080p menu upscale, scene/character create, instructions,
-  credit-capped video other than a text-to-video of an explicit measured key; on an account served flow.google.com, gflow cannot drive
+  credit-capped video other than a text-to-video of an explicit measured key; on an account served flow.google.com, supra cannot drive
   instructions or scenes yet in either mode, #639; `character create --face-prompt` runs there in Flow's
   character editor, headed, #1587). Each was measured in #1554;
   the agent-only composer, recognised only after the page loads, runs in the browser the command
@@ -109,8 +109,8 @@ In v0.115.0:
   were already browserless or headless.
 - **`auth accept-upload-terms`** opens Flow headed once per profile; the account owner runs it
   in a terminal (headless persistence of the value is unmeasured).
-- `GFLOW_CLI_BROWSER_VISIBILITY=auto|headless|headed` (default `auto`) selects the mode;
-  `GFLOW_CLI_HEADLESS` is a deprecated alias that `gflow doctor` flags. Per-command list:
+- `SUPRA_CLI_BROWSER_VISIBILITY=auto|headless|headed` (default `auto`) selects the mode;
+  `SUPRA_CLI_HEADLESS` is a deprecated alias that `supra doctor` flags. Per-command list:
   [docs/BROWSER_MODES.md](docs/BROWSER_MODES.md).
 - **Unmeasured:** macOS, Linux, and accounts Flow serves on labs.google. The headless browser
   announces `HeadlessChrome`; it is not stealth.
@@ -122,11 +122,11 @@ Evidence: [the direct video and headless mint spike](docs/superpowers/spikes/202
 ## Dev environment tips
 
 - `uv sync` then `uv run playwright install chromium`. No global Python install needed.
-- Copy `.env.template` to **`.env`** — either in the directory you run `gflow` from (project-local) or at `$GFLOW_CLI_HOME/.env` (machine-wide); on conflict the CWD one wins. It documents every env var. Both are gitignored; never commit either. `gflow config set KEY VALUE` writes one with validation (`--local` writes `./.env`; `GFLOW_CLI_PROFILE` and `GFLOW_CLI_TELEMETRY` refuse `--local`, because `gflow auth use` and `gflow telemetry` store them outside both files), and `gflow config list --show-origin` shows which file each value came from.
-  **Not `.env.local` — nothing loads that file.** `config.py::_env_files()` returns exactly `(<home>/.env, .env)`, so `GFLOW_CLI_*` settings put in `.env.local` are silently ignored and `get_settings()` reports the default as though you had set nothing. Keeping a `.env.local` for credentials **you** read by hand (e.g. `SONAR_TOKEN`) is fine — it is only wrong as a home for gflow's own settings.
-- Output goes to `./tmp/` for scripts/tests or `$GFLOW_CLI_OUTPUT_DIR` for CLI outputs (defaults to `gflow-cli` in your platform's Downloads folder, typically `~/Downloads/gflow-cli`).
-- One-time auth: `gflow auth login --browser chrome` (recommended — a real-Chrome profile is what generation runs need; the default `--browser auto` can also pick the internal strategy, and generation later fails fast on profiles created with a non-chrome strategy).
-- Use `/gflow:status` to see the current task before starting work; `/gflow:known-issues` before touching auth or reCAPTCHA code paths.
+- Copy `.env.template` to **`.env`** — either in the directory you run `supra` from (project-local) or at `$SUPRA_CLI_HOME/.env` (machine-wide); on conflict the CWD one wins. It documents every env var. Both are gitignored; never commit either. `supra config set KEY VALUE` writes one with validation (`--local` writes `./.env`; `SUPRA_CLI_PROFILE` and `SUPRA_CLI_TELEMETRY` refuse `--local`, because `supra auth use` and `supra telemetry` store them outside both files), and `supra config list --show-origin` shows which file each value came from.
+  **Not `.env.local` — nothing loads that file.** `config.py::_env_files()` returns exactly `(<home>/.env, .env)`, so `SUPRA_CLI_*` settings put in `.env.local` are silently ignored and `get_settings()` reports the default as though you had set nothing. Keeping a `.env.local` for credentials **you** read by hand (e.g. `SONAR_TOKEN`) is fine — it is only wrong as a home for supra's own settings.
+- Output goes to `./tmp/` for scripts/tests or `$SUPRA_CLI_OUTPUT_DIR` for CLI outputs (defaults to `supra` in your platform's Downloads folder, typically `~/Downloads/supra`).
+- One-time auth: `supra auth login --browser chrome` (recommended — a real-Chrome profile is what generation runs need; the default `--browser auto` can also pick the internal strategy, and generation later fails fast on profiles created with a non-chrome strategy).
+- Use `/supra:status` to see the current task before starting work; `/supra:known-issues` before touching auth or reCAPTCHA code paths.
 
 ## Testing instructions — The Impeccable Routine
 
@@ -145,10 +145,10 @@ uv run python scripts/ci/check_commit_trailers.py
 uv run ruff check src tests
 uv run ruff format --check src tests
 uv run pyright src
-uv run python -m pytest -q --cov=gflow_cli
+uv run python -m pytest -q --cov=supra
 ```
 
-Or invoke the wrapper: `/gflow:check` — **prefer it.** This list is the mechanical subset;
+Or invoke the wrapper: `/supra:check` — **prefer it.** This list is the mechanical subset;
 the skill additionally carries the **step 1b surface blast-radius sweep** (MCP↔CLI parity and
 the five other mirror axes), which no command here can check and no CI gate can see.
 
@@ -157,7 +157,7 @@ the five other mirror axes), which no command here can check and no CI gate can 
 > shipped a stale `website/docs/` mirror to a green local run and a red CI (#626 session,
 > 2026-09-02). Two lists that disagree means the shorter one is silently wrong. It
 > happened again with `generate_plugin_skills.py --check`: an edit to
-> `skills/gflow-cli/SKILL.md` passed every gate here and failed CI, because the plugin
+> `skills/supra/SKILL.md` passed every gate here and failed CI, because the plugin
 > ships a byte copy of that file (#988, 2026-10-26). The CI workflow is the source; this
 > list follows it.
 
@@ -165,19 +165,19 @@ the five other mirror axes), which no command here can check and no CI gate can 
 - **Parallel runs (`pytest-xdist`):** add `-n 8` (or `-n auto`) to cut the offline suite from ~390 s to ~200 s. Every worker is a full process, so cap `-n` on a small machine. CI runs `-n auto --dist worksteal` (the default `load` pinned one 85-test file to a single worker; add `--dist worksteal` locally too). A test that passes alone but fails under `-n` shares state with another test: **fix the shared state** (two measured cases: `tests/mcp/conftest.py` and `test_every_shipped_skill_is_byte_identical_to_its_source`). If two tests genuinely need the same exclusive resource (a fixed port, a file lock), mark both `@pytest.mark.xdist_group("<resource>")` — but a group is honoured only under `--dist loadgroup`, and CI's `worksteal` ignores it, so a mark alone does not serialize them in CI. Nothing uses one today; whoever adds the first must also switch CI to `loadgroup` (and re-measure) or guard the resource another way.
 - TDD is non-negotiable. Coverage floor: 90% overall and on new code (target: 95%).
 - Documentation is a first-class deliverable. Every behavior, workflow, config, or operator-facing change must update the relevant docs or state why no docs changed in the PR/checklist. `scripts/ci/check_doc_links.py` is a merge gate.
-- **A PR is not done until its SonarCloud gate is green (≥ 90% coverage, target 95%, zero new issues).** The twelve gates above are local/pre-commit; SonarCloud is server-side and runs in CI (`sonar.qualitygate.wait=true` → a red gate turns the `SonarCloud analysis` check red). Before calling a PR merge-ready, verify it with `/gflow:sonar <N>` (it is skipped on fork PRs — maintainer-checked there).
-- **E2E is the decisive layer, and it is required for every behavior change that touches a Flow surface.** Run the `tests/e2e/` test that covers the change, or write one — offline-green proves only that *our* code does what we think, never that Flow still behaves as captured. `/gflow:live-verify` does **not** satisfy this: it drives CLI commands by hand into a gitignored note and never runs `pytest -m e2e`. The two are complementary — an e2e test is a re-runnable regression, a live-verify ledger is a narrative record. A change touching no command behaviour, feature or Flow surface (docs, and internal refactors that change no exit code, output, help text or file a user sees) is out of scope — say so explicitly rather than leaving it blank. Anything else follows the **Iron Law** above: run it, or name the external blocker that stops you. "A maintainer will run it" is a handoff, not a verification, and is only available once the blocker is named.
-- E2E tests require `GFLOW_CLI_E2E_PROFILE` and `-m e2e` (excluded from the default `addopts`, so they never run by accident). Cost sub-markers: `e2e_auth` (zero credits, browser only), `e2e_telemetry` (zero credits, installed wheel, no browser, no Flow account), `e2e_update` (zero credits, no browser, no Flow account), `e2e_media` (zero credits, installed wheel, local media, including video assemble and captions, no browser, no Flow account), `e2e_config` (zero credits, installed wheel, no browser, no Flow account), `e2e_image` (zero credits, daily cap), `e2e_scene`, `e2e_data`, `e2e_batch`, `e2e_character` (opt in with `GFLOW_CLI_E2E_RUN_CHARACTER=1`), the migrated refusal e2e (`e2e_image`, opt in with `GFLOW_CLI_E2E_RUN_REFUSAL=1` — it sends one corrupted reCAPTCHA token, so run it on a probe profile), the slow-link project create (`e2e_auth`, opt in with `GFLOW_CLI_E2E_RUN_SLOW_LINK=1` — each test leaves an empty project), the upload consent e2e (`e2e_auth`, opt in with `GFLOW_CLI_E2E_RUN_CONSENT=1` and `GFLOW_CLI_E2E_PROJECT` — it changes the profile's video upload consent and restores it), `e2e_video` (spends Veo credits — opt in with `GFLOW_CLI_E2E_RUN_VIDEO=1`), `e2e_tts` (network TTS; zero Flow credits, no profile), `e2e_audio` (ElevenLabs sound generation; spends provider credits, zero Flow credits, no profile — opt in with `GFLOW_CLI_E2E_RUN_AUDIO=1` and `ELEVENLABS_API_KEY`). Redact account identifiers and any token or cookie value before pasting output into a PR.
-- Live tests (`@pytest.mark.live`) opt in via `GFLOW_LIVE=1`.
+- **A PR is not done until its SonarCloud gate is green (≥ 90% coverage, target 95%, zero new issues).** The twelve gates above are local/pre-commit; SonarCloud is server-side and runs in CI (`sonar.qualitygate.wait=true` → a red gate turns the `SonarCloud analysis` check red). Before calling a PR merge-ready, verify it with `/supra:sonar <N>` (it is skipped on fork PRs — maintainer-checked there).
+- **E2E is the decisive layer, and it is required for every behavior change that touches a Flow surface.** Run the `tests/e2e/` test that covers the change, or write one — offline-green proves only that *our* code does what we think, never that Flow still behaves as captured. `/supra:live-verify` does **not** satisfy this: it drives CLI commands by hand into a gitignored note and never runs `pytest -m e2e`. The two are complementary — an e2e test is a re-runnable regression, a live-verify ledger is a narrative record. A change touching no command behaviour, feature or Flow surface (docs, and internal refactors that change no exit code, output, help text or file a user sees) is out of scope — say so explicitly rather than leaving it blank. Anything else follows the **Iron Law** above: run it, or name the external blocker that stops you. "A maintainer will run it" is a handoff, not a verification, and is only available once the blocker is named.
+- E2E tests require `SUPRA_CLI_E2E_PROFILE` and `-m e2e` (excluded from the default `addopts`, so they never run by accident). Cost sub-markers: `e2e_auth` (zero credits, browser only), `e2e_telemetry` (zero credits, installed wheel, no browser, no Flow account), `e2e_update` (zero credits, no browser, no Flow account), `e2e_media` (zero credits, installed wheel, local media, including video assemble and captions, no browser, no Flow account), `e2e_config` (zero credits, installed wheel, no browser, no Flow account), `e2e_image` (zero credits, daily cap), `e2e_scene`, `e2e_data`, `e2e_batch`, `e2e_character` (opt in with `SUPRA_CLI_E2E_RUN_CHARACTER=1`), the migrated refusal e2e (`e2e_image`, opt in with `SUPRA_CLI_E2E_RUN_REFUSAL=1` — it sends one corrupted reCAPTCHA token, so run it on a probe profile), the slow-link project create (`e2e_auth`, opt in with `SUPRA_CLI_E2E_RUN_SLOW_LINK=1` — each test leaves an empty project), the upload consent e2e (`e2e_auth`, opt in with `SUPRA_CLI_E2E_RUN_CONSENT=1` and `SUPRA_CLI_E2E_PROJECT` — it changes the profile's video upload consent and restores it), `e2e_video` (spends Veo credits — opt in with `SUPRA_CLI_E2E_RUN_VIDEO=1`), `e2e_tts` (network TTS; zero Flow credits, no profile), `e2e_audio` (ElevenLabs sound generation; spends provider credits, zero Flow credits, no profile — opt in with `SUPRA_CLI_E2E_RUN_AUDIO=1` and `ELEVENLABS_API_KEY`). Redact account identifiers and any token or cookie value before pasting output into a PR.
+- Live tests (`@pytest.mark.live`) opt in via `SUPRA_LIVE=1`.
 
 ## Code style
 
-- Type hints everywhere; `pyright` strict on `src/gflow_cli`.
+- Type hints everywhere; `pyright` strict on `src/supra`.
 - Structured logging only (`structlog`) — **never** raw `print()` or `import logging` in `src/`.
-- Errors as RFC 9457 Problem Details with stable per-class exit codes (3–46 by default; `GFLOW_CLI_EXIT_CODES=2` opts in to the stable core that moves 4–9 to 40–44 and 8 to 3, see `docs/ERRORS.md`; e.g. 11 is `ConfigurationError` — including `ProfileLockedError` for same-profile lease contention, 16 is the `DataStoreError` family, 19 `SceneConcatError`, 20 `FrameExtractionError`, 21 `ChainPartialError`, 22 `UpscaleUnavailableError`, 25 `FlowAgentUiError`, 28 `UiModeUnavailableError`, 29 `MentionIndexUnavailableError`, 30 `QueueSchemaError`, 37 `InsufficientCreditsError`, 39 `FlowAccessUnavailableError`, 45 `CreditCapExceededError`, 46 `UploadConsentRequiredError`). `VideoAssemblyError` is a typed local-processing error with exit 1. See `src/gflow_cli/errors.py::EXIT_CODE_MAP` for the complete mapping. Exits 33 and 80 are reserved outside that map: 33 is `gflow doctor` findings-present — a successful diagnosis, not an error class — and 80 is a partial result: an `image t2i`/`i2i` run that saved some images (#1477) or a `movie run` that delivered some scenes (#1717), see `docs/ERRORS.md`.
+- Errors as RFC 9457 Problem Details with stable per-class exit codes (3–46 by default; `SUPRA_CLI_EXIT_CODES=2` opts in to the stable core that moves 4–9 to 40–44 and 8 to 3, see `docs/ERRORS.md`; e.g. 11 is `ConfigurationError` — including `ProfileLockedError` for same-profile lease contention, 16 is the `DataStoreError` family, 19 `SceneConcatError`, 20 `FrameExtractionError`, 21 `ChainPartialError`, 22 `UpscaleUnavailableError`, 25 `FlowAgentUiError`, 28 `UiModeUnavailableError`, 29 `MentionIndexUnavailableError`, 30 `QueueSchemaError`, 37 `InsufficientCreditsError`, 39 `FlowAccessUnavailableError`, 45 `CreditCapExceededError`, 46 `UploadConsentRequiredError`). `VideoAssemblyError` is a typed local-processing error with exit 1. See `src/supra/errors.py::EXIT_CODE_MAP` for the complete mapping. Exits 33 and 80 are reserved outside that map: 33 is `supra doctor` findings-present — a successful diagnosis, not an error class — and 80 is a partial result: an `image t2i`/`i2i` run that saved some images (#1477) or a `movie run` that delivered some scenes (#1717), see `docs/ERRORS.md`.
 - 100-char line length, `ruff` configured. Imports sorted by `ruff` (isort rules).
 - **YAGNI / least-code**: prefer the smallest change that works. No speculative abstractions (interface/factory with one implementation), no config or flags nobody sets, no dead constants/helpers, no reinventing the stdlib. Review carries this as its own lens — the **D14 over-engineering** dimension of [`pr-council-review`](skills/pr-council-review/SKILL.md) (baseline, always runs). Its rubric is portable; the `ponytail` plugin (see CONTRIBUTING) is an optional accelerant, not a dependency.
-- **MCP & CLI Schema Symmetry**: Any updates or additions to user-facing CLI command parameters (e.g., `gflow image t2i`, `gflow video`) must be mirrored in the corresponding MCP tool definitions. Never add option/argument fields to Click commands without updating the MCP server implementation. This symmetry is enforced programmatically in CI via `tests/mcp/test_cli_parity.py` (every CLI leaf command needs a mapped MCP tool or an explicit, reasoned exemption) plus the schema checks in `tests/mcp/test_server.py`.
+- **MCP & CLI Schema Symmetry**: Any updates or additions to user-facing CLI command parameters (e.g., `supra image t2i`, `supra video`) must be mirrored in the corresponding MCP tool definitions. Never add option/argument fields to Click commands without updating the MCP server implementation. This symmetry is enforced programmatically in CI via `tests/mcp/test_cli_parity.py` (every CLI leaf command needs a mapped MCP tool or an explicit, reasoned exemption) plus the schema checks in `tests/mcp/test_server.py`.
 
   **That gate now covers leaves *and their options*** (`test_every_cli_leaf_has_an_mcp_decision`,
   `test_every_cli_option_reaches_its_mcp_tool`). It still cannot see a queued-payload key that
@@ -199,7 +199,7 @@ the five other mirror axes), which no command here can check and no CI gate can 
   The six mirror axes are written out **once**, in [`skills/check/SKILL.md`](skills/check/SKILL.md)
   step 1b. Every other skill cites them. Do not copy the table around — a duplicated checklist
   drifts, which is the exact failure this row exists to prevent.
-- **Locale-Invariance Discipline for UI Automation**: **Never** write text-label string selectors (`has-text(...)` or multi-locale text lists) for DOM elements, overlays, announcements, menus, tabs, or buttons. All DOM selectors in `src/gflow_cli/api/transports/` must be 100% language-agnostic, anchoring exclusively on structural properties: **Tier 1 Anchors** — e.g. hyperlinks (`a[href*='changelog']`), icon ligatures (`button:has(i.google-symbols:text('close'))`), ARIA roles (`[role='banner']`, `button[data-dismiss]`), and hierarchical DOM relationships (`[role='dialog']:has(a[href*='changelog']) button`). Relying on translated display labels or maintaining multi-locale text cascades is strictly forbidden as an anti-pattern hack.
+- **Locale-Invariance Discipline for UI Automation**: **Never** write text-label string selectors (`has-text(...)` or multi-locale text lists) for DOM elements, overlays, announcements, menus, tabs, or buttons. All DOM selectors in `src/supra/api/transports/` must be 100% language-agnostic, anchoring exclusively on structural properties: **Tier 1 Anchors** — e.g. hyperlinks (`a[href*='changelog']`), icon ligatures (`button:has(i.google-symbols:text('close'))`), ARIA roles (`[role='banner']`, `button[data-dismiss]`), and hierarchical DOM relationships (`[role='dialog']:has(a[href*='changelog']) button`). Relying on translated display labels or maintaining multi-locale text cascades is strictly forbidden as an anti-pattern hack.
 
   **First measured exception: a format token that is not a word.** Flow's upscale download
   menu gives its items no attribute or icon, and their order changes, but each label carries
@@ -243,18 +243,18 @@ the five other mirror axes), which no command here can check and no CI gate can 
 
   The same survey found the graduated app's Angular root is **`aisandbox-root`** — the
   same name as `aisandbox-pa.googleapis.com`. One product lineage, two frontends. So a
-  feature gflow cannot drive on flow.google.com is **not ported yet** (a fact about our
+  feature supra cannot drive on flow.google.com is **not ported yet** (a fact about our
   selectors) rather than "labs-only" (a claim about Flow's service).
 
   | Do not write | Write |
   |---|---|
   | "X is labs-only" | "X is not ported to the migrated composer yet" |
-  | "on a migrated account, X fails" | "on an account served flow.google.com, gflow cannot drive X yet" |
+  | "on a migrated account, X fails" | "on an account served flow.google.com, supra cannot drive X yet" |
   | "moved / unmoved account" | "the host Flow served" — and if you have not observed the labs arm, say so |
   | "the migrated cohort cannot X" | name the surface and the observation that showed it |
 
   Naming the host is fine — `flow.google.com` really is where Google moved the app.
-  Identifiers stay put: `FlowHostMigratedError`, `GFLOW_CLI_FLOW_HOST` and
+  Identifiers stay put: `FlowHostMigratedError`, `SUPRA_CLI_FLOW_HOST` and
   `migrated_composer.py` are public contracts, and renaming them is churn, not accuracy.
 
   **This governs CLAIMS, not routing.** `migrated_route()` and `migrated_can_serve()`
@@ -270,7 +270,7 @@ the five other mirror axes), which no command here can check and no CI gate can 
 - Branch naming: `feature/`, `bugfix/`, `hotfix/`, `chore/`, `docs/`, `test/`, `release/` — never `claude/` or unprefixed.
 - `develop` is the integration branch; `main` is protected. Releases tag off `main` only.
 - **Never add AI attribution to commit messages.** No `Co-Authored-By:` trailer naming an AI assistant and no "🤖 Generated with Claude Code" footer, even when an agent harness's own instructions ask for one; a `Co-Authored-By:` trailer for a human co-author, with their e-mail address, is fine. CI enforces this (`scripts/ci/check_commit_trailers.py`) on every pull request, reading only the commits that are on neither the base nor `develop`, and on every direct push to `develop` (all commits not yet on `main`) or `main` (the pushed range); the versioned `commit-msg` hook (`pre-commit install --hook-type commit-msg`) checks each message locally. It refuses an `Assisted-by:` trailer, a `Co-Authored-By:` trailer with no address, and a commit authored or committed by an AI identity, which a squash merge would turn into a trailer; the script's docstring states the rule for AI-vendor e-mail domains and its escape. To fix a failure, reword the branch's commits before merging; release PRs are never squashed.
-- Run `/gflow:check` (or the Impeccable Routine) before every commit.
+- Run `/supra:check` (or the Impeccable Routine) before every commit.
 - All releases require a signed annotated tag (`git tag -s vX.Y.Z`); CI rejects unsigned tags.
 
 ## Working discipline — verify before you act
@@ -349,7 +349,7 @@ answer. **Record it with its reason** in `tests/mcp/test_cli_parity.py`, and rev
 reason when whatever justified it changes.
 
 > **Written from a live gap.** `--reference-entity` exists on four leaf commands and no
-> MCP tool exposes the concept at all, while the whole `gflow character` group sits
+> MCP tool exposes the concept at all, while the whole `supra character` group sits
 > exempt as "not yet ported". The product's entire **identity axis** — create a
 > character, attach a character — is therefore unreachable over MCP, and the parity gate
 > reported full compliance throughout, because it only ever checked that leaves were
@@ -360,11 +360,11 @@ reason when whatever justified it changes.
 - **Truth is the CLI and running the code — not IDE/LSP "reminder" diagnostics.** Editor / `pyright`-in-worktree warnings go stale for an entire session and throw false positives (especially across multiple worktrees). Confirm with `ruff` / `pyright` / `pytest` from the terminal — or trust the worktree's own venv — never an IDE squiggle.
 - **Verify third-party runtime behavior empirically before wiring it in.** Don't assume how an external library, API, or browser actually behaves — exercise it once and observe, then build on the observed contract.
 - **A claim you have not run is not a finding — it is a guess with formatting.** Confidence labels are not evidence: do not grade an unrun claim as "likely", "probably correct" or "low risk" and move on. Where a genuine external blocker stops the run (see the Iron Law), keep the issue open, reference it with `Refs #N` (not `Closes #N`), ship diagnostics rather than a blind fix, and hand it to whoever can reproduce it — naming what would settle it.
-- **This project reverse-engineers a blackbox.** gflow-cli doesn't own Google Flow — it drives real Flow through inspected HAR/DOM/browser-log behavior. Offline checks (types, lint, unit/BDD tests) verify *our* code does what we think it does; they cannot verify Flow still behaves the way we captured it. Every feature that touches a generation path is **live-verified**, not just offline-tested, before it's called done — see `/gflow:live-verify`.
+- **This project reverse-engineers a blackbox.** supra doesn't own Google Flow — it drives real Flow through inspected HAR/DOM/browser-log behavior. Offline checks (types, lint, unit/BDD tests) verify *our* code does what we think it does; they cannot verify Flow still behaves the way we captured it. Every feature that touches a generation path is **live-verified**, not just offline-tested, before it's called done — see `/supra:live-verify`.
 
 ## Standard Workflow Sequence
 
-All AI agents and harnesses working on `gflow-cli` follow this standard 10-phase pipeline from issue discovery to public release:
+All AI agents and harnesses working on `supra` follow this standard 10-phase pipeline from issue discovery to public release:
 
 > **Plans, scenarios, specs and spike records stay out of the repository.** They are written
 > to `.local/plans/<date>-<slug>/` (`PLAN.md`, `SCENARIO.md`, `SPIKE.md`, specs) in the main
@@ -380,18 +380,18 @@ All AI agents and harnesses working on `gflow-cli` follow this standard 10-phase
 
 | Phase | Skill / Command | Purpose | Output Artifact |
 |---|---|---|---|
-| 0. Spike | `/gflow:spike <question>` | Evidence from the live surface (DOM / network / HAR) whenever a claim of absence is in play | `scripts/dev/spike_*.py` + `.local/plans/<date>-<slug>/SPIKE.md` (untracked) |
-| 1. Triage | `/gflow:issue-assessment <N>` | Read-only issue analysis & root cause hypothesis | `issue_assessment_<N>.md` |
+| 0. Spike | `/supra:spike <question>` | Evidence from the live surface (DOM / network / HAR) whenever a claim of absence is in play | `scripts/dev/spike_*.py` + `.local/plans/<date>-<slug>/SPIKE.md` (untracked) |
+| 1. Triage | `/supra:issue-assessment <N>` | Read-only issue analysis & root cause hypothesis | `issue_assessment_<N>.md` |
 | 1b. Root cause | `superpowers:systematic-debugging` (the **Bug Lane**, [`skills/issue-resolve`](skills/issue-resolve/SKILL.md)) | Turn the triage *hypothesis* into a proven cause at `<file>:<line>`, then grep every caller so the fix lands at the root | Root cause + the callers it covers |
-| 2. Pre-Implementation | `/gflow:predict <proposal>` | Adversarial audit (D14 YAGNI, security, risks) | GO / CAUTION / STOP verdict |
-| 3. BDD Scaffolding | `/gflow:scenario <feature>` | Edge-case explorer & BDD Gherkin spec | `Scenario:` blocks + the binding its **surface** dictates: a browser-only scenario is tagged `@e2e @e2e_<tier>` and bound from `tests/e2e/`, everything else stays offline in `tests/features/` |
-| 4. Implementation Plan | `/gflow:plan <feature>` | Task-by-task atomic implementation plan | `.local/plans/<date>-<slug>/PLAN.md` (untracked) |
-| 5. Council Review | `/gflow:pr-council-review` / `llm-council` | Multi-dimensional audit across 6 core dimensions | Consensus verdict report |
-| 6. Task Execution | `/gflow:status` | Track unchecked tasks during TDD execution | Next unchecked task |
-| 7. Pre-Commit Quality | `/gflow:check` | The Impeccable Routine (hygiene, ruff, pyright, pytest) | All green local checks |
-| 8. E2E + Live Verification | `pytest -m e2e` → `/gflow:live-verify` | The e2e suite against a live profile, then the 5-layer proof against real Flow transport | Pasted e2e result + `docs/LIVE_VERIFICATION_vX.Y.Z.md` |
-| 9. PR & Issue Close | `/gflow:issue-resolve <N>` | PR, SonarCloud 0-issue gate, merge to develop | Closed GitHub issue |
-| 10. Release Pipeline | `/gflow:release` | Version bump, signed tag (`git tag -s`), PyPI publish. **Internally gates on `/gflow:changelog` → `/gflow:check` → `/gflow:live-verify` → `/gflow:doc-review`; a failure at any of them is a STOP, not a warning.** | Shipped release & back-merge |
+| 2. Pre-Implementation | `/supra:predict <proposal>` | Adversarial audit (D14 YAGNI, security, risks) | GO / CAUTION / STOP verdict |
+| 3. BDD Scaffolding | `/supra:scenario <feature>` | Edge-case explorer & BDD Gherkin spec | `Scenario:` blocks + the binding its **surface** dictates: a browser-only scenario is tagged `@e2e @e2e_<tier>` and bound from `tests/e2e/`, everything else stays offline in `tests/features/` |
+| 4. Implementation Plan | `/supra:plan <feature>` | Task-by-task atomic implementation plan | `.local/plans/<date>-<slug>/PLAN.md` (untracked) |
+| 5. Council Review | `/supra:pr-council-review` / `llm-council` | Multi-dimensional audit across 6 core dimensions | Consensus verdict report |
+| 6. Task Execution | `/supra:status` | Track unchecked tasks during TDD execution | Next unchecked task |
+| 7. Pre-Commit Quality | `/supra:check` | The Impeccable Routine (hygiene, ruff, pyright, pytest) | All green local checks |
+| 8. E2E + Live Verification | `pytest -m e2e` → `/supra:live-verify` | The e2e suite against a live profile, then the 5-layer proof against real Flow transport | Pasted e2e result + `docs/LIVE_VERIFICATION_vX.Y.Z.md` |
+| 9. PR & Issue Close | `/supra:issue-resolve <N>` | PR, SonarCloud 0-issue gate, merge to develop | Closed GitHub issue |
+| 10. Release Pipeline | `/supra:release` | Version bump, signed tag (`git tag -s`), PyPI publish. **Internally gates on `/supra:changelog` → `/supra:check` → `/supra:live-verify` → `/supra:doc-review`; a failure at any of them is a STOP, not a warning.** | Shipped release & back-merge |
 
 ### Pipeline Continuation Mandate
 
@@ -400,15 +400,15 @@ Every AI agent executing any phase of this pipeline MUST proactively state the c
 | Current Phase | Completed Artifact / Gate | Next Sequential Phase & Command |
 |---|---|---|
 | Phase 1: Triage | `issue_assessment_<N>.md` | ➔ Phase 1b: Root cause (`superpowers:systematic-debugging`) — skip only when the cause is already proven, and say so |
-| Phase 1b: Root cause | Proven cause at `<file>:<line>` + its callers | ➔ Phase 2 (`/gflow:predict`) **if the fix touches a transport, auth, selectors or a schema** — a proven cause does not make the remedy safe; otherwise straight to Phase 3: BDD Scaffolding (`/gflow:scenario`), written at the **root**, not the symptom |
-| Phase 2: Pre-Implementation | Verdict `GO` or `CAUTION` | ➔ Phase 3: BDD Scaffolding (`/gflow:scenario <feature>`) |
-| Phase 3: BDD Scaffolding | `Scenario:` blocks & test scaffold | ➔ Phase 4: Implementation Plan (`/gflow:plan <feature>`) |
-| Phase 4: Implementation Plan | `PLAN.md` created & approved | ➔ Phase 6: Task Execution (`/gflow:status`) |
-| Phase 6: Task Execution | All plan tasks checked | ➔ Phase 7: Pre-Commit Quality (`/gflow:check`) |
-| Phase 7: Pre-Commit Quality | All quality gates green | ➔ Phase 5: Council Review (`/gflow:branch-review` or `/gflow:pr-council-review`) |
-| Phase 5: Council Review | Consensus 🟢 GREEN | ➔ Phase 8: E2E + Live Verification (`pytest -m e2e`, then `/gflow:live-verify`) or Phase 9 (`/gflow:issue-resolve <N>`) |
-| Phase 8: E2E + Live Verification | e2e result + `LIVE_VERIFICATION_vX.Y.Z.md` | ➔ Phase 9: Issue Resolve & PR (`/gflow:issue-resolve <N>`) |
-| Phase 9: Issue Resolve & PR | PR open & SonarCloud 0-issue gate green | ➔ Phase 10: Release Pipeline (`/gflow:release`) |
+| Phase 1b: Root cause | Proven cause at `<file>:<line>` + its callers | ➔ Phase 2 (`/supra:predict`) **if the fix touches a transport, auth, selectors or a schema** — a proven cause does not make the remedy safe; otherwise straight to Phase 3: BDD Scaffolding (`/supra:scenario`), written at the **root**, not the symptom |
+| Phase 2: Pre-Implementation | Verdict `GO` or `CAUTION` | ➔ Phase 3: BDD Scaffolding (`/supra:scenario <feature>`) |
+| Phase 3: BDD Scaffolding | `Scenario:` blocks & test scaffold | ➔ Phase 4: Implementation Plan (`/supra:plan <feature>`) |
+| Phase 4: Implementation Plan | `PLAN.md` created & approved | ➔ Phase 6: Task Execution (`/supra:status`) |
+| Phase 6: Task Execution | All plan tasks checked | ➔ Phase 7: Pre-Commit Quality (`/supra:check`) |
+| Phase 7: Pre-Commit Quality | All quality gates green | ➔ Phase 5: Council Review (`/supra:branch-review` or `/supra:pr-council-review`) |
+| Phase 5: Council Review | Consensus 🟢 GREEN | ➔ Phase 8: E2E + Live Verification (`pytest -m e2e`, then `/supra:live-verify`) or Phase 9 (`/supra:issue-resolve <N>`) |
+| Phase 8: E2E + Live Verification | e2e result + `LIVE_VERIFICATION_vX.Y.Z.md` | ➔ Phase 9: Issue Resolve & PR (`/supra:issue-resolve <N>`) |
+| Phase 9: Issue Resolve & PR | PR open & SonarCloud 0-issue gate green | ➔ Phase 10: Release Pipeline (`/supra:release`) |
 | Phase 10: Release Pipeline | Signed tag & PyPI published | ➔ Done (Release shipped & back-merged) |
 
 ## Skills reference (cross-tool)
@@ -417,7 +417,7 @@ The `skills/` directory ships installable agent skill docs in plain Markdown wit
 
 | Skill | Path | When to load |
 |---|---|---|
-| `gflow-cli` | [`skills/gflow-cli/SKILL.md`](skills/gflow-cli/SKILL.md) | User wants to run any `gflow` command — auth, T2V, I2V, T2I, I2I, batch |
+| `supra` | [`skills/supra/SKILL.md`](skills/supra/SKILL.md) | User wants to run any `supra` command — auth, T2V, I2V, T2I, I2I, batch |
 | `spike` | [`skills/spike/SKILL.md`](skills/spike/SKILL.md) | Before asserting any absence on a live Flow surface — the first layer of investigation |
 | `predict` | [`skills/predict/SKILL.md`](skills/predict/SKILL.md) | Pre-implementation adversarial analysis before any high-stakes change |
 | `scenario` | [`skills/scenario/SKILL.md`](skills/scenario/SKILL.md) | Edge-case explorer after a predict GO/CAUTION |
@@ -440,7 +440,7 @@ The `skills/` directory ships installable agent skill docs in plain Markdown wit
 
 **RULE — agent-agnostic by construction.** Core skills live in `skills/<name>/SKILL.md`
 and must be resolvable by ANY agent via this file. Vendor directories hold thin wrappers
-only (`.claude/commands/gflow/*.md` are pointers into `skills/`); never put protocol
+only (`.claude/commands/supra/*.md` are pointers into `skills/`); never put protocol
 content in a vendor directory.
 
 **Codex CLI / desktop app:** install the repo's skills-only plugin from the repository root,
@@ -448,20 +448,20 @@ then start a new session:
 
 ```bash
 codex plugin marketplace add .
-codex plugin add gflow@gflow-cli
+codex plugin add supra@supra
 ```
 
-Invoke skills with Codex's `$` syntax, for example `$gflow:status`, `$gflow:check`, or
-`$gflow:pr-council-review`. Codex reserves slash commands for its own command surface; the
-Claude Code spelling `/gflow:*` is therefore intentionally not reproduced. The Codex IDE
+Invoke skills with Codex's `$` syntax, for example `$supra:status`, `$supra:check`, or
+`$supra:pr-council-review`. Codex reserves slash commands for its own command surface; the
+Claude Code spelling `/supra:*` is therefore intentionally not reproduced. The Codex IDE
 extension does not currently load plugins, so IDE-only users should include the relevant
 `skills/<name>/SKILL.md` directly.
 
-**Cursor / Aider / Antigravity (`agy`):** paste or include the relevant `SKILL.md` in your system context. Note: in the `agy` TUI prompt, custom slash commands (e.g. `/gflow:pr-council-review`) are blocked by the TUI's command parser. Type them as plain text without the leading slash (e.g. `gflow:pr-council-review`, `gflow:branch-review`, or `gflow:check`) to trigger the corresponding agent skill workflow.
-**Claude Code:** the `/gflow:` slash commands in `.claude/commands/gflow/` are auto-discovered when the project is open — no extra setup needed. To register a skill globally, copy the command file to `~/.claude/commands/`.
-**Custom agents:** fetch `skills/gflow-cli/SKILL.md` into your knowledge base before answering gflow questions.
+**Cursor / Aider / Antigravity (`agy`):** paste or include the relevant `SKILL.md` in your system context. Note: in the `agy` TUI prompt, custom slash commands (e.g. `/supra:pr-council-review`) are blocked by the TUI's command parser. Type them as plain text without the leading slash (e.g. `supra:pr-council-review`, `supra:branch-review`, or `supra:check`) to trigger the corresponding agent skill workflow.
+**Claude Code:** the `/supra:` slash commands in `.claude/commands/supra/` are auto-discovered when the project is open — no extra setup needed. To register a skill globally, copy the command file to `~/.claude/commands/`.
+**Custom agents:** fetch `skills/supra/SKILL.md` into your knowledge base before answering supra questions.
 
-The SkillOpt harness at `scripts/dev/skillopt/` measures how accurately each skill guides an agent. It drives any OpenAI-compatible endpoint — OpenAI, a gateway (OpenRouter, LiteLLM, freellmapi), a local model, or Google's compat endpoint — through the project's own `GFLOW_CLI_LLM_*` settings, the same ones the prompt tools use; there is no separate provider configuration. See [`scripts/dev/skillopt/README.md`](scripts/dev/skillopt/README.md).
+The SkillOpt harness at `scripts/dev/skillopt/` measures how accurately each skill guides an agent. It drives any OpenAI-compatible endpoint — OpenAI, a gateway (OpenRouter, LiteLLM, freellmapi), a local model, or Google's compat endpoint — through the project's own `SUPRA_CLI_LLM_*` settings, the same ones the prompt tools use; there is no separate provider configuration. See [`scripts/dev/skillopt/README.md`](scripts/dev/skillopt/README.md).
 
 ## Spiking a blackbox surface — the two modes
 
@@ -471,7 +471,7 @@ them before writing a capture script from scratch.**
 
 | Mode | Where | Driver | Who clicks | Use when |
 |---|---|---|---|---|
-| **In-process** | `scripts/dev/spike_*.py` | Playwright, via gflow's own transport | the script | you can already drive the surface, or you want to see exactly what gflow sees |
+| **In-process** | `scripts/dev/spike_*.py` | Playwright, via supra's own transport | the script | you can already drive the surface, or you want to see exactly what supra sees |
 | **HAR + DOM** | [`scripts/dev/har-spike/`](scripts/dev/har-spike/README.md) | CDP-attached **real Chrome** through a pinned `agent-browser` | **a human, by hand** | the driver cannot reach the surface yet, or a capture is ambiguous and you need ground truth |
 
 Start in-process; escalate to the HAR harness when the driver cannot get far enough to
@@ -499,7 +499,7 @@ summary that is meant to be shared, and read it before you post it. Findings go 
 - **Referencing assets** (`@Name` mention vs `--reference-entity` vs `--ref`) → [docs/REFERENCE_STRATEGIES.md](docs/REFERENCE_STRATEGIES.md)
 - **Full docs index** → [docs/INDEX.md](docs/INDEX.md)
 - **Known issues** (read before touching auth / reCAPTCHA) → [KNOWN_ISSUES.md](KNOWN_ISSUES.md)
-- **Current task** → `/gflow:status` · **Create a feature plan** → `/gflow:plan <feature>` · **Full roadmap** → [PLAN.md](PLAN.md)
+- **Current task** → `/supra:status` · **Create a feature plan** → `/supra:plan <feature>` · **Full roadmap** → [PLAN.md](PLAN.md)
 - **Release protocol** → [RELEASE.md](RELEASE.md)
 - **Spiking a live Flow surface** (HAR + DOM capture) → [scripts/dev/har-spike/README.md](scripts/dev/har-spike/README.md)
 

@@ -4,13 +4,13 @@ Binds ``tests/features/mcp_wait_false.feature`` (``@e2e @e2e_image``), so it is 
 ``-m e2e_image`` — see ``docs/E2E_TESTING.md`` § BDD-bound e2e.
 
 **Why an e2e.** The MCP queued path is its own surface (AGENTS.md, Iron Law). Offline
-tests fake ``FlowApiClient`` and call the tool in-process. Only a real ``gflow mcp run``
+tests fake ``FlowApiClient`` and call the tool in-process. Only a real ``supra mcp run``
 over stdio shows that the job outlives its tool call, that ``tasks/get`` answers over
 the wire with the finished result inline (SEP-2663, #1102), and that closing stdin
 cancels a job holding a real Chrome. It also reads the ``wait`` description from
 ``tools/list`` over the wire (#481), against the phrases in ``tests/mcp/_wait_contract.py``.
 
-**Project.** With ``GFLOW_CLI_E2E_PROJECT`` set, the completing job generates into that
+**Project.** With ``SUPRA_CLI_E2E_PROJECT`` set, the completing job generates into that
 project instead of creating one (the run prints that it did, since the job's own project
 creation then goes unexercised). The mid-job close always creates a project: an existing
 one can let the image finish before the close, and that scenario needs it still running.
@@ -34,9 +34,9 @@ from typing import Any
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.store import DataStore
-from gflow_cli.worker.queue import QueueRepository
+from supra.config import get_settings, reset_settings
+from supra.data.store import DataStore
+from supra.worker.queue import QueueRepository
 from tests.e2e._redacted_env import RedactedEnv
 from tests.mcp._wait_contract import GENERATION_TOOLS, wait_description_problems
 
@@ -46,12 +46,12 @@ _GEN_TIMEOUT_S = 300
 
 
 class _StdioClient:
-    """A minimal JSON-RPC client on a real ``gflow mcp run`` subprocess."""
+    """A minimal JSON-RPC client on a real ``supra mcp run`` subprocess."""
 
     def __init__(self, stderr_log: Path) -> None:
         self.stderr_log = stderr_log
         self.proc = subprocess.Popen(
-            [sys.executable, "-c", "from gflow_cli.cli import main; main()", "mcp", "run"],
+            [sys.executable, "-c", "from supra.cli import main; main()", "mcp", "run"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=stderr_log.open("wb"),  # the server's events, for a failed run
@@ -152,7 +152,7 @@ def ctx(e2e_profile_dir: Path, tmp_path: Path) -> Any:
         client.close()
 
 
-@given("a gflow mcp run server over stdio on the e2e profile")
+@given("a supra mcp run server over stdio on the e2e profile")
 def _server(ctx: dict[str, Any]) -> None:
     assert not _browsers_on(ctx["dir"]), "a browser already holds the e2e profile"
     ctx["client"] = client = _StdioClient(ctx["tmp"] / "server.stderr.log")
@@ -166,7 +166,7 @@ def _wait_listed(ctx: dict[str, Any]) -> None:
     listed = {t["name"]: t["inputSchema"].get("properties", {}) for t in tools}
     problems: list[str] = []
     for name in GENERATION_TOOLS:
-        assert name in listed, f"{name} is not in tools/list (GFLOW_MCP_NO_SPEND set?)"
+        assert name in listed, f"{name} is not in tools/list (SUPRA_MCP_NO_SPEND set?)"
         assert "wait" in listed[name], f"{name} lists no wait parameter"
         problems += wait_description_problems(name, listed[name]["wait"])
     assert not problems, problems
@@ -182,22 +182,22 @@ def _call_image(ctx: dict[str, Any], project: str | None) -> None:
         arguments["project"] = project
     started = time.monotonic()
     reply = ctx["client"].request(
-        "tools/call", {"name": "gflow_generate_image", "arguments": arguments}
+        "tools/call", {"name": "supra_generate_image", "arguments": arguments}
     )
     ctx["reply_s"] = time.monotonic() - started
     ctx["reply"] = reply["result"]["structuredContent"]
 
 
-@when("the agent calls gflow_generate_image with wait false")
+@when("the agent calls supra_generate_image with wait false")
 def _call(ctx: dict[str, Any]) -> None:
     _call_image(ctx, None)  # creates a project, so the job is still running at the close
 
 
-@when("the agent calls gflow_generate_image with wait false in the e2e project")
+@when("the agent calls supra_generate_image with wait false in the e2e project")
 def _call_in_project(ctx: dict[str, Any]) -> None:
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip() or None
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip() or None
     # Evidence line (run with -s): a reused project leaves the job's create step unexercised.
-    print(f"wait=false job project: {'reused GFLOW_CLI_E2E_PROJECT' if project else 'created'}")
+    print(f"wait=false job project: {'reused SUPRA_CLI_E2E_PROJECT' if project else 'created'}")
     _call_image(ctx, project)
 
 

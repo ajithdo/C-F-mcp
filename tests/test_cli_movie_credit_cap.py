@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli_movie import movie
-from gflow_cli.composition import Scene
+from supra.cli_movie import movie
+from supra.composition import Scene
 
 
 def test_movie_run_exposes_max_credits() -> None:
@@ -33,7 +33,7 @@ def test_movie_no_max_credits_clears_environment_default(tmp_path: Path) -> None
     result = CliRunner().invoke(
         movie,
         ["run", str(manifest), "--dry-run", "--no-max-credits"],
-        env={"GFLOW_CLI_MAX_CREDITS": "6"},
+        env={"SUPRA_CLI_MAX_CREDITS": "6"},
     )
     assert result.exit_code == 0, result.output
     assert "max credits:" not in result.output
@@ -43,10 +43,10 @@ def test_movie_no_max_credits_clears_environment_default(tmp_path: Path) -> None
 async def test_movie_second_character_failure_stays_uncharged(
     tmp_path: Path,
 ) -> None:
-    from gflow_cli.composition import Character, StyleSpec
-    from gflow_cli.errors import FlowAgentUiError, is_retryable
-    from gflow_cli.movie_manifest import CharacterState, MovieManifest, MovieState
-    from gflow_cli.services import movie_run
+    from supra.composition import Character, StyleSpec
+    from supra.errors import FlowAgentUiError, is_retryable
+    from supra.movie_manifest import CharacterState, MovieManifest, MovieState
+    from supra.services import movie_run
 
     manifest = MovieManifest(
         title="T",
@@ -72,11 +72,11 @@ async def test_movie_second_character_failure_stays_uncharged(
         raise drift
 
     with (
-        patch("gflow_cli.services.movie_run.get_settings"),
-        patch("gflow_cli.services.movie_run.OperationRecorder") as recorder,
-        patch("gflow_cli.services.movie_run.FlowApiClient", return_value=client_cm),
+        patch("supra.services.movie_run.get_settings"),
+        patch("supra.services.movie_run.OperationRecorder") as recorder,
+        patch("supra.services.movie_run.FlowApiClient", return_value=client_cm),
         patch(
-            "gflow_cli.services.movie_run._create_character",
+            "supra.services.movie_run._create_character",
             new=AsyncMock(side_effect=create_character),
         ),
     ):
@@ -99,10 +99,10 @@ async def test_movie_second_character_failure_stays_uncharged(
 
 @pytest.mark.asyncio
 async def test_movie_scene_drift_after_character_keeps_unbilled_status(tmp_path: Path) -> None:
-    from gflow_cli.composition import Character, Scene, StyleSpec
-    from gflow_cli.errors import UiSelectorDriftError
-    from gflow_cli.movie_manifest import CharacterState, MovieManifest, MovieState
-    from gflow_cli.services import movie_run
+    from supra.composition import Character, Scene, StyleSpec
+    from supra.errors import UiSelectorDriftError
+    from supra.movie_manifest import CharacterState, MovieManifest, MovieState
+    from supra.services import movie_run
 
     manifest = MovieManifest(
         title="T",
@@ -121,16 +121,16 @@ async def test_movie_scene_drift_after_character_keeps_unbilled_status(tmp_path:
         return True
 
     with (
-        patch("gflow_cli.services.movie_run.get_settings"),
-        patch("gflow_cli.services.movie_run.OperationRecorder") as recorder,
-        patch("gflow_cli.services.movie_run.FlowApiClient", return_value=client_cm),
+        patch("supra.services.movie_run.get_settings"),
+        patch("supra.services.movie_run.OperationRecorder") as recorder,
+        patch("supra.services.movie_run.FlowApiClient", return_value=client_cm),
         patch(
-            "gflow_cli.services.movie_run._create_character",
+            "supra.services.movie_run._create_character",
             new=AsyncMock(side_effect=create_character),
         ),
-        patch("gflow_cli.services.movie_run._sync_scene_instructions", new=AsyncMock()),
+        patch("supra.services.movie_run._sync_scene_instructions", new=AsyncMock()),
         patch(
-            "gflow_cli.services.movie_run._generate_scene",
+            "supra.services.movie_run._generate_scene",
             new=AsyncMock(side_effect=UiSelectorDriftError("scene selector drift", charged="no")),
         ),
     ):
@@ -152,7 +152,7 @@ async def test_movie_scene_drift_after_character_keeps_unbilled_status(tmp_path:
 
 @pytest.mark.asyncio
 async def test_movie_scene_builder_passes_remaining_cap(tmp_path: Path) -> None:
-    from gflow_cli.services import movie_run
+    from supra.services import movie_run
 
     captured = {}
     client = MagicMock()
@@ -185,10 +185,10 @@ async def test_movie_scene_builder_passes_remaining_cap(tmp_path: Path) -> None:
 async def test_movie_cap_refusal_stops_even_with_continue_on_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli.api.credit_cap import CreditBudget
-    from gflow_cli.errors import CreditCapExceededError
-    from gflow_cli.movie_manifest import MovieManifest, MovieState
-    from gflow_cli.services import movie_run
+    from supra.api.credit_cap import CreditBudget
+    from supra.errors import CreditCapExceededError
+    from supra.movie_manifest import MovieManifest, MovieState
+    from supra.services import movie_run
 
     async def no_instructions(**_: object) -> None:
         return None
@@ -224,11 +224,11 @@ async def test_movie_cap_refusal_stops_even_with_continue_on_error(
 async def test_movie_deducts_quote_and_refuses_later_scene(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli.api.credit_cap import CreditBudget
-    from gflow_cli.api.video import VideoResult, VideoStatus
-    from gflow_cli.errors import CreditCapExceededError
-    from gflow_cli.movie_manifest import MovieManifest, MovieState
-    from gflow_cli.services import movie_run
+    from supra.api.credit_cap import CreditBudget
+    from supra.api.video import VideoResult, VideoStatus
+    from supra.errors import CreditCapExceededError
+    from supra.movie_manifest import MovieManifest, MovieState
+    from supra.services import movie_run
 
     async def no_instructions(**_: object) -> None:
         return None
@@ -300,9 +300,9 @@ async def test_movie_deducts_quote_and_refuses_later_scene(
 def test_resumed_movie_cap_refusal_does_not_claim_old_media_was_billed_this_run(
     tmp_path: Path,
 ) -> None:
-    from gflow_cli.errors import CreditCapExceededError
-    from gflow_cli.movie_manifest import MovieManifest, MovieState, SceneState
-    from gflow_cli.services.movie_run import _preserve_movie_cap_partials
+    from supra.errors import CreditCapExceededError
+    from supra.movie_manifest import MovieManifest, MovieState, SceneState
+    from supra.services.movie_run import _preserve_movie_cap_partials
 
     manifest = MovieManifest.from_toml_path(_manifest_file(tmp_path))
     state = MovieState(title="T", project="project")
@@ -319,10 +319,10 @@ def test_resumed_movie_cap_refusal_does_not_claim_old_media_was_billed_this_run(
 async def test_continue_on_error_deducts_quote_from_a_post_submit_failure(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli.api.credit_cap import CreditBudget
-    from gflow_cli.errors import CreditCapExceededError, TransportTimeoutError
-    from gflow_cli.movie_manifest import MovieManifest, MovieState
-    from gflow_cli.services import movie_run
+    from supra.api.credit_cap import CreditBudget
+    from supra.errors import CreditCapExceededError, TransportTimeoutError
+    from supra.movie_manifest import MovieManifest, MovieState
+    from supra.services import movie_run
 
     async def no_instructions(**_: object) -> None:
         return None
@@ -381,10 +381,10 @@ async def test_continue_on_error_deducts_quote_from_a_post_submit_failure(
 async def test_movie_persists_media_id_when_cap_gate_appears_after_submit(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli.api.credit_cap import CreditBudget
-    from gflow_cli.errors import CreditCapExceededError
-    from gflow_cli.movie_manifest import MovieManifest, MovieState
-    from gflow_cli.services import movie_run
+    from supra.api.credit_cap import CreditBudget
+    from supra.errors import CreditCapExceededError
+    from supra.movie_manifest import MovieManifest, MovieState
+    from supra.services import movie_run
 
     async def no_instructions(**_: object) -> None:
         return None
@@ -427,11 +427,11 @@ async def test_movie_persists_media_id_when_cap_gate_appears_after_submit(
 async def test_movie_records_completed_scene_when_billed_submit_returns_no_quote(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli.api.credit_cap import CreditBudget
-    from gflow_cli.api.video import VideoResult, VideoStatus
-    from gflow_cli.errors import CreditCapExceededError
-    from gflow_cli.movie_manifest import MovieManifest, MovieState
-    from gflow_cli.services import movie_run
+    from supra.api.credit_cap import CreditBudget
+    from supra.api.video import VideoResult, VideoStatus
+    from supra.errors import CreditCapExceededError
+    from supra.movie_manifest import MovieManifest, MovieState
+    from supra.services import movie_run
 
     async def no_instructions(**_: object) -> None:
         return None

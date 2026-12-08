@@ -24,20 +24,20 @@ _REPO_ROOT = str(Path(__file__).resolve().parents[1])
 def _no_shard_in_inner_runs(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep CI's shard filter out of the inner ``runpytest_subprocess`` runs.
 
-    The inner run inherits ``GFLOW_TEST_SHARD``; its single generated file always
+    The inner run inherits ``SUPRA_TEST_SHARD``; its single generated file always
     belongs to shard 1, so it was deselected whenever this file ran in another shard.
 
     The inner run also needs the repository root on ``PYTHONPATH`` to import the
     ``tests._secret_scrub`` plugin: pytester adds only its temp directory, which sits
     under the repository only when ``--basetemp`` does.
     """
-    monkeypatch.delenv("GFLOW_TEST_SHARD", raising=False)
+    monkeypatch.delenv("SUPRA_TEST_SHARD", raising=False)
     monkeypatch.setenv(
         "PYTHONPATH", os.pathsep.join(filter(None, [_REPO_ROOT, os.environ.get("PYTHONPATH")]))
     )
 
 
-_DUMMY_SECRET_NAME = "GFLOW_TEST_SECRET"
+_DUMMY_SECRET_NAME = "SUPRA_TEST_SECRET"
 _DUMMY_SECRET_VAL = "sk-fake-1234567890"
 
 
@@ -130,7 +130,7 @@ def test_redacted_env_union_operands_and_values() -> None:
 def test_e2e_env_fixture_redacts_secrets_in_repr_and_str(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_E2E_PROFILE", "test-profile")
+    monkeypatch.setenv("SUPRA_CLI_E2E_PROFILE", "test-profile")
     monkeypatch.setenv(_DUMMY_SECRET_NAME, _DUMMY_SECRET_VAL)
 
     env = _build_fixture_env(tmp_path)
@@ -144,7 +144,7 @@ def test_e2e_env_fixture_redacts_secrets_in_repr_and_str(
 
 
 def test_e2e_env_works_as_subprocess_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("GFLOW_CLI_E2E_PROFILE", "test-profile")
+    monkeypatch.setenv("SUPRA_CLI_E2E_PROFILE", "test-profile")
     monkeypatch.setenv(_DUMMY_SECRET_NAME, _DUMMY_SECRET_VAL)
 
     env = _build_fixture_env(tmp_path)
@@ -191,7 +191,7 @@ def test_non_secret_env_vars_and_credentialed_urls(
 def test_secrets_and_non_secrets(monkeypatch):
     monkeypatch.setenv("GIT_AUTHOR_NAME", "RealAuthorName")
     monkeypatch.setenv("PIP_KEYRING_PROVIDER", "subprocess_provider")
-    monkeypatch.setenv("GFLOW_CLI_AUTH_BROWSER", "chromium_browser")
+    monkeypatch.setenv("SUPRA_CLI_AUTH_BROWSER", "chromium_browser")
     monkeypatch.setenv("MY_API_KEY", "secret_api_key_12345678")
     monkeypatch.setenv("SMTP_PASS", "secret_smtp_password_12345678")
     monkeypatch.setenv(
@@ -283,7 +283,7 @@ def test_pytest_report_scrubber_masks_env_secrets_in_showlocals(
     pytester.makeconftest(f"pytest_plugins = {repo_plugins!r}\n")
     pytester.makepyfile("""
 def test_leak(monkeypatch):
-    monkeypatch.setenv("GFLOW_TEST_API_KEY", "sk-fake-1234567890abcd")
+    monkeypatch.setenv("SUPRA_TEST_API_KEY", "sk-fake-1234567890abcd")
     import os
     env = {**os.environ}
     print("captured secret: sk-fake-1234567890abcd")
@@ -305,7 +305,7 @@ def test_pytest_report_scrubber_masks_subprocess_env_list_in_showlocals(
 import subprocess
 
 def test_subprocess_leak(monkeypatch):
-    monkeypatch.setenv("GFLOW_TEST_API_KEY", "sk-fake-1234567890abcd")
+    monkeypatch.setenv("SUPRA_TEST_API_KEY", "sk-fake-1234567890abcd")
     import os
     subprocess.run(["definitely-not-a-program"], env=dict(os.environ))
 """)

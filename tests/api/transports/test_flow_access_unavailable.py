@@ -2,7 +2,7 @@
 """An account with no Flow entitlement is told so once, terminally.
 
 Measured 2026-09-15 on a brand-new free Google account
-(`scripts/dev/spike_flow_unavailable_signal.py`). gflow had no route for this state,
+(`scripts/dev/spike_flow_unavailable_signal.py`). supra had no route for this state,
 so five commands produced four different wrong diagnoses and one silent false
 success:
 
@@ -11,7 +11,7 @@ success:
     auth status   exit 1   "Signed in to Google, but not to the Flow app."
     project list  exit 0   {"projects": [], "total": 0}  <- reports SUCCESS
     credits user  exit 3   "...See issue #795"           <- an unrelated real bug
-    image t2i     exit 3   "Authentication expired ... Run `gflow auth login`"
+    image t2i     exit 3   "Authentication expired ... Run `supra auth login`"
 
 Two of those send the user back into a login loop that can never complete.
 
@@ -42,8 +42,8 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.transports._common import UNAVAILABLE_SCREEN, raise_if_known_landing
-from gflow_cli.errors import EXIT_CODE_MAP, FlowAccessUnavailableError, is_retryable
+from supra.api.transports._common import UNAVAILABLE_SCREEN, raise_if_known_landing
+from supra.errors import EXIT_CODE_MAP, FlowAccessUnavailableError, is_retryable
 
 UNAVAILABLE = UNAVAILABLE_SCREEN
 
@@ -187,7 +187,7 @@ async def test_it_says_what_it_saw_without_the_account_ordinal() -> None:
 
     `/u/8/` is not an address, but it says how many accounts that browser session
     holds, and error text is what users are asked to paste into GitHub issues. It is
-    also never diagnostic -- gflow has no `/u/N` handling anywhere. An earlier draft of
+    also never diagnostic -- supra has no `/u/N` handling anywhere. An earlier draft of
     this test asserted the raw `/u/8/` and so pinned the leak in place.
     """
     err = await _raise_on(_Page("https://flow.google.com/u/8/unavailable", unavailable=1))
@@ -232,7 +232,7 @@ def test_the_existing_landing_kinds_keep_their_codes(other: str) -> None:
     refactor smuggles in an assertion nobody reviewed. These three shapes predate
     this change and must come out the other side unaltered.
     """
-    from gflow_cli.api.transports._common import flow_landing_kind
+    from supra.api.transports._common import flow_landing_kind
 
     urls = {
         "signin": "https://labs.google/fx/api/auth/signin?error=Callback",
@@ -245,8 +245,8 @@ def test_the_existing_landing_kinds_keep_their_codes(other: str) -> None:
 @pytest.mark.asyncio
 async def test_project_not_found_landing_is_exit_11_and_not_retryable() -> None:
     """#974: /404?reason=project was reported as selector drift (exit 23) after 30 s."""
-    from gflow_cli.errors import ConfigurationError, is_retryable
-    from gflow_cli.errors import exit_code_for as _exit_code_for
+    from supra.errors import ConfigurationError, is_retryable
+    from supra.errors import exit_code_for as _exit_code_for
 
     exc = await _raise_on(_Page("https://flow.google.com/404?reason=project"))
 
@@ -261,14 +261,14 @@ async def test_project_not_found_landing_is_exit_11_and_not_retryable() -> None:
 @pytest.mark.asyncio
 async def test_about_landing_names_the_measured_identity_recheck() -> None:
     """#881/#902: on the account that reproduces /about, the cause was Google's pending
-    "Confirm it's you" with healthy cookies (spike 2026-09-23), and `gflow auth login`
+    "Confirm it's you" with healthy cookies (spike 2026-09-23), and `supra auth login`
     now waits on that check (#904). The hint names it without asserting it is the
     only cause, and stays not retryable (5/5 measured, 2026-09-11)."""
-    from gflow_cli.errors import FlowAppError, is_retryable
+    from supra.errors import FlowAppError, is_retryable
 
     exc = await _raise_on(_Page("https://flow.google.com/about"))
 
     assert isinstance(exc, FlowAppError), exc
     assert not is_retryable(exc)
     assert "Confirm it's you" in exc.remediation_hint
-    assert "gflow auth login" in exc.remediation_hint
+    assert "supra auth login" in exc.remediation_hint

@@ -1,11 +1,11 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$ProjectUrl,
-    [string]$ProfileName = $env:GFLOW_CLI_PROFILE,
+    [string]$ProfileName = $env:SUPRA_CLI_PROFILE,
     [string]$Locale = "en",
     [string]$Engine = "cdp-real-chrome",
     [int]$Port = 9334,
-    [string]$Session = "gflow-agent-ui",
+    [string]$Session = "supra-agent-ui",
     [string]$AgentBrowserVersion = "0.27.0"
 )
 

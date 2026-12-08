@@ -1,4 +1,4 @@
-# Live verification — video download + `gflow video t2v` CLI (#29)
+# Live verification — video download + `supra video t2v` CLI (#29)
 
 > Hand-run on `feature/video-download-cli` against the real Flow API. Each
 > row below is a credit-spending live test that succeeded end-to-end
@@ -6,7 +6,7 @@
 > downloaded via `media.getMediaUrlRedirect` → bytes written to disk).
 > This document is the evidence that the new
 > `UiAutomationTransport.generate_video(..., download=True)` path,
-> `_download_video` helper, and `gflow video t2v` CLI work end-to-end on
+> `_download_video` helper, and `supra video t2v` CLI work end-to-end on
 > production Flow.
 
 ## Environment
@@ -17,7 +17,7 @@
 | PR | [#36](https://github.com/ffroliva/gflow-cli/pull/36) |
 | Local version | `0.6.0a6` (post-v0.7.0; pre-next-bump) |
 | Profile | `ffroliva` (real-browser Chrome strategy — required per project memory `real-browser-auth-mandatory.md`) |
-| Profile dir | `C:\Users\ffrol\AppData\Local\ffroliva\gflow-cli\profile_ffroliva` |
+| Profile dir | `C:\Users\ffrol\AppData\Local\Supra\supra\profile_ffroliva` |
 | Date | 2026-05-21 |
 | Transport | `ui_automation` |
 | Mode | `T2V` |
@@ -28,8 +28,8 @@
 
 ```pwsh
 $env:PYTHONUTF8=1
-uv run gflow video t2v "a calm forest at dawn" --aspect 9:16 --profile ffroliva --out-dir tmp/
-uv run gflow video t2v "a calm forest at dawn" --aspect 16:9 --profile ffroliva --out-dir tmp/
+uv run supra video t2v "a calm forest at dawn" --aspect 9:16 --profile ffroliva --out-dir tmp/
+uv run supra video t2v "a calm forest at dawn" --aspect 16:9 --profile ffroliva --out-dir tmp/
 ```
 
 `PYTHONUTF8=1` is required on Windows because Rich's status-list bullet
@@ -37,7 +37,7 @@ glyph (`●`) is not encodable in the default cp1252 console codepage.
 
 ## What was tested
 
-`gflow video t2v` was run against both production-supported aspect
+`supra video t2v` was run against both production-supported aspect
 ratios. "Captured" means the `batchAsyncGenerateVideoText` HTTP response
 was observed by the `ui_automation_video.generate_captured` listener
 log; "Terminal" means a `MEDIA_GENERATION_STATUS_SUCCESSFUL` was parsed

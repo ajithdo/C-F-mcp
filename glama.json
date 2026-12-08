@@ -1,7 +1,7 @@
 {
   "$schema": "https://glama.ai/mcp/schemas/server.json",
   "maintainers": [
-    "ffroliva"
+    "ajithdo"
   ],
   "baseImage": "debian:trixie-slim",
   "nodeVersion": "24",
@@ -12,7 +12,7 @@
   "cmdArguments": [
     "mcp-proxy",
     "--",
-    "/app/.venv/bin/gflow",
+    "/app/.venv/bin/supra",
     "mcp",
     "run"
   ],

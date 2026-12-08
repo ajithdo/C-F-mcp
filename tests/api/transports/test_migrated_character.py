@@ -16,10 +16,10 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from gflow_cli.api.character import VOICE_NAMES, voice_from_wire
-from gflow_cli.api.transports import migrated_character, migrated_composer
-from gflow_cli.api.transports.migrated_character import ProjectRead, parse_project_read
-from gflow_cli.errors import (
+from supra.api.character import VOICE_NAMES, voice_from_wire
+from supra.api.transports import migrated_character, migrated_composer
+from supra.api.transports.migrated_character import ProjectRead, parse_project_read
+from supra.errors import (
     RpcResponseUnavailableError,
     TransportTimeoutError,
     WireFormatError,
@@ -115,7 +115,7 @@ async def test_trash_character_refuses_an_echo_that_does_not_confirm_the_archive
 async def test_trash_character_types_a_browser_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     monkeypatch.setattr(
         migrated_character, "_open_editor", AsyncMock(side_effect=PlaywrightTimeoutError("x"))
@@ -214,7 +214,7 @@ class TestVoices:
         assert voice_from_wire(given) == "Aoede"
 
     def test_an_unknown_wire_voice_keeps_its_identity(self) -> None:
-        # A voice Flow adds before gflow knows it must be kept verbatim, never renamed.
+        # A voice Flow adds before supra knows it must be kept verbatim, never renamed.
         assert voice_from_wire("myCustomVoice") == "myCustomVoice"
 
 

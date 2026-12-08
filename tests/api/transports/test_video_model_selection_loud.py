@@ -25,7 +25,7 @@ made the bug below reachable. Flow has since renamed the first entry to
 `tests/fixtures/flow_model_inventory.json`, never this file.
 
 `VideoModel.VEO_3_1_LITE_LOWER_PRIORITY`'s ``has-text('[Lower Priority]')``
-matches none of them. So `gflow video t2v --model veo-lite-lp` was a live,
+matches none of them. So `supra video t2v --model veo-lite-lp` was a live,
 reachable, credit-spending wrong-model path.
 """
 
@@ -36,12 +36,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.transports.ui_automation_video import (
     VIDEO_MODEL_OPTION_SELECTORS,
     VideoGenerationMixin,
 )
-from gflow_cli.api.video import VideoModel
-from gflow_cli.errors import VideoModelSelectionError
+from supra.api.video import VideoModel
+from supra.errors import VideoModelSelectionError
 
 
 class _Loc:

@@ -1,4 +1,4 @@
-"""Tests for gflow_cli.api.transports._common shared utilities.
+"""Tests for supra.api.transports._common shared utilities.
 
 RED phase: all tests fail with ModuleNotFoundError until _common.py is created.
 """
@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports._common import (
+from supra.api.transports._common import (
     BEARER_DEFAULT_TTL_S,
     FLOW_URL,
     PER_CALL_TIMEOUT_S,
@@ -22,7 +22,7 @@ from gflow_cli.api.transports._common import (
     mint_batch_id,
     safe_page_url,
 )
-from gflow_cli.errors import (
+from supra.errors import (
     AuthExpiredError,
     ContentPolicyError,
     NetworkError,
@@ -215,7 +215,7 @@ def test_interpret_response_non_json_body_chained_from_json_decode_error() -> No
 # ---------------------------------------------------------------------------
 
 
-from gflow_cli.api.transports._common import extract_project_id  # noqa: E402
+from supra.api.transports._common import extract_project_id  # noqa: E402
 
 
 def test_extract_project_id_from_flow_url() -> None:
@@ -397,7 +397,7 @@ class TestSafePageUrl:
     """`safe_page_url` is what keeps credentials out of user-pasteable error text.
 
     Google's auth URLs carry `state`, `code_challenge`, `client_id` and challenge
-    tokens in the query, and a real `gflow image t2i` printed all of them on
+    tokens in the query, and a real `supra image t2i` printed all of them on
     2026-09-10 before this existed. Every branch is pinned here: the helper runs
     while another failure is already being reported, so it must never raise.
     """

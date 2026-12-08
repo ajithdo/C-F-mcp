@@ -1,11 +1,11 @@
 """E2E: `image i2i --ref <uuid>` of an image in ANOTHER project, over direct HTTP (#933).
 
 Binds ``tests/features/cross_project_ref_by_id.feature``. Selected by ``-m e2e_image``;
-see ``docs/E2E_TESTING.md`` § BDD-bound e2e. Needs ``GFLOW_CLI_E2E_PROFILE`` and
-``GFLOW_CLI_E2E_PROJECT`` (an existing project on an account served flow.google.com).
+see ``docs/E2E_TESTING.md`` § BDD-bound e2e. Needs ``SUPRA_CLI_E2E_PROFILE`` and
+``SUPRA_CLI_E2E_PROJECT`` (an existing project on an account served flow.google.com).
 
 **Why an e2e.** Whether Flow accepts a reference id from another project, and uses it,
-only a live run shows; offline tests prove only that gflow routes and builds the request.
+only a live run shows; offline tests prove only that supra routes and builds the request.
 
 **Cost.** Two images of daily quota per seeded scenario (seed + i2i), zero Veo credits; the
 unknown-id scenario generates nothing (Flow answers NOT_FOUND). Select one with ``-k``.
@@ -22,11 +22,11 @@ import pytest
 import structlog
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.config import reset_settings
-from gflow_cli.mcp import tools as mcp_tools
+from supra.config import reset_settings
+from supra.mcp import tools as mcp_tools
 
 from .test_earlier_run_ref_in_place_bdd import _event_records
-from .test_image_uuid_ref_e2e import _json_payload, _run_gflow
+from .test_image_uuid_ref_e2e import _json_payload, _run_supra
 
 scenarios("../features/cross_project_ref_by_id.feature")
 
@@ -35,16 +35,16 @@ _UNKNOWN_ID = "4f1b2c3d-1111-4222-8333-944455556666"
 
 @pytest.fixture
 def e2e_project() -> str:
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing flow.google.com project")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing flow.google.com project")
     return project
 
 
 @given("an image generated in a fresh project", target_fixture="world")
 def _seed(e2e_env: dict[str, str], e2e_project: str, tmp_path: Path) -> dict[str, Any]:
     out = tmp_path / "out"
-    seed = _run_gflow(
+    seed = _run_supra(
         [
             "image",
             "t2i",
@@ -70,7 +70,7 @@ def _seed(e2e_env: dict[str, str], e2e_project: str, tmp_path: Path) -> dict[str
 
 
 def _i2i(world: dict[str, Any], ref: str) -> None:
-    proc = _run_gflow(
+    proc = _run_supra(
         [
             "image",
             "i2i",
@@ -108,15 +108,15 @@ def _mcp_i2i(
     install_log_capture: structlog.testing.LogCapture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    del e2e_profile_dir, install_log_capture  # the real gflow home; events captured
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR", "GFLOW_CLI_HISTORY_PROMPTS"):
+    del e2e_profile_dir, install_log_capture  # the real supra home; events captured
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR", "SUPRA_CLI_HISTORY_PROMPTS"):
         monkeypatch.setenv(key, world["env"][key])
     reset_settings()
     world["result"] = asyncio.run(
-        mcp_tools.gflow_generate_image(
+        mcp_tools.supra_generate_image(
             prompt="the same lighthouse at night",
             reference_images=[world["media_id"]],
-            profile=world["env"]["GFLOW_CLI_PROFILE"],
+            profile=world["env"]["SUPRA_CLI_PROFILE"],
             project=world["project"],
             wait=True,
         )

@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.image_batch import BatchPromptItem, batch_parent, order_batch_rows
+from supra.errors import ConfigurationError
+from supra.image_batch import BatchPromptItem, batch_parent, order_batch_rows
 
 
 def _row(index: int, ref: str | None = None, count: int = 1) -> BatchPromptItem:

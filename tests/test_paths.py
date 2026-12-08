@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-from gflow_cli import paths
+from supra import paths
 
 
 class TestDefaultRoots:
@@ -13,12 +13,12 @@ class TestDefaultRoots:
         h = paths.default_home()
         assert isinstance(h, Path)
         # The directory may not exist yet — we don't auto-create.
-        assert "gflow-cli" in str(h).lower()
+        assert "supra" in str(h).lower()
 
     def test_default_output_dir_returns_path(self) -> None:
         out = paths.default_output_dir()
         assert isinstance(out, Path)
-        assert "gflow-cli" in str(out).lower()
+        assert "supra" in str(out).lower()
 
 
 class TestCharacterOutputPath:
@@ -41,15 +41,15 @@ class TestCharacterOutputPath:
 
 class TestProfileSubdir:
     def test_under_home(self) -> None:
-        home = Path("/x/gflow-cli")
-        assert paths.profile_subdir(home, "default") == Path("/x/gflow-cli/profile_default")
-        assert paths.profile_subdir(home, "work") == Path("/x/gflow-cli/profile_work")
+        home = Path("/x/supra")
+        assert paths.profile_subdir(home, "default") == Path("/x/supra/profile_default")
+        assert paths.profile_subdir(home, "work") == Path("/x/supra/profile_work")
 
 
 class TestConfigFile:
     def test_under_home(self) -> None:
-        home = Path("/x/gflow-cli")
-        assert paths.config_file(home) == Path("/x/gflow-cli/config.toml")
+        home = Path("/x/supra")
+        assert paths.config_file(home) == Path("/x/supra/config.toml")
 
 
 class TestVideoOutputPath:
@@ -71,7 +71,7 @@ class TestImageOutputPath:
 
 class TestResolveBatchOutputDirExpanduser:
     """resolve_batch_output_dir() must expand ``~`` so users can put
-    ``~/gflow-output`` in their config files / CLI flags without it being
+    ``~/supra-output`` in their config files / CLI flags without it being
     interpreted as a literal directory name. Regression guard for the
     examples/sample_config.json default that landed in the root-leak
     cleanup PR."""
@@ -80,10 +80,10 @@ class TestResolveBatchOutputDirExpanduser:
         home = Path.home()
         out = paths.resolve_batch_output_dir(
             cli_override=None,
-            config_value="~/gflow-output/example-batch",
+            config_value="~/supra-output/example-batch",
             output_root=Path("/unused"),
         )
-        assert out == home / "gflow-output" / "example-batch"
+        assert out == home / "supra-output" / "example-batch"
         assert "~" not in str(out)
 
     def test_cli_override_expanduser(self) -> None:
@@ -160,7 +160,7 @@ class TestExtensionFromMagic:
 
 
 # Real ISO-BMFF (MP4) header from a Flow-generated video mis-saved as .png
-# (issue: agentic gflow_generate_image produced a video). Box size + 'ftyp' +
+# (issue: agentic supra_generate_image produced a video). Box size + 'ftyp' +
 # brand 'isom'/'iso2'/'avc1'/'mp41'.
 _MP4_HEAD = b"\x00\x00\x00\x20ftypisom\x00\x00\x02\x00isomiso2avc1mp41"
 _WEBM_HEAD = b"\x1a\x45\xdf\xa3" + b"\x00" * 20

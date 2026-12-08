@@ -18,13 +18,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.character import CharacterImageRequest
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.api.transports.ui_automation import (
+from supra.api.character import CharacterImageRequest
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.api.transports.ui_automation import (
     PROMPT_FORMAT_SELECTORS,
     UiAutomationTransport,
 )
-from gflow_cli.errors import FlowAppError
+from supra.errors import FlowAppError
 from tests.fakes import AwaitableMock as MagicMock
 
 # ---------------------------------------------------------------------------
@@ -241,7 +241,7 @@ class TestEnterCharacterEditor:
         textbox not visible", but the incident bundle's ui.json showed Flow's
         React error boundary (title category `flow_app_crash`, zero ligatures)
         — the editor never existed. A bare RuntimeError blames a selector and
-        reads as a gflow bug; FlowAppError (exit 31) says "Flow broke, retry".
+        reads as a supra bug; FlowAppError (exit 31) says "Flow broke, retry".
         """
         page = _make_page(visible_selectors=set())
         page.title = AsyncMock(
@@ -959,7 +959,7 @@ def _make_body_prompt_page(
     ``keyboard.insert_text`` argument; typing/clearing are routed to the
     currently-FOCUSED box; ``submit_clicks`` records submit-button clicks.
     """
-    from gflow_cli.api.transports.ui_automation import (
+    from supra.api.transports.ui_automation import (
         SUBMIT_BUTTON_SELECTORS,
     )
 
@@ -1032,7 +1032,7 @@ class TestSubmitBodyPrompt:
     async def test_submits_self_contained_prompt_replacing_prefill(self) -> None:
         """The submitted text equals PREAMBLE + description, REPLACING whatever
         Flow pre-filled the body box with (here a localized template string)."""
-        from gflow_cli.api.transports.ui_automation import _BODY_TRIPTYCH_PREAMBLE
+        from supra.api.transports.ui_automation import _BODY_TRIPTYCH_PREAMBLE
 
         # The body box is pre-filled with a (Portuguese) Flow template carrying
         # a bracketed placeholder — none of which must leak into the submission.
@@ -1064,7 +1064,7 @@ class TestSubmitBodyPrompt:
         submitted prompt regardless of what the box was pre-filled with."""
         # Pre-fill the box with an empty string AND a totally different language
         # template across two runs — the triptych instruction must appear both
-        # times because it comes from gflow, not from the box.
+        # times because it comes from supra, not from the box.
         for prefill in ("", "Some unrelated localized template text."):
             page, _boxes, inserted, _clicks = _make_body_prompt_page(body_prefill=prefill)
             t = _make_transport(page=page)
@@ -1083,7 +1083,7 @@ class TestSubmitBodyPrompt:
     async def test_types_into_body_box_not_portrait(self) -> None:
         """Regression (live 2026-07-25, 0.43.0): the triptych prompt must land
         in the body slot's OWN box; the portrait prompt box stays untouched."""
-        from gflow_cli.api.transports.ui_automation import _BODY_TRIPTYCH_PREAMBLE
+        from supra.api.transports.ui_automation import _BODY_TRIPTYCH_PREAMBLE
 
         page, boxes, _inserted, submit_clicks = _make_body_prompt_page()
         portrait, body = boxes
@@ -1101,7 +1101,7 @@ class TestSubmitBodyPrompt:
     async def test_types_into_shared_box_after_body_mode_settles(self) -> None:
         """Live 2026-07-26: Create Body reuses the one mounted Slate editor;
         the attached-face settle signal makes that shared box safe to use."""
-        from gflow_cli.api.transports.ui_automation import _BODY_TRIPTYCH_PREAMBLE
+        from supra.api.transports.ui_automation import _BODY_TRIPTYCH_PREAMBLE
 
         page, boxes, inserted, submit_clicks = _make_body_prompt_page(box_count=1)
         shared_box = boxes[0]
@@ -1124,7 +1124,7 @@ class TestSubmitBodyPrompt:
     async def test_raises_when_body_box_never_mounts(self, monkeypatch: Any) -> None:
         """If no NEW box mounts after slot-add, the body step must ABORT before
         typing — typing would land in the portrait box (the live corruption)."""
-        from gflow_cli.api.transports import _ui_prompt as _uip
+        from supra.api.transports import _ui_prompt as _uip
 
         monkeypatch.setattr(_uip, "_BODY_SLOT_MOUNT_TIMEOUT_S", 0.05)
         page, _boxes, inserted, submit_clicks = _make_body_prompt_page(box_count=1)
@@ -1200,7 +1200,7 @@ class TestSubmitBodyPrompt:
     @pytest.mark.asyncio
     async def test_locator_scoped_input_survives_focus_bounce_after_precheck(self) -> None:
         """A focus bounce cannot redirect locator-scoped edits to the portrait."""
-        from gflow_cli.api.transports.ui_automation import _BODY_TRIPTYCH_PREAMBLE
+        from supra.api.transports.ui_automation import _BODY_TRIPTYCH_PREAMBLE
 
         page, boxes, inserted, submit_clicks = _make_body_prompt_page()
         portrait, body = boxes
@@ -1260,7 +1260,7 @@ class TestSubmitBodyPrompt:
     async def test_logs_self_contained_template(self, monkeypatch: Any) -> None:
         """``ui_automation.body_prompt_templated`` is logged with
         ``template='self_contained'`` and a length — NO body text."""
-        from gflow_cli.api.transports import _ui_prompt as _uip
+        from supra.api.transports import _ui_prompt as _uip
 
         events: list[tuple[str, dict[str, Any]]] = []
         monkeypatch.setattr(
@@ -1408,7 +1408,7 @@ class TestFormatCharacterPrompt:
         VALUE is not what these tests are about; the observe-or-report-failure
         behaviour is.
         """
-        from gflow_cli.api.transports import _ui_prompt as mod
+        from supra.api.transports import _ui_prompt as mod
 
         class _TickingClock:
             now = 0.0
@@ -1611,11 +1611,11 @@ class TestFormatCharacterPrompt:
         """Flow ELABORATES a terse description into a detailed physical one.
 
         The rewrite is more PII-dense than the user's input, and structlog is not
-        governed by GFLOW_CLI_HISTORY_PROMPTS, so no operator control applies to it.
+        governed by SUPRA_CLI_HISTORY_PROMPTS, so no operator control applies to it.
         Lengths and the stable hash only — never the text, and never a truncated
         head, which is exactly where the physical description lands.
         """
-        from gflow_cli.api.transports import _ui_prompt as mod
+        from supra.api.transports import _ui_prompt as mod
 
         recorded: list[tuple[str, dict[str, Any]]] = []
 

@@ -1,4 +1,4 @@
-"""E2E: `"ref": "batch:N"` on `gflow run --config`, against live Flow (#913).
+"""E2E: `"ref": "batch:N"` on `supra run --config`, against live Flow (#913).
 
 Binds ``tests/features/manifest_refs_live.feature``. Selected by ``-m e2e_image``; see
 ``docs/E2E_TESTING.md`` § BDD-bound e2e.
@@ -54,19 +54,19 @@ def _config(tmp_path: Path, e2e_env: RedactedEnv) -> dict[str, Any]:
     return {"cfg": cfg, "env": e2e_env, "out": tmp_path / "run_out"}
 
 
-@when("gflow run executes it on the live profile")
+@when("supra run executes it on the live profile")
 def _run(world: dict[str, Any]) -> None:
     _execute(world)
 
 
 def _execute(world: dict[str, Any], *extra: str) -> None:
     # INFO: the asserted events are info-level; a command logs WARNING+ by default (#1041).
-    env = world["env"] | {"GFLOW_CLI_LOG_FORMAT": "json", "GFLOW_CLI_LOG_LEVEL": "INFO"}
+    env = world["env"] | {"SUPRA_CLI_LOG_FORMAT": "json", "SUPRA_CLI_LOG_LEVEL": "INFO"}
     proc = subprocess.run(
         [
             sys.executable,
             "-m",
-            "gflow_cli",
+            "supra",
             "run",
             "--config",
             str(world["cfg"]),
@@ -131,7 +131,7 @@ def _in_place(world: dict[str, Any]) -> None:
 
 @then("the catalog records each referencing row as image-to-image with its parent as input")
 def _lineage(world: dict[str, Any]) -> None:
-    db = Path(world["env"]["GFLOW_CLI_DB_PATH"])
+    db = Path(world["env"]["SUPRA_CLI_DB_PATH"])
     with sqlite3.connect(db) as con:
         rows = con.execute(
             "SELECT o.prompt, o.mode, a.flow_media_id, l.role FROM operation_assets l "
@@ -202,7 +202,7 @@ def _uploaded_once(world: dict[str, Any]) -> None:
         e.get("outcome") for e in events if e.get("event") == "migrated.image_submit_guarded"
     ]
     assert guarded == ["passed", "passed"], guarded
-    db = Path(world["env"]["GFLOW_CLI_DB_PATH"])
+    db = Path(world["env"]["SUPRA_CLI_DB_PATH"])
     with sqlite3.connect(db) as con:
         rows = con.execute("SELECT mode, metadata_json FROM operations").fetchall()
     uploaded_id = uploads[0]["media_id"]
@@ -216,9 +216,9 @@ def _uploaded_once(world: dict[str, Any]) -> None:
 
 @given("an existing project and a run config of two rows", target_fixture="world")
 def _project_config(tmp_path: Path, e2e_env: RedactedEnv) -> dict[str, Any]:
-    title = f"gflow-e2e-run-project-{uuid.uuid4().hex[:6]}"
+    title = f"supra-e2e-run-project-{uuid.uuid4().hex[:6]}"
     proc = subprocess.run(  # noqa: S603 - fixed argv, our own CLI
-        [sys.executable, "-m", "gflow_cli", "project", "create", "--title", title, "--json"],
+        [sys.executable, "-m", "supra", "project", "create", "--title", title, "--json"],
         env=e2e_env,
         capture_output=True,
         text=True,
@@ -243,7 +243,7 @@ def _project_config(tmp_path: Path, e2e_env: RedactedEnv) -> dict[str, Any]:
     }
 
 
-@when("gflow run executes it into that project on the live profile")
+@when("supra run executes it into that project on the live profile")
 def _run_into_project(world: dict[str, Any]) -> None:
     _execute(world, "--project", world["project_id"])
 
@@ -251,7 +251,7 @@ def _run_into_project(world: dict[str, Any]) -> None:
 @then("every image is in that project, no project was created, and its title is kept")
 def _in_existing_project(world: dict[str, Any]) -> None:
     assert "(existing)" in world["proc"].stdout
-    db = Path(world["env"]["GFLOW_CLI_DB_PATH"])
+    db = Path(world["env"]["SUPRA_CLI_DB_PATH"])
     with sqlite3.connect(db) as con:
         projects = con.execute("SELECT flow_project_id, title FROM projects").fetchall()
         asset_projects = {

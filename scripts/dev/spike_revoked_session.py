@@ -24,10 +24,10 @@ import asyncio
 import shutil
 import sys
 
-from gflow_cli.auth import profile_dir
-from gflow_cli.auth.strategies import async_playwright
-from gflow_cli.browser_manager import channel_for_profile
-from gflow_cli.profile_lease import ProfileLease
+from supra.auth import profile_dir
+from supra.auth.strategies import async_playwright
+from supra.browser_manager import channel_for_profile
+from supra.profile_lease import ProfileLease
 
 _SKIP = shutil.ignore_patterns(
     "Singleton*", "lockfile", "*.lock", "Cache", "Code Cache", "GPUCache"

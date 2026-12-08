@@ -2,7 +2,7 @@
  * Character-feature selector dumper — paste into Chrome DevTools Console while on Flow.
  *
  * Purpose: capture language-agnostic selectors (Material-Symbol LIGATURES + role + aria +
- * accessible name) for the views gflow must UI-automate for `gflow character` (issue #145),
+ * accessible name) for the views supra must UI-automate for `supra character` (issue #145),
  * since generation is reCAPTCHA-walled and must be UI-driven (see docs/CHARACTER.md §11).
  *
  * Run it (the same snippet) in EACH of these views; each run downloads a JSON file:

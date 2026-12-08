@@ -14,9 +14,7 @@ name: Sponsors hall of fame
 # GITHUB_TOKEN cannot read sponsorships). Without it the job skips with a notice.
 
 on:
-  schedule:
-    # Daily 06:30 UTC — clear of the 05:00 selector probe and the 06:00 star-history watch.
-    - cron: "30 6 * * *"
+  # Scheduled runs turned off; run manually via workflow_dispatch.
   workflow_dispatch:
 
 permissions:
@@ -31,7 +29,7 @@ jobs:
     name: Refresh the sponsor hall of fame
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: github.repository == 'ffroliva/gflow-cli'
+    if: github.repository == 'ajithdo/C-F-mcp'
     permissions:
       contents: write
     env:

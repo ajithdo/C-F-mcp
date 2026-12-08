@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.auth import cookies as cookies_mod
-from gflow_cli.auth.cookies import _get_chrome_cookies3, _get_chrome_cookies_playwright
+from supra.auth import cookies as cookies_mod
+from supra.auth.cookies import _get_chrome_cookies3, _get_chrome_cookies_playwright
 
 
 def _make_profile_with_cookies(tmp_path: Path) -> Path:
@@ -93,9 +93,7 @@ async def test_playwright_read_keeps_fx_scoped_session_token(
     mock_cm.__aenter__ = AsyncMock(return_value=mock_pw)
     mock_cm.__aexit__ = AsyncMock(return_value=False)
 
-    monkeypatch.setattr(
-        "gflow_cli.auth.strategies.async_playwright", MagicMock(return_value=mock_cm)
-    )
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", MagicMock(return_value=mock_cm))
     monkeypatch.setattr(cookies_mod, "channel_for_profile", lambda _pd: "chrome")
 
     snapshot = await _get_chrome_cookies_playwright(profile)
@@ -113,7 +111,7 @@ async def test_playwright_read_keeps_fx_scoped_session_token(
 
 
 def _record_lease_events(monkeypatch: pytest.MonkeyPatch, events: list[str]) -> None:
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
     def acq(self: ProfileLease) -> ProfileLease:
         events.append("acquire")
@@ -152,9 +150,7 @@ async def test_playwright_cookie_read_wraps_launch_in_profile_lease(
     mock_cm.__aenter__ = AsyncMock(return_value=mock_pw)
     mock_cm.__aexit__ = AsyncMock(return_value=False)
 
-    monkeypatch.setattr(
-        "gflow_cli.auth.strategies.async_playwright", MagicMock(return_value=mock_cm)
-    )
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", MagicMock(return_value=mock_cm))
     monkeypatch.setattr(cookies_mod, "channel_for_profile", lambda _pd: "chrome")
 
     await _get_chrome_cookies_playwright(profile)
@@ -166,7 +162,7 @@ async def test_playwright_read_on_a_profile_held_by_chrome_is_a_profile_lock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """#1059: Chrome's 'already in use' refusal is ProfileLockedError, not a raw error."""
-    from gflow_cli.errors import ProfileLockedError
+    from supra.errors import ProfileLockedError
 
     mock_pw = MagicMock()
     mock_pw.chromium.launch_persistent_context = AsyncMock(
@@ -178,9 +174,7 @@ async def test_playwright_read_on_a_profile_held_by_chrome_is_a_profile_lock(
     mock_cm = MagicMock()
     mock_cm.__aenter__ = AsyncMock(return_value=mock_pw)
     mock_cm.__aexit__ = AsyncMock(return_value=False)
-    monkeypatch.setattr(
-        "gflow_cli.auth.strategies.async_playwright", MagicMock(return_value=mock_cm)
-    )
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", MagicMock(return_value=mock_cm))
     monkeypatch.setattr(cookies_mod, "channel_for_profile", lambda _pd: "chrome")
 
     with pytest.raises(ProfileLockedError):

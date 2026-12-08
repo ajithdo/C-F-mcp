@@ -46,9 +46,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import default_out_path  # noqa: E402, isort: skip
 
-from gflow_cli._cli_helpers import _make_provider_dir, _resolve_profile  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.transports.ui_automation import (  # noqa: E402
+from supra._cli_helpers import _make_provider_dir, _resolve_profile  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.transports.ui_automation import (  # noqa: E402
     PROMPT_FORMAT_SELECTORS,
     UiAutomationTransport,
 )
@@ -173,7 +173,7 @@ async def run_spike(profile_name: str | None, project_id: str, entity_id: str | 
                 "verdict",
                 changed=changed_at is not None,
                 changed_at_s=changed_at,
-                # The number that decides the design: gflow currently waits ~0.5 s.
+                # The number that decides the design: supra currently waits ~0.5 s.
                 within_current_wait=(changed_at is not None and changed_at <= 0.5),
                 requests_after_click=sum(1 for r in requests if r["t"] >= click_at),
             )

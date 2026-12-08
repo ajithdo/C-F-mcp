@@ -1,6 +1,6 @@
 """Live proof that a retired labs tRPC route diagnoses itself honestly (#875).
 
-Opt-in: ``-m e2e_auth`` with ``GFLOW_CLI_E2E_PROFILE`` set. One read-only GET.
+Opt-in: ``-m e2e_auth`` with ``SUPRA_CLI_E2E_PROFILE`` set. One read-only GET.
 **$0** — no generation, no credits, no writes to the account.
 
 Why this test exists as an e2e and not only as a unit test: the unit tests in
@@ -23,8 +23,8 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.errors import WireFormatError
+from supra.api.client import FlowApiClient
+from supra.errors import WireFormatError
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -78,8 +78,8 @@ async def test_a_retired_labs_route_does_not_blame_the_payload_or_a_prompt(
             assert "639" in hint, f"does not point at the port that would fix it: {hint}"
 
             # For a caller that reaches this retired labs route directly,
-            # suggesting GFLOW_CLI_FLOW_HOST would not help that route succeed.
-            assert "GFLOW_CLI_FLOW_HOST" not in hint, (
+            # suggesting SUPRA_CLI_FLOW_HOST would not help that route succeed.
+            assert "SUPRA_CLI_FLOW_HOST" not in hint, (
                 f"suggests a setting measured not to help: {hint}"
             )
             assert exc.charged == "no"

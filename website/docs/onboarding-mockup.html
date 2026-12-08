@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>gflow-cli — Onboarding</title>
+  <title>supra — Onboarding</title>
   <style>
     /* ── Design tokens (from extra.css) ── */
     :root {
@@ -506,12 +506,12 @@
 <div class="container">
 
   <!-- ── Hero ── -->
-  <h1>Get started with gflow-cli</h1>
-  <p class="subtitle">One package, two doors onto Google Flow: the <code>gflow</code> CLI in your terminal and an MCP server for your AI assistant. Install once, sign in once, then use either.</p>
+  <h1>Get started with supra</h1>
+  <p class="subtitle">One package, two doors onto Google Flow: the <code>supra</code> CLI in your terminal and an MCP server for your AI assistant. Install once, sign in once, then use either.</p>
 
   <div class="admonition">
     <div class="admonition-title">Before you begin</div>
-    gflow-cli is <strong>beta, reverse-engineered and not affiliated with Google</strong>. It drives a real Chrome session signed in to <em>your own</em> Google account, which needs Flow access. Video spends your Flow credits; images spend none, but count against a daily image quota.
+    supra is <strong>beta, reverse-engineered and not affiliated with Google</strong>. It drives a real Chrome session signed in to <em>your own</em> Google account, which needs Flow access. Video spends your Flow credits; images spend none, but count against a daily image quota.
   </div>
 
   <!-- ── Requirements check ── -->
@@ -530,7 +530,7 @@
     <!-- Step 1: Install -->
     <div class="step done">
       <div class="step-label">Install</div>
-      <p class="step-desc">One command puts <code>gflow</code> on your PATH. Then install the browser engine it needs (~150 MB).</p>
+      <p class="step-desc">One command puts <code>supra</code> on your PATH. Then install the browser engine it needs (~150 MB).</p>
 
       <p>Install the CLI:</p>
       <div class="terminal">
@@ -542,7 +542,7 @@
           <button class="copy-btn" onclick="copyCode(this)">Copy</button>
         </div>
         <div class="terminal-body">
-<span class="prompt">$</span> <span class="cmd">uv tool install gflow-cli</span>
+<span class="prompt">$</span> <span class="cmd">uv tool install git+https://github.com/ajithdo/C-F-mcp</span>
         </div>
       </div>
 
@@ -556,7 +556,7 @@
           <button class="copy-btn" onclick="copyCode(this)">Copy</button>
         </div>
         <div class="terminal-body">
-<span class="prompt">$</span> <span class="cmd">uv tool run --from gflow-cli playwright install chromium</span>
+<span class="prompt">$</span> <span class="cmd">uv tool run --from git+https://github.com/ajithdo/C-F-mcp playwright install chromium</span>
         </div>
       </div>
 
@@ -570,12 +570,12 @@
           <button class="copy-btn" onclick="copyCode(this)">Copy</button>
         </div>
         <div class="terminal-body">
-<span class="prompt">$</span> <span class="cmd">gflow --version</span>
+<span class="prompt">$</span> <span class="cmd">supra --version</span>
         </div>
       </div>
       <div class="output">
         <div class="output-label">Output</div>
-        <div>gflow, version 0.106.0</div>
+        <div>supra, version 0.106.0</div>
       </div>
       <a class="next-deck" href="#step-auth">Next: Authenticate <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></a>
     </div>
@@ -583,7 +583,7 @@
     <!-- Step 2: Auth -->
     <div class="step active" id="step-auth">
       <div class="step-label">Authenticate</div>
-      <p class="step-desc">A one-time login opens a real Chrome window. Sign in with your Google account and keep going until the Flow editor loads — gflow closes the window for you and verifies the session automatically.</p>
+      <p class="step-desc">A one-time login opens a real Chrome window. Sign in with your Google account and keep going until the Flow editor loads — supra closes the window for you and verifies the session automatically.</p>
 
       <p>Use <code>--browser chrome</code> — the default <code>auto</code> picks the same real Chrome when it is installed, and only this strategy marks the profile as a real-Chrome profile.</p>
       <div class="terminal">
@@ -595,7 +595,7 @@
           <button class="copy-btn" onclick="copyCode(this)">Copy</button>
         </div>
         <div class="terminal-body">
-<span class="prompt">$</span> <span class="cmd">gflow auth login --browser chrome</span>
+<span class="prompt">$</span> <span class="cmd">supra auth login --browser chrome</span>
         </div>
       </div>
       <div class="output">
@@ -603,10 +603,10 @@
         <div>A Chrome window opens at the Flow sign-in page.</div>
         <div>Sign in with your Google account (2FA included).</div>
         <div>Keep going until the Flow editor loads.</div>
-        <div>gflow CLOSES THE WINDOW for you and verifies automatically.</div>
+        <div>supra CLOSES THE WINDOW for you and verifies automatically.</div>
         <div></div>
         <div><span class="success">Session saved.</span></div>
-        <div>Profile dir: ~/.local/share/gflow-cli/profile_default</div>
+        <div>Profile dir: ~/.local/share/supra/profile_default</div>
         <div>Renamed profile from default to your-name (derived from Google account).</div>
       </div>
 
@@ -631,8 +631,8 @@
           <button class="copy-btn" onclick="copyCode(this)">Copy</button>
         </div>
         <div class="terminal-body">
-<span class="prompt">&gt;</span> <span class="cmd">/plugin marketplace add ffroliva/gflow-cli</span><br>
-<span class="prompt">&gt;</span> <span class="cmd">/plugin install gflow@gflow-cli</span>
+<span class="prompt">&gt;</span> <span class="cmd">/plugin marketplace add ajithdo/C-F-mcp</span><br>
+<span class="prompt">&gt;</span> <span class="cmd">/plugin install supra@supra</span>
         </div>
       </div>
 
@@ -646,22 +646,22 @@
           <button class="copy-btn" onclick="copyCode(this)">Copy</button>
         </div>
         <div class="terminal-body">
-<span class="prompt">$</span> <span class="cmd">gflow mcp setup</span><br>
-<span class="prompt">$</span> <span class="cmd">gflow mcp setup --target cursor</span><br>
-<span class="prompt">$</span> <span class="cmd">gflow mcp setup --target vscode</span>
+<span class="prompt">$</span> <span class="cmd">supra mcp setup</span><br>
+<span class="prompt">$</span> <span class="cmd">supra mcp setup --target cursor</span><br>
+<span class="prompt">$</span> <span class="cmd">supra mcp setup --target vscode</span>
         </div>
       </div>
       <div class="output">
         <div class="output-label">What happens</div>
-        <div>The gflow entry is merged into the client's config file.</div>
-        <div>Existing content is kept; the old file is backed up as &lt;name&gt;.gflow-backup.</div>
+        <div>The supra entry is merged into the client's config file.</div>
+        <div>Existing content is kept; the old file is backed up as &lt;name&gt;.supra-backup.</div>
         <div>An entry that is already there is left untouched.</div>
         <div>Restart the client to load the server.</div>
       </div>
 
       <p class="terminal-note">
-        Any other MCP client: command <code>uvx</code>, arguments <code>gflow-cli mcp run</code>, or <code>gflow serve</code> for Streamable HTTP at <code>/mcp</code>.
-        To keep an assistant away from your credits, register <code>gflow mcp run --no-spend</code>: the tools that spend credits are never registered.
+        Any other MCP client: command <code>uvx</code>, arguments <code>supra mcp run</code>, or <code>supra serve</code> for Streamable HTTP at <code>/mcp</code>.
+        To keep an assistant away from your credits, register <code>supra mcp run --no-spend</code>: the tools that spend credits are never registered.
         Full setup: <a href="MCP/">MCP server</a>.
       </p>
       <a class="next-deck" href="#step-generate">Next: Generate <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></a>
@@ -682,17 +682,17 @@
           <button class="copy-btn" onclick="copyCode(this)">Copy</button>
         </div>
         <div class="terminal-body">
-<span class="prompt">$</span> <span class="cmd">gflow image t2i "a lighthouse in a storm, moody, cinematic" --tool creative-director</span>
+<span class="prompt">$</span> <span class="cmd">supra image t2i "a lighthouse in a storm, moody, cinematic" --tool creative-director</span>
         </div>
       </div>
       <div class="output">
         <div class="output-label">Output</div>
         <div>Flow project created: project/abc123</div>
         <div>Generating images…</div>
-        <div><span class="success">✓</span> ~/Downloads/gflow-cli/images/2026-11-23/8f3a1b2c_1.png</div>
+        <div><span class="success">✓</span> ~/Downloads/supra/images/2026-11-23/8f3a1b2c_1.png</div>
       </div>
 
-      <p>Make a short video. <code>--max-credits</code> caps what the run may spend: if Flow quotes more, gflow stops before submitting (exit 45).</p>
+      <p>Make a short video. <code>--max-credits</code> caps what the run may spend: if Flow quotes more, supra stops before submitting (exit 45).</p>
       <div class="terminal">
         <div class="terminal-header">
           <span class="terminal-dot red"></span>
@@ -702,13 +702,13 @@
           <button class="copy-btn" onclick="copyCode(this)">Copy</button>
         </div>
         <div class="terminal-body">
-<span class="prompt">$</span> <span class="cmd">gflow video t2v "a paper boat drifting across a calm pond at dawn" --max-credits 10</span>
+<span class="prompt">$</span> <span class="cmd">supra video t2v "a paper boat drifting across a calm pond at dawn" --max-credits 10</span>
         </div>
       </div>
       <div class="output">
         <div class="output-label">Output</div>
         <div>Generating video… (about a minute)</div>
-        <div><span class="success">✓</span> ~/Downloads/gflow-cli/videos/2026-11-23/9e4d7f2a.mp4</div>
+        <div><span class="success">✓</span> ~/Downloads/supra/videos/2026-11-23/9e4d7f2a.mp4</div>
       </div>
 
       <p>Or ask your assistant:</p>
@@ -717,7 +717,7 @@
         <div>Make a 16:9 image of a lighthouse in a storm, then turn it into a short video. Spend at most 10 credits.</div>
       </div>
       <p class="terminal-note">
-        Files land in <code>~/Downloads/gflow-cli/images/</code> and <code>~/Downloads/gflow-cli/videos/</code> by default.
+        Files land in <code>~/Downloads/supra/images/</code> and <code>~/Downloads/supra/videos/</code> by default.
         Route outputs to S3, MinIO, or GCS with <a href="EXTERNAL_STORAGE/">external storage</a>.
       </p>
       <a class="next-deck" href="#step-success">Next: Your first result <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></a>
@@ -729,13 +729,13 @@
       <div class="success-card">
         <div class="success-icon">🎬</div>
         <div class="success-title">Your first generation is ready</div>
-        <div class="success-path">~/Downloads/gflow-cli/images/YYYY-MM-DD/&lt;id&gt;_1.png</div>
+        <div class="success-path">~/Downloads/supra/images/YYYY-MM-DD/&lt;id&gt;_1.png</div>
         <div class="success-detail">Saved automatically and catalogued locally. Images spend no credits; video spends your Flow credits.</div>
         <div class="next-steps">
-          <a class="next-step" href="#">gflow video generate "..."</a>
-          <a class="next-step" href="#">gflow character create</a>
-          <a class="next-step" href="#">gflow mcp run --no-spend</a>
-          <a class="next-step" href="#">gflow docs</a>
+          <a class="next-step" href="#">supra video generate "..."</a>
+          <a class="next-step" href="#">supra character create</a>
+          <a class="next-step" href="#">supra mcp run --no-spend</a>
+          <a class="next-step" href="#">supra docs</a>
         </div>
       </div>
     </div>
@@ -752,7 +752,7 @@
     <div class="error-detail">Google's sign-in rejected the login browser for advertising automation (navigator.webdriver).</div>
     <div class="remediation">
       <strong>Fix:</strong> Install Google Chrome from <a href="https://chrome.com">chrome.com</a>, then restart your terminal and run:<br>
-      <code>gflow auth login --browser chrome</code>
+      <code>supra auth login --browser chrome</code>
     </div>
   </div>
 
@@ -762,7 +762,7 @@
     <div class="error-detail">You ran a generation command before signing in, so no profile exists yet.</div>
     <div class="remediation">
       <strong>Fix:</strong> Run the one-time login first:<br>
-      <code>gflow auth login --browser chrome</code>
+      <code>supra auth login --browser chrome</code>
     </div>
   </div>
 
@@ -772,7 +772,7 @@
     <div class="error-detail">The profile exists but has no usable Flow session: the account is signed in to Google but not to Flow, or the login did not finish.</div>
     <div class="remediation">
       <strong>Fix:</strong> Sign in again with the real-Chrome strategy:<br>
-      <code>gflow auth login --browser chrome</code>
+      <code>supra auth login --browser chrome</code>
     </div>
   </div>
 
@@ -782,7 +782,7 @@
     <div class="error-detail">Your browser session is no longer valid.</div>
     <div class="remediation">
       <strong>Fix:</strong> Re-authenticate:<br>
-      <code>gflow auth login --browser chrome</code>
+      <code>supra auth login --browser chrome</code>
     </div>
   </div>
 
@@ -791,7 +791,7 @@
     <div class="error-title">Profile locked (exit 11)</div>
     <div class="error-detail">Another process holds this profile directory.</div>
     <div class="remediation">
-      <strong>Fix:</strong> Close any running <code>gflow serve</code> daemon or stray Chrome windows, then retry.
+      <strong>Fix:</strong> Close any running <code>supra serve</code> daemon or stray Chrome windows, then retry.
     </div>
   </div>
 
@@ -805,7 +805,7 @@
   </div>
 
   <div class="footer">
-    gflow-cli · not affiliated with Google · MIT-licensed<br>
+    supra · not affiliated with Google · MIT-licensed<br>
     Your credits, your account, your risk.
   </div>
 

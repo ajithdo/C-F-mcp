@@ -20,7 +20,7 @@
 
 ## Pre-tag gates
 
-- `/gflow:check` on `606dd7b`: hygiene (750 files), doc links (27), website PII
+- `/supra:check` on `606dd7b`: hygiene (750 files), doc links (27), website PII
   (23), website mirror in sync (18), `ruff check`, `ruff format --check` (364),
   `uv lock --check` — all green; pyright at the accepted baseline (78, confined
   to `mcp/*` + `ui/app.py`).
@@ -28,7 +28,7 @@
 - Per-PR review gates already banked: `/code-review xhigh` on #525 (15 findings
   → 6 fixed, 8 deferred with triggers in the in-flight plan), council **GREEN**
   on #527.
-- `/gflow:doc-review`: mechanical pass (§1–7) all PASS. Council verdict
+- `/supra:doc-review`: mechanical pass (§1–7) all PASS. Council verdict
   **YELLOW / YELLOW / YELLOW** across the 3 auditors — **zero Tier-1
   (release-blocking) findings**; all three independently confirmed that every
   v0.57.0-specific claim (exit codes 2/23/25/28, the 11→9 tool count, the 16 KB
@@ -37,10 +37,10 @@
   `project_name`/`output`/`wait` added to both `docs/MCP.md` generate
   signatures (the docs had drifted 4 params behind
   `mcp/tools.py`); a no-spend MCP-client config block (Option A2); a
-  `GFLOW_MCP_NO_SPEND` section in `docs/CONFIGURATION.md` + two `docs/INDEX.md`
+  `SUPRA_MCP_NO_SPEND` section in `docs/CONFIGURATION.md` + two `docs/INDEX.md`
   routing rows (the repo's own rule under INDEX's *Documentation governance*
   heading requires both); `--no-spend`
-  on the `gflow mcp run` reference in `docs/USAGE.md`; `--ui-mode` and the exit-2/28
+  on the `supra mcp run` reference in `docs/USAGE.md`; `--ui-mode` and the exit-2/28
   behavior in `llms.txt`; the Security/Scorecard theme in `docs/PROJECT_STATUS.md`;
   the pin example bumped to `==0.57.0`; and **a same-release factual error in this
   changelog** — the Security entry described the triage image as pinning
@@ -53,7 +53,7 @@
   *rejects* `reference_entities` on I2V while `:366` omits it from the T2V guard,
   so the same flag hard-errors on one mode and is silently accepted on another),
   the Windows profile-path
-  author segment (`%LOCALAPPDATA%\ffroliva\gflow-cli`) wrong in 6 docs + 2
+  author segment (`%LOCALAPPDATA%\Supra\supra`) wrong in 6 docs + 2
   docstrings, the `ARCHITECTURE.md` testing-topology table naming three
   nonexistent test dirs, its missing driver/mode-control layer, module-inventory
   drift, and the mirror's half-applied anonymization table. Council reports at
@@ -67,8 +67,8 @@
 | 2 | #299 PR-A — explicit `--ui-mode agentic` rejected | `video t2v`, release tree | ✅ exit 2, pre-browser |
 | 3 | #299 PR-B — `ensure_agent_mode` symmetry | real editor, classic→agent→classic | ✅ round-trip verified |
 | 4 | #496 — `--no-spend` tool gating | `mcp run` vs `mcp run --no-spend` | ✅ 11 tools → 9, both generate tools absent |
-| 5 | #497 — `gflow_auth_status` | real Flow session, both modes | ✅ `authenticated` |
-| 6 | #498 — `gflow_list_projects` pagination | offset 0 / 2 / clamp | ✅ distinct pages, clamps hold |
+| 5 | #497 — `supra_auth_status` | real Flow session, both modes | ✅ `authenticated` |
+| 6 | #498 — `supra_list_projects` pagination | offset 0 / 2 / clamp | ✅ distinct pages, clamps hold |
 | 7 | #501 — bounded known-issues resource | index + unknown slug | ✅ 7.5 KB index, 111 B unknown-slug reply |
 | 8 | #498 — rate-limited problem-details envelope | — | ⚠️ not live-triggerable credit-free (see below) |
 
@@ -90,7 +90,7 @@ click, so the run is credit-free):
 **Explicit-agentic rejection**, re-run on the release tree:
 
 ```
-$ gflow video t2v "release probe, never submitted" --ui-mode agentic
+$ supra video t2v "release probe, never submitted" --ui-mode agentic
 Error: --ui-mode agentic is not supported for video generation yet
        (no agentic video driver exists; refs #299). Use classic or auto.
 $ echo $?
@@ -116,24 +116,24 @@ The switch was driven by a real click that fired the React handler (the
 server-side preference persisted), not a forced DOM flip. Credit-free — no
 generation followed the switch.
 
-## 4. #496 — `gflow mcp run --no-spend`
+## 4. #496 — `supra mcp run --no-spend`
 
 Both modes driven over the **real stdio JSON-RPC wire** (a subprocess
-`gflow mcp run`, the same transport Claude Desktop / Cursor speak), so this
+`supra mcp run`, the same transport Claude Desktop / Cursor speak), so this
 covers registration *and* stream routing, not just an in-process registry read.
 
 | `tools/list` | Default | `--no-spend` |
 |---|---|---|
 | Tool count | 11 | **9** |
-| `gflow_generate_image` | present | **absent** |
-| `gflow_generate_video` | present | **absent** |
-| `gflow_auth_status` | present | present |
-| `gflow_list_projects`, `gflow_list_tools`, 6× `gflow_instructions_*` | present | present |
+| `supra_generate_image` | present | **absent** |
+| `supra_generate_video` | present | **absent** |
+| `supra_auth_status` | present | present |
+| `supra_list_projects`, `supra_list_tools`, 6× `supra_instructions_*` | present | present |
 
 The tools are genuinely *unregistered*, not refused at call time — a connected
 agent cannot see them at all. Structlog: `mcp.no_spend_active`.
 
-## 5. #497 — `gflow_auth_status`
+## 5. #497 — `supra_auth_status`
 
 Called with **zero arguments** over the wire, in both server modes:
 
@@ -145,7 +145,7 @@ Called with **zero arguments** over the wire, in both server modes:
 |---|---|
 | Real network | `GET https://labs.google/fx/api/auth/session "HTTP/1.1 200 OK"` |
 | Structlog | `mcp.tool.auth_status` with `profile=ffroliva`, `cli_version=0.57.0` |
-| Fail-closed | same `verify_flow_profile` path as `gflow auth status` |
+| Fail-closed | same `verify_flow_profile` path as `supra auth status` |
 | Cost | 0 credits, non-interactive, no generation |
 
 The failure envelope (expired session → `…/errors/auth-expired`, network fault →
@@ -153,7 +153,7 @@ The failure envelope (expired session → `…/errors/auth-expired`, network fau
 `tests/mcp/test_auth_status_tool.py`; it was not force-triggered live because
 invalidating the working session mid-release would have cost the other checks.
 
-## 6. #498 — honest pagination on `gflow_list_projects`
+## 6. #498 — honest pagination on `supra_list_projects`
 
 Real SQLite catalog, three calls over the wire:
 
@@ -170,13 +170,13 @@ hardcoded first page made them unreachable). The clamp holds: `limit=0` becomes
 `LIMIT -1` reaching SQLite). The removed `total` field — which used to report
 the page size as the catalog total — is absent, as intended.
 
-## 7. #501 — bounded `gflow://docs/known-issues`
+## 7. #501 — bounded `supra://docs/known-issues`
 
 | Layer | Evidence |
 |---|---|
 | Default read | **7,543 bytes** — an index of titles + status + slugs, against a ~70 KB KNOWN_ISSUES.md |
-| Shape | `# Known issues — index` + `Full text of one issue: read gflow://docs/known-issues/<slug>` |
-| Templated read | `gflow://docs/known-issues/{slug}` serves one issue, capped at 16 KB |
+| Shape | `# Known issues — index` + `Full text of one issue: read supra://docs/known-issues/<slug>` |
+| Templated read | `supra://docs/known-issues/{slug}` serves one issue, capped at 16 KB |
 | Unknown slug | **111 bytes** — echoed slug is capped, so the last unbounded reflection path is closed |
 | Static resources | `mcp-guide`, `known-issues`, `db/schema` — no unbounded read path remains |
 

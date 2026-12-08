@@ -1,7 +1,7 @@
 r"""Spike (#1371 / Task 28): where the account's selected video model can be read.
 
-Gate-0 evidence for Task 29: bare ``gflow video t2v`` sends no model (``api/video.py:295``).
-The UI composes the key from the picker selection, which gflow today only touches by
+Gate-0 evidence for Task 29: bare ``supra video t2v`` sends no model (``api/video.py:295``).
+The UI composes the key from the picker selection, which supra today only touches by
 opening the settings pane and clicking the picker (``_mc_settings_pane.py:150-158``). No
 existing code reads the selection without that click.
 
@@ -44,15 +44,15 @@ from _spike_common import (  # noqa: E402
     step,
 )
 
-from gflow_cli.api.transports._mc_common import (  # noqa: E402
+from supra.api.transports._mc_common import (  # noqa: E402
     READY_ANCHOR,
     _visible_model_picker,
 )
-from gflow_cli.api.transports._mc_settings_pane import (  # noqa: E402
+from supra.api.transports._mc_settings_pane import (  # noqa: E402
     OVERLAY,
     RADIOGROUP,
 )
-from gflow_cli.api.transports.batchexecute import parse_frames  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames  # noqa: E402
 
 _ORIGIN = "https://flow.google.com"
 _SUBMITS = ("YhhmEf", "eb1hJf", "MZZa6b", "nprQif")
@@ -262,7 +262,7 @@ async def run_spike(profile_name: str, project_id: str | None = None) -> dict[st
         # Ensure project exists or create one
         if not project_id:
             step("project", "Creating spike project")
-            proj = await client.create_project(title="gflow spike selected model")
+            proj = await client.create_project(title="supra spike selected model")
             project_id = proj.project_id
 
         step("nav", f"Navigating to project {project_id}")

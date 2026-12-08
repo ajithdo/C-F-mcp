@@ -12,7 +12,7 @@ upscale's own 90 s budget runs out.
 **Cost.** 0 credits: a 2K image upscale is free (``tests/e2e/test_migrated_upscale_e2e.py``).
 
 Run with:
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \
         tests/e2e/test_image_upscale_timeout_bdd.py -v
 """
 
@@ -29,11 +29,11 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image_upscale import TargetResolution
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.queries import list_images
-from gflow_cli.errors import TransportTimeoutError
+from supra.api.client import FlowApiClient
+from supra.api.image_upscale import TargetResolution
+from supra.config import get_settings, reset_settings
+from supra.data.queries import list_images
+from supra.errors import TransportTimeoutError
 
 scenarios("../features/image_upscale_timeout.feature")
 
@@ -46,10 +46,10 @@ def world(
     e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> Iterator[dict[str, Any]]:
     """One browser for the whole scenario (a relaunch per step races Chrome's exit)."""
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE required")
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)  # the user's real catalog
+        pytest.skip("SUPRA_CLI_E2E_PROFILE required")
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)  # the user's real catalog
     reset_settings()
     rows = list_images(
         db_path=get_settings().resolved_db_path(), profile=profile, limit=20, offset=0
@@ -105,7 +105,7 @@ def _stalled(world: dict[str, Any]) -> None:
     world["error"] = caught.value
 
 
-@then("gflow raises a transport timeout after one SPrCad")
+@then("supra raises a transport timeout after one SPrCad")
 def _timeout(world: dict[str, Any]) -> None:
     assert world["fulfilled"] == 1, "the timeout did not follow the replaced SPrCad reply"
 

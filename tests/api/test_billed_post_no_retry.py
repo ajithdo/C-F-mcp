@@ -21,31 +21,31 @@ import structlog
 from playwright.async_api import Error as PwError
 from playwright.async_api import TimeoutError as PwTimeout
 
-import gflow_cli.api._flow_session as session_mod
-from gflow_cli.api import routes
-from gflow_cli.api._retry import MAX_ATTEMPTS, _make_retrying  # pyright: ignore[reportPrivateUsage]
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.credit_cap import CreditBudget, account_failed_spend
-from gflow_cli.api.image_upscale import TargetResolution
-from gflow_cli.api.transports.migrated_composer import attach_submit_evidence
-from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoResult
-from gflow_cli.config import Settings
-from gflow_cli.diagnostics import IncidentRecorder
-from gflow_cli.errors import (
+import supra.api._flow_session as session_mod
+from supra.api import routes
+from supra.api._retry import MAX_ATTEMPTS, _make_retrying  # pyright: ignore[reportPrivateUsage]
+from supra.api.client import FlowApiClient
+from supra.api.credit_cap import CreditBudget, account_failed_spend
+from supra.api.image_upscale import TargetResolution
+from supra.api.transports.migrated_composer import attach_submit_evidence
+from supra.api.video import GenerateVideoRequest, Mode, VideoResult
+from supra.config import Settings
+from supra.diagnostics import IncidentRecorder
+from supra.errors import (
     EXIT_CODE_MAP,
     AuthExpiredError,
     BrowserSessionClosedError,
     ContentPolicyError,
-    GFlowError,
     NetworkError,
     RateLimitError,
     RpcResponseUnavailableError,
+    SupraError,
 )
-from gflow_cli.json_output import error_payload
-from gflow_cli.mcp.tools import _gflow_error_dict  # pyright: ignore[reportPrivateUsage]
-from gflow_cli.observability import emit_error_event
-from gflow_cli.telemetry import crash_key
-from gflow_cli.worker.daemon import _error_payload_for  # pyright: ignore[reportPrivateUsage]
+from supra.json_output import error_payload
+from supra.mcp.tools import _supra_error_dict  # pyright: ignore[reportPrivateUsage]
+from supra.observability import emit_error_event
+from supra.telemetry import crash_key
+from supra.worker.daemon import _error_payload_for  # pyright: ignore[reportPrivateUsage]
 
 _M = "3f4272fd-2897-4621-b0cd-0fb9576758d3"
 _P = "0b6d3c1e-5a4f-4c2b-9e7d-1a2b3c4d5e6f"
@@ -276,11 +276,11 @@ async def test_upsample_closed_browser_stays_a_reconcile_not_a_retryable_close(
 
 
 def _assert_accepted_submit_envelopes(
-    error: GFlowError, *, ids: list[str], action: str, docs_topic: str
+    error: SupraError, *, ids: list[str], action: str, docs_topic: str
 ) -> None:
     cli, mcp, worker = (
         error_payload(error)["error"],
-        _gflow_error_dict(error),
+        _supra_error_dict(error),
         _error_payload_for(error),
     )
     for envelope in (cli, mcp, worker):
@@ -292,8 +292,8 @@ def _assert_accepted_submit_envelopes(
             action,
         )
         assert _PRIVATE_DETAIL not in repr(envelope)
-    assert cli["docs"] == worker["docs"] == f"gflow docs {docs_topic}"
-    assert mcp["docs"] == f"gflow://docs/{docs_topic}"
+    assert cli["docs"] == worker["docs"] == f"supra docs {docs_topic}"
+    assert mcp["docs"] == f"supra://docs/{docs_topic}"
 
 
 @pytest.mark.parametrize(
@@ -301,8 +301,8 @@ def _assert_accepted_submit_envelopes(
     [
         # Never BrowserSessionClosedError: library callers recreate the client and retry
         # on that class (docs/DEBUGGING.md), which would resubmit an accepted video.
-        (PwError, f"Target closed: {_PRIVATE_DETAIL}", GFlowError, 1, "about:blank", "errors"),
-        (RuntimeError, _PRIVATE_DETAIL, GFlowError, 1, "about:blank", "errors"),
+        (PwError, f"Target closed: {_PRIVATE_DETAIL}", SupraError, 1, "about:blank", "errors"),
+        (RuntimeError, _PRIVATE_DETAIL, SupraError, 1, "about:blank", "errors"),
     ],
     ids=["target-closed", "runtime"],
 )
@@ -310,7 +310,7 @@ async def test_generate_video_preserves_accepted_ids_and_original_incident(
     tmp_path: Path,
     error_type: type[Exception],
     message: str,
-    wrapper_type: type[GFlowError],
+    wrapper_type: type[SupraError],
     exit_code: int,
     problem_type: str,
     docs_topic: str,
@@ -385,7 +385,7 @@ async def test_accepted_submit_ids_keep_only_nonblank_strings(
         "accepted-2",
     )
 
-    with pytest.raises(GFlowError) as caught:
+    with pytest.raises(SupraError) as caught:
         await client._raise_with_incident(error, phase="poll")
 
     assert caught.value.completed_media_ids == ["accepted-1", "accepted-2"]
@@ -459,7 +459,7 @@ async def test_closed_target_keeps_accepted_submit_evidence(
 async def test_typed_target_closed_keeps_existing_submit_evidence(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    error_type: type[GFlowError],
+    error_type: type[SupraError],
 ) -> None:
     client, _ = _client(tmp_path, monkeypatch)
     error = error_type("Target closed")

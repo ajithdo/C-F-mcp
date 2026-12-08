@@ -4,7 +4,7 @@ behave the same in a headless Chrome as in a headed one?
 
 Question
 --------
-``gflow media trash`` and ``media restore`` first try the browserless wire
+``supra media trash`` and ``media restore`` first try the browserless wire
 (``flow_wire.direct_trash_media``). When that path is off or unavailable they fall back to
 ``FlowApiClient.trash_media`` / ``restore_media``, which loads flow.google.com, scrapes the
 page's ``at`` / ``fsid`` / ``bl`` tokens, and sends ``pGCYOe`` from the page
@@ -14,8 +14,8 @@ reCAPTCHA token. Today it launches headed under ``auto``. Does it work headless?
 Method
 ------
 The production service, unchanged: ``trash_media_service`` then ``restore_media_service`` on
-one catalogued image with ``GFLOW_CLI_WIRE_READS=0`` (forces the browser fallback) and
-``GFLOW_CLI_BROWSER_VISIBILITY`` set to the mode under test, ``--runs`` times per mode, headless
+one catalogued image with ``SUPRA_CLI_WIRE_READS=0`` (forces the browser fallback) and
+``SUPRA_CLI_BROWSER_VISIBILITY`` set to the mode under test, ``--runs`` times per mode, headless
 first, then the headed control. Each reply is parsed by the production parser, which
 checks the echoed id and the archived flag. The item ends restored; if a restore fails the
 script prints the id so it can be restored by hand.
@@ -46,15 +46,15 @@ import os
 import time
 from typing import Any
 
-from gflow_cli import config
-from gflow_cli.services.media_trash import restore_media_service, trash_media_service
+from supra import config
+from supra.services.media_trash import restore_media_service, trash_media_service
 
 
 async def _one_run(profile: str, media_id: str, mode: str) -> dict[str, Any]:
     # The production settings path: wire reads off forces the browser fallback, and the
     # explicit visibility reaches FlowApiClient through plan_visibility.
-    os.environ["GFLOW_CLI_WIRE_READS"] = "0"
-    os.environ["GFLOW_CLI_BROWSER_VISIBILITY"] = mode
+    os.environ["SUPRA_CLI_WIRE_READS"] = "0"
+    os.environ["SUPRA_CLI_BROWSER_VISIBILITY"] = mode
     config.reset_settings()
     started = time.monotonic()
     record: dict[str, Any] = {"mode": mode}
@@ -70,7 +70,7 @@ async def _one_run(profile: str, media_id: str, mode: str) -> dict[str, Any]:
         record["ok"] = False
         record["error"] = f"{type(exc).__name__}: {exc}"[:300]
         if trashed:
-            record["restore_by_hand"] = f"gflow media restore {media_id} --profile {profile}"
+            record["restore_by_hand"] = f"supra media restore {media_id} --profile {profile}"
     record["seconds"] = round(time.monotonic() - started, 1)
     return record
 

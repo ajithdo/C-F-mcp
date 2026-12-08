@@ -1,7 +1,7 @@
 r"""Does PR #1142's reload run on the path the CLI takes? $0 if the refusal holds.
 
 The 2026-11-04 spike called ``run_images`` directly, and the council found that bypasses
-``upload_reference_in_place``. This drives the real ``gflow image i2i --ref`` in-process,
+``upload_reference_in_place``. This drives the real ``supra image i2i --ref`` in-process,
 from the PR's tree, with only the first ``ensure_editor`` verdict forced to ``agent_only``.
 
     python scripts/dev/spike_agent_only_cli_path.py <profile> <project> <new-image.png>
@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from playwright.async_api import Page  # noqa: E402
 
-import gflow_cli.api.transports.migrated_composer as mc  # noqa: E402
+import supra.api.transports.migrated_composer as mc  # noqa: E402
 
 report: dict[str, Any] = {"verdicts": [], "reloads": 0}
 real = mc.MigratedComposer.ensure_editor
@@ -47,13 +47,13 @@ mc.MigratedComposer.ensure_editor = forced_first  # type: ignore[method-assign]
 Page.reload = counted  # type: ignore[method-assign]
 
 if __name__ == "__main__":
-    from gflow_cli.cli import main as gflow_main
+    from supra.cli import main as supra_main
 
     profile, project, image = sys.argv[1:4]
     args = ["image", "i2i", "spike 1142 cli path", "--ref", image, "--project", project]
     args += ["--profile", profile]
     try:
-        gflow_main(args=args, standalone_mode=False)
+        supra_main(args=args, standalone_mode=False)
         report["outcome"] = "returned"
     except BaseException as exc:  # noqa: BLE001 - the refusal is what is measured
         report["outcome"] = f"{type(exc).__name__}: {str(exc)[:200]}"

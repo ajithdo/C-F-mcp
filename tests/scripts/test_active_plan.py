@@ -1,4 +1,4 @@
-"""`/gflow:status` finds plans in the untracked .local/plans/ folder (decision of 2026-12-07)."""
+"""`/supra:status` finds plans in the untracked .local/plans/ folder (decision of 2026-12-07)."""
 
 import importlib.util
 import subprocess

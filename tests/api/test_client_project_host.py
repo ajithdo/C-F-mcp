@@ -17,10 +17,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from playwright.async_api import Error as PlaywrightError
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.config import Settings
-from gflow_cli.errors import (
+from supra.api.client import FlowApiClient
+from supra.api.dto import ProjectInfo
+from supra.config import Settings
+from supra.errors import (
     AuthExpiredError,
     BrowserSessionClosedError,
     RpcResponseUnavailableError,
@@ -52,11 +52,11 @@ def _client(tmp_path: Path, flow_host: str, labs: Any) -> FlowApiClient:
 def migrated() -> Any:
     with (
         patch(
-            "gflow_cli.api.transports.migrated_composer.create_project",
+            "supra.api.transports.migrated_composer.create_project",
             new=AsyncMock(return_value=ProjectInfo(project_id=PID, title="t")),
         ) as create,
         patch(
-            "gflow_cli.api.transports.migrated_composer.rename_project",
+            "supra.api.transports.migrated_composer.rename_project",
             new=AsyncMock(return_value="t2"),
         ) as rename,
     ):
@@ -258,7 +258,7 @@ async def test_migrated_create_gets_the_default_title_when_none_given(
 async def test_migrated_create_closed_while_waiting_for_button_is_safe_to_retry(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, browser_close_error: Exception
 ) -> None:
-    from gflow_cli.api.transports import migrated_composer
+    from supra.api.transports import migrated_composer
 
     client = _client(tmp_path, "flow.google.com", LABS_OK)
     client._page = AsyncMock()
@@ -286,8 +286,8 @@ async def test_migrated_create_closed_while_waiting_for_button_is_safe_to_retry(
 async def test_migrated_create_closed_after_write_is_not_a_safe_retry(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, phase: str, browser_close_error: Exception
 ) -> None:
-    from gflow_cli.api.transports import migrated_composer
-    from gflow_cli.api.video import GenerateVideoRequest, Mode
+    from supra.api.transports import migrated_composer
+    from supra.api.video import GenerateVideoRequest, Mode
 
     client, transport = _video_client(tmp_path, "flow.google.com")
     client._page = AsyncMock()
@@ -332,7 +332,7 @@ class _VideoTransport:
 
 
 def _video_client(tmp_path: Path, flow_host: str) -> tuple[FlowApiClient, _VideoTransport]:
-    from gflow_cli.api.transports.base import VideoCapableTransport
+    from supra.api.transports.base import VideoCapableTransport
 
     c = _client(tmp_path, flow_host, RETIRED)
     t = _VideoTransport()
@@ -347,7 +347,7 @@ async def test_video_without_a_project_gets_one_created_first(
     """The labs gallery used to create it inside the transport — a path that cannot reach
     flow.google.com's projects page. Creating at the client boundary, exactly as
     generate_image already does, hands every video route an existing project."""
-    from gflow_cli.api.video import GenerateVideoRequest, Mode
+    from supra.api.video import GenerateVideoRequest, Mode
 
     c, t = _video_client(tmp_path, "auto")
 
@@ -358,7 +358,7 @@ async def test_video_without_a_project_gets_one_created_first(
 
 
 async def test_video_with_a_project_creates_nothing(tmp_path: Path, migrated: Any) -> None:
-    from gflow_cli.api.video import GenerateVideoRequest, Mode
+    from supra.api.video import GenerateVideoRequest, Mode
 
     c, t = _video_client(tmp_path, "auto")
 
@@ -376,7 +376,7 @@ async def test_create_and_rename_refuse_a_title_the_name_rule_refuses(
     tmp_path: Path, migrated: Any, flow_host: str
 ) -> None:
     # The choke points check again (#1808): manifests and queued work reach them directly.
-    from gflow_cli.display_names import NameRuleError
+    from supra.display_names import NameRuleError
 
     create, rename = migrated
     c = _client(tmp_path, flow_host, LABS_OK)

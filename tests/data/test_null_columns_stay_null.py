@@ -1,6 +1,6 @@
 """A NULL column must read back as ``None``, never as the string ``"None"``.
 
-``assets`` declares three columns that gflow reads into every listing row and
+``assets`` declares three columns that supra reads into every listing row and
 that the schema leaves **nullable** (``migrations/0001_initial.sql``):
 
     flow_project_id TEXT      -- ImageRow.project_id / VideoRow.project_id
@@ -10,7 +10,7 @@ that the schema leaves **nullable** (``migrations/0001_initial.sql``):
 ``list_images`` / ``list_videos`` wrapped all three in a bare ``str(...)``. On a
 NULL that produces the four-character string ``"None"``, which is indistinguishable
 from a model genuinely called "None" and is emitted verbatim into
-``gflow data list images --json``. Downstream that is worse than a crash: a
+``supra data list images --json``. Downstream that is worse than a crash: a
 consumer filtering ``model == "None"`` silently matches real rows, and the
 governance work in v0.61.0 exists precisely to stop synthesised values passing
 as observed ones.
@@ -30,10 +30,10 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.data.models import AssetKind, AssetRecord, ProjectRecord
-from gflow_cli.data.queries import list_images, list_videos
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.data.models import AssetKind, AssetRecord, ProjectRecord
+from supra.data.queries import list_images, list_videos
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 _PROFILE = "nulltest"
 _ISO = datetime.now(UTC).isoformat()
@@ -43,7 +43,7 @@ def _seed(db: Path, kind: AssetKind) -> None:
     """One asset with model / aspect_ratio / flow_project_id all NULL."""
     store = DataStore.open(db)
     repo = DataRepository(store)
-    repo.upsert_profile(name=_PROFILE, profile_dir=Path(f"/home/{_PROFILE}/.config/gflow"))
+    repo.upsert_profile(name=_PROFILE, profile_dir=Path(f"/home/{_PROFILE}/.config/supra"))
     # A project row must exist for the listing join, but the ASSET deliberately
     # carries no flow_project_id — that is the nullable case under test.
     repo.upsert_project(

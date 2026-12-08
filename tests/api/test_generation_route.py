@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.generation_route import (
+from supra.api.generation_route import (
     IMAGE_WIRE_MODELS,
     MEASURED_VIDEO_KEYS,
     VIDEO_FAMILY_MODELS,
@@ -25,26 +25,26 @@ from gflow_cli.api.generation_route import (
     upscale_aspect_slot,
     video_target,
 )
-from gflow_cli.api.image import (
+from supra.api.image import (
     Aspect as ImageAspect,
 )
-from gflow_cli.api.image import (
+from supra.api.image import (
     GenerateImageRequest,
     ImageRef,
 )
-from gflow_cli.api.image import (
+from supra.api.image import (
     Model as ImageModel,
 )
-from gflow_cli.api.submit_policy import BrowserVisibility, VisibilitySetting
-from gflow_cli.api.video import (
+from supra.api.submit_policy import BrowserVisibility, VisibilitySetting
+from supra.api.video import (
     Aspect as VideoAspect,
 )
-from gflow_cli.api.video import (
+from supra.api.video import (
     GenerateVideoRequest,
     Mode,
     VideoModel,
 )
-from gflow_cli.config import UiMode, reset_settings
+from supra.config import UiMode, reset_settings
 
 
 @dataclass
@@ -73,9 +73,9 @@ def test_route_never_reads_settings_or_environment(monkeypatch: pytest.MonkeyPat
 
     import urllib.request
 
-    import gflow_cli.config
+    import supra.config
 
-    monkeypatch.setattr(gflow_cli.config, "get_settings", _explode)
+    monkeypatch.setattr(supra.config, "get_settings", _explode)
     monkeypatch.setattr(urllib.request, "getproxies", _explode)
 
     img_req = GenerateImageRequest(prompt="test", model=ImageModel.NARWHAL)
@@ -125,8 +125,8 @@ def test_route_functions_have_no_environment_defaults() -> None:
 
 def test_extend_and_edit_video_route_ui() -> None:
     """Extend and edit video requests route UI."""
-    from gflow_cli.api.video import EditVideoRequest
-    from gflow_cli.api.video_extend import ExtendVideoRequest
+    from supra.api.video import EditVideoRequest
+    from supra.api.video_extend import ExtendVideoRequest
 
     extend_req = ExtendVideoRequest(
         media_id="00000000-0000-0000-0000-000000000001",
@@ -158,8 +158,8 @@ def test_extend_and_edit_video_route_ui() -> None:
 
 def test_unmeasured_shapes_route_ui() -> None:
     """r2v, extend, edit, end frame, ingredients, 4K upscale, Omni i2v at 9:16 route UI."""
-    from gflow_cli.api.video import EditVideoRequest
-    from gflow_cli.api.video_extend import ExtendVideoRequest
+    from supra.api.video import EditVideoRequest
+    from supra.api.video_extend import ExtendVideoRequest
 
     # R2V
     r2v_req = GenerateVideoRequest(
@@ -1186,11 +1186,11 @@ def _local_sha() -> str:
 def test_local_file_refs_only(
     monkeypatch: pytest.MonkeyPatch, kwargs: dict[str, Any], expected: bool
 ) -> None:
-    from gflow_cli.api.transports.direct_http._route import local_file_refs_only
+    from supra.api.transports.direct_http._route import local_file_refs_only
 
-    for key in ("GFLOW_CLI_FLOW_HOST", "GFLOW_CLI_UI_MODE", "GFLOW_CLI_TRANSPORT"):
+    for key in ("SUPRA_CLI_FLOW_HOST", "SUPRA_CLI_UI_MODE", "SUPRA_CLI_TRANSPORT"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setattr("gflow_cli.api.flow_wire.proxy_configured", lambda: False)
+    monkeypatch.setattr("supra.api.flow_wire.proxy_configured", lambda: False)
     reset_settings()
     assert local_file_refs_only(GenerateImageRequest(prompt="a cube", **kwargs)) is expected
 
@@ -1215,11 +1215,11 @@ def test_image_fallback_setting(
     local: bool,
     expected: VisibilitySetting,
 ) -> None:
-    from gflow_cli.api._flow_generation import image_fallback_setting
+    from supra.api._flow_generation import image_fallback_setting
 
-    for key in ("GFLOW_CLI_FLOW_HOST", "GFLOW_CLI_UI_MODE", "GFLOW_CLI_TRANSPORT"):
+    for key in ("SUPRA_CLI_FLOW_HOST", "SUPRA_CLI_UI_MODE", "SUPRA_CLI_TRANSPORT"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setattr("gflow_cli.api.flow_wire.proxy_configured", lambda: False)
+    monkeypatch.setattr("supra.api.flow_wire.proxy_configured", lambda: False)
     reset_settings()
     request = GenerateImageRequest(prompt="a cube", ref_paths=(Path("a.jpg"),) if local else ())
     assert image_fallback_setting(setting, launched, request) is expected
@@ -1245,11 +1245,11 @@ def test_video_fallback_setting(
     resolution: str,
     expected: VisibilitySetting,
 ) -> None:
-    from gflow_cli.api._flow_generation import video_fallback_setting
+    from supra.api._flow_generation import video_fallback_setting
 
-    for key in ("GFLOW_CLI_FLOW_HOST", "GFLOW_CLI_UI_MODE", "GFLOW_CLI_TRANSPORT"):
+    for key in ("SUPRA_CLI_FLOW_HOST", "SUPRA_CLI_UI_MODE", "SUPRA_CLI_TRANSPORT"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setattr("gflow_cli.api.flow_wire.proxy_configured", lambda: False)
+    monkeypatch.setattr("supra.api.flow_wire.proxy_configured", lambda: False)
     reset_settings()
     request = GenerateVideoRequest(
         prompt="a harbour",
@@ -1279,9 +1279,9 @@ def test_video_fallback_setting_keeps_headless_r2v(
     expected: VisibilitySetting,
 ) -> None:
     """A one-local-image r2v launched headless keeps it on the UI fallback (#1554)."""
-    from gflow_cli.api._flow_generation import video_fallback_setting
+    from supra.api._flow_generation import video_fallback_setting
 
-    for key in ("GFLOW_CLI_FLOW_HOST", "GFLOW_CLI_UI_MODE", "GFLOW_CLI_TRANSPORT"):
+    for key in ("SUPRA_CLI_FLOW_HOST", "SUPRA_CLI_UI_MODE", "SUPRA_CLI_TRANSPORT"):
         monkeypatch.delenv(key, raising=False)
     reset_settings()
     images = tuple(tmp_path / f"{i}.png" for i in range(refs))
@@ -1305,9 +1305,9 @@ def test_video_fallback_setting_keeps_a_measured_run_headless(
 ) -> None:
     """A caller that launched a measured headless UI surface (a plain movie) keeps that
     browser on the UI fallback, whatever its request (#1554)."""
-    from gflow_cli.api._flow_generation import video_fallback_setting
+    from supra.api._flow_generation import video_fallback_setting
 
-    for key in ("GFLOW_CLI_FLOW_HOST", "GFLOW_CLI_UI_MODE", "GFLOW_CLI_TRANSPORT"):
+    for key in ("SUPRA_CLI_FLOW_HOST", "SUPRA_CLI_UI_MODE", "SUPRA_CLI_TRANSPORT"):
         monkeypatch.delenv(key, raising=False)
     reset_settings()
     request = GenerateVideoRequest(prompt="a harbour", mode=Mode.T2V, duration=8)

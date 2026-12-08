@@ -1,7 +1,7 @@
 # Live Verification — v0.25.0
 
 Release date: 2026-07-06. Headline change: **remote image UUIDs in
-`gflow_generate_video`** (#237), plus the `$GFLOW_CLI_HOME/.env` dotenv fallback
+`supra_generate_video`** (#237), plus the `$SUPRA_CLI_HOME/.env` dotenv fallback
 (#240 — the minor-bump reason) and the shadowed-duplicate `Settings.daemon_token`
 removal (#243). Live verification of the #237 attach found — and this cycle fixed —
 that the originally-merged mechanism could not work, and surfaced two pre-existing
@@ -13,8 +13,8 @@ All live runs: 2026-07-06, headed Playwright, profile `ffroliva`, against real F
 
 | Change | Surface | Verdict |
 |---|---|---|
-| **#237** — UUID image refs in `gflow_generate_video` | `mcp/tools.py`, `paths.py` | ✅ **Live e2e GREEN** after the attach was reworked (below) |
-| **#240** — `$GFLOW_CLI_HOME/.env` fallback | `config.py` | ✅ Live CLI precedence matrix + pinning tests |
+| **#237** — UUID image refs in `supra_generate_video` | `mcp/tools.py`, `paths.py` | ✅ **Live e2e GREEN** after the attach was reworked (below) |
+| **#240** — `$SUPRA_CLI_HOME/.env` fallback | `config.py` | ✅ Live CLI precedence matrix + pinning tests |
 | **#243** — duplicate `daemon_token` removed | `config.py` | ✅ Automated (`tests/test_config.py`) — internal fix, no live surface |
 | Hardening — video-as-image download guard | `api/client.py`, `paths.py` | ✅ Unit-verified; root-caused live |
 | Hardening — rejected-upload fail-loud | `ui_automation_video.py` | ✅ Unit-verified; root-caused live |
@@ -35,8 +35,8 @@ file-upload path used for a local `--initial-frame`. No picker name-search.
 
 ### Live end-to-end result — GREEN
 
-`gflow_generate_video(mode="i2v", initial_frame="<generated-image-UUID>", …)`
-driven through the **real stdio MCP server** (`gflow mcp run`), start frame a
+`supra_generate_video(mode="i2v", initial_frame="<generated-image-UUID>", …)`
+driven through the **real stdio MCP server** (`supra mcp run`), start frame a
 generated image (valid JPEG, `60dcb880…`). 5-layer ledger:
 
 1. **File count**: exactly one MP4 written (`d7749780-…-2ae354.mp4`).
@@ -57,11 +57,11 @@ generated image (valid JPEG, `60dcb880…`). 5-layer ledger:
 - Catalogued asset with no on-disk file → **`Reference Not On Disk`** (re-generate
   or pass a local path; auto download-by-media-id is a planned follow-up).
 
-## #240 — `$GFLOW_CLI_HOME/.env` fallback (live CLI matrix)
+## #240 — `$SUPRA_CLI_HOME/.env` fallback (live CLI matrix)
 
-Marker `GFLOW_CLI_DB_PATH` observed via `gflow data list images` from a foreign
+Marker `SUPRA_CLI_DB_PATH` observed via `supra data list images` from a foreign
 CWD: home-`.env` only loads ✅; CWD `.env` beats home ✅; process env beats both ✅;
-set-but-empty `GFLOW_CLI_HOME` treated as unset (default-home `.env` still loads)
+set-but-empty `SUPRA_CLI_HOME` treated as unset (default-home `.env` still loads)
 ✅. Pinned by `tests/test_config.py`.
 
 ## Hardening — two silent-failure guards (root-caused during this verification)
@@ -70,7 +70,7 @@ The first e2e attempts failed at the frame upload with a confusing i2v→T2V (#1
 fallback. Root cause was **not** the pipeline: the "image" fed as the start frame
 (`f94bdd3f…_1.png`) was actually an **MP4 video** — its magic bytes are `ftypisom`.
 
-1. **`gflow_generate_image` produced a video-as-`.png`.** The agentic image path
+1. **`supra_generate_image` produced a video-as-`.png`.** The agentic image path
    has no explicit image-mode toggle (`switch_to_image_mode` is a no-op) — Flow's
    conversational agent infers image-vs-video from the prompt and produced a video,
    whose tile `await_images` scraped as an image. The MP4 bytes were saved `.png`

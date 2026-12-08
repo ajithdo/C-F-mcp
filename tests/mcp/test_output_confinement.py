@@ -1,4 +1,4 @@
-"""GHSA-hqfj-4jww-76f2: MCP ``output``, ``out_dir`` and ``profile`` stay inside gflow's dirs."""
+"""GHSA-hqfj-4jww-76f2: MCP ``output``, ``out_dir`` and ``profile`` stay inside supra's dirs."""
 
 import sys
 from collections.abc import Iterator
@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from gflow_cli.config import reset_settings
-from gflow_cli.mcp import tools as tools_mod
-from gflow_cli.mcp.tools import _confine_to_output_dir  # pyright: ignore[reportPrivateUsage]
+from supra.config import reset_settings
+from supra.mcp import tools as tools_mod
+from supra.mcp.tools import _confine_to_output_dir  # pyright: ignore[reportPrivateUsage]
 
 
 def _link_dir(link: Path, target: Path) -> None:
@@ -27,7 +27,7 @@ def _link_dir(link: Path, target: Path) -> None:
 def output_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     out = tmp_path / "out"
     out.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out))
     reset_settings()
     yield out
     reset_settings()
@@ -81,7 +81,7 @@ async def _call_out_file(tool: str, out_file: str) -> tuple[dict[str, Any], Asyn
     return result, run
 
 
-_TOOLS = ["gflow_generate_image", "gflow_generate_video"]
+_TOOLS = ["supra_generate_image", "supra_generate_video"]
 
 
 @pytest.mark.asyncio
@@ -167,13 +167,13 @@ _MEDIA = "11111111-2222-3333-4444-555555555555"
 @pytest.mark.asyncio
 async def test_download_media_refuses_an_escaping_out_dir(output_dir: Path) -> None:
     with patch.object(tools_mod, "download_media", AsyncMock()) as download:
-        result = await tools_mod.gflow_download_media(media_id=_MEDIA, out_dir="../escaped")
+        result = await tools_mod.supra_download_media(media_id=_MEDIA, out_dir="../escaped")
     assert result["error"]["title"] == "Invalid out_dir"
     download.assert_not_called()
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("tool", ["gflow_upscale_image", "gflow_upscale_video"])
+@pytest.mark.parametrize("tool", ["supra_upscale_image", "supra_upscale_video"])
 async def test_upscale_refuses_an_escaping_out_dir(output_dir: Path, tool: str) -> None:
     with (
         patch.object(tools_mod, "FlowApiClient") as client,
@@ -187,12 +187,12 @@ async def test_upscale_refuses_an_escaping_out_dir(output_dir: Path, tool: str) 
 
 
 @pytest.fixture()
-def gflow_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+def supra_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     home = tmp_path / "home"
     (home / "profile_alice").mkdir(parents=True)
     (tmp_path / "victim").mkdir()  # exists, so only the name check can refuse it
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
-    monkeypatch.delenv("GFLOW_CLI_PROFILE", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
+    monkeypatch.delenv("SUPRA_CLI_PROFILE", raising=False)
     reset_settings()
     yield home
     reset_settings()
@@ -200,7 +200,7 @@ def gflow_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path
 
 @pytest.mark.parametrize("name", ["alice/../../victim", "alice/../../victim/"])
 def test_profile_resolver_refuses_a_name_that_walks_out_of_home(
-    gflow_home: Path, name: str
+    supra_home: Path, name: str
 ) -> None:
     # The profile becomes Chrome's user-data-dir: Chrome would fill the target with its files.
     result = tools_mod._resolve_and_validate_profile(name)  # pyright: ignore[reportPrivateUsage]
@@ -208,13 +208,13 @@ def test_profile_resolver_refuses_a_name_that_walks_out_of_home(
     assert result["error"]["title"] == "Invalid Profile"
 
 
-def test_profile_resolver_keeps_a_plain_name(gflow_home: Path) -> None:
+def test_profile_resolver_keeps_a_plain_name(supra_home: Path) -> None:
     assert tools_mod._resolve_and_validate_profile("alice") == "alice"  # pyright: ignore[reportPrivateUsage]
 
 
 @pytest.mark.asyncio
-async def test_a_tool_refuses_a_traversing_profile_before_launching(gflow_home: Path) -> None:
+async def test_a_tool_refuses_a_traversing_profile_before_launching(supra_home: Path) -> None:
     with patch.object(tools_mod, "FlowApiClient") as client:
-        result = await tools_mod.gflow_get_credits(profile="alice/../../victim")
+        result = await tools_mod.supra_get_credits(profile="alice/../../victim")
     assert result["error"]["title"] == "Invalid Profile"
     client.assert_not_called()

@@ -126,7 +126,7 @@ async def _actionability(page, selectors) -> list[dict[str, object]]:
 
 async def _capture(page, out: Path, tag: str) -> dict[str, object]:
     """Write every artifact for one side of the click; return the probe summary."""
-    from gflow_cli.api.transports.ui_automation import (
+    from supra.api.transports.ui_automation import (
         CHANGELOG_IFRAME_SELECTORS,
         MODE_SWITCH_TRIGGER_SELECTORS,
         OVERLAY_CLOSE_BUTTON_SELECTORS,
@@ -201,8 +201,8 @@ def _summarise(report: dict[str, object]) -> None:
 
 
 async def _run(profile: str, project_id: str | None, dismiss: bool, out: Path) -> int:
-    from gflow_cli.api import routes
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api import routes
+    from supra.api.client import FlowApiClient
 
     pdir = resolve_profile_dir(profile)
     async with FlowApiClient(profile_dir=pdir) as client:
@@ -303,6 +303,6 @@ if __name__ == "__main__":
     out_dir = default_out_path("changelog_capture", "")
     out_dir.mkdir(parents=True, exist_ok=True)
     # Must be set before FlowApiClient builds its Settings — hence the late import in _run.
-    os.environ["GFLOW_CLI_HAR_PATH"] = str(out_dir / "session.har")
+    os.environ["SUPRA_CLI_HAR_PATH"] = str(out_dir / "session.har")
     print(f"[capture] artifacts -> {out_dir}")
     raise SystemExit(asyncio.run(_run(args.profile, args.project, args.dismiss, out_dir)))

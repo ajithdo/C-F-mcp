@@ -2,7 +2,7 @@
 
 `_post_json` and `_mint_recaptcha_token` are monkey-patched so no Playwright
 context / real reCAPTCHA is needed. Covers the must-cover scenarios from
-/gflow:scenario: happy path, oversized/missing/undecodable/non-image response
+/supra:scenario: happy path, oversized/missing/undecodable/non-image response
 guards, the 4K-403 -> UpscaleUnavailableError disambiguation (no auto-retry),
 the 2K-403 -> WafRejectionError passthrough, and the base64-never-logged mandate.
 """
@@ -17,9 +17,9 @@ from unittest.mock import ANY, AsyncMock, MagicMock
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli.api.client import MAX_UPSAMPLE_B64_LEN, FlowApiClient
-from gflow_cli.api.image_upscale import TargetResolution
-from gflow_cli.errors import UpscaleUnavailableError, WafRejectionError, WireFormatError
+from supra.api.client import MAX_UPSAMPLE_B64_LEN, FlowApiClient
+from supra.api.image_upscale import TargetResolution
+from supra.errors import UpscaleUnavailableError, WafRejectionError, WireFormatError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -184,7 +184,7 @@ async def test_upsample_migrated_host_routes_to_migrated_upscale(
     out = tmp_path / "migrated_out.png"
     mock_upscale = AsyncMock(return_value=_PNG)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.migrated_upscale.upscale_image_migrated", mock_upscale
+        "supra.api.transports.migrated_upscale.upscale_image_migrated", mock_upscale
     )
 
     res = await c.upsample_image(
@@ -208,7 +208,7 @@ async def test_upsample_migrated_host_routes_to_migrated_upscale(
 async def test_upsample_fallback_when_mint_raises_flow_host_migrated(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.errors import FlowHostMigratedError
 
     c = FlowApiClient(profile_dir=tmp_path / "prof")
     c._mint_recaptcha_token = AsyncMock(side_effect=FlowHostMigratedError("host migrated"))  # type: ignore[method-assign]
@@ -220,7 +220,7 @@ async def test_upsample_fallback_when_mint_raises_flow_host_migrated(
     out = tmp_path / "fallback_out.png"
     mock_upscale = AsyncMock(return_value=_PNG)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.migrated_upscale.upscale_image_migrated", mock_upscale
+        "supra.api.transports.migrated_upscale.upscale_image_migrated", mock_upscale
     )
 
     res = await c.upsample_image(
@@ -251,7 +251,7 @@ async def test_upsample_video_happy_path(tmp_path: Path, monkeypatch) -> None:
     dummy_mp4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 32
     mock_upscale = AsyncMock(return_value=dummy_mp4)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.migrated_video_upscale.upscale_video_migrated", mock_upscale
+        "supra.api.transports.migrated_video_upscale.upscale_video_migrated", mock_upscale
     )
 
     out = tmp_path / "video.mp4"
@@ -284,14 +284,14 @@ async def test_upsample_video_storage_uri(tmp_path: Path, monkeypatch) -> None:
 
     local_target = tmp_path / "cloud_dest" / "video.mp4"
     monkeypatch.setattr(
-        "gflow_cli.api._flow_session.storage_path",
+        "supra.api._flow_session.storage_path",
         lambda uri, out_dir, key: local_target,
     )
 
     dummy_mp4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 32
     mock_upscale = AsyncMock(return_value=dummy_mp4)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.migrated_video_upscale.upscale_video_migrated", mock_upscale
+        "supra.api.transports.migrated_video_upscale.upscale_video_migrated", mock_upscale
     )
 
     out = tmp_path / "video.mp4"
@@ -311,16 +311,16 @@ async def test_upsample_video_storage_uri(tmp_path: Path, monkeypatch) -> None:
 async def test_upsample_video_refused_under_labs_google_kill_switch(
     tmp_path: Path, monkeypatch
 ) -> None:
-    """Video upscale exists only on flow.google.com; GFLOW_CLI_FLOW_HOST=labs.google
+    """Video upscale exists only on flow.google.com; SUPRA_CLI_FLOW_HOST=labs.google
     switches that host off, so the request fails with exit 36 before any page is used."""
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.errors import FlowHostMigratedError
 
     c = FlowApiClient(profile_dir=tmp_path / "prof")
     c.settings.flow_host = "labs.google"
     c._checkout_page = AsyncMock()  # type: ignore[method-assign]
     mock_upscale = AsyncMock()
     monkeypatch.setattr(
-        "gflow_cli.api.transports.migrated_video_upscale.upscale_video_migrated", mock_upscale
+        "supra.api.transports.migrated_video_upscale.upscale_video_migrated", mock_upscale
     )
 
     with pytest.raises(FlowHostMigratedError, match="labs.google"):
@@ -341,10 +341,10 @@ async def test_a_page_served_labs_keeps_the_headed_launch_under_auto(
 ) -> None:
     """#1592 plans image upscale direct (launched headless); the labs path was never measured
     headless, so a page Flow served on labs.google relaunches headed before minting."""
-    from gflow_cli.api.submit_policy import BrowserVisibility
-    from gflow_cli.config import reset_settings
+    from supra.api.submit_policy import BrowserVisibility
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_BROWSER_VISIBILITY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_BROWSER_VISIBILITY", raising=False)
     reset_settings()
     c = _client(tmp_path, post_return={"encodedImage": _PNG_B64})
     c.visibility = BrowserVisibility.HEADLESS

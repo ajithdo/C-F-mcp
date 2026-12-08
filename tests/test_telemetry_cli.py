@@ -11,17 +11,17 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import telemetry
-from gflow_cli.cli import main
+from supra import telemetry
+from supra.cli import main
 
 
 @pytest.fixture(autouse=True)
 def _tele_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY", raising=False)
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     home.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     monkeypatch.chdir(tmp_path)
     telemetry.killed.cache_clear()
     yield home
@@ -106,7 +106,7 @@ def test_short_flag_normalises_to_long() -> None:
 
 
 def test_unknown_command_is_group_name() -> None:
-    assert telemetry.leaf_and_flags(main, ["nonsense"])[0] == "gflow"
+    assert telemetry.leaf_and_flags(main, ["nonsense"])[0] == "supra"
 
 
 def test_help_records_nothing(_tele_env: Path) -> None:
@@ -162,9 +162,9 @@ def test_unhandled_exception_records_1_and_propagates(_tele_env: Path) -> None:
 def test_bad_config_exit_11_is_still_recorded(
     _tele_env: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_PROXY", "http://:pw@h:1")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_PROXY", "http://:pw@h:1")
     reset_settings()
     try:
         result = CliRunner().invoke(main, ["doctor"])
@@ -179,17 +179,17 @@ def test_json_stdout_identical_with_telemetry_on_and_killed(
 ) -> None:
     runner = CliRunner()
     enabled = runner.invoke(main, ["data", "list", "projects", "--json"], mix_stderr=False)
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
     telemetry.killed.cache_clear()
     killed = runner.invoke(main, ["data", "list", "projects", "--json"], mix_stderr=False)
     assert enabled.stdout.encode() == killed.stdout.encode()
 
 
-def test_crash_key_is_class_and_innermost_three_gflow_frames() -> None:
+def test_crash_key_is_class_and_innermost_three_supra_frames() -> None:
     originals = (_route_one, _route_two, _route_three, _route_four)
     functions = {f.__name__: FunctionType(f.__code__, {}) for f in originals}
     globals_map = {
-        "__name__": "gflow_cli.test_routes",
+        "__name__": "supra.test_routes",
         **functions,
         "TimeoutError": TimeoutError,
     }
@@ -237,7 +237,7 @@ def test_crash_key_names_cause_class() -> None:
 def test_crash_key_separates_two_routes_into_one_function() -> None:
     shared = FunctionType(_shared_failure.__code__, {})
     callers = {f.__name__: FunctionType(f.__code__, {}) for f in (_caller_one, _caller_two)}
-    globals_map = {"__name__": "gflow_cli.routes", "_shared_failure": shared, **callers}
+    globals_map = {"__name__": "supra.routes", "_shared_failure": shared, **callers}
     for function in (shared, *callers.values()):
         function.__globals__.update(globals_map)
     keys = []
@@ -262,11 +262,11 @@ def test_third_party_run_collapses_to_one_marker() -> None:
         # "<...>" filenames are never measured by coverage; a plain name made CI's
         # `coverage combine` fail with "No source for code: .../tmp/pytest/.../test".
         compile("def inner():\n    raise_site()", "<synthetic>", "exec").co_consts[0],
-        {"__name__": "gflow_cli.middle", "raise_site": raise_site},
+        {"__name__": "supra.middle", "raise_site": raise_site},
     )
     outer = FunctionType(
         compile("def outer():\n    wrapper(inner)", "<synthetic>", "exec").co_consts[0],
-        {"__name__": "gflow_cli.outer", "wrapper": wrapper, "inner": inner},
+        {"__name__": "supra.outer", "wrapper": wrapper, "inner": inner},
     )
     try:
         outer()
@@ -294,7 +294,7 @@ def test_stdlib_and_exec_frames_are_dropped() -> None:
         assert telemetry.crash_key(exc) == "ValueError at other"
 
 
-def test_crash_with_no_gflow_frame_is_other() -> None:
+def test_crash_with_no_supra_frame_is_other() -> None:
     try:
         raise ValueError("secret")
     except ValueError as exc:
@@ -302,8 +302,8 @@ def test_crash_with_no_gflow_frame_is_other() -> None:
 
 
 def test_incident_bundle_holds_the_same_fingerprint(_tele_env: Path) -> None:
-    from gflow_cli.config import Settings
-    from gflow_cli.diagnostics import IncidentRecorder
+    from supra.config import Settings
+    from supra.diagnostics import IncidentRecorder
 
     failure = RuntimeError("secret exception message")
     try:
@@ -324,8 +324,8 @@ def test_crash_reporting_never_changes_the_exit_code(
 ) -> None:
     from structlog.testing import capture_logs
 
-    from gflow_cli import telemetry
-    from gflow_cli._cli_helpers import run_with_handlers
+    from supra import telemetry
+    from supra._cli_helpers import run_with_handlers
 
     crash_key = telemetry.crash_key
     monkeypatch.setattr(telemetry, "crash_key", lambda _: (_ for _ in ()).throw(RuntimeError()))
@@ -348,7 +348,7 @@ def test_crash_reporting_never_changes_the_exit_code(
 
 
 def test_handled_crash_is_counted_on_both_arms(_tele_env: Path) -> None:
-    from gflow_cli._cli_helpers import run_with_handlers
+    from supra._cli_helpers import run_with_handlers
 
     for as_json in (False, True):
         with pytest.raises(SystemExit):
@@ -381,7 +381,7 @@ def test_unguarded_command_crash_records_fingerprint(_tele_env: Path) -> None:
 
 
 def test_handled_crash_is_not_double_counted(_tele_env: Path) -> None:
-    from gflow_cli._cli_helpers import run_with_handlers
+    from supra._cli_helpers import run_with_handlers
 
     @click.group(cls=telemetry.CountingGroup, name="probe")
     def probe() -> None:

@@ -1,4 +1,4 @@
-"""Unit tests for gflow_cli.chain — sequential last-frame I2V orchestrator (Task 1, RED).
+"""Unit tests for supra.chain — sequential last-frame I2V orchestrator (Task 1, RED).
 
 ================================================================================
 run_chain SIGNATURE CONTRACT (Task 7 MUST conform to this — keep it stable)
@@ -37,7 +37,7 @@ optional model/duration/aspect override) and ``ChainLinkResult`` (carries
 ``local_path: Path`` + ``media_id``). The tests below are permissive about the
 exact extra fields and only pin the load-bearing ones.
 
-Until Task 7 lands ``src/gflow_cli/chain.py`` this module fails at import /
+Until Task 7 lands ``src/supra/chain.py`` this module fails at import /
 collection — that is the EXPECTED red state.
 """
 
@@ -50,12 +50,12 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from playwright.async_api import Error as PlaywrightError
 
-import gflow_cli.chain as chain_mod
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.credit_cap import CreditBudget
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.api.transports.migrated_composer import attach_submit_evidence
-from gflow_cli.api.video import (
+import supra.chain as chain_mod
+from supra.api.client import FlowApiClient
+from supra.api.credit_cap import CreditBudget
+from supra.api.dto import ProjectInfo
+from supra.api.transports.migrated_composer import attach_submit_evidence
+from supra.api.video import (
     Aspect,
     GenerateVideoRequest,
     Mode,
@@ -63,17 +63,17 @@ from gflow_cli.api.video import (
     VideoResult,
     VideoStatus,
 )
-from gflow_cli.chain import ChainLinkSpec, reject_unusable_links, run_chain
-from gflow_cli.cli_video_reporting import _chain_json
-from gflow_cli.config import Settings
-from gflow_cli.diagnostics import IncidentRecorder
-from gflow_cli.errors import (
+from supra.chain import ChainLinkSpec, reject_unusable_links, run_chain
+from supra.cli_video_reporting import _chain_json
+from supra.config import Settings
+from supra.diagnostics import IncidentRecorder
+from supra.errors import (
     AuthExpiredError,
     ChainPartialError,
     ContentPolicyError,
     CreditCapExceededError,
-    GFlowError,
     ModelModeIncompatibilityError,
+    SupraError,
     TransportTimeoutError,
     WireFormatError,
     exit_code_for,
@@ -179,7 +179,7 @@ async def test_chain_deducts_credit_quote_and_marks_partial_refusal(tmp_path: Pa
     ],
 )
 async def test_chain_lists_completed_and_accepted_media(
-    tmp_path: Path, error_type: type[GFlowError], raised_type: type[GFlowError]
+    tmp_path: Path, error_type: type[SupraError], raised_type: type[SupraError]
 ) -> None:
     error = error_type("poll failed")
     attach_submit_evidence(error, quoted_credits=None, started_ids=["m2"])
@@ -285,7 +285,7 @@ async def test_chain_preserves_partial_result_after_raw_accepted_failure(
 async def test_chain_persists_a_started_but_unresolved_link_for_resume(
     tmp_path: Path,
 ) -> None:
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.errors import CreditCapExceededError
 
     client = MagicMock(name="FlowApiClient")
     error = CreditCapExceededError(quoted=None, max_credits=4, completed_media_ids=["orphan"])
@@ -306,7 +306,7 @@ async def test_chain_persists_a_started_but_unresolved_link_for_resume(
 
     (pending,) = recorder.record_chain_link.call_args.args
     assert pending.media_id == "orphan"
-    assert pending.local_path.name == ".gflow-pending-orphan.mp4"
+    assert pending.local_path.name == ".supra-pending-orphan.mp4"
     assert not pending.local_path.exists()
 
 
@@ -314,7 +314,7 @@ async def test_chain_persists_a_started_but_unresolved_link_for_resume(
 async def test_chain_records_completed_link_when_billed_submit_returns_no_quote(
     tmp_path: Path,
 ) -> None:
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.errors import CreditCapExceededError
 
     clip = tmp_path / "m0.mp4"
     clip.write_bytes(b"mp4")

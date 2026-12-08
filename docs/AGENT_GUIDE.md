@@ -16,7 +16,7 @@ These are non-negotiable. They override default agent behavior where conflicts e
 - **TDD before code.** Write a failing test, then the minimum production code to make it pass, then refactor. Coverage floor: 90% overall and on new code (target: 95%). See [CONTRIBUTING.md](../CONTRIBUTING.md).
 - **Documentation is first-class.** Any user-facing, operator-facing, architecture, configuration, workflow, or agent-rule change must update the matching docs, changelog/release note when relevant, and docs index if a new doc is added. If no docs change, record the reason in the PR/checklist. `scripts/ci/check_doc_links.py` must pass before merge.
 - **No raw `print()` or `import logging` in `src/`.** Structured logging via `structlog` only.
-- **No secrets in commits.** `.env`, `.env.local` and `$GFLOW_CLI_HOME/.env` are all gitignored; never commit any of them. Note gflow only READS `.env` (CWD and home) — see [CONFIGURATION.md](CONFIGURATION.md). `pre-commit` hooks run `detect-secrets` on staged content.
+- **No secrets in commits.** `.env`, `.env.local` and `$SUPRA_CLI_HOME/.env` are all gitignored; never commit any of them. Note supra only READS `.env` (CWD and home) — see [CONFIGURATION.md](CONFIGURATION.md). `pre-commit` hooks run `detect-secrets` on staged content.
 - **No AI attribution in commit messages.** No `Co-Authored-By:` trailer naming an AI assistant and no `🤖 Generated with…` footer, even when an agent harness asks for one; a trailer for a human co-author is fine. CI enforces it on every pull request (`scripts/ci/check_commit_trailers.py`).
 - **Branch naming.** `feature/`, `bugfix/`, `hotfix/`, `chore/`, `docs/`, `test/`, `release/`. Never `claude/` or unprefixed.
 - **Signed tags only.** Releases tag with `git tag -s vX.Y.Z`. CI rejects unsigned or lightweight tags.
@@ -25,21 +25,21 @@ These are non-negotiable. They override default agent behavior where conflicts e
 
 ## Command surfaces
 
-The `gflow` CLI exposes these command groups (full reference in [docs/USAGE.md](USAGE.md)):
+The `supra` CLI exposes these command groups (full reference in [docs/USAGE.md](USAGE.md)):
 
-- `gflow auth` — one-time Chrome login, status, logout.
-- `gflow image` — `t2i` / `i2i` / `upload` (Imagen / Nano Banana).
-- `gflow video` — `t2v` / `i2v` / `r2v` / `batch`, plus `chain` (last-frame I2V chaining from a JSONL manifest; link 0 is t2v, later links are i2v seeded by the previous clip's last frame; veo models only).
-- `gflow character` — `create` / `list` / `show` / `voices`: reusable, project-scoped Flow Character entities (a named subject with reference images, optional voice and personality) for consistent subjects across generations. See [docs/CHARACTER.md](CHARACTER.md).
-- `gflow scene` — `create` / `show`: compose ordered clips into a scene; `create --out-file` renders a credit-free server-side extended video via `runVideoFxConcatenation` (no local ffmpeg).
-- `gflow data` — query the local SQLite catalog.
+- `supra auth` — one-time Chrome login, status, logout.
+- `supra image` — `t2i` / `i2i` / `upload` (Imagen / Nano Banana).
+- `supra video` — `t2v` / `i2v` / `r2v` / `batch`, plus `chain` (last-frame I2V chaining from a JSONL manifest; link 0 is t2v, later links are i2v seeded by the previous clip's last frame; veo models only).
+- `supra character` — `create` / `list` / `show` / `voices`: reusable, project-scoped Flow Character entities (a named subject with reference images, optional voice and personality) for consistent subjects across generations. See [docs/CHARACTER.md](CHARACTER.md).
+- `supra scene` — `create` / `show`: compose ordered clips into a scene; `create --out-file` renders a credit-free server-side extended video via `runVideoFxConcatenation` (no local ffmpeg).
+- `supra data` — query the local SQLite catalog.
 
 ## Routing rules
 
-- **Starting a feature?** Run `/gflow:status` to see the active phase scope, then `/gflow:predict` → `/gflow:scenario` → `/gflow:plan <feature>` to create a task checklist.
-- **Touching auth, reCAPTCHA, browser flow, or anything previously flagged?** Run `/gflow:known-issues` first.
-- **Cutting a release?** Run `/gflow:release` — it sequences `/gflow:changelog`, `/gflow:check`, `/gflow:doc-review`.
-- **Before any commit:** Run `/gflow:check` (or the Impeccable Routine in AGENTS.md), including the documentation link gate.
+- **Starting a feature?** Run `/supra:status` to see the active phase scope, then `/supra:predict` → `/supra:scenario` → `/supra:plan <feature>` to create a task checklist.
+- **Touching auth, reCAPTCHA, browser flow, or anything previously flagged?** Run `/supra:known-issues` first.
+- **Cutting a release?** Run `/supra:release` — it sequences `/supra:changelog`, `/supra:check`, `/supra:doc-review`.
+- **Before any commit:** Run `/supra:check` (or the Impeccable Routine in AGENTS.md), including the documentation link gate.
 
 ## Production-ready checklist
 
@@ -55,7 +55,7 @@ Before merge, verify each item and record the evidence in the PR or final handof
 
 ## Governance & Enforcement
 
-gflow-cli's AI-driven development flow is **followable in-repo**: the lifecycle is
+supra's AI-driven development flow is **followable in-repo**: the lifecycle is
 documented here, and the rules that *can* be checked mechanically are. The model is
 **advisory-first** — cheap, deterministic rules are hard-enforced; the
 judgement-heavy gates (predict / council) are surfaced as non-blocking signals, not
@@ -65,8 +65,8 @@ classifies-always but blocks only on an opt-in flag.)
 ### The lifecycle
 
 ```
-/gflow:predict  →  /gflow:scenario  →  /gflow:plan  →  (implement)  →
-/gflow:branch-review or /gflow:pr-council-review  →  /gflow:check  →  /gflow:release
+/supra:predict  →  /supra:scenario  →  /supra:plan  →  (implement)  →
+/supra:branch-review or /supra:pr-council-review  →  /supra:check  →  /supra:release
 ```
 
 Skip predict/scenario/plan for trivial fixes (< 10 lines, no boundary cross) and pure
@@ -95,10 +95,10 @@ weights live in [`skills/pr-council-review/SKILL.md`](../skills/pr-council-revie
 
 | Path | Why material | Recommended gate |
 |---|---|---|
-| `src/gflow_cli/auth/`, `recaptcha` | Google anti-bot / auth lifecycle | predict (security persona) + council |
-| `src/gflow_cli/api/client.py`, `api/_flow_*.py` (split out of it, #1249), `_sapisidhash.py` | Auth-token plumbing (Bearer / access-token / SAPISID) outside `auth/`; surfaced as a coverage gap by `scripts/dev/materiality_backtest.py` (3 historical fixes) | predict (security persona) + council |
-| `src/gflow_cli/api/transports/` | Highest-risk transport surface; live-verify | predict + council (live-verify) |
-| `src/gflow_cli/data/` | SQLite migration / data-loss risk | predict + council (migration safety) |
+| `src/supra/auth/`, `recaptcha` | Google anti-bot / auth lifecycle | predict (security persona) + council |
+| `src/supra/api/client.py`, `api/_flow_*.py` (split out of it, #1249), `_sapisidhash.py` | Auth-token plumbing (Bearer / access-token / SAPISID) outside `auth/`; surfaced as a coverage gap by `scripts/dev/materiality_backtest.py` (3 historical fixes) | predict (security persona) + council |
+| `src/supra/api/transports/` | Highest-risk transport surface; live-verify | predict + council (live-verify) |
+| `src/supra/data/` | SQLite migration / data-loss risk | predict + council (migration safety) |
 
 ### Non-blocking signals
 
@@ -127,7 +127,7 @@ is reserved in `check_materiality.py` (which already classifies every change).
 Every gate enforces a **deliverable**, not a Claude-specific command. Non-Claude agents
 (Cursor / Codex / Antigravity / Aider) and humans read the relevant `skills/<name>/SKILL.md`
 directly and produce the same artifact — e.g. read `skills/predict/SKILL.md` and write the
-5-persona verdict into the PR, instead of running `/gflow:predict`.
+5-persona verdict into the PR, instead of running `/supra:predict`.
 
 ## When in doubt
 

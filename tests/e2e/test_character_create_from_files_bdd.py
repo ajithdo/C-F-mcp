@@ -3,7 +3,7 @@
 Binds ``tests/features/character_create_from_files.feature``. Selected by
 ``-m e2e_character``; see ``docs/E2E_TESTING.md`` § BDD-bound e2e::
 
-    GFLOW_CLI_E2E_RUN_CHARACTER=1 GFLOW_CLI_E2E_PROFILE=<profile> \\
+    SUPRA_CLI_E2E_RUN_CHARACTER=1 SUPRA_CLI_E2E_PROFILE=<profile> \\
         uv run pytest -m e2e_character tests/e2e/test_character_create_from_files_bdd.py -v
 
 **Why an e2e.** Offline tests model the editor's ``C4BZMd`` / ``maseQ`` / ``rzMKMb``
@@ -29,11 +29,11 @@ from typing import Any
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.mcp import character_tools
+from supra.mcp import character_tools
 
 scenarios("../features/character_create_from_files.feature")
 
-_RUN_ENV = "GFLOW_CLI_E2E_RUN_CHARACTER"
+_RUN_ENV = "SUPRA_CLI_E2E_RUN_CHARACTER"
 
 
 @pytest.fixture
@@ -43,9 +43,9 @@ def world(tmp_path: Path) -> dict[str, Any]:
     return {"tmp": tmp_path}
 
 
-def _gflow(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
+def _supra(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603 - fixed argv, our own CLI
-        [sys.executable, "-m", "gflow_cli", *args, "--profile", env["GFLOW_CLI_PROFILE"], "--json"],
+        [sys.executable, "-m", "supra", *args, "--profile", env["SUPRA_CLI_PROFILE"], "--json"],
         env=env,
         capture_output=True,
         text=True,
@@ -72,7 +72,7 @@ def _images(tmp: Path) -> tuple[Path, Path]:
 
 @given("a throwaway project")
 def _project(world: dict[str, Any], e2e_env: dict[str, str]) -> None:
-    payload = _ok(_gflow(e2e_env, "project", "create", "--name", "e2e character from files"))
+    payload = _ok(_supra(e2e_env, "project", "create", "--name", "e2e character from files"))
     world["project"] = str(payload["project_id"])
 
 
@@ -86,7 +86,7 @@ def _cli_create(
     world: dict[str, Any], e2e_env: dict[str, str], name: str, voice: str, pers: str
 ) -> None:
     portrait, body = _images(world["tmp"])
-    world["proc"] = _gflow(
+    world["proc"] = _supra(
         e2e_env,
         "character",
         "create",
@@ -119,17 +119,17 @@ def _mcp_create(
     voice: str,
     pers: str,
 ) -> None:
-    del e2e_profile_dir  # selects the real authenticated gflow home
+    del e2e_profile_dir  # selects the real authenticated supra home
     portrait, body = _images(world["tmp"])
     world["mcp"] = asyncio.run(
-        character_tools.gflow_character_create(
+        character_tools.supra_character_create(
             project=world["project"],
             name=name,
             image=str(portrait),
             body_image=str(body),
             voice=voice,
             personality=pers,
-            profile=e2e_env["GFLOW_CLI_PROFILE"],
+            profile=e2e_env["SUPRA_CLI_PROFILE"],
         )
     )
 
@@ -160,7 +160,7 @@ def _listed(
     want = (voice, n, pers)
     deadline = time.monotonic() + 90
     while True:
-        payload = _ok(_gflow(e2e_env, "character", "list", "--project", world["project"]))
+        payload = _ok(_supra(e2e_env, "character", "list", "--project", world["project"]))
         matches = [c for c in payload["characters"] if c["display_name"] == name]
         got = [(c["voice"], len(c["workflow_ids"]), c["personality"]) for c in matches]
         if got == [want] or time.monotonic() >= deadline:
@@ -174,7 +174,7 @@ def _listed(
 def _cli_create_and_trash(world: dict[str, Any], e2e_env: dict[str, str]) -> None:
     portrait, _ = _images(world["tmp"])
     created = _ok(
-        _gflow(
+        _supra(
             e2e_env,
             "character",
             "create",
@@ -187,8 +187,8 @@ def _cli_create_and_trash(world: dict[str, Any], e2e_env: dict[str, str]) -> Non
         )
     )
     world["archived_entity"] = str(created["character"]["entity_id"])
-    world["rm_proc"] = _gflow(
-        {**e2e_env, "GFLOW_CLI_FLOW_HOST": "auto"},
+    world["rm_proc"] = _supra(
+        {**e2e_env, "SUPRA_CLI_FLOW_HOST": "auto"},
         "character",
         "rm",
         "--project",
@@ -204,13 +204,13 @@ def _assert_trashed_then_restore(world: dict[str, Any], e2e_profile_dir: Path) -
 
 
 async def _verify_archive_and_restore(world: dict[str, Any], e2e_profile_dir: Path) -> None:
-    from gflow_cli.api.character import CharacterNotFoundError
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports import migrated_character, migrated_composer
-    from gflow_cli.api.transports._mc_common import guard_promo
-    from gflow_cli.errors import ReferenceNotFoundError
-    from gflow_cli.services.mentions import resolve_and_apply
+    from supra.api.character import CharacterNotFoundError
+    from supra.api.client import FlowApiClient
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports import migrated_character, migrated_composer
+    from supra.api.transports._mc_common import guard_promo
+    from supra.errors import ReferenceNotFoundError
+    from supra.services.mentions import resolve_and_apply
 
     project, entity = world["project"], world["archived_entity"]
     async with FlowApiClient(profile_dir=e2e_profile_dir) as client:

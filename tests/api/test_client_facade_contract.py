@@ -4,7 +4,7 @@ Pinned BEFORE the class is split, so the split can prove it changed nothing a ca
 
 * the method set and every signature, public and the private helpers tests patch, and the
   instance attributes ``__init__`` sets;
-* every name other code reads from ``gflow_cli.api.client``, with its value or signature;
+* every name other code reads from ``supra.api.client``, with its value or signature;
 * for calls across every responsibility of the class: the HTTP traffic (verb, URL, body,
   header values with the bearer token redacted, other request options), the result or the
   exception with its problem details, the files written, and the log events with fields.
@@ -29,13 +29,13 @@ from typing import Any
 import pytest
 import structlog
 
-import gflow_cli.api.client as client_mod
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.image_upscale import TargetResolution
-from gflow_cli.api.scene import ConcatInput, SceneWorkflow, SceneWorkflowMetadata
-from gflow_cli.config import Settings
+import supra.api.client as client_mod
+from supra.api.client import FlowApiClient
+from supra.api.dto import GeneratedImage
+from supra.api.image import GenerateImageRequest
+from supra.api.image_upscale import TargetResolution
+from supra.api.scene import ConcatInput, SceneWorkflow, SceneWorkflowMetadata
+from supra.config import Settings
 
 FIXTURE = Path(__file__).parent / "fixtures" / "flow_client_facade.json"
 LISTING = Path(__file__).parent / "fixtures" / "project_initial_data_extend_models.json"
@@ -59,7 +59,7 @@ PATCHED_PRIVATE = (
     "_run_with_retry",
 )
 
-# Names read from gflow_cli.api.client by src/, tests/ and scripts/: imported, or read off the
+# Names read from supra.api.client by src/, tests/ and scripts/: imported, or read off the
 # module object (grep, 2026-11-11).
 MODULE_NAMES = (
     "FlowApiClient",
@@ -82,14 +82,14 @@ MODULE_NAMES = (
     "validate_image_file",
 )
 
-# Settings tests may set on purpose, kept (conftest pins them); every other GFLOW_CLI_* is removed
+# Settings tests may set on purpose, kept (conftest pins them); every other SUPRA_CLI_* is removed
 # so a developer's environment cannot change the outcome.
 _KEEP_ENV = {
-    "GFLOW_CLI_HOME",
-    "GFLOW_CLI_DB_PATH",
-    "GFLOW_CLI_UPDATE_CHECK",
-    "GFLOW_CLI_TELEMETRY",
-    "GFLOW_CLI_WIRE_READS",
+    "SUPRA_CLI_HOME",
+    "SUPRA_CLI_DB_PATH",
+    "SUPRA_CLI_UPDATE_CHECK",
+    "SUPRA_CLI_TELEMETRY",
+    "SUPRA_CLI_WIRE_READS",
 }
 
 PROJECT = "0b5e0b5e-0000-4000-8000-000000000001"  # UUID-shaped: some routes validate it
@@ -395,7 +395,7 @@ def _cases(tmp: Path) -> list[tuple[str, str, dict[str, Any]]]:
     ]
 
 
-_DEFAULT_TITLE = re.compile(r"gflow-cli [A-Z][a-z]{2} \d{1,2}, \d{2}:\d{2} [AP]M")
+_DEFAULT_TITLE = re.compile(r"supra [A-Z][a-z]{2} \d{1,2}, \d{2}:\d{2} [AP]M")
 
 
 def _normalise(value: Any, tmp: Path) -> Any:
@@ -403,7 +403,7 @@ def _normalise(value: Any, tmp: Path) -> Any:
     for form in (str(tmp), tmp.as_posix(), json.dumps(str(tmp), ensure_ascii=False)[1:-1]):
         text = text.replace(form, "<TMP>")
     # generate_image without a project names one after the clock; pin the shape, not the minute
-    text = _DEFAULT_TITLE.sub("gflow-cli <Mon D, HH:MM AM>", text)
+    text = _DEFAULT_TITLE.sub("supra <Mon D, HH:MM AM>", text)
     # a result repr names the platform's Path class; the contract is the path, not the OS
     return json.loads(text.replace("WindowsPath(", "Path(").replace("PosixPath(", "Path("))
 
@@ -477,7 +477,7 @@ async def snapshot(tmp: Path) -> dict[str, Any]:
 @pytest.fixture(autouse=True)
 def _hermetic_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for key in list(os.environ):
-        if key.startswith("GFLOW_CLI_") and key not in _KEEP_ENV:
+        if key.startswith("SUPRA_CLI_") and key not in _KEEP_ENV:
             monkeypatch.delenv(key)
 
 

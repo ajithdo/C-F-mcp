@@ -6,7 +6,7 @@ formula**, optionally injecting domain-specific (cinema / portrait / product / �
 deterministically strips low-signal "quality-booster" keywords. It calls any **OpenAI-compatible**
 endpoint server-side and is **never fatal** — any failure degrades to your original prompt.
 
-> This is the tool. For the framework that hosts it (`gflow tools`, `--tool`, the TOML schema, MCP
+> This is the tool. For the framework that hosts it (`supra tools`, `--tool`, the TOML schema, MCP
 > exposure), see [TOOLS.md](TOOLS.md).
 
 ---
@@ -16,17 +16,17 @@ endpoint server-side and is **never fatal** — any failure degrades to your ori
 ```console
 # 1. Point at any OpenAI-compatible endpoint. A Google key works out of the
 #    box against the default endpoint: https://aistudio.google.com/apikey
-export GFLOW_CLI_LLM_API_KEY="..."   # any OpenAI-compatible endpoint; see CONFIGURATION.md
+export SUPRA_CLI_LLM_API_KEY="..."   # any OpenAI-compatible endpoint; see CONFIGURATION.md
 
 # 2. Preview an expansion (free of Flow credits)
-gflow tools run creative-director "a cat on a couch" --style cinema
+supra tools run creative-director "a cat on a couch" --style cinema
 
 # 3. Use it on a real generation
-gflow image t2i "a fox in the snow" --tool creative-director:style=cinema
-gflow video t2v "a city at night"  -t creative-director:style=cinematic
+supra image t2i "a fox in the snow" --tool creative-director:style=cinema
+supra video t2v "a city at night"  -t creative-director:style=cinematic
 ```
 
-Without `GFLOW_CLI_LLM_API_KEY` (or `GFLOW_CLI_LLM_BASE_URL`) the tool leaves your prompt unchanged (see §6).
+Without `SUPRA_CLI_LLM_API_KEY` (or `SUPRA_CLI_LLM_BASE_URL`) the tool leaves your prompt unchanged (see §6).
 
 ---
 
@@ -40,7 +40,7 @@ Without `GFLOW_CLI_LLM_API_KEY` (or `GFLOW_CLI_LLM_BASE_URL`) the tool leaves yo
 | **Expansion** | `ExpansionResult(original, expanded, was_expanded)` | The result; `expanded == original` when nothing changed. |
 | **Provenance** | `AppliedTool(name, version, model, config_hash, params)` | Recorded in history when a tool rewrote a prompt. |
 
-The tool itself lives in [`src/gflow_cli/tools/`](../src/gflow_cli/tools/): `spec.py` (schema),
+The tool itself lives in [`src/supra/tools/`](../src/supra/tools/): `spec.py` (schema),
 `runtime.py` (`apply_tool`), `expander.py` (the provider-agnostic `PromptExpander`), `banned.py`
 (keyword stripping), `invocation.py` (provenance + MCP adapter).
 
@@ -62,7 +62,7 @@ user's original intent and named subjects intact:
    **4b. Camera (video targets only)** — a separate contract that must be stated in the prose:
    camera position (where it stands or flies), angle, framing, lens, movement with its speed
    and direction (or "locked off"), and focus. Generation commands name the target medium to
-   the model, and an image target states no movement; `gflow tools run` has no target, so the
+   the model, and an image target states no movement; `supra tools run` has no target, so the
    contract applies when the prompt itself is for a video clip or shot. A video prompt never
    leaves the camera position or movement unstated; Composition keeps the arrangement inside the frame. Camera is a
    sub-section of component 4, so the formula stays five components.
@@ -74,7 +74,7 @@ The instruction also carries "Critical Rules": name real cameras/brands, include
 use prestigious context anchors ("Vanity Fair editorial", "National Geographic cover"), use ALL
 CAPS for hard constraints, "prominently displayed" for products, and **never** emit banned
 keywords. The full text is the `system_template` in
-[`creative-director.toml`](../src/gflow_cli/tools/builtin/creative-director.toml).
+[`creative-director.toml`](../src/supra/tools/builtin/creative-director.toml).
 
 ---
 
@@ -112,8 +112,8 @@ with different vocabularies.
 | `abstract` | Particle/fluid sims, smoke/ink textures, gradient-shift color, VJ aesthetic. |
 
 An **unknown** style is ignored with a `tool_unknown_style` warning — never an error. Full
-vocabularies live in [`creative-director.toml`](../src/gflow_cli/tools/builtin/creative-director.toml);
-`gflow tools show creative-director` lists the current set.
+vocabularies live in [`creative-director.toml`](../src/supra/tools/builtin/creative-director.toml);
+`supra tools show creative-director` lists the current set.
 
 ---
 
@@ -142,14 +142,14 @@ prompt the tool left unchanged is never altered.
 
 ## 6. Never-fatal contract
 
-The `PromptExpander` ([`expander.py`](../src/gflow_cli/tools/expander.py)) is
+The `PromptExpander` ([`expander.py`](../src/supra/tools/expander.py)) is
 stdlib-only (`urllib`) and bounded. `expand()` returns the original prompt with
 `was_expanded=False` in every degraded case. Generation `--tool` calls warn and continue;
-`gflow tools run` returns a typed error on this result:
+`supra tools run` returns a typed error on this result:
 
-- Neither `GFLOW_CLI_LLM_API_KEY` nor `GFLOW_CLI_LLM_BASE_URL` is set.
-- `GFLOW_CLI_LLM_BASE_URL` is wrong (bad host, missing `/v1`).
-- `GFLOW_CLI_LLM_MODEL` names a model the endpoint does not serve.
+- Neither `SUPRA_CLI_LLM_API_KEY` nor `SUPRA_CLI_LLM_BASE_URL` is set.
+- `SUPRA_CLI_LLM_BASE_URL` is wrong (bad host, missing `/v1`).
+- `SUPRA_CLI_LLM_MODEL` names a model the endpoint does not serve.
 - Any HTTP error, network failure, timeout, or malformed JSON.
 - A reply cut off at the model's output token limit (`finish_reason: length` or `max_tokens`, e.g.
   when a reasoning model spends `max_tokens` on thinking tokens).
@@ -174,15 +174,15 @@ abort a generation** — the worst case is "your prompt went through unchanged."
 
 The transport speaks the **OpenAI Chat Completions API** — the format OpenAI, gateways/proxies,
 local runtimes and Google's compatibility endpoint all accept. See
-[CONFIGURATION.md](CONFIGURATION.md#prompt-tools-llm-gflow_cli_llm_) for the full env-var
+[CONFIGURATION.md](CONFIGURATION.md#prompt-tools-llm-supra_cli_llm_) for the full env-var
 reference and worked examples (Google, OpenRouter, a local Docker proxy, keyless Ollama).
 
 | Aspect | Value |
 |---|---|
-| Endpoint | `{GFLOW_CLI_LLM_BASE_URL}/chat/completions` — default base `https://generativelanguage.googleapis.com/v1beta/openai` |
-| Auth | `Authorization: Bearer <GFLOW_CLI_LLM_API_KEY>`, in the header, never the query string. **Omitted entirely** when no key is set, for keyless local gateways. |
+| Endpoint | `{SUPRA_CLI_LLM_BASE_URL}/chat/completions` — default base `https://generativelanguage.googleapis.com/v1beta/openai` |
+| Auth | `Authorization: Bearer <SUPRA_CLI_LLM_API_KEY>`, in the header, never the query string. **Omitted entirely** when no key is set, for keyless local gateways. |
 | Redirects | Never followed — `urllib` would re-send the `Authorization` header to whatever host a redirect names. |
-| Model | TOML `config.model` pin > `GFLOW_CLI_LLM_MODEL` > default-endpoint default > omitted so the gateway chooses. The builtins pin nothing. |
+| Model | TOML `config.model` pin > `SUPRA_CLI_LLM_MODEL` > default-endpoint default > omitted so the gateway chooses. The builtins pin nothing. |
 | Request | `messages` = `[{role: system, content: instruction}, {role: user, content: prompt}]`; `temperature=0.7` (0.4 multimodal); `max_tokens` derived from `max_output_chars`. |
 | Multimodal | Images ride the user message as `{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,…"}}` parts. |
 | Response | `choices[0].message.content`, cleaned (markdown fence and wrapping quotes stripped, truncated). `null` content — a refusal — degrades to the original. |
@@ -195,13 +195,13 @@ reference and worked examples (Google, OpenRouter, a local Docker proxy, keyless
 ## 8. Provenance — what history records
 
 When a tool rewrites a prompt, the generation is recorded with full provenance
-([`data/_recorder_core.py`](../src/gflow_cli/data/_recorder_core.py), `_tool_metadata`):
+([`data/_recorder_core.py`](../src/supra/data/_recorder_core.py), `_tool_metadata`):
 
 - **`prompt`** column = the user's **original** prompt.
 - **`expanded_prompt`** column = the **submitted** (rewritten) prompt.
 - **`operations.metadata_json.tool`** = the applied tool descriptor.
 
-This is **redaction-aware**, gated on `GFLOW_CLI_HISTORY_PROMPTS`
+This is **redaction-aware**, gated on `SUPRA_CLI_HISTORY_PROMPTS`
 (see [CONFIGURATION.md](CONFIGURATION.md) and [DATA_LAYER.md](DATA_LAYER.md)):
 
 | Mode | `expanded_prompt` | `metadata_json.tool` |
@@ -221,7 +221,7 @@ a recording failure warns and returns exit 0 — never a non-zero exit after a p
 ## 9. Relationship to the `expand_prompt` MCP prompt
 
 The MCP server also exposes an older, now-**deprecated** **prompt template** named `expand_prompt`
-([`mcp/prompts.py`](../src/gflow_cli/mcp/prompts.py)). It predates the tools framework and overlaps
+([`mcp/prompts.py`](../src/supra/mcp/prompts.py)). It predates the tools framework and overlaps
 functionally with `creative-director`, but they are **different surfaces**:
 
 | | `expand_prompt` (MCP prompt) | `creative-director` (tool) |
@@ -248,10 +248,10 @@ UX from agent-invoked tools), but no new work should depend on it. See
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `GFLOW_CLI_LLM_BASE_URL` | Google compat endpoint | OpenAI-compatible endpoint. The on/off switch. |
-| `GFLOW_CLI_LLM_API_KEY` | — | Credential for that endpoint; optional for a keyless local gateway. [Google key](https://aistudio.google.com/apikey). |
-| `GFLOW_CLI_LLM_MODEL` | — | Model, and therefore the provider selector. |
-| `GFLOW_CLI_HISTORY_PROMPTS` | `store` | `redacted` withholds the expanded prompt and minimizes the recorded tool descriptor (§8). |
+| `SUPRA_CLI_LLM_BASE_URL` | Google compat endpoint | OpenAI-compatible endpoint. The on/off switch. |
+| `SUPRA_CLI_LLM_API_KEY` | — | Credential for that endpoint; optional for a keyless local gateway. [Google key](https://aistudio.google.com/apikey). |
+| `SUPRA_CLI_LLM_MODEL` | — | Model, and therefore the provider selector. |
+| `SUPRA_CLI_HISTORY_PROMPTS` | `store` | `redacted` withholds the expanded prompt and minimizes the recorded tool descriptor (§8). |
 
 See [CONFIGURATION.md](CONFIGURATION.md) for the full precedence chain.
 

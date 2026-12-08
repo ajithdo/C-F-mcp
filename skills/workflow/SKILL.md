@@ -2,10 +2,10 @@
 name: workflow
 version: "1.0"
 description: >
-  Use when handed a gflow-cli GitHub issue number, a pull request number, or a
+  Use when handed a supra GitHub issue number, a pull request number, or a
   feature request to carry from start to finish — "work issue #N", "fix #N",
   "take PR #N", "get PR #N merged", "add option X", "build X" — or when resuming
-  such a run, or unsure which /gflow: skill comes next.
+  such a run, or unsure which /supra: skill comes next.
 ---
 
 # `workflow` — one entry point from an issue, a PR or a request to a reviewable PR
@@ -55,7 +55,7 @@ copy them here — a second copy of a checklist drifts.
   council's reviewers read the diff before its D0 gates run anything from the PR tree;
   until then D0 takes its results from `scripts/ci/check_fork_pr_ci.py`, which runs from
   the base checkout (`gh pr checks` cannot see a fork's runs). The code's offline checks and
-  tests run in a separate worktree with `GFLOW_CLI_HOME` and `GFLOW_CLI_OUTPUT_DIR` pointed
+  tests run in a separate worktree with `SUPRA_CLI_HOME` and `SUPRA_CLI_OUTPUT_DIR` pointed
   at empty temporary directories and no secret in its environment (LLM API keys, a `.env`
   file). That redirect only stops accidental use: code can still read any file by its
   absolute path. The safeguard is the reviewers' reading of the diff first, including
@@ -132,7 +132,7 @@ copy them here — a second copy of a checklist drifts.
    [docs/INDEX.md](../../docs/INDEX.md) for the touched area, and
    [known-issues](../known-issues/SKILL.md) when auth or reCAPTCHA is involved. For a
    request that may already be served, search the command surface first
-   (`docs/USAGE.md`, `docs/CAPABILITIES.md`, `gflow --help --json`).
+   (`docs/USAGE.md`, `docs/CAPABILITIES.md`, `supra --help --json`).
 
 **Exit:** the run log exists with the input, its type, and the in-flight result.
 
@@ -183,7 +183,7 @@ instead of guessing.
 
 Run [issue-resolve](../issue-resolve/SKILL.md) end to end. It owns the Bug Lane
 (spike → root cause → BDD → TDD → fix → e2e), its predict gate for transport, auth,
-selector and schema changes, `/gflow:check`, the draft PR and the council review. Then
+selector and schema changes, `/supra:check`, the draft PR and the council review. Then
 run feature-lane step 9 when docs or operator-facing behaviour changed and
 [sonar](../sonar/SKILL.md) on the draft PR, apply [The merge gate](#the-merge-gate), and
 continue at Phase 3.
@@ -207,7 +207,7 @@ issue as its input: step 0, then step 2 (predict); step 1 only when its "Runs wh
 | 4 | [plan](../plan/SKILL.md) | always | `.local/plans/<date>-<slug>/PLAN.md` (untracked), **approved by the maintainer** — the run pauses here for that approval |
 | 5 | orchestrate *or* in-session | see below | every plan task checked |
 | 6 | [check](../check/SKILL.md) | always | all gates green |
-| 7 | [pr-council-review](../pr-council-review/SKILL.md) in branch mode (its § 8; `/gflow:branch-review` in Claude Code) | always; also `/code-review` and `/ponytail-review` at xhigh in fresh agents where the harness provides them | consensus GREEN on the current head; after fixing findings test first, the council runs again |
+| 7 | [pr-council-review](../pr-council-review/SKILL.md) in branch mode (its § 8; `/supra:branch-review` in Claude Code) | always; also `/code-review` and `/ponytail-review` at xhigh in fresh agents where the harness provides them | consensus GREEN on the current head; after fixing findings test first, the council runs again |
 | 8 | `pytest -m e2e` → [live-verify](../live-verify/SKILL.md) | a command, feature or Flow surface whose behaviour changed (the Iron Law) | the e2e result, or the named blocker |
 | 9 | doc audit: [doc-review](../doc-review/SKILL.md) § 4 (links), § 4c (code↔docs parity) and § 5 (skill files) — the sections that run off a release branch | docs or operator-facing behaviour changed | findings fixed |
 | 10 | open a **draft** PR into `develop` (`Closes #N`, or `Refs #N` when step 8 recorded a blocker), then [sonar](../sonar/SKILL.md), then [The merge gate](#the-merge-gate) | always | draft PR open, SonarCloud gate green (≥ 90% coverage floor, 95% target); merged only if the gate passes |

@@ -1,7 +1,7 @@
 """Model retirement and Flow's model catalog (#1375, slice 1).
 
 Flow lists three video model families as leaving on 2026-12-07 (index 6 of the family entry in
-the ``HTrJv`` reply; it said 2026-12-05 until 2026-12-04, #1775). gflow carries those dates
+the ``HTrJv`` reply; it said 2026-12-05 until 2026-12-04, #1775). supra carries those dates
 statically; these tests pin them and compare them, offline, with a recorded ``HTrJv``
 catalog (``tests/fixtures/flow_htrjv_model_families.json``). Only family keys and retirement
 dates are asserted: the usage slots (cost, duration, limits) rest on one capture.
@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.video import VideoModel
+from supra.api.video import VideoModel
 from tests._catalog_costs import recorded_families
 
 LEAVING = {VideoModel.OMNI_FLASH, VideoModel.VEO_3_1_FAST, VideoModel.VEO_3_1_QUALITY}
@@ -28,7 +28,7 @@ def _recorded() -> list[Any]:
 
 def test_leaving_models_retire_on_2026_12_07() -> None:
     """Flow's catalog moved the date from 2026-12-05 to 2026-12-07 (measured 2026-12-04, #1775)."""
-    from gflow_cli.api.model_catalog import retires_on
+    from supra.api.model_catalog import retires_on
 
     for model in VideoModel:
         expected = _ON if model in LEAVING else None
@@ -36,7 +36,7 @@ def test_leaving_models_retire_on_2026_12_07() -> None:
 
 
 def test_every_video_model_maps_to_a_family_in_the_recorded_catalog() -> None:
-    from gflow_cli.api.model_catalog import FAMILY_KEY, parse_htrjv_families
+    from supra.api.model_catalog import FAMILY_KEY, parse_htrjv_families
 
     recorded = {family.key for family in parse_htrjv_families(_recorded())}
     for model in VideoModel:
@@ -45,7 +45,7 @@ def test_every_video_model_maps_to_a_family_in_the_recorded_catalog() -> None:
 
 def test_static_dates_match_the_recorded_catalog() -> None:
     """A refreshed fixture whose date moved fails here until retires_on is updated."""
-    from gflow_cli.api.model_catalog import FAMILY_KEY, parse_htrjv_families, retires_on
+    from supra.api.model_catalog import FAMILY_KEY, parse_htrjv_families, retires_on
 
     by_key = {family.key: family for family in parse_htrjv_families(_recorded())}
     for model in VideoModel:
@@ -53,7 +53,7 @@ def test_static_dates_match_the_recorded_catalog() -> None:
 
 
 def test_the_recorded_catalog_parses_into_families() -> None:
-    from gflow_cli.api.model_catalog import parse_htrjv_families
+    from supra.api.model_catalog import parse_htrjv_families
 
     families = {family.key: family for family in parse_htrjv_families(_recorded())}
     abra = families["abra"]
@@ -72,7 +72,7 @@ def test_the_recorded_catalog_parses_into_families() -> None:
 )
 def test_parser_tolerates_a_changed_date_slot(slot6: object) -> None:
     """A shape change at index 6 gives no date; it never raises (scenario 8)."""
-    from gflow_cli.api.model_catalog import parse_htrjv_families
+    from supra.api.model_catalog import parse_htrjv_families
 
     entry = ["Veo 3.1 - Fast", [["veo_3_1_t2v_fast"]], True, "veo_3_1_fast", None, None, slot6]
     (family,) = parse_htrjv_families([entry])
@@ -95,7 +95,7 @@ def test_parser_tells_an_unreadable_date_slot_from_a_null_one(
     row_tail: list[object], readable: bool
 ) -> None:
     """Only a present, literally null slot says Flow withdrew a date (#1375)."""
-    from gflow_cli.api.model_catalog import parse_htrjv_families
+    from supra.api.model_catalog import parse_htrjv_families
 
     entry = ["Veo 3.1 - Fast", [["veo_3_1_t2v_fast"]], True, "veo_3_1_fast", *row_tail]
     (family,) = parse_htrjv_families([entry])
@@ -103,7 +103,7 @@ def test_parser_tells_an_unreadable_date_slot_from_a_null_one(
 
 
 def test_parser_ignores_payloads_with_no_families() -> None:
-    from gflow_cli.api.model_catalog import parse_htrjv_families
+    from supra.api.model_catalog import parse_htrjv_families
 
     assert parse_htrjv_families(None) == []
     assert parse_htrjv_families({"not": "a list"}) == []
@@ -113,24 +113,24 @@ def test_parser_ignores_payloads_with_no_families() -> None:
 # --- #1550: the cross-check. A refreshed fixture that adds or drops a model fails here. ---
 
 
-def test_the_recorded_catalog_matches_gflows_mapping() -> None:
+def test_the_recorded_catalog_matches_supras_mapping() -> None:
     """Every family is mapped or ignored, every mapped family is present, dates agree."""
-    from gflow_cli.api.model_catalog import classify_catalog, parse_htrjv_families
+    from supra.api.model_catalog import classify_catalog, parse_htrjv_families
 
     assert classify_catalog(parse_htrjv_families(_recorded()), today=_BEFORE) == []
 
 
 def test_every_image_model_is_mapped_or_recorded_as_unlisted() -> None:
-    from gflow_cli.api.image import Model
-    from gflow_cli.api.model_catalog import IMAGE_FAMILY, UNLISTED_MODELS
+    from supra.api.image import Model
+    from supra.api.model_catalog import IMAGE_FAMILY, UNLISTED_MODELS
 
     assert set(IMAGE_FAMILY).isdisjoint(UNLISTED_MODELS)
     assert set(IMAGE_FAMILY) | set(UNLISTED_MODELS) == set(Model)
 
 
 def test_direct_transport_wire_names_are_the_catalog_keys() -> None:
-    from gflow_cli.api.model_catalog import IMAGE_FAMILY
-    from gflow_cli.api.transports.direct_http import _WIRE_MODEL
+    from supra.api.model_catalog import IMAGE_FAMILY
+    from supra.api.transports.direct_http import _WIRE_MODEL
 
     for model, wire in _WIRE_MODEL.items():
         assert IMAGE_FAMILY[model][1] == wire, model
@@ -140,33 +140,33 @@ _BEFORE = date(2026, 11, 27)  # before the 2026-12-07 retirement
 
 
 def _family(key: str, *, usages: tuple[str, ...] = (), when: date | None = None) -> Any:
-    from gflow_cli.api.model_catalog import ModelFamily
+    from supra.api.model_catalog import ModelFamily
 
     return ModelFamily(key=key, display_name=key, enabled=True, retires_on=when, usages=usages)
 
 
 def _baseline() -> list[Any]:
-    from gflow_cli.api.model_catalog import parse_htrjv_families
+    from supra.api.model_catalog import parse_htrjv_families
 
     return parse_htrjv_families(_recorded())
 
 
 def _classify(families: list[Any], today: date = _BEFORE) -> list[tuple[str, str]]:
-    from gflow_cli.api.model_catalog import classify_catalog
+    from supra.api.model_catalog import classify_catalog
 
     return [(d.kind.value, d.line) for d in classify_catalog(families, today=today)]
 
 
-def test_a_family_gflow_neither_maps_nor_ignores_is_added() -> None:
+def test_a_family_supra_neither_maps_nor_ignores_is_added() -> None:
     assert _classify([*_baseline(), _family("veo_4")]) == [
-        ("added", "added family veo_4 (veo_4): not mapped in gflow")
+        ("added", "added family veo_4 (veo_4): not mapped in supra")
     ]
 
 
 def test_a_mapped_family_dropped_before_any_retirement_is_a_break() -> None:
     families = [f for f in _baseline() if f.key != "veo_3_1_lite"]
     assert _classify(families) == [
-        ("break", "removed family veo_3_1_lite: gflow maps veo_3_1_lite")
+        ("break", "removed family veo_3_1_lite: supra maps veo_3_1_lite")
     ]
 
 
@@ -184,7 +184,7 @@ def test_the_retiring_families_dropped_on_their_date_are_retired_as_scheduled() 
 def test_a_retiring_family_dropped_before_its_grace_is_a_break() -> None:
     families = [f for f in _baseline() if f.key != "abra"]
     assert _classify(families, today=date(2026, 12, 5)) == [
-        ("break", "removed family abra: gflow maps omni_flash")
+        ("break", "removed family abra: supra maps omni_flash")
     ]
 
 
@@ -195,9 +195,9 @@ def test_an_ignored_family_dropped_or_renamed_is_an_ignored_change() -> None:
         if f.key != "upsample_4k"
     ]
     assert _classify(families) == [
-        ("added", "added family gemini_tts_2 (gemini_tts_2): not mapped in gflow"),
-        ("ignored", "removed family upsample_4k: listed as ignored in gflow"),
-        ("ignored", "removed family gemini_tts: listed as ignored in gflow"),
+        ("added", "added family gemini_tts_2 (gemini_tts_2): not mapped in supra"),
+        ("ignored", "removed family upsample_4k: listed as ignored in supra"),
+        ("ignored", "removed family gemini_tts: listed as ignored in supra"),
     ]
 
 
@@ -207,8 +207,8 @@ def test_an_image_wire_key_flow_dropped_is_a_break() -> None:
         for f in _baseline()
     ]
     assert _classify(families) == [
-        ("added", "family harbor_seal lists HARBOR_SEAL_2: gflow has no mapping for it"),
-        ("break", "family harbor_seal no longer lists HARBOR_SEAL: gflow sends it for HARBOR_SEAL"),
+        ("added", "family harbor_seal lists HARBOR_SEAL_2: supra has no mapping for it"),
+        ("break", "family harbor_seal no longer lists HARBOR_SEAL: supra sends it for HARBOR_SEAL"),
     ]
 
 
@@ -220,7 +220,7 @@ def test_an_unmapped_key_inside_an_image_family_is_added() -> None:
         for f in _baseline()
     ]
     assert _classify(families) == [
-        ("added", "family harbor_seal lists HARBOR_SEAL_PRO: gflow has no mapping for it")
+        ("added", "family harbor_seal lists HARBOR_SEAL_PRO: supra has no mapping for it")
     ]
 
 
@@ -255,7 +255,7 @@ def test_a_mapped_video_familys_date_moved_earlier_is_a_break() -> None:
     [("veo_4", "added"), ("nano_banana_pro", "added"), ("gemini_tts", "ignored")],
 )
 def test_a_date_on_a_new_image_or_ignored_family_is_not_a_break(key: str, kind: str) -> None:
-    """RETIRES_ON covers gflow's video models only; a date elsewhere is news, never exit 33."""
+    """RETIRES_ON covers supra's video models only; a date elsewhere is news, never exit 33."""
     when = date(2027, 3, 1)
     others = [f for f in _baseline() if f.key != key]
     usages = next((f.usages for f in _baseline() if f.key == key), ())
@@ -290,7 +290,7 @@ def test_the_retirement_day_has_one_day_of_grace_for_the_local_clock() -> None:
 def test_catalog_snapshot_round_trips_and_resolves_per_model_dates() -> None:
     from datetime import UTC, datetime
 
-    from gflow_cli.api.model_catalog import (
+    from supra.api.model_catalog import (
         CatalogResolution,
         CatalogSnapshot,
         CatalogSource,
@@ -327,7 +327,7 @@ def test_catalog_snapshot_round_trips_and_resolves_per_model_dates() -> None:
 
 
 def test_catalog_snapshot_from_dict_rejects_malformed_shapes() -> None:
-    from gflow_cli.api.model_catalog import CatalogSnapshot
+    from supra.api.model_catalog import CatalogSnapshot
 
     assert CatalogSnapshot.from_dict("not-a-dict") is None
     assert (
@@ -365,7 +365,7 @@ def test_catalog_snapshot_from_dict_rejects_malformed_shapes() -> None:
 
 
 def test_snapshot_rejects_observed_at_that_overflows_utc_conversion() -> None:
-    from gflow_cli.api.model_catalog import CatalogSnapshot
+    from supra.api.model_catalog import CatalogSnapshot
 
     doc = {
         "schema": 1,
@@ -376,7 +376,7 @@ def test_snapshot_rejects_observed_at_that_overflows_utc_conversion() -> None:
 
 
 def test_snapshot_family_without_retires_on_key_is_invalid() -> None:
-    from gflow_cli.api.model_catalog import CatalogSnapshot
+    from supra.api.model_catalog import CatalogSnapshot
 
     base = {"schema": 1, "observed_at": "2026-12-03T21:00:00Z"}
     assert CatalogSnapshot.from_dict({**base, "families": [{"key": "abra"}]}) is None

@@ -63,15 +63,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import httpx  # noqa: E402
 
-from gflow_cli.api.flow_wire import _shell_tokens, _user_agent  # noqa: E402
-from gflow_cli.api.image import Aspect, GenerateImageRequest, ImageRef  # noqa: E402
-from gflow_cli.api.recaptcha import TokenMinter, discover_site_key  # noqa: E402
-from gflow_cli.api.transports.batchexecute import (  # noqa: E402
+from supra.api.flow_wire import _shell_tokens, _user_agent  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest, ImageRef  # noqa: E402
+from supra.api.recaptcha import TokenMinter, discover_site_key  # noqa: E402
+from supra.api.transports.batchexecute import (  # noqa: E402
     image_records,
     parse_frames,
     rpc_errors,
 )
-from gflow_cli.auth.cookies import read_cookies_for  # noqa: E402
+from supra.auth.cookies import read_cookies_for  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,
@@ -268,7 +268,7 @@ async def direct_upload(
     import base64
     import mimetypes
 
-    from gflow_cli.api.transports._mc_common import _first_uuid
+    from supra.api.transports._mc_common import _first_uuid
 
     t0 = time.perf_counter()
     token = await minter.mint("UPLOAD_IMAGE")
@@ -327,16 +327,16 @@ async def capture_upload(client: Any, project_id: str, image: Path) -> None:
         else:
             await route.continue_()
 
-    from gflow_cli.api._engine import mint_evaluate_kwargs
+    from supra.api._engine import mint_evaluate_kwargs
 
     # Record the reCAPTCHA action the page mints for the upload (main world, like the minter).
     hook = """() => {
         const ent = window.grecaptcha && window.grecaptcha.enterprise;
-        if (!ent || ent.__gflowHooked) return !!ent;
+        if (!ent || ent.__supraHooked) return !!ent;
         const orig = ent.execute.bind(ent);
-        window.__gflowActions = [];
-        ent.execute = (key, opts) => { window.__gflowActions.push(opts && opts.action); return orig(key, opts); };
-        ent.__gflowHooked = true;
+        window.__supraActions = [];
+        ent.execute = (key, opts) => { window.__supraActions.push(opts && opts.action); return orig(key, opts); };
+        ent.__supraHooked = true;
         return true;
     }"""
     hooked = await page.evaluate(hook, **mint_evaluate_kwargs())
@@ -353,7 +353,7 @@ async def capture_upload(client: Any, project_id: str, image: Path) -> None:
         for call in (freq or [[]])[0]:
             if call and call[0] == "maseQ":
                 frames.append(_redact(json.loads(call[1])))
-    actions = await page.evaluate("() => window.__gflowActions || null", **mint_evaluate_kwargs())
+    actions = await page.evaluate("() => window.__supraActions || null", **mint_evaluate_kwargs())
     _log("upload_actions", hooked=hooked, actions=actions)
     _log("upload_capture", posts=len(seen), rpcids=[b["query"].get("rpcids") for b in seen],
          source_path=[b["query"].get("source-path") for b in seen],
@@ -384,11 +384,11 @@ async def main() -> None:
     out = default_out_path("spike_direct_image_gate0", ".jsonl")
     step("OUTPUT", str(out))
     try:
-        # The UI arms and captures must drive the UI transport whatever GFLOW_CLI_TRANSPORT says.
-        os.environ["GFLOW_CLI_TRANSPORT"] = "ui_automation"
+        # The UI arms and captures must drive the UI transport whatever SUPRA_CLI_TRANSPORT says.
+        os.environ["SUPRA_CLI_TRANSPORT"] = "ui_automation"
         async with build_client(profile_dir, headless=False) as client:
             pid = args.project or (
-                await client.create_project(title="gflow gate0 direct-image spike")
+                await client.create_project(title="supra gate0 direct-image spike")
             ).project_id
             _log("project", project_id=pid)
             page = client._page  # noqa: SLF001
@@ -445,7 +445,7 @@ async def main() -> None:
                 await capture("entity", client, pid, request=req)
                 await capture("reset_default", client, pid)
             elif args.capture_mention:  # Phase 2 T2.2: Flow's own character-mention submit
-                from gflow_cli.services.mentions import resolve_and_apply
+                from supra.services.mentions import resolve_and_apply
 
                 req = await resolve_and_apply(
                     client,

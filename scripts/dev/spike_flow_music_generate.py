@@ -47,9 +47,9 @@ import httpx
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import Request, Response, WebSocket, async_playwright
 
-from gflow_cli.auth import profile_dir as resolve_profile_dir
-from gflow_cli.browser_manager import channel_for_profile
-from gflow_cli.profile_lease import ProfileLease
+from supra.auth import profile_dir as resolve_profile_dir
+from supra.browser_manager import channel_for_profile
+from supra.profile_lease import ProfileLease
 
 SITE = "https://www.flowmusic.app"
 OUT = Path(__file__).parent / "_spike_out"

@@ -16,10 +16,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.transports import _ui_navigation as uinav_mod
-from gflow_cli.api.transports._common import await_url_settled
-from gflow_cli.api.transports.base import TransportSetup
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports import _ui_navigation as uinav_mod
+from supra.api.transports._common import await_url_settled
+from supra.api.transports.base import TransportSetup
+from supra.api.transports.ui_automation import UiAutomationTransport
 
 PID = "2ddc3a33-97db-41a0-a0d3-7f9488b0d5a9"
 

@@ -2,7 +2,7 @@
 
 These tests hit the **real Flow API** and therefore:
   - Are NOT collected by default ``pytest`` runs.
-  - Opt-in: ``GFLOW_CLI_E2E_PROFILE=<profile_name> pytest -m e2e``
+  - Opt-in: ``SUPRA_CLI_E2E_PROFILE=<profile_name> pytest -m e2e``
   - Require the named Chromium profile to be logged-in (a Pro/Ultra account).
   - Task D.2 drives the real execution; this file is the Task D.1 scaffold.
 
@@ -32,24 +32,24 @@ from pathlib import Path
 import pytest
 import structlog
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import GenerateImageRequest, Model
-from gflow_cli.api.transports import make_transport
-from gflow_cli.api.transports.experimental.bearer import BearerTransport
-from gflow_cli.api.transports.experimental.sapisidhash import SapisidhashTransport
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.client import FlowApiClient
+from supra.api.image import GenerateImageRequest, Model
+from supra.api.transports import make_transport
+from supra.api.transports.experimental.bearer import BearerTransport
+from supra.api.transports.experimental.sapisidhash import SapisidhashTransport
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports.ui_automation_video import (
     AGENT_CHAT_PANEL_CLOSE_SELECTOR,
     COMPOSER_AGENT_TOGGLE_SELECTOR,
 )
-from gflow_cli.api.video import (
+from supra.api.video import (
     Aspect,
     GenerateVideoRequest,
     Mode,
     VideoModel,
     VideoResult,
 )
-from gflow_cli.errors import (
+from supra.errors import (
     EXIT_CODE_MAP,
     AuthExpiredError,
     AuthMissingError,
@@ -200,9 +200,9 @@ async def test_e2e_i2i_local_ref_attach(
 # support the full i2v surface incl. --end-frame (issue #125). Using omni-flash
 # here previously made this test a false positive: frame_attached + terminal
 # success both held while the actual output was a text-only video.
-_E2E_VIDEO_ASPECT_ENV = "GFLOW_CLI_E2E_VIDEO_ASPECT"
-_E2E_VIDEO_MODEL_ENV = "GFLOW_CLI_E2E_VIDEO_MODEL"
-_E2E_VIDEO_DURATION_ENV = "GFLOW_CLI_E2E_VIDEO_DURATION"
+_E2E_VIDEO_ASPECT_ENV = "SUPRA_CLI_E2E_VIDEO_ASPECT"
+_E2E_VIDEO_MODEL_ENV = "SUPRA_CLI_E2E_VIDEO_MODEL"
+_E2E_VIDEO_DURATION_ENV = "SUPRA_CLI_E2E_VIDEO_DURATION"
 _I2V_POLL_TIMEOUT_S = 600.0
 _I2V_PROMPT = "the subject moves gently in a calm scene, cinematic"
 # The generate request MUST route here — the start+end frame endpoint. If it
@@ -253,9 +253,9 @@ async def test_e2e_i2v_start_end_frame_attach(
     — its absence indicates the structural tier still misses.
 
     Costs 1 clip per run (veo-lite, count=1 by default). Override:
-        GFLOW_CLI_E2E_VIDEO_MODEL=veo-lite-lp
-        GFLOW_CLI_E2E_VIDEO_DURATION=6
-        GFLOW_CLI_E2E_VIDEO_ASPECT=portrait
+        SUPRA_CLI_E2E_VIDEO_MODEL=veo-lite-lp
+        SUPRA_CLI_E2E_VIDEO_DURATION=6
+        SUPRA_CLI_E2E_VIDEO_ASPECT=portrait
     """
     start = _tiny_png(tmp_path / "start.png")
     end = _tiny_png(tmp_path / "end.png")
@@ -588,16 +588,16 @@ async def test_e2e_agent_mode_recovered_before_mode_switch(
     # session lives — the `e2e_profile_dir` fixture is pinned to tmp by isolation.
     import os
 
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
-    from gflow_cli.config import reset_settings
+    from supra.auth import profile_dir as _resolve_profile_dir
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
     reset_settings()
 
-    name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not name:
-        pytest.skip("set GFLOW_CLI_E2E_PROFILE to a logged-in profile name")
+        pytest.skip("set SUPRA_CLI_E2E_PROFILE to a logged-in profile name")
     profile = _resolve_profile_dir(name)
     if not profile.exists():
         pytest.skip(f"profile dir not found: {profile}")
@@ -684,16 +684,16 @@ async def test_e2e_agent_chat_panel_recovered_before_mode_switch(
     """
     import os
 
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
-    from gflow_cli.config import reset_settings
+    from supra.auth import profile_dir as _resolve_profile_dir
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
     reset_settings()
 
-    name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not name:
-        pytest.skip("set GFLOW_CLI_E2E_PROFILE to a logged-in profile name")
+        pytest.skip("set SUPRA_CLI_E2E_PROFILE to a logged-in profile name")
     profile = _resolve_profile_dir(name)
     if not profile.exists():
         pytest.skip(f"profile dir not found: {profile}")

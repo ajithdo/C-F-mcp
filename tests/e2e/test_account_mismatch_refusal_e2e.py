@@ -1,4 +1,4 @@
-"""A profile marked by a failed ``gflow auth login --account`` is refused on both doors (#773).
+"""A profile marked by a failed ``supra auth login --account`` is refused on both doors (#773).
 
 The marker is written into the real e2e profile, so the run proves that a profile whose
 saved session Flow would otherwise accept is refused before anything reads it: the CLI
@@ -6,7 +6,7 @@ in a fresh process (exit 38), and the MCP twin an agent calls (an exit-38 proble
 The refusal comes before any cookie read, browser launch or request, so this costs
 nothing. The marker is removed in teardown, whatever the outcome.
 
-Opt-in: ``-m e2e_auth`` with ``GFLOW_CLI_E2E_PROFILE`` set.
+Opt-in: ``-m e2e_auth`` with ``SUPRA_CLI_E2E_PROFILE`` set.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.profile_store import ACCOUNT_MISMATCH_FILE
+from supra.profile_store import ACCOUNT_MISMATCH_FILE
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -39,10 +39,10 @@ def marked_profile(e2e_profile_dir: Path) -> Iterator[Path]:
 
 
 def test_cli_refuses_a_marked_profile_with_exit_38(marked_profile: Path) -> None:
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
-    env = {**os.environ, "PYTHONUTF8": "1", "GFLOW_CLI_HOME": str(marked_profile.parent)}
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
+    env = {**os.environ, "PYTHONUTF8": "1", "SUPRA_CLI_HOME": str(marked_profile.parent)}
     result = subprocess.run(
-        [sys.executable, "-m", "gflow_cli", "credits", "user", "--profile", profile],
+        [sys.executable, "-m", "supra", "credits", "user", "--profile", profile],
         capture_output=True,
         text=True,
         check=False,
@@ -51,14 +51,14 @@ def test_cli_refuses_a_marked_profile_with_exit_38(marked_profile: Path) -> None
     )
     output = result.stdout + result.stderr
     assert result.returncode == 38, output
-    assert f"gflow auth login --profile {profile} --account {_REQUIRED}" in output
+    assert f"supra auth login --profile {profile} --account {_REQUIRED}" in output
 
 
 async def test_mcp_refuses_a_marked_profile_with_exit_38(marked_profile: Path) -> None:
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
-    result: dict[str, Any] = await tools.gflow_get_credits(profile=profile)
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
+    result: dict[str, Any] = await tools.supra_get_credits(profile=profile)
     assert result.get("status") == "error", result
     # The type is the exit-38 class's (EXIT_CODE_MAP[FlowAccountChooserError] == 38).
     assert result["error"]["type"].endswith("/flow-account-chooser"), result

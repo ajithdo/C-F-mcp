@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Live proof that the MCP generate tools accept out_file and write to the output dir (#1158).
 
-Calls ``gflow_generate_image`` in-process with ``out_file="<relative name>.png"``,
+Calls ``supra_generate_image`` in-process with ``out_file="<relative name>.png"``,
 ``wait=True``, and asserts the generated file exists under the configured output directory.
 
 Cost: $0 on any account (Flow daily image quota, zero Veo credits).
-Opt-in: ``-m e2e_image`` with ``GFLOW_CLI_E2E_PROFILE`` set.
+Opt-in: ``-m e2e_image`` with ``SUPRA_CLI_E2E_PROFILE`` set.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.config import get_settings
-from gflow_cli.mcp import tools
+from supra.config import get_settings
+from supra.mcp import tools
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_image]
 
@@ -28,15 +28,15 @@ _PROMPT = "a single red origami bird against a plain white background, minimalis
 async def test_mcp_generate_image_writes_to_out_file(
     e2e_profile_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """gflow_generate_image with out_file writes the image there (extension follows the bytes)."""
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    """supra_generate_image with out_file writes the image there (extension follows the bytes)."""
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE must name a logged-in profile")
+        pytest.skip("SUPRA_CLI_E2E_PROFILE must name a logged-in profile")
     out_dir = tmp_path / "out"
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out_dir))  # never the user's real folder
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out_dir))  # never the user's real folder
     get_settings.cache_clear()
 
-    result: dict[str, Any] = await tools.gflow_generate_image(
+    result: dict[str, Any] = await tools.supra_generate_image(
         prompt=_PROMPT, aspect="1:1", profile=profile, out_file="mcp_out_file.png", wait=True
     )
 
@@ -51,16 +51,16 @@ async def test_mcp_generate_image_writes_to_out_file(
 async def test_mcp_generate_image_count_returns_all_files(
     e2e_profile_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """#1469: gflow_generate_image with count=2 returns two distinct generated image files."""
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    """#1469: supra_generate_image with count=2 returns two distinct generated image files."""
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE must name a logged-in profile")
+        pytest.skip("SUPRA_CLI_E2E_PROFILE must name a logged-in profile")
     out_dir = tmp_path / "out"
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out_dir))
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / "e2e.db"))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out_dir))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / "e2e.db"))
     get_settings.cache_clear()
 
-    result: dict[str, Any] = await tools.gflow_generate_image(
+    result: dict[str, Any] = await tools.supra_generate_image(
         prompt=_PROMPT, aspect="1:1", count=2, profile=profile, out_file="mcp_count.png", wait=True
     )
 

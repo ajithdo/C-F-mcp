@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli._cli_helpers import (
+from supra._cli_helpers import (
     clear_interrupt_context,
     run_with_handlers,
     set_interrupt_context,

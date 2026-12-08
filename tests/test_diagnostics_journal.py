@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from gflow_cli.diagnostics import (
+from supra.diagnostics import (
     ConsoleRecord,
     IncidentJournal,
     ListenerBookkeeping,

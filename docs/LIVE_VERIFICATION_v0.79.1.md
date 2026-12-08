@@ -24,8 +24,8 @@ makes the coverage below meaningful rather than partial.
 
 | Site | Reached by | Verified live? |
 |---|---|---|
-| **S2** `migrated_recover._fetch_verified` | `gflow data download` / `gflow_download_media` | ✅ **Yes — $0** |
-| **S1** `migrated_composer._fetch_mp4` | every `gflow video t2v/i2v/r2v` | ⚠️ **Helper yes, call site no** — see blocker |
+| **S2** `migrated_recover._fetch_verified` | `supra data download` / `supra_download_media` | ✅ **Yes — $0** |
+| **S1** `migrated_composer._fetch_mp4` | every `supra video t2v/i2v/r2v` | ⚠️ **Helper yes, call site no** — see blocker |
 | **S3** `ui_automation_video._download_video` | labs `media.getMediaUrlRedirect` | ❌ **Blocked** — see blocker |
 
 ### ✅ S2 — verified live, zero credits
@@ -46,7 +46,7 @@ This drove a **real** Flow clip route, a **real** `as29s` record, and a **real**
 `flow-content.google` transfer — through the changed helper, with `max_retries` now on the
 GET. It is the load-bearing live evidence for this release.
 
-Hand-run confirmation of the same path, outside pytest: `gflow data download
+Hand-run confirmation of the same path, outside pytest: `supra data download
 9ad33c78-… --profile ffroliva --out tmp/reset-probe` → exit 0, 2 702 168 B, ~25 s.
 Repeated **20×** with 20/20 successes (see blocker note on what that does *not* show).
 
@@ -63,7 +63,7 @@ including that the rendered error names the real media id and contains neither `
 nor `Signature=`.
 
 **Why not verified live:** reaching S1 requires a **billed** Veo generation, and
-`gflow credits user` returns HTTP 401 on this account — the documented
+`supra credits user` returns HTTP 401 on this account — the documented
 [#795](https://github.com/ffroliva/gflow-cli/issues/795) condition where `aisandbox-pa`
 read endpoints do not answer for a `flow.google.com`-served account. **The balance is
 unreadable, so no generation was spent without the account owner's go-ahead.** That is a

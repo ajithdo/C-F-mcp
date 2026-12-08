@@ -11,18 +11,18 @@
 
 ## 1. MCP 2.0.0 Migration & Dual-Era Protocol Verification (Credit-Free)
 
-`gflow mcp run` driven over stdio subprocess transport with standard JSON-RPC 2.0 initialization protocol payload:
+`supra mcp run` driven over stdio subprocess transport with standard JSON-RPC 2.0 initialization protocol payload:
 
 | Probe | Result |
 |---|---|
-| Protocol negotiation | Negotiated `2024-11-05` protocol version with `gflow-cli v0.47.0` |
+| Protocol negotiation | Negotiated `2024-11-05` protocol version with `supra v0.47.0` |
 | Capabilities response | `prompts`, `resources`, `tools` capabilities returned successfully |
 | Stdio stdout isolation | `_redirect_stdout_to_stderr()` preserved JSON-RPC output cleanly |
 | Cache hints | `ttl_ms=3600000` (1h) on list routes, `ttl_ms=300000` (5m) on `resources/read`, all `scope=private` |
 
 ## 2. Entity Provenance Recording (#402 / #408)
 
-- Data layer persistence updated across `record_generated_images`, `record_started_video`, `_insert_fallback_video_operation`, and `record_failed_operation` in `src/gflow_cli/data/recorder.py`.
+- Data layer persistence updated across `record_generated_images`, `record_started_video`, `_insert_fallback_video_operation`, and `record_failed_operation` in `src/supra/data/recorder.py`.
 - Tool provenance and entity provenance composed in a single `set_operation_metadata` payload to prevent column overwriting.
 - `tests/data/test_recorder.py` and `tests/data/test_failure_recording.py` passed **121 unit tests**.
 - Opt-in live E2E gate created in `tests/e2e/test_entity_provenance_e2e.py` covering:
@@ -40,6 +40,6 @@
 | Layer | Evidence |
 |---|---|
 | File count | 121 unit tests passing in `tests/data`, 114 tests passing in `tests/mcp`/`tests/ui` |
-| Protocol negotiation | `initialize` response over stdio returning `gflow-cli v0.47.0` |
+| Protocol negotiation | `initialize` response over stdio returning `supra v0.47.0` |
 | Provenance schema | `entity_ids` and `entity_names` persisted in `operations.metadata_json` |
 | CI Quality Gates | 100% clean across `ruff`, `pyright`, `check_doc_links`, `check_website_docs_pii`, `check_repo_hygiene` |

@@ -1,9 +1,9 @@
 r"""What does a reCAPTCHA mint failure look like on the real page pool, and is it transient? ($0)
 
 #915: `RecaptchaError` is a `RuntimeError`, so it exits 1 with no Problem Details and
-aborts a batch past `--continue-on-error`. Making it a `GFlowError` needs one decision
+aborts a batch past `--continue-on-error`. Making it a `SupraError` needs one decision
 the code cannot answer: is it RETRYABLE? A retry flag that invites a doomed loop is worse
-than none (see `FlowHostMigratedError`, #639). This measures each shape gflow can hit:
+than none (see `FlowHostMigratedError`, #639). This measures each shape supra can hit:
 
   A. a page parked at about:blank (#891/#914: the pool page after a migrated image run),
      through the client's real mint path            -> which error, and does it repeat?
@@ -38,8 +38,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api._engine import mint_evaluate_kwargs  # noqa: E402
-from gflow_cli.api.recaptcha import TokenMinter, discover_site_key  # noqa: E402
+from supra.api._engine import mint_evaluate_kwargs  # noqa: E402
+from supra.api.recaptcha import TokenMinter, discover_site_key  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 

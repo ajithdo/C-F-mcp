@@ -3,7 +3,7 @@
 # Start:  docker compose up -d
 # Stop:   docker compose down
 #
-# S3 credentials/bucket:  rustfsadmin / rustfsadmin  →  bucket "gflow-test"
+# S3 credentials/bucket:  rustfsadmin / rustfsadmin  →  bucket "supra-test"
 # GCS emulator:           set STORAGE_EMULATOR_HOST=http://localhost:4443
 
 services:

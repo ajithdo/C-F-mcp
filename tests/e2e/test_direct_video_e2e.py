@@ -1,22 +1,22 @@
 """Live E2E for direct text-to-video and image-to-video (headless direct transport, Task 14).
 
-Two billed runs on one profile over ``GFLOW_CLI_TRANSPORT=direct_http``, at the outer
-``GFLOW_CLI_BROWSER_VISIBILITY`` (default ``auto``, headless):
+Two billed runs on one profile over ``SUPRA_CLI_TRANSPORT=direct_http``, at the outer
+``SUPRA_CLI_BROWSER_VISIBILITY`` (default ``auto``, headless):
 
 * t2v at an explicit measured key (Omni 1.2 Flash, 4 s, 360p, 9:16: ``YhhmEf``), a
   360x640 mp4, 4 credits measured;
-* the default ``gflow video i2v`` shape (no ``--model``: Veo 3.1 Lite, 9:16; ``maseQ`` then
+* the default ``supra video i2v`` shape (no ``--model``: Veo 3.1 Lite, 9:16; ``maseQ`` then
   ``eb1hJf``), a 720x1280 mp4, 10 credits measured;
-* a bare ``gflow video t2v`` (no ``--model``, Task 29), keyed from the account's selected model
+* a bare ``supra video t2v`` (no ``--model``, Task 29), keyed from the account's selected model
   in the composer. It needs the profile's selection to be Omni 1.2 Flash, 4 s, 360p (the
   measured key), set once in Flow's settings pane, and
-  ``GFLOW_CLI_E2E_SELECTED_VIDEO_MODEL=omni_1_2_flash`` naming it; it is skipped otherwise.
+  ``SUPRA_CLI_E2E_SELECTED_VIDEO_MODEL=omni_1_2_flash`` naming it; it is skipped otherwise.
 
 Each asserts exit 0, route ``direct`` and the expected visibility in the ``--json`` result,
 the mp4's dimensions, and a balance drop equal to the key's measured cost (spike 2026-11-27,
 "The default video shape over direct HTTP"). Spends Veo credits; opt in with:
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_RUN_VIDEO=1 \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_RUN_VIDEO=1 \\
         uv run pytest -m e2e_video -v tests/e2e/test_direct_video_e2e.py
 """
 
@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gflow_cli.api.transports.migrated_video_upscale import mp4_track_dimensions
+from supra.api.transports.migrated_video_upscale import mp4_track_dimensions
 from tests.e2e._visibility import OUTER_VISIBILITY, expected_visibility
 
 if TYPE_CHECKING:
@@ -44,30 +44,30 @@ pytestmark = [pytest.mark.e2e, pytest.mark.e2e_video]
 
 _T2V_KEY = ("--model", "omni-1.2-flash", "--duration", "4", "--resolution", "360p")
 _T2V_COST, _I2V_COST = 4, 10  # macaron_cookie_t2v_4s_360p, veo_3_1_i2v_lite (one account)
-#: The model the profile's composer has selected; gflow reads it from the browser profile only.
-_SELECTED_MODEL_ENV = "GFLOW_CLI_E2E_SELECTED_VIDEO_MODEL"
+#: The model the profile's composer has selected; supra reads it from the browser profile only.
+_SELECTED_MODEL_ENV = "SUPRA_CLI_E2E_SELECTED_VIDEO_MODEL"
 
 
 @pytest.fixture(autouse=True)
 def _opt_in() -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend Veo credits on the direct video e2e")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend Veo credits on the direct video e2e")
 
 
-def _gflow(env: RedactedEnv, *args: str) -> subprocess.CompletedProcess[str]:
+def _supra(env: RedactedEnv, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         check=False,
         env=env
-        | {"GFLOW_CLI_TRANSPORT": "direct_http", "GFLOW_CLI_BROWSER_VISIBILITY": OUTER_VISIBILITY},
+        | {"SUPRA_CLI_TRANSPORT": "direct_http", "SUPRA_CLI_BROWSER_VISIBILITY": OUTER_VISIBILITY},
     )
 
 
 def _balance(env: RedactedEnv) -> int:
-    proc = _gflow(env, "credits", "user", "--json")
-    assert proc.returncode == 0, f"gflow credits failed (exit {proc.returncode})"
+    proc = _supra(env, "credits", "user", "--json")
+    assert proc.returncode == 0, f"supra credits failed (exit {proc.returncode})"
     return int(json.loads(proc.stdout)["credits"])
 
 
@@ -88,7 +88,7 @@ def _start_frame(path: Path, width: int = 1200, height: int = 630) -> Path:
 def _assert_direct_clip(
     proc: subprocess.CompletedProcess[str], out: Path, dims: tuple[int, int]
 ) -> None:
-    assert proc.returncode == 0, f"gflow video failed (exit {proc.returncode})"
+    assert proc.returncode == 0, f"supra video failed (exit {proc.returncode})"
     payload = json.loads(proc.stdout)  # --json keeps stdout to the one document
     assert payload.get("route") == "direct"
     assert payload.get("visibility") == expected_visibility()
@@ -100,7 +100,7 @@ def _assert_direct_clip(
 def test_t2v_at_a_measured_key_goes_direct_headless(e2e_env: RedactedEnv, tmp_path: Path) -> None:
     before = _balance(e2e_env)
     out = tmp_path / "t2v.mp4"
-    proc = _gflow(
+    proc = _supra(
         e2e_env,
         *("video", "t2v", "a paper boat drifting on a pond"),
         *_T2V_KEY,
@@ -120,7 +120,7 @@ def test_bare_t2v_uses_account_selection(e2e_env: RedactedEnv, tmp_path: Path) -
         )
     before = _balance(e2e_env)
     out = tmp_path / "bare-t2v.mp4"
-    proc = _gflow(
+    proc = _supra(
         e2e_env,
         *("video", "t2v", "a paper boat drifting on a pond"),
         *("--aspect", "9:16", "--out-file", str(out), "--json"),
@@ -134,7 +134,7 @@ def test_default_i2v_goes_direct_headless(e2e_env: RedactedEnv, tmp_path: Path) 
     before = _balance(e2e_env)
     out = tmp_path / "i2v.mp4"
     start = _start_frame(tmp_path / "start.png")
-    proc = _gflow(
+    proc = _supra(
         e2e_env,
         *("video", "i2v", "the sky slowly brightens"),
         *("--initial-frame", str(start), "--out-file", str(out), "--json"),
@@ -149,7 +149,7 @@ def test_bare_t2v_veo_selection_falls_back_ui(e2e_env: RedactedEnv, tmp_path: Pa
     The selection is read before any balance read or mint, so ``t2v_key_unresolved`` is
     logged with no ``direct.minted`` before it, then the UI path runs and the clip lands.
     Needs the profile's composer on a model other than Omni 1.2 Flash, named in
-    ``GFLOW_CLI_E2E_SELECTED_VIDEO_MODEL`` (e.g. ``veo_3_1_lite``).
+    ``SUPRA_CLI_E2E_SELECTED_VIDEO_MODEL`` (e.g. ``veo_3_1_lite``).
     """
     selected = os.environ.get(_SELECTED_MODEL_ENV, "")
     if not selected or selected == "omni_1_2_flash":
@@ -159,17 +159,17 @@ def test_bare_t2v_veo_selection_falls_back_ui(e2e_env: RedactedEnv, tmp_path: Pa
         )
     out = tmp_path / "bare-t2v-ui.mp4"
     proc = subprocess.run(
-        [sys.executable, "-m", "gflow_cli", "video", "t2v", "a paper boat drifting on a pond"]
+        [sys.executable, "-m", "supra", "video", "t2v", "a paper boat drifting on a pond"]
         + ["--aspect", "9:16", "--out-file", str(out), "--json"],
         capture_output=True,
         text=True,
         check=False,
         env=e2e_env
         | {
-            "GFLOW_CLI_TRANSPORT": "direct_http",
-            "GFLOW_CLI_BROWSER_VISIBILITY": OUTER_VISIBILITY,
-            "GFLOW_CLI_LOG_FORMAT": "json",
-            "GFLOW_CLI_LOG_LEVEL": "INFO",
+            "SUPRA_CLI_TRANSPORT": "direct_http",
+            "SUPRA_CLI_BROWSER_VISIBILITY": OUTER_VISIBILITY,
+            "SUPRA_CLI_LOG_FORMAT": "json",
+            "SUPRA_CLI_LOG_LEVEL": "INFO",
         },
     )
     assert proc.returncode == 0, f"exit {proc.returncode}; stderr tail: {proc.stderr[-800:]!r}"

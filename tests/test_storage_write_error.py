@@ -1,4 +1,4 @@
-"""#1091: an output path gflow cannot write is a classified error, not "Unexpected error".
+"""#1091: an output path supra cannot write is a classified error, not "Unexpected error".
 
 The raw ``OSError`` from ``storage._write_local`` used to reach the CLI's catch-all, which
 told the user to file a bug for a run that had generated fine (#1035 salvaged it).
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.errors import EXIT_CODE_MAP, ConfigurationError, is_retryable
-from gflow_cli.storage import write_asset_async
+from supra.errors import EXIT_CODE_MAP, ConfigurationError, is_retryable
+from supra.storage import write_asset_async
 
 
 def test_an_unwritable_output_path_raises_a_classified_error(tmp_path: Path) -> None:

@@ -10,11 +10,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports.migrated_video_upscale import (
+from supra.api.transports.migrated_video_upscale import (
     mp4_track_dimensions,
     upscale_video_migrated,
 )
-from gflow_cli.errors import (
+from supra.errors import (
     CreditCapExceededError,
     TransportTimeoutError,
     UiSelectorDriftError,
@@ -325,7 +325,7 @@ async def test_migrated_video_upscale_scale_flow_does_not_list_is_unavailable(
         await _run(page)
     assert f"lists {offered}" in exc_info.value.detail
     assert exc_info.value.route == "video_upscale"
-    assert "gflow can export: 270p, 720p." in exc_info.value.remediation_hint
+    assert "supra can export: 270p, 720p." in exc_info.value.remediation_hint
 
 
 async def test_migrated_video_upscale_unlisted_scale_with_nothing_exportable() -> None:
@@ -419,7 +419,7 @@ async def test_migrated_video_upscale_timeout_raises_transport_timeout() -> None
 def test_a_gif_export_gets_a_longer_budget_than_an_mp4() -> None:
     """Measured 2026-10-07: Flow renders the 270p GIF client-side — blob at 40 s once,
     a whole run 104 s once, and one run past the 120 s MP4 budget."""
-    from gflow_cli.api.transports.migrated_video_upscale import export_timeout_s
+    from supra.api.transports.migrated_video_upscale import export_timeout_s
 
     assert export_timeout_s("270p") >= 300.0
     assert export_timeout_s("720p") == 240.0
@@ -450,7 +450,7 @@ async def test_migrated_video_upscale_undecodable_base64() -> None:
 async def test_open_download_menu_retries_click_when_menu_delayed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import gflow_cli.api.transports.migrated_video_upscale as mvu
+    import supra.api.transports.migrated_video_upscale as mvu
 
     clicks = 0
 
@@ -477,7 +477,7 @@ async def test_open_download_menu_waits_for_a_slow_menu_instead_of_clicking_agai
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A menu that opens 2.5 s after the click is waited for: a second click would close it."""
-    import gflow_cli.api.transports.migrated_video_upscale as mvu
+    import supra.api.transports.migrated_video_upscale as mvu
 
     clicks = 0
 
@@ -504,7 +504,7 @@ async def test_open_download_menu_returns_after_two_clicks_when_no_menu_opens(
 ) -> None:
     """No menu after the repeated click: two clicks, no settle wait, and the listener is gone;
     the scale lookup that follows reports the missing menu (exit 23)."""
-    import gflow_cli.api.transports.migrated_video_upscale as mvu
+    import supra.api.transports.migrated_video_upscale as mvu
 
     clicks = 0
 
@@ -530,7 +530,7 @@ async def test_open_download_menu_goes_on_when_hydration_is_not_seen(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """No ``as29s`` reply: the hydration wait gives up after 3 s and the click still runs."""
-    import gflow_cli.api.transports.migrated_video_upscale as mvu
+    import supra.api.transports.migrated_video_upscale as mvu
 
     clicks = 0
 
@@ -555,7 +555,7 @@ async def test_open_download_menu_goes_on_when_hydration_is_not_seen(
 async def test_open_download_menu_waits_for_clip_hydration_and_menu_settle(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import gflow_cli.api.transports.migrated_video_upscale as mvu
+    import supra.api.transports.migrated_video_upscale as mvu
 
     timeouts: list[int] = []
 
@@ -623,7 +623,7 @@ async def test_migrated_video_upscale_closes_the_promo_over_the_menu() -> None:
     The handler must be on the page while the menu is clicked and gone afterwards, even
     when the export fails: the page goes back to the pool.
     """
-    from gflow_cli.api.transports._mc_common import PROMO_DIALOG_CLOSE
+    from supra.api.transports._mc_common import PROMO_DIALOG_CLOSE
 
     page = fake_page(_video_menu(), captured_b64="bad-base64-length-!")
 
@@ -656,7 +656,7 @@ async def test_export_timeout_outcome_follows_the_scale(
         await _run(page, scale, timeout_s=0.01)
     err = exc_info.value
     assert (err.charged, err.resolved_next_action()) == (charged, next_action)
-    from gflow_cli.errors import is_retryable
+    from supra.errors import is_retryable
 
     assert is_retryable(err) is (next_action == "retry")
     assert cost in err.remediation_hint

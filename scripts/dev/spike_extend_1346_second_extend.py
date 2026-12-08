@@ -25,12 +25,12 @@ import re
 from pathlib import Path
 from typing import Any
 
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.api.transports import migrated_extend as mx
-from gflow_cli.api.transports.batchexecute import find_record, parse_frames
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
-from gflow_cli.errors import GFlowError
+from supra.api.transports import migrated_composer as mc
+from supra.api.transports import migrated_extend as mx
+from supra.api.transports.batchexecute import find_record, parse_frames
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
+from supra.errors import SupraError
 
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 OUT = Path("scripts/dev/_spike_out/extend_1346_listing.json")
@@ -127,7 +127,7 @@ async def main() -> None:
             ),
             90,
         )
-    except (GFlowError, TimeoutError) as exc:
+    except (SupraError, TimeoutError) as exc:
         print("run_extend ended:", type(exc).__name__)
     finally:
         await transport.teardown()

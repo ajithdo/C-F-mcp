@@ -37,9 +37,9 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from gflow_cli.api.transports import _mc_agent_mode, _mc_editor_gate
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import UiSelectorDriftError
+from supra.api.transports import _mc_agent_mode, _mc_editor_gate
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import UiSelectorDriftError
 
 if TYPE_CHECKING:  # pragma: no cover
     from playwright.async_api import Page

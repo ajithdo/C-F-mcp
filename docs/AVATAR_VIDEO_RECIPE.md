@@ -1,8 +1,8 @@
-# Make a talking-avatar video with gflow
+# Make a talking-avatar video with supra
 
-[![Avalyn, a Google Flow avatar made with gflow-cli: watch on YouTube](https://img.youtube.com/vi/4In3FZYw5S4/maxresdefault.jpg)](https://youtu.be/4In3FZYw5S4)
+[![Avalyn, a Google Flow avatar made with supra: watch on YouTube](https://img.youtube.com/vi/4In3FZYw5S4/maxresdefault.jpg)](https://youtu.be/4In3FZYw5S4)
 
-This recipe makes a short video like the one above: one consistent character speaking three lines across three camera angles, joined into one cut, with optional TV-style graphics on top. Every image and clip comes from Google Flow through gflow-cli, driven from the terminal or by an AI agent over MCP. Nobody clicks in the Flow UI, although some steps open a Chrome window that gflow drives.
+This recipe makes a short video like the one above: one consistent character speaking three lines across three camera angles, joined into one cut, with optional TV-style graphics on top. Every image and clip comes from Google Flow through supra, driven from the terminal or by an AI agent over MCP. Nobody clicks in the Flow UI, although some steps open a Chrome window that supra drives.
 
 The files to copy are in [`examples/avatar-video/`](../examples/avatar-video/): the prompts and a script that runs every step.
 
@@ -11,32 +11,32 @@ The files to copy are in [`examples/avatar-video/`](../examples/avatar-video/): 
 | Requirement | Why |
 |---|---|
 | A Google account with Flow access and 48 Flow credits | `--max-credits` caps the three video takes at 15 + 15 + 18 = 48 credits, so a run cannot spend more. Flow has quoted `omni-1.2-flash` at about 1 credit per second, so the takes usually cost less. Images use the daily image quota, not credits. |
-| Python 3.11+ and gflow-cli 0.115.0 or later, with the `chain` extra | `uv tool install "gflow-cli[chain]"` or `pip install "gflow-cli[chain]"`. The extra adds PyAV, which `gflow video assemble` needs to join the takes. |
-| A signed-in gflow profile | `gflow auth login --browser chrome`, once per account |
+| Python 3.11+ and supra 0.115.0 or later, with the `chain` extra | `uv tool install "supra[chain] @ git+https://github.com/ajithdo/C-F-mcp"` or `pip install "supra[chain] @ git+https://github.com/ajithdo/C-F-mcp"`. The extra adds PyAV, which `supra video assemble` needs to join the takes. |
+| A signed-in supra profile | `supra auth login --browser chrome`, once per account |
 | ffmpeg and ffprobe on `PATH` | The completeness and lip-sync checks read the takes with them. |
 | A display | Creating the character and the reference-to-video takes open a visible Chrome window. |
 | Bash (Git Bash on Windows) | The example script |
-| A gflow-cli checkout (or a download of `examples/avatar-video/`) | The script and prompts are not in the installed package. The checkout also holds `skills/video-production/clip_qa.py`, the lip-sync check. |
-| `python3` on `PATH` | The script reads gflow's JSON with it; set `PYTHON` if yours is called `python`. |
+| A supra checkout (or a download of `examples/avatar-video/`) | The script and prompts are not in the installed package. The checkout also holds `skills/video-production/clip_qa.py`, the lip-sync check. |
+| `python3` on `PATH` | The script reads supra's JSON with it; set `PYTHON` if yours is called `python`. |
 | Optional: Node 22 and pnpm | The TV overlay, rendered with Remotion. |
 
 Check the account before you start:
 
 ```bash
-gflow auth status
-gflow credits user
-gflow doctor
+supra auth status
+supra credits user
+supra doctor
 ```
 
 ## Engines used
 
-| Step | Engine | gflow command | Cost |
+| Step | Engine | supra command | Cost |
 |---|---|---|---|
-| Portrait and teaser still | Nano Banana 2 (`nano2`) on Flow | `gflow image t2i` | Image quota |
-| Character: face, voice, personality | Flow Characters, voice Sulafat | `gflow character create` | None |
-| Three spoken takes | Veo Omni 1.2 Flash (`omni-1.2-flash`), reference-to-video | `gflow video r2v --reference-entity` | Flow's quote, capped at 48 credits in total |
+| Portrait and teaser still | Nano Banana 2 (`nano2`) on Flow | `supra image t2i` | Image quota |
+| Character: face, voice, personality | Flow Characters, voice Sulafat | `supra character create` | None |
+| Three spoken takes | Veo Omni 1.2 Flash (`omni-1.2-flash`), reference-to-video | `supra video r2v --reference-entity` | Flow's quote, capped at 48 credits in total |
 | Lip-sync and completeness check | ffmpeg and `clip_qa.py` | none | None |
-| Joining the takes | PyAV (FFmpeg) | `gflow video assemble` | None |
+| Joining the takes | PyAV (FFmpeg) | `supra video assemble` | None |
 | TV graphics (optional) | Remotion 4 | none | None |
 
 ## The structure
@@ -48,18 +48,18 @@ examples/avatar-video/
     ├── portrait.txt       the face the character keeps
     ├── personality.txt    how the character carries itself
     ├── teaser.txt         a still of the character in the set
-    ├── take1.txt          wide shot:   "Hi. I'm a Google Flow avatar, made with gflow."
-    ├── take2.txt          medium shot: "Skip the UI. Let gflow's MCP drive Flow."
+    ├── take1.txt          wide shot:   "Hi. I'm a Google Flow avatar, made with supra."
+    ├── take2.txt          medium shot: "Skip the UI. Let supra's MCP drive Flow."
     └── take3.txt          close-up:    "Talk to your agent. It builds someone like me."
 ```
 
-Run it all at once, from the root of a gflow-cli checkout:
+Run it all at once, from the root of a supra checkout:
 
 ```bash
 PROFILE=my-profile OUT=avatar-out bash examples/avatar-video/make_video.sh
 ```
 
-A step whose output file already exists is skipped, so a re-run after a failure does not pay again for a take that was saved. If Flow billed a take but the download failed, recover the clip with `gflow data media <id> --check` and `gflow download <id> --out avatar-out`, then rename the downloaded file to the take's name (`avatar-out/tk01.mp4` for take 1) before re-running; otherwise the script submits that take again. The script stops before joining the takes when the lip-sync check reports `DRIFT` or `REFUSED`; it does not check that every word was spoken or that the take ends on a silent hold, so watch each take (step 6) before you use the cut. It rebuilds the cut whenever a take is newer than it. The prompt files describe Avalyn; to use another name, set `AVATAR_NAME`, edit the prompts to match, and set a new `OUT` folder, because the script reuses every file already in the old one.
+A step whose output file already exists is skipped, so a re-run after a failure does not pay again for a take that was saved. If Flow billed a take but the download failed, recover the clip with `supra data media <id> --check` and `supra download <id> --out avatar-out`, then rename the downloaded file to the take's name (`avatar-out/tk01.mp4` for take 1) before re-running; otherwise the script submits that take again. The script stops before joining the takes when the lip-sync check reports `DRIFT` or `REFUSED`; it does not check that every word was spoken or that the take ends on a silent hold, so watch each take (step 6) before you use the cut. It rebuilds the cut whenever a take is newer than it. The prompt files describe Avalyn; to use another name, set `AVATAR_NAME`, edit the prompts to match, and set a new `OUT` folder, because the script reuses every file already in the old one.
 
 The steps below explain what the script does and how to change it. Run their commands from the same checkout root, in one shell:
 
@@ -71,30 +71,30 @@ mkdir -p avatar-out
 ## 1. Create a project and a portrait
 
 ```bash
-PROJECT=$(gflow project create --name "Avalyn avatar" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["project_id"])')
-gflow image t2i "$(cat $P/portrait.txt)" --model nano2 --aspect 1:1 \
+PROJECT=$(supra project create --name "Avalyn avatar" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["project_id"])')
+supra image t2i "$(cat $P/portrait.txt)" --model nano2 --aspect 1:1 \
   --project "$PROJECT" --out-file avatar-out/portrait.png
 ```
 
-gflow names the file after the bytes Flow sends: if Flow returns a JPEG, the file is `avatar-out/portrait.jpg`, and step 2 takes that path.
+supra names the file after the bytes Flow sends: if Flow returns a JPEG, the file is `avatar-out/portrait.jpg`, and step 2 takes that path.
 
 The portrait is front-on, evenly lit, on a plain background, with a plain outfit and no jewellery or logos. Anything distinctive in it shows up in every take.
 
 ## 2. Create the character
 
 ```bash
-gflow character create --project "$PROJECT" --name Avalyn \
+supra character create --project "$PROJECT" --name Avalyn \
   --image "$(ls -t avatar-out/portrait.* | head -1)" --voice Sulafat \
   --personality "$(cat $P/personality.txt)" --json > avatar-out/character.json
 ENTITY=$(python3 -c 'import json; print(json.load(open("avatar-out/character.json"))["character"]["entity_id"])')
 ```
 
-`gflow character voices` lists the voices. To lock the outfit as well as the face, add `--body-image` with a full or half-body image of the character. The teaser still from step 3 works for this, but it needs the character to exist first: after step 3, create a second character with the same options plus `--body-image "$(ls -t avatar-out/teaser.* | head -1)"` (the teaser can be saved as a JPEG too), and use its `entity_id` in the takes.
+`supra character voices` lists the voices. To lock the outfit as well as the face, add `--body-image` with a full or half-body image of the character. The teaser still from step 3 works for this, but it needs the character to exist first: after step 3, create a second character with the same options plus `--body-image "$(ls -t avatar-out/teaser.* | head -1)"` (the teaser can be saved as a JPEG too), and use its `entity_id` in the takes.
 
 ## 3. Make a teaser still
 
 ```bash
-gflow image t2i "$(cat $P/teaser.txt)" --aspect 16:9 --project "$PROJECT" \
+supra image t2i "$(cat $P/teaser.txt)" --aspect 16:9 --project "$PROJECT" \
   --reference-entity "$ENTITY" --reference-entity-name Avalyn --out-file avatar-out/teaser.png
 ```
 
@@ -110,13 +110,13 @@ Three rules keep the voice whole and in sync:
 - **End every line with a silent hold** ("Then she smiles and holds the gaze in silence."). The take then ends on a closed mouth, not mid-word.
 - **List what to avoid**: letterbox bars, on-screen text, captions, extra people, background music.
 
-To say more, add another short take, or continue a clip with `gflow video extend`, rather than lengthening a line.
+To say more, add another short take, or continue a clip with `supra video extend`, rather than lengthening a line.
 
 ## 5. Generate the takes
 
 ```bash
 take() { # take N SECONDS CAP
-  gflow video r2v "$(cat $P/take$1.txt)" --project "$PROJECT" \
+  supra video r2v "$(cat $P/take$1.txt)" --project "$PROJECT" \
     --reference-entity "$ENTITY" --reference-entity-name Avalyn \
     --model omni-1.2-flash --duration "$2" --aspect 16:9 --max-credits "$3" \
     --out-file "avatar-out/tk0$1.mp4" --json > "avatar-out/tk0$1.json"
@@ -126,7 +126,7 @@ take 2 5 15
 take 3 6 18
 ```
 
-`--max-credits` makes gflow read Flow's quote first and refuse a take that would cost more (exit 45, nothing charged). `omni-1.2-flash` accepts any whole number of seconds from 3 to 15; other models accept fewer durations, so change the durations and caps with the model. Run one command per profile at a time; a second one on the same profile stops with exit 11.
+`--max-credits` makes supra read Flow's quote first and refuse a take that would cost more (exit 45, nothing charged). `omni-1.2-flash` accepts any whole number of seconds from 3 to 15; other models accept fewer durations, so change the durations and caps with the model. Run one command per profile at a time; a second one on the same profile stops with exit 11.
 
 ## 6. Check each take
 
@@ -146,14 +146,14 @@ Move the synced file over `tk02.mp4` and re-run `clip_qa.py`; it should report a
 ## 7. Join the takes
 
 ```bash
-gflow video assemble avatar-out/tk01.mp4 avatar-out/tk02.mp4 avatar-out/tk03.mp4 --out-file avatar-out/cut.mp4
+supra video assemble avatar-out/tk01.mp4 avatar-out/tk02.mp4 avatar-out/tk03.mp4 --out-file avatar-out/cut.mp4
 ```
 
 `assemble` costs nothing. It trims each clip's audio to that clip's own length, so the sync measured on each take carries into the cut.
 
 ## 8. Add TV graphics (optional)
 
-The title, live bug, camera labels, name lower third, captions, ticker and end card in the video come from the `FlowAvatarTV` composition in [gflow-cli-remotion](https://github.com/ffroliva/gflow-cli-remotion). Its README section *Avatar overlay: FlowAvatarTV* has the steps. In short:
+The title, live bug, camera labels, name lower third, captions, ticker and end card in the video come from the `FlowAvatarTV` composition in [supra-remotion](https://github.com/ajithdo/C-F-mcp-remotion). Its README section *Avatar overlay: FlowAvatarTV* has the steps. In short:
 
 1. Copy `cut.mp4` and its last frame into the composition's `public/flow-avatar/`.
 2. Set the take boundaries and one caption cue per spoken phrase in `src/remotion/flow-avatar/timing.ts`, timed from `silencedetect`.
@@ -168,17 +168,17 @@ Remotion's own audio track measured 43 ms late on this composition; after step 4
 
 ## Let an agent do it
 
-With the MCP server connected (`gflow mcp setup`), an assistant such as Claude Code, Cursor or Codex can create the character, generate the takes and join them from a request like the one below. The lip-sync check is `clip_qa.py` in this repository, not an MCP tool, so that step needs an assistant with a shell and a checkout.
+With the MCP server connected (`supra mcp setup`), an assistant such as Claude Code, Cursor or Codex can create the character, generate the takes and join them from a request like the one below. The lip-sync check is `clip_qa.py` in this repository, not an MCP tool, so that step needs an assistant with a shell and a checkout.
 
-> Create a character called Avalyn from a front-on portrait, give her the Sulafat voice, and make three 5 to 6 second takes from three angles where she introduces gflow. Cap each take at 18 credits, check the lip sync of every take, and join them.
+> Create a character called Avalyn from a front-on portrait, give her the Sulafat voice, and make three 5 to 6 second takes from three angles where she introduces supra. Cap each take at 18 credits, check the lip sync of every take, and join them.
 
 ## Related
 
 - [Characters](CHARACTER.md): how Flow characters are created, listed and attached.
 - [Referencing assets](REFERENCE_STRATEGIES.md): `--reference-entity` against `@Name` mentions and `--ref` files.
 - [MCP server](MCP.md): connecting Claude Code, Cursor, Codex or VS Code.
-- [The video-production skill](https://github.com/ffroliva/gflow-cli/blob/main/skills/video-production/SKILL.md): the full rule set for multi-shot and dialogue videos that this recipe follows.
-- [gflow-cli-remotion](https://github.com/ffroliva/gflow-cli-remotion): the overlay composition and the other gflow-cli films.
+- [The video-production skill](https://github.com/ajithdo/C-F-mcp/blob/main/skills/video-production/SKILL.md): the full rule set for multi-shot and dialogue videos that this recipe follows.
+- [supra-remotion](https://github.com/ajithdo/C-F-mcp-remotion): the overlay composition and the other supra films.
 
 ## When something goes wrong
 
@@ -187,6 +187,6 @@ With the MCP server connected (`gflow mcp setup`), an assistant such as Claude C
 | The last words are cut off | The line is too long for the take. Shorten it to 2.5 words per second, or add a take. |
 | Voice and lips drift apart | Measure with `clip_qa.py` and shift the audio as in step 6. |
 | Exit 45 | Flow's quote is above `--max-credits`. Nothing was charged. Raise the cap or shorten the take. |
-| Exit 11 | A configuration problem; the error's detail names it. Common causes: another gflow command is using the same profile, or the composer does not offer the requested duration for the model. |
+| Exit 11 | A configuration problem; the error's detail names it. Common causes: another supra command is using the same profile, or the composer does not offer the requested duration for the model. |
 | A refusal for unusual activity | Flow did not bill it. Stop for 30 to 60 minutes before the next take, as [Account safety](ACCOUNT_SAFETY.md) describes; retrying at once raises the risk to the account. |
 | The face or outfit changes between takes | Keep the character description identical in every prompt, and add `--body-image` to the character. |

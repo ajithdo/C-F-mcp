@@ -48,7 +48,7 @@ sys.path.insert(0, str(_ROOT / "scripts" / "dev"))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
+from supra.api import routes  # noqa: E402
 
 # Same positive control as part 1. If a *response* carries these, instrument A
 # works and a null extend finding is real. If not, INCONCLUSIVE again.

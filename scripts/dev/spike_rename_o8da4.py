@@ -1,7 +1,7 @@
 r"""Does the o8DA4 rename request leave the page when a rename times out? ($0, #1867)
 
 Each run creates one empty project (``FlowApiClient.create_project``), then renames it from a
-fresh browser, as ``gflow project rename`` does, while recording:
+fresh browser, as ``supra project rename`` does, while recording:
 
   * every ``batchexecute`` request (all rpc ids, URL and ``f.req``), its status, and whether
     its body was readable, or the request failed;
@@ -14,7 +14,7 @@ Pre-registered reading:
 | On a failing run                                   | Reading                                  |
 |----------------------------------------------------|------------------------------------------|
 | no request carries o8DA4                           | the page never sent the rename           |
-| o8DA4 sent, reply readable, frame present          | gflow's listener missed it (a race)      |
+| o8DA4 sent, reply readable, frame present          | supra's listener missed it (a race)      |
 | o8DA4 sent, reply readable, no o8DA4 frame         | Flow answered elsewhere / another shape  |
 | o8DA4 sent, request failed or no response          | the network lost it                      |
 
@@ -38,14 +38,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.transports._mc_common import (  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.transports._mc_common import (  # noqa: E402
     batch_rpcids,
     parse_frames,
     request_body,
     url_rpcids,
 )
-from gflow_cli.config import Settings  # noqa: E402
+from supra.config import Settings  # noqa: E402
 
 _WATCH_JS = """
 (() => {
@@ -122,7 +122,7 @@ async def _renamed(profile_dir: Path, project_id: str, title: str, timeout_s: fl
         ctx.on("request", on_request)
         ctx.on("response", on_response)
         ctx.on("requestfailed", on_failed)
-        from gflow_cli.api.transports import migrated_composer  # noqa: PLC0415
+        from supra.api.transports import migrated_composer  # noqa: PLC0415
 
         page = client._page  # noqa: SLF001
         assert page is not None

@@ -15,11 +15,11 @@ from pathlib import Path
 
 from mcp.types import CancelTaskRequestParams, GetTaskRequestParams
 
-from gflow_cli.config import get_settings
-from gflow_cli.data.store import DataStore
-from gflow_cli.mcp.tasks_extension import TasksExtension
-from gflow_cli.mcp.tools import gflow_generate_image
-from gflow_cli.worker.queue import QueueRepository
+from supra.config import get_settings
+from supra.data.store import DataStore
+from supra.mcp.tasks_extension import TasksExtension
+from supra.mcp.tools import supra_generate_image
+from supra.worker.queue import QueueRepository
 
 
 async def main() -> None:
@@ -34,8 +34,8 @@ async def main() -> None:
     )
 
     # Layer 1 & 2: Non-blocking enqueue
-    print("[Layer 1 & 2] Testing non-blocking gflow_generate_image tool call...")
-    resp = await gflow_generate_image(
+    print("[Layer 1 & 2] Testing non-blocking supra_generate_image tool call...")
+    resp = await supra_generate_image(
         prompt="live verify neon skyline",
         count=1,
         wait=False,

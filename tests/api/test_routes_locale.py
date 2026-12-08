@@ -1,10 +1,10 @@
 """Locale-segment extraction from a settled Flow URL (issue #580).
 
-gflow hardcoded `locale="en-US"` for every account, so a pt-BR account was sent to
+supra hardcoded `locale="en-US"` for every account, so a pt-BR account was sent to
 `/fx/en/...` and Flow redirected it to `/fx/pt/...` AFTER `page.goto` had already
 returned — leaving the next DOM action operating on a page about to be navigated
 away. The only trustworthy source of the account locale is where Flow itself lands
-(`auth/session` carries no locale, and `navigator.language` reports the value gflow
+(`auth/session` carries no locale, and `navigator.language` reports the value supra
 sets at launch). This parses that landing URL.
 """
 
@@ -15,8 +15,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.routes import locale_segment_from_lang_attr, locale_segment_from_url
+from supra.api.client import FlowApiClient
+from supra.api.routes import locale_segment_from_lang_attr, locale_segment_from_url
 
 PID = "2ddc3a33-97db-41a0-a0d3-7f9488b0d5a9"
 
@@ -89,7 +89,7 @@ class TestLocaleSegmentFromLangAttr:
 
     `html lang` AGREED with the URL segment wherever both existed, which is what
     makes it a trustworthy fallback. Unlike `navigator.language` — which reports
-    the value gflow itself sets when it launches the context — this attribute is
+    the value supra itself sets when it launches the context — this attribute is
     server-rendered by Flow.
     """
 
@@ -161,7 +161,7 @@ class TestResolveAccountLocaleFallsBackToHtmlLang:
 
     @pytest.mark.asyncio
     async def test_migrated_host_recovers_locale_from_html_lang(self) -> None:
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         page = self._page("https://flow.google.com/project/abc-123", "pt")
         got, from_url = await FlowApiClient._resolve_account_locale(_bare_client(), page)  # type: ignore[arg-type]
@@ -170,7 +170,7 @@ class TestResolveAccountLocaleFallsBackToHtmlLang:
 
     @pytest.mark.asyncio
     async def test_migrated_english_region_tag_reduces_to_segment(self) -> None:
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         page = self._page("https://flow.google.com/", "en-GB")
         got, from_url = await FlowApiClient._resolve_account_locale(_bare_client(), page)  # type: ignore[arg-type]
@@ -181,7 +181,7 @@ class TestResolveAccountLocaleFallsBackToHtmlLang:
     async def test_url_segment_still_wins_on_the_old_host(self) -> None:
         """No regression: where Flow states the locale in the URL, that stays
         authoritative — the fallback must not override it."""
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         page = self._page("https://labs.google/fx/pt/tools/flow", "de")
         got, from_url = await FlowApiClient._resolve_account_locale(_bare_client(), page)  # type: ignore[arg-type]
@@ -191,14 +191,14 @@ class TestResolveAccountLocaleFallsBackToHtmlLang:
 
     @pytest.mark.asyncio
     async def test_unreadable_lang_stays_none_rather_than_guessing(self) -> None:
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         page = self._page("https://flow.google.com/", "")
         assert await FlowApiClient._resolve_account_locale(_bare_client(), page) == (None, None)  # type: ignore[arg-type]
 
     @pytest.mark.asyncio
     async def test_evaluate_failure_is_survivable(self) -> None:
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         page = self._page("https://flow.google.com/", "pt")
         page.evaluate = AsyncMock(side_effect=RuntimeError("no execution context"))

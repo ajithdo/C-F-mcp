@@ -66,10 +66,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts" / "dev"))
 
-from gflow_cli.api.dto import CreditsInfo  # noqa: E402
-from gflow_cli.api.transports.batchexecute import parse_frames  # noqa: E402
-from gflow_cli.auth.cookies import get_cookies_path  # noqa: E402
-from gflow_cli.paths import default_home, profile_subdir  # noqa: E402
+from supra.api.dto import CreditsInfo  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames  # noqa: E402
+from supra.auth.cookies import get_cookies_path  # noqa: E402
+from supra.paths import default_home, profile_subdir  # noqa: E402
 
 ORIGIN = "https://flow.google.com"
 BE = f"{ORIGIN}/_/AiSandboxAngularFrontend/data/batchexecute"
@@ -121,7 +121,7 @@ def route(url: str) -> str:
 
 
 def catalog_project(profile: str) -> str:
-    db = default_home() / "gflow.db"
+    db = default_home() / "supra.db"
     con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
     return con.execute(
         "select flow_project_id from assets where profile_name=? and kind='video'"

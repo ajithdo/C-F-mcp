@@ -11,7 +11,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "gflow_cli"
+SRC = Path(__file__).resolve().parents[1] / "src" / "supra"
 # Top-level names of test tooling. `pytest_*` plugins (pytest_asyncio, ...) match by prefix.
 TEST_TOOLING = {"unittest", "pytest", "_pytest", "mock", "tests"}
 TEST_ENV = {"PYTEST_CURRENT_TEST", "PYTEST_XDIST_WORKER"}

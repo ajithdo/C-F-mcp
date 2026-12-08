@@ -17,8 +17,8 @@ Forbidden (private) tokens vs. public references that MUST pass:
 * ``ffroliva@``        — real email local-part.
 
 The public references that legitimately contain ``ffroliva`` — the repo URL
-``github.com/ffroliva/gflow-cli``, the bare slug ``ffroliva/gflow-cli``, and the
-platformdirs APP_AUTHOR path segment ``ffroliva\\gflow-cli`` — are never matched
+``github.com/ajithdo/C-F-mcp``, the bare slug ``ajithdo/C-F-mcp``, and the
+platformdirs APP_AUTHOR path segment ``Supra\\supra`` — are never matched
 by the patterns above (none is followed by ``@`` or preceded by ``profile_``),
 so no explicit allow-list is needed and the guard is trap-free.
 

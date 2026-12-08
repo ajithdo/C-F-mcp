@@ -8,21 +8,21 @@ local catalog — `operations.prompt` = the user's ORIGINAL prompt,
 snapshot.
 
 Gating (all opt-in):
-- `GFLOW_CLI_E2E_PROFILE` — a logged-in Chrome-strategy profile (handled by the
+- `SUPRA_CLI_E2E_PROFILE` — a logged-in Chrome-strategy profile (handled by the
   `e2e_env` fixture; the test is skipped without it).
-- `GFLOW_CLI_LLM_API_KEY` and/or `GFLOW_CLI_LLM_BASE_URL` — REQUIRED here: the
+- `SUPRA_CLI_LLM_API_KEY` and/or `SUPRA_CLI_LLM_BASE_URL` — REQUIRED here: the
   tool is never-fatal and falls back to the original prompt when no endpoint is
   configured, in which case NO expansion happens and `metadata_json.tool` is
   (correctly) not written. So these tests skip without one — otherwise they
   would assert on provenance that, by design, is only recorded when the prompt
   was actually rewritten.
-- `GFLOW_CLI_E2E_RUN_VIDEO=1` — the video case additionally gates on this (Veo
+- `SUPRA_CLI_E2E_RUN_VIDEO=1` — the video case additionally gates on this (Veo
   credits), mirroring `test_data_layer_e2e.py`.
 
 Run:
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_LLM_API_KEY=<key> \
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_LLM_API_KEY=<key> \
         pytest -m e2e_image tests/e2e/test_tools_e2e.py
-    # + GFLOW_CLI_E2E_RUN_VIDEO=1 and -m e2e_video for the video case.
+    # + SUPRA_CLI_E2E_RUN_VIDEO=1 and -m e2e_video for the video case.
 """
 
 from __future__ import annotations
@@ -39,8 +39,8 @@ from tests.e2e._redacted_env import RedactedEnv
 
 pytestmark = pytest.mark.e2e
 
-_LLM_ENV_VARS = ("GFLOW_CLI_LLM_API_KEY", "GFLOW_CLI_LLM_BASE_URL")
-_E2E_RUN_VIDEO_ENV = "GFLOW_CLI_E2E_RUN_VIDEO"
+_LLM_ENV_VARS = ("SUPRA_CLI_LLM_API_KEY", "SUPRA_CLI_LLM_BASE_URL")
+_E2E_RUN_VIDEO_ENV = "SUPRA_CLI_E2E_RUN_VIDEO"
 
 # Terse prompts so the Creative Director has something to expand.
 _IMAGE_PROMPT = "a red fox in snow"
@@ -64,13 +64,13 @@ def _is_image(path: Path) -> bool:
     return data.startswith(_PNG_MAGIC) or data.startswith(_JPEG_MAGIC)
 
 
-def _run_gflow(
+def _run_supra(
     args: list[str], *, env: RedactedEnv, timeout: int
 ) -> subprocess.CompletedProcess[str]:
-    """Run `python -m gflow_cli <args>` as an isolated subprocess (real CLI path)."""
+    """Run `python -m supra <args>` as an isolated subprocess (real CLI path)."""
     sub_env = env.copy()
     return subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -82,7 +82,7 @@ def _run_gflow(
 def _open_db(env: RedactedEnv):  # noqa: ANN202 — sqlite3.Connection, imported lazily
     import sqlite3
 
-    db_path = Path(env["GFLOW_CLI_DB_PATH"])
+    db_path = Path(env["SUPRA_CLI_DB_PATH"])
     assert db_path.exists(), f"data layer never wrote to {db_path}"
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
@@ -110,12 +110,12 @@ def _expected_model() -> str | None:
     left to pick. Hardcoding a vendor name here would fail every run against a
     non-Google gateway.
     """
-    from gflow_cli.tools.expander import resolve_model
+    from supra.tools.expander import resolve_model
 
     return resolve_model(
         None,
-        os.environ.get("GFLOW_CLI_LLM_MODEL") or None,
-        os.environ.get("GFLOW_CLI_LLM_BASE_URL") or "",
+        os.environ.get("SUPRA_CLI_LLM_MODEL") or None,
+        os.environ.get("SUPRA_CLI_LLM_BASE_URL") or "",
     )
 
 
@@ -138,10 +138,10 @@ def test_t2i_with_tool_records_provenance(e2e_env: RedactedEnv) -> None:
     """`image t2i --tool creative-director` generates a real image AND records the
     original prompt, the expansion, and the tool snapshot."""
     _require_llm_endpoint()
-    profile = e2e_env["GFLOW_CLI_PROFILE"]
-    out_dir = Path(e2e_env["GFLOW_CLI_OUTPUT_DIR"])
+    profile = e2e_env["SUPRA_CLI_PROFILE"]
+    out_dir = Path(e2e_env["SUPRA_CLI_OUTPUT_DIR"])
 
-    result = _run_gflow(
+    result = _run_supra(
         ["image", "t2i", _IMAGE_PROMPT, "--aspect", "1:1", "--tool", _TOOL, "--profile", profile],
         env=e2e_env,
         timeout=_IMAGE_TIMEOUT_S,
@@ -183,11 +183,11 @@ def test_t2v_with_tool_records_provenance(e2e_env: RedactedEnv) -> None:
     if os.environ.get(_E2E_RUN_VIDEO_ENV, "0").strip() != "1":
         pytest.skip(f"{_E2E_RUN_VIDEO_ENV}=0 — skipping live Veo run")
     _require_llm_endpoint()
-    profile = e2e_env["GFLOW_CLI_PROFILE"]
-    out_dir = Path(e2e_env["GFLOW_CLI_OUTPUT_DIR"])
+    profile = e2e_env["SUPRA_CLI_PROFILE"]
+    out_dir = Path(e2e_env["SUPRA_CLI_OUTPUT_DIR"])
 
-    result = _run_gflow(
-        # t2v ignores GFLOW_CLI_OUTPUT_DIR — pass --out-dir explicitly. Cheapest
+    result = _run_supra(
+        # t2v ignores SUPRA_CLI_OUTPUT_DIR — pass --out-dir explicitly. Cheapest
         # model Flow keeps (#1375): veo-lite / 1 output.
         [
             "video",

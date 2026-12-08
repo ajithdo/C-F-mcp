@@ -24,9 +24,9 @@ Every comment also carries an ``RPC-DRIFT`` section (#1218, ``rpc_drift.py``): w
 catalogued batchexecute ids are still in the JavaScript Flow serves, checked with no cookies
 and no browser. It has its own five outcomes (OK / ID-GONE / MODULES-CHANGED /
 PARSE-CHANGED / INCONCLUSIVE), and like everything here it gates nothing: it never changes
-the run's state or title. A ``MODEL-DRIFT`` section follows (#1550): ``gflow doctor``'s
+the run's state or title. A ``MODEL-DRIFT`` section follows (#1550): ``supra doctor``'s
 ``models.catalog_drift`` check for the canary's profile, which compares Flow's model catalog
-with gflow's model list. It gates nothing either.
+with supra's model list. It gates nothing either.
 
 Scope: ``-m "e2e_auth or canary"`` ($0). ``e2e_auth`` mints no reCAPTCHA token; ``canary``
 is a pinned three-image probe that does (see ``DEFAULT_MARKERS``). Whole generation tiers
@@ -67,12 +67,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-_ISSUE_REPO = "ffroliva/gflow-cli"  # the rolling issue lives here, whatever the checkout says
+_ISSUE_REPO = "ajithdo/C-F-mcp"  # the rolling issue lives here, whatever the checkout says
 JUNIT_PATH = REPO_ROOT / "tmp" / "canary-junit.xml"
 #: The canary's history (streak state, RED evidence, rpc_drift's archive) lives OUTSIDE the
 #: checkout: the remedy for a broken clone is a re-clone (#1747), and on 2026-12-03 the
 #: re-clone deleted all three because they sat in ``tmp/``.
-CANARY_HOME = Path.home() / ".gflow-canary"
+CANARY_HOME = Path.home() / ".supra-canary"
 #: Last run's failure fingerprint, so a report can say whether today's red is the same
 #: red. Local-only and disposable: losing it costs one run's worth of continuity, which is
 #: why nothing here fails when it cannot be read.
@@ -90,10 +90,10 @@ NUL_SEP = chr(0)
 # cap (single 1080p-export tests take 5-7 minutes), so the cap is sized for the tier.
 _TIER_TIMEOUT_S = 100 * 60
 _TIMEOUT_MARK = "CanaryTimeout"
-#: `gflow auth status` exit code for a ConfigurationError (ProfileLockedError included).
+#: `supra auth status` exit code for a ConfigurationError (ProfileLockedError included).
 _NO_AUTH_VERDICT_RC = 11
 _LOCKED_NOTE = (
-    "`gflow auth status` exited 11: the profile is locked by another process or "
+    "`supra auth status` exited 11: the profile is locked by another process or "
     "misconfigured, so the session was never read and no test ran"
 )
 
@@ -279,21 +279,21 @@ def _run(
 
 def _child_env(profile: str, project: str = "") -> dict[str, str]:
     env = dict(os.environ)
-    env["GFLOW_CLI_E2E_PROFILE"] = profile
+    env["SUPRA_CLI_E2E_PROFILE"] = profile
     if project:
         # The migrated selector-drift e2e reads it; without it that test skips (#1083).
-        env["GFLOW_CLI_E2E_PROJECT"] = project
+        env["SUPRA_CLI_E2E_PROJECT"] = project
     # FORCE_COLOR leaks ANSI into plain-text assertions and reds ~26 CLI tests.
     env.pop("FORCE_COLOR", None)
     # The opt-in that lets a billed test spend; the nightly never spends.
-    env.pop("GFLOW_CLI_E2E_RUN_VIDEO", None)
+    env.pop("SUPRA_CLI_E2E_RUN_VIDEO", None)
     return env
 
 
 def probe_auth(profile: str) -> bool | None:
-    """`gflow auth status` probes the Flow session endpoint — no credits.
+    """`supra auth status` probes the Flow session endpoint — no credits.
 
-    A failed probe gets one headless `gflow auth renew` and a second probe before it counts
+    A failed probe gets one headless `supra auth renew` and a second probe before it counts
     as expired: on 2026-10-22..24 a stale-but-renewable denon82 session read AUTH-EXPIRED
     three nights running, and nothing short of a human re-login would have cleared it.
 
@@ -302,7 +302,7 @@ def probe_auth(profile: str) -> bool | None:
     """
 
     def status() -> int:
-        cmd = [sys.executable, "-m", "gflow_cli", "auth", "status", "--profile", profile]
+        cmd = [sys.executable, "-m", "supra", "auth", "status", "--profile", profile]
         return _run(cmd).returncode
 
     rc = status()
@@ -310,7 +310,7 @@ def probe_auth(profile: str) -> bool | None:
         return True
     if rc == _NO_AUTH_VERDICT_RC:
         return None
-    _run([sys.executable, "-m", "gflow_cli", "auth", "renew", "--profile", profile])
+    _run([sys.executable, "-m", "supra", "auth", "renew", "--profile", profile])
     rc = status()
     if rc == _NO_AUTH_VERDICT_RC:
         return None
@@ -510,8 +510,8 @@ def model_drift_section(profile: str) -> str:
     Never raises.
     """
     try:
-        from gflow_cli.config import get_settings  # noqa: PLC0415
-        from gflow_cli.services import doctor  # noqa: PLC0415
+        from supra.config import get_settings  # noqa: PLC0415
+        from supra.services import doctor  # noqa: PLC0415
 
         [finding] = doctor.check_model_catalog(get_settings(), profile)
         return f"#### MODEL-DRIFT {finding.severity.upper()}\n\n{finding.summary}"
@@ -523,7 +523,7 @@ def model_drift_section(profile: str) -> str:
 
 
 def publish(issue: int, state: str, body: str, stamp: str, dry_run: bool) -> None:
-    title = f"[{state}] gflow nightly canary — {stamp}"
+    title = f"[{state}] supra nightly canary — {stamp}"
     if dry_run:
         print(f"--- DRY RUN: would set title ---\n{title}\n--- would comment ---\n{body}\n")
         return
@@ -540,7 +540,7 @@ def publish(issue: int, state: str, body: str, stamp: str, dry_run: bool) -> Non
     print(f"published {state} to issue #{issue}")
 
 
-_REEXEC_GUARD = "GFLOW_CANARY_REEXECED"
+_REEXEC_GUARD = "SUPRA_CANARY_REEXECED"
 _SCRIPT_PATH = Path(__file__).resolve()
 
 
@@ -625,14 +625,14 @@ def main() -> int:
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    p.add_argument("--profile", default=os.environ.get("GFLOW_CLI_E2E_PROFILE", ""))
-    p.add_argument("--issue", type=int, default=int(os.environ.get("GFLOW_CANARY_ISSUE", 0)))
+    p.add_argument("--profile", default=os.environ.get("SUPRA_CLI_E2E_PROFILE", ""))
+    p.add_argument("--issue", type=int, default=int(os.environ.get("SUPRA_CANARY_ISSUE", 0)))
     p.add_argument(
         "--markers", default=DEFAULT_MARKERS, help="pytest -m expression ($0 tiers only)"
     )
     p.add_argument(
         "--project",
-        default=os.environ.get("GFLOW_CLI_E2E_PROJECT", ""),
+        default=os.environ.get("SUPRA_CLI_E2E_PROJECT", ""),
         help="a project the profile owns, for the selector-drift e2e (#1083)",
     )
     p.add_argument("--dry-run", action="store_true", help="execute, print payload, skip GitHub")
@@ -647,12 +647,12 @@ def main() -> int:
     if manual_only:
         raise SystemExit(
             f"--markers selects generation tiers {manual_only}. The canary never drives a "
-            "real generation unattended (#502); run those manually via /gflow:live-verify."
+            "real generation unattended (#502); run those manually via /supra:live-verify."
         )
     if not args.profile:
-        raise SystemExit("--profile (or GFLOW_CLI_E2E_PROFILE) is required")
+        raise SystemExit("--profile (or SUPRA_CLI_E2E_PROFILE) is required")
     if not args.issue and not args.dry_run:
-        raise SystemExit("--issue (or GFLOW_CANARY_ISSUE) is required; the canary never opens one")
+        raise SystemExit("--issue (or SUPRA_CANARY_ISSUE) is required; the canary never opens one")
 
     stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     digest_before = _script_digest() if args.pull else ""

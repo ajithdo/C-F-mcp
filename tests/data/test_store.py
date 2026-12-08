@@ -24,10 +24,10 @@ from typing import Any
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli import winsec
-from gflow_cli.data import store as store_module
-from gflow_cli.data.store import DataStore, Migration, _secure_store_files, inspect_schema
-from gflow_cli.errors import DataMigrationError, DataStoreError
+from supra import winsec
+from supra.data import store as store_module
+from supra.data.store import DataStore, Migration, _secure_store_files, inspect_schema
+from supra.errors import DataMigrationError, DataStoreError
 
 
 def _new_db(tmp_path: Path) -> Path:
@@ -175,8 +175,8 @@ def test_inspect_schema_missing_db_raises_datastore_error(tmp_path: Path) -> Non
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX mode bits")
 def test_open_creates_db_and_dir_owner_only(tmp_path: Path) -> None:
-    """gflow.db and its parent directory are owner-only (issue #1437)."""
-    db = tmp_path / "data" / "gflow.db"
+    """supra.db and its parent directory are owner-only (issue #1437)."""
+    db = tmp_path / "data" / "supra.db"
     old_umask = os.umask(0o022)
     try:
         with DataStore.open(db):
@@ -193,13 +193,13 @@ def test_open_creates_db_and_dir_owner_only(tmp_path: Path) -> None:
 def test_open_tightens_existing_files_but_not_the_directory(
     tmp_path: Path, dir_mode: int, loose: int
 ) -> None:
-    """GFLOW_CLI_DB_PATH may name a directory gflow does not own (issue #1437)."""
+    """SUPRA_CLI_DB_PATH may name a directory supra does not own (issue #1437)."""
     parent = tmp_path / "data"
     parent.mkdir()
-    db = parent / "gflow.db"
+    db = parent / "supra.db"
     with DataStore.open(db) as live:
         live.conn.execute("CREATE TABLE keep (x)")
-        files = [db, parent / "gflow.db-wal", parent / "gflow.db-shm"]
+        files = [db, parent / "supra.db-wal", parent / "supra.db-shm"]
         for file in files:
             file.chmod(loose)
         parent.chmod(dir_mode)
@@ -221,7 +221,7 @@ def test_files_are_owner_only_before_sqlite_connects(
         return real(path, **kwargs)
 
     monkeypatch.setattr(sqlite3, "connect", connect)
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     with DataStore.open(db):
         pass
     db.chmod(0o644)
@@ -232,7 +232,7 @@ def test_files_are_owner_only_before_sqlite_connects(
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX mode bits")
 def test_open_survives_a_failed_chmod(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     db.touch()
     db.chmod(0o644)
 
@@ -253,7 +253,7 @@ def test_open_survives_a_failed_chmod(tmp_path: Path, monkeypatch: pytest.Monkey
 def test_open_secures_the_target_of_a_symlinked_db(tmp_path: Path) -> None:
     target = tmp_path / "real" / "target.db"
     target.parent.mkdir()
-    link = tmp_path / "gflow.db"
+    link = tmp_path / "supra.db"
     link.symlink_to(target)
     files = [target, target.with_name("target.db-wal"), target.with_name("target.db-shm")]
     old_umask = os.umask(0o022)
@@ -273,8 +273,8 @@ def test_open_never_changes_something_that_is_not_the_database(tmp_path: Path) -
     other = tmp_path / "other.txt"
     other.touch()
     other.chmod(0o644)
-    (tmp_path / "gflow.db-shm").symlink_to(other)
-    with suppress(DataStoreError), DataStore.open(tmp_path / "gflow.db"):
+    (tmp_path / "supra.db-shm").symlink_to(other)
+    with suppress(DataStoreError), DataStore.open(tmp_path / "supra.db"):
         pass
     assert stat.S_IMODE(other.stat().st_mode) == 0o644
 
@@ -300,7 +300,7 @@ def test_open_on_a_blank_path_is_a_data_store_error(
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX mode bits")
 def test_a_second_open_keeps_the_first_connections_locks(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     outside = (
         "import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); "
         "c.execute('SELECT * FROM keep').fetchall(); c.close()"
@@ -310,14 +310,14 @@ def test_a_second_open_keeps_the_first_connections_locks(tmp_path: Path) -> None
         with DataStore.open(db):
             subprocess.run([sys.executable, "-c", outside, str(db)], check=True)  # noqa: S603
             # The outside close deletes the WAL only when it sees no lock of ours.
-            assert (tmp_path / "gflow.db-wal").exists()
+            assert (tmp_path / "supra.db-wal").exists()
 
 
 def test_another_thread_waits_until_the_new_file_is_closed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """On POSIX, closing any descriptor of a file drops the locks of the whole process."""
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     create = store_module._create_db_file
     others: list[threading.Thread] = []
     waited: list[bool] = []
@@ -349,7 +349,7 @@ def test_a_recreated_db_is_restricted_again(
         return real(args, **kwargs)
 
     monkeypatch.setattr(subprocess, "run", run)
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     for _ in range(2):
         with DataStore.open(db):
             pass
@@ -404,15 +404,15 @@ def test_open_restricts_the_db_but_not_its_neighbours(tmp_path: Path) -> None:
     neighbour.parent.mkdir()
     neighbour.touch()
     before = [_win_acl(tmp_path), _win_acl(neighbour)]
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     db.touch()  # an existing database
     with DataStore.open(db):
         pass
     assert [_win_acl(tmp_path), _win_acl(neighbour)] == before
     user = _win_current_user()
     _assert_single_user_acl(db, user)
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["gflow.db", "sub"]
-    with DataStore.open(tmp_path / "new" / "gflow.db"):
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["supra.db", "sub"]
+    with DataStore.open(tmp_path / "new" / "supra.db"):
         pass
     (tmp_path / "plain").mkdir()
     assert _win_acl(tmp_path / "new") == _win_acl(tmp_path / "plain")
@@ -430,9 +430,9 @@ def test_open_restricts_windows_wal_and_shm_on_open_and_reopen(tmp_path: Path) -
     neighbour.touch()
     before = [_win_acl(tmp_path), _win_acl(neighbour)]
     user = _win_current_user()
-    db = tmp_path / "gflow.db"
-    wal = db.with_name("gflow.db-wal")
-    shm = db.with_name("gflow.db-shm")
+    db = tmp_path / "supra.db"
+    wal = db.with_name("supra.db-wal")
+    shm = db.with_name("supra.db-shm")
 
     with DataStore.open(db) as live:
         assert wal.exists() and shm.exists()
@@ -464,9 +464,9 @@ def test_open_tightens_existing_loose_windows_wal_and_shm(tmp_path: Path) -> Non
     """Crash-leftover -wal/-shm files with Everyone read access are tightened (#1437)."""
     _grant_everyone_read(tmp_path)
     user = _win_current_user()
-    db = tmp_path / "gflow.db"
-    wal = db.with_name("gflow.db-wal")
-    shm = db.with_name("gflow.db-shm")
+    db = tmp_path / "supra.db"
+    wal = db.with_name("supra.db-wal")
+    shm = db.with_name("supra.db-shm")
 
     with DataStore.open(db):
         pass
@@ -489,9 +489,9 @@ def test_open_hardens_windows_sidecars_before_sqlite_connects(
     """Empty -wal/-shm files are created, restricted, and reused by SQLite (#1559)."""
     _grant_everyone_read(tmp_path)
     user = _win_current_user()
-    db = tmp_path / "gflow.db"
-    wal = db.with_name("gflow.db-wal")
-    shm = db.with_name("gflow.db-shm")
+    db = tmp_path / "supra.db"
+    wal = db.with_name("supra.db-wal")
+    shm = db.with_name("supra.db-shm")
     real_connect = sqlite3.connect
     pre_connect_ids: list[dict[str, tuple[int, int, int]]] = []
 
@@ -540,10 +540,10 @@ def test_open_restricts_sidecars_a_concurrent_close_removed_before_first_write(
     """Sidecars another connection's last close removed are restricted before migrations (#1559)."""
     _grant_everyone_read(tmp_path)
     user = _win_current_user()
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     if not fresh:
         DataStore.open(db).close()
-    sidecars = (db.with_name("gflow.db-wal"), db.with_name("gflow.db-shm"))
+    sidecars = (db.with_name("supra.db-wal"), db.with_name("supra.db-shm"))
     real_connect = sqlite3.connect
     real_apply = DataStore.apply_migrations
     checked: list[bool] = []
@@ -575,15 +575,15 @@ def test_precreated_sidecars_are_owner_only_before_any_icacls_pass(
     _grant_everyone_read(tmp_path)
     user = _win_current_user()
     monkeypatch.setattr(store_module, "harden_files_once", lambda _paths: True)
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _secure_store_files(db)
-    for name in ("gflow.db", "gflow.db-wal", "gflow.db-shm"):
+    for name in ("supra.db", "supra.db-wal", "supra.db-shm"):
         _assert_single_user_acl(db.with_name(name), user)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows DACLs")
 def test_create_owner_only_file_refuses_an_existing_name(tmp_path: Path) -> None:
-    existing = tmp_path / "gflow.db-wal"
+    existing = tmp_path / "supra.db-wal"
     existing.write_bytes(b"frames")
     with pytest.raises(FileExistsError):
         winsec.create_owner_only_file(str(existing))
@@ -593,7 +593,7 @@ def test_create_owner_only_file_refuses_an_existing_name(tmp_path: Path) -> None
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows DACLs")
 def test_create_owner_only_file_never_follows_a_dangling_symlink(tmp_path: Path) -> None:
     target = tmp_path / "elsewhere.txt"
-    link = tmp_path / "gflow.db-wal"
+    link = tmp_path / "supra.db-wal"
     try:
         link.symlink_to(target)
     except OSError as exc:
@@ -614,7 +614,7 @@ def test_failed_sidecar_create_logs_a_create_event(
 
     monkeypatch.setattr(store_module, "create_owner_only_file", refuse)
     monkeypatch.setattr(store_module, "harden_files_once", lambda _paths: True)
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     db.touch()
     with capture_logs() as logs:
         store_module._restrict_win32_sidecars(db, str(db))
@@ -632,7 +632,7 @@ def test_a_sidecar_that_appears_during_the_create_is_left_alone(
     monkeypatch.setattr(store_module, "create_owner_only_file", lost_race)
     hardened: list[tuple[str, ...]] = []
     monkeypatch.setattr(store_module, "harden_files_once", lambda paths: hardened.append(paths))
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     db.touch()
     with capture_logs() as logs:
         store_module._restrict_win32_sidecars(db, str(db))
@@ -677,12 +677,12 @@ def test_win32_open_creates_owner_only_then_restricts_around_connect(
 
     monkeypatch.setattr(sqlite3, "connect", connect)
     monkeypatch.setattr(DataStore, "apply_migrations", apply)
-    with DataStore.open(tmp_path / "gflow.db"):
+    with DataStore.open(tmp_path / "supra.db"):
         pass
     assert calls == [
-        "create gflow.db",
-        "create gflow.db-wal",
-        "create gflow.db-shm",
+        "create supra.db",
+        "create supra.db-wal",
+        "create supra.db-shm",
         "harden",
         "connect",
         "harden",
@@ -696,7 +696,7 @@ def test_win32_db_create_falls_back_to_a_plain_create(
 ) -> None:
     calls: list[str] = []
     _record_win32_creates(monkeypatch, calls, refuse_db=True)
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     with capture_logs() as logs:
         store_module._create_db_file(str(db))
     assert db.is_file()
@@ -708,7 +708,7 @@ def test_win32_db_create_never_falls_back_over_an_existing_file(
 ) -> None:
     calls: list[str] = []
     _record_win32_creates(monkeypatch, calls)
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     db.write_bytes(b"kept")
     with capture_logs() as logs, pytest.raises(FileExistsError):
         store_module._create_db_file(str(db))
@@ -733,7 +733,7 @@ def test_open_skips_same_identity_and_rehardens_externally_replaced_db(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Repeated open hits ACL cache; an externally replaced DB gets a fresh ACL."""
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     real_run = subprocess.run
     hardened: list[str] = []
 
@@ -763,7 +763,7 @@ def test_open_runs_whoami_at_most_once_across_reopens(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Reopening a closed store re-hardens recreated sidecars but spawns whoami.exe once."""
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     real_run = subprocess.run
     whoami_calls = 0
     icacls_calls = 0
@@ -806,13 +806,13 @@ def test_open_never_hardens_windows_non_db_or_symlink_targets(tmp_path: Path) ->
     other = tmp_path / "other.txt"
     other.touch()
     before_other = _win_acl(other)
-    sym_shm = tmp_path / "gflow.db-shm"
+    sym_shm = tmp_path / "supra.db-shm"
     try:
         sym_shm.symlink_to(other)
     except OSError as exc:
         pytest.skip(f"Windows symlink creation unavailable: {exc}")
 
-    with suppress(DataStoreError), DataStore.open(tmp_path / "gflow.db"):
+    with suppress(DataStoreError), DataStore.open(tmp_path / "supra.db"):
         pass
     assert _win_acl(other) == before_other
 
@@ -854,12 +854,12 @@ def test_open_never_hardens_windows_non_db_or_symlink_targets(tmp_path: Path) ->
 def test_open_hardens_sidecars_even_when_db_acl_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """An icacls failure on gflow.db (including cached failure) never skips -wal/-shm hardening."""
+    """An icacls failure on supra.db (including cached failure) never skips -wal/-shm hardening."""
     _grant_everyone_read(tmp_path)
     user = _win_current_user()
-    db = tmp_path / "gflow.db"
-    wal = db.with_name("gflow.db-wal")
-    shm = db.with_name("gflow.db-shm")
+    db = tmp_path / "supra.db"
+    wal = db.with_name("supra.db-wal")
+    shm = db.with_name("supra.db-shm")
     real_run = subprocess.run
 
     def fail_db_only(args: list[str], **kwargs: Any) -> Any:
@@ -889,7 +889,7 @@ def test_open_survives_a_failed_acl(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         raise OSError
 
     monkeypatch.setattr(winsec, "_current_user_sid", refuse)
-    with capture_logs() as logs, DataStore.open(tmp_path / "gflow.db"):
+    with capture_logs() as logs, DataStore.open(tmp_path / "supra.db"):
         pass
     acl_events = {
         "file_acl_failed",

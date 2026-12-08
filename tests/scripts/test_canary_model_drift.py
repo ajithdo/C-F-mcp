@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.services import doctor
+from supra.services import doctor
 
 
 def test_the_section_reports_the_check_for_the_canary_profile(

@@ -16,7 +16,7 @@ Costs 1 image generation (zero credit) (seed) + one veo-lite generation.
 
 Opt in with::
 
-    GFLOW_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e_video -v \\
+    SUPRA_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e_video -v \\
         tests/e2e/test_video_r2v_uuid_name_e2e.py
 """
 
@@ -27,19 +27,19 @@ from pathlib import Path
 import pytest
 import structlog
 
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.video import (
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.video import (
     Aspect,
     GenerateVideoRequest,
     Mode,
     VideoModel,
     VideoResult,
 )
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 from tests.e2e._redacted_env import RedactedEnv
 
-from .test_image_uuid_ref_e2e import _json_payload, _run_gflow
+from .test_image_uuid_ref_e2e import _json_payload, _run_supra
 
 pytestmark = pytest.mark.e2e
 
@@ -57,14 +57,14 @@ async def test_e2e_r2v_ref_resolved_from_catalog_uuid_display_name(
     """A catalog UUID's recorded display name drives an R2V picker attach."""
     import os
 
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
-    from gflow_cli.config import reset_settings
+    from supra.auth import profile_dir as _resolve_profile_dir
+    from supra.config import reset_settings
 
     out = tmp_path / "out"
-    profile_name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile_name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
 
     # 1+2. Seed image via subprocess, then read UUID -> displayName back from
-    # the isolated catalog DB (e2e_env's GFLOW_CLI_DB_PATH). Flow computes the
+    # the isolated catalog DB (e2e_env's SUPRA_CLI_DB_PATH). Flow computes the
     # caption asynchronously server-side, so a fresh generation's response
     # sometimes lacks workflows[].metadata.displayName and the recorder
     # (correctly) records no name — retry the seed a bounded number of times.
@@ -73,9 +73,9 @@ async def test_e2e_r2v_ref_resolved_from_catalog_uuid_display_name(
     seed_media_id = ""
     # Classic UI for the seed: the natively-agentic e2e account's agent
     # sometimes answers a t2i with a video (WireFormatError).
-    seed_env = e2e_env | {"GFLOW_CLI_PREFER_CLASSIC": "1"}
+    seed_env = e2e_env | {"SUPRA_CLI_PREFER_CLASSIC": "1"}
     for attempt in range(3):
-        seed = _run_gflow(
+        seed = _run_supra(
             [
                 "image",
                 "t2i",
@@ -97,7 +97,7 @@ async def test_e2e_r2v_ref_resolved_from_catalog_uuid_display_name(
         project_id = str(seed_payload.get("project_id") or "")
         assert project_id, f"seed payload carried no project_id: {seed_payload}"
 
-        with DataStore.open(Path(e2e_env["GFLOW_CLI_DB_PATH"])) as store:
+        with DataStore.open(Path(e2e_env["SUPRA_CLI_DB_PATH"])) as store:
             asset = DataRepository(store).get_asset_by_flow_media_id(profile_name, seed_media_id)
         assert asset is not None, f"seed asset {seed_media_id} missing from the catalog"
         name = asset.metadata_json.get("display_name")
@@ -115,8 +115,8 @@ async def test_e2e_r2v_ref_resolved_from_catalog_uuid_display_name(
     # 3. R2V in the SAME project, referencing the seed by its catalog name.
     # Undo the autouse `_isolate_settings` fixture so profile lookup resolves
     # to the real platformdirs path where the live session lives.
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
     reset_settings()
     e2e_profile_dir = _resolve_profile_dir(profile_name)
     if not e2e_profile_dir.exists():

@@ -1,8 +1,8 @@
-// Tool-selection eval for gflow's MCP server, with Claude Code as the host.
-// 1. MCPJam's MCPClientManager snapshots the REAL gflow tools/list over stdio.
+// Tool-selection eval for supra's MCP server, with Claude Code as the host.
+// 1. MCPJam's MCPClientManager snapshots the REAL supra tools/list over stdio.
 // 2. stub.mjs serves that snapshot and records calls instead of executing them.
 // 3. Each case runs `claude -p` (the user's subscription) against the stub only.
-// No gflow tool ever executes: $0 Flow credits, no browser. EvalTest/MCPJam Cloud unused.
+// No supra tool ever executes: $0 Flow credits, no browser. EvalTest/MCPJam Cloud unused.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -23,35 +23,35 @@ const { values: opt } = parseArgs({
   },
 });
 
-const venvBin = process.platform === "win32" ? join("Scripts", "gflow.exe") : join("bin", "gflow");
-const gflowBin = process.env.GFLOW_BIN ?? join(repo, ".venv", venvBin);
-if (!existsSync(gflowBin)) throw new Error(`gflow not found at ${gflowBin}; set GFLOW_BIN`);
+const venvBin = process.platform === "win32" ? join("Scripts", "supra.exe") : join("bin", "supra");
+const supraBin = process.env.SUPRA_BIN ?? join(repo, ".venv", venvBin);
+if (!existsSync(supraBin)) throw new Error(`supra not found at ${supraBin}; set SUPRA_BIN`);
 const outDir = join(repo, "scripts", "dev", "_spike_out", "mcpjam");
 const work = join(outDir, "work"); // empty cwd: no project CLAUDE.md / .mcp.json for the host
 mkdirSync(work, { recursive: true });
 
 // 1. Snapshot the live tool surface. cwd = outDir keeps the repo .env out; the SDK still
-// merges process.env, and $GFLOW_CLI_HOME/.env still loads (both harmless: tools/list only).
+// merges process.env, and $SUPRA_CLI_HOME/.env still loads (both harmless: tools/list only).
 const { MCPClientManager } = await import("@mcpjam/sdk");
 const manager = new MCPClientManager();
-await manager.connectToServer("gflow", { command: gflowBin, args: ["mcp", "run"], cwd: outDir, env: { PYTHONUTF8: "1" } });
+await manager.connectToServer("supra", { command: supraBin, args: ["mcp", "run"], cwd: outDir, env: { PYTHONUTF8: "1" } });
 let tools;
 try {
-  tools = (await manager.listTools("gflow")).tools;
+  tools = (await manager.listTools("supra")).tools;
   // Read-only lookups must answer with data, or the host stops to ask instead of acting.
   // list_tools is local + $0, so record its real reply; browser-backed reads get fixtures.
   const fixtures = {
-    gflow_list_tools: await manager.executeTool("gflow", "gflow_list_tools", {}),
-    gflow_auth_status: { content: [{ type: "text", text: JSON.stringify({ profile: "default", status: "valid", flow_host: "flow.google.com" }) }] },
-    gflow_character_list: { content: [{ type: "text", text: JSON.stringify({ characters: [
+    supra_list_tools: await manager.executeTool("supra", "supra_list_tools", {}),
+    supra_auth_status: { content: [{ type: "text", text: JSON.stringify({ profile: "default", status: "valid", flow_host: "flow.google.com" }) }] },
+    supra_character_list: { content: [{ type: "text", text: JSON.stringify({ characters: [
       { entity_id: "3f2a9c1e-7b4d-4e2a-9c1f-0d8e5b6a7c21", display_name: "Maya" },
       { entity_id: "9b1d4e7a-2c3f-4a5b-8d6e-1f0a2b3c4d5e", display_name: "Bob" },
     ] }) }] },
-    gflow_list_projects: { content: [{ type: "text", text: JSON.stringify({ projects: [{ id: "7f3e2a10-1c4b-4d5e-8f9a-0b1c2d3e4f50", name: "Demo", characters: ["Maya", "Bob"] }] }) }] },
+    supra_list_projects: { content: [{ type: "text", text: JSON.stringify({ projects: [{ id: "7f3e2a10-1c4b-4d5e-8f9a-0b1c2d3e4f50", name: "Demo", characters: ["Maya", "Bob"] }] }) }] },
   };
   writeFileSync(join(outDir, "fixtures.json"), JSON.stringify(fixtures, null, 2));
 } finally {
-  await manager.disconnectServer("gflow");
+  await manager.disconnectServer("supra");
 }
 const toolsFile = join(outDir, "tools.json");
 writeFileSync(toolsFile, JSON.stringify(tools, null, 2));
@@ -64,7 +64,7 @@ for (const k of Object.keys(hostEnv)) if (/^ANTHROPIC_/.test(k)) delete hostEnv[
 const logFile = join(outDir, "calls.jsonl");
 const mcpConfig = join(outDir, "mcp.json");
 writeFileSync(mcpConfig, JSON.stringify({
-  mcpServers: { gflow: { command: process.execPath, args: [join(here, "stub.mjs")], env: { STUB_TOOLS: toolsFile, STUB_LOG: logFile, STUB_FIXTURES: join(outDir, "fixtures.json") } } },
+  mcpServers: { supra: { command: process.execPath, args: [join(here, "stub.mjs")], env: { STUB_TOOLS: toolsFile, STUB_LOG: logFile, STUB_FIXTURES: join(outDir, "fixtures.json") } } },
 }));
 
 const cases = JSON.parse(readFileSync(opt.cases, "utf8")).filter((c) => !opt.only || c.id === opt.only);
@@ -77,7 +77,7 @@ for (const c of cases) {
     rmSync(logFile, { force: true });
     const r = spawnSync("claude", [
       "-p", c.prompt, "--model", opt.model, "--output-format", "json",
-      "--strict-mcp-config", "--mcp-config", mcpConfig, "--tools", "", "--allowedTools", "mcp__gflow",
+      "--strict-mcp-config", "--mcp-config", mcpConfig, "--tools", "", "--allowedTools", "mcp__supra",
       "--no-session-persistence",
     ], { cwd: work, env: hostEnv, encoding: "utf8", timeout: 180_000, input: "" }); // no shell: keeps "" and backslashes intact
     if (r.error) throw new Error(`claude -p did not run: ${r.error.message}`); // ENOENT/timeout: abort, not 60 blank misses
@@ -92,7 +92,7 @@ for (const c of cases) {
     // expected tool; with no expected tool, only a mutating call fails the case.
     const mutating = calls.filter((x) => /generate|upscale|download|_add|_rm|_apply|toggle|set_enabled/.test(x.toolName));
     const pick = c.tool ? calls.find((x) => x.toolName === c.tool) ?? calls[0] : mutating[0];
-    const call = pick && { ...pick, toolName: `mcp__gflow__${pick.toolName}` };
+    const call = pick && { ...pick, toolName: `mcp__supra__${pick.toolName}` };
     outcomes.push({ ...grade(c, call), calls: calls.map((x) => x.toolName), cost_usd: res.total_cost_usd, reply: res.result?.slice(0, 300) });
   }
   const passed = outcomes.filter((o) => o.pass).length;
@@ -109,7 +109,7 @@ writeFileSync(file, JSON.stringify({ host: "claude-code", model: opt.model, iter
 console.log(`report: ${file}`);
 
 function grade(c, call) {
-  const want = c.tool && `mcp__gflow__${c.tool}`;
+  const want = c.tool && `mcp__supra__${c.tool}`;
   const got = call ? `${call.toolName}(${JSON.stringify(call.arguments)})` : "no tool call";
   if (want === null) return { pass: !call, why: `expected no tool, got ${got}`, call };
   if (!call || call.toolName !== want) return { pass: false, why: `expected ${c.tool}, got ${got}`, call };

@@ -15,7 +15,7 @@ pages sending `COOP: same-origin` — and confirmed neither Flow host is in it
 (flow.google.com sends `same-origin-allow-popups`, labs.google sends none).
 
 WHY IMAGE FIRST, AND WHY VIDEO IS A SEPARATE QUESTION (`--mode video`). The image
-arm ran first because `gflow image t2i` spends **zero Veo credits** (AGENTS.md cost
+arm ran first because `supra image t2i` spends **zero Veo credits** (AGENTS.md cost
 table: `e2e_image` = "zero credits, daily cap"). Its pre-registration justified that
 with "if a push channel exists for progress it is overwhelmingly likely to be shared
 by both" — and the result **weakened that reasoning rather than confirming it**.
@@ -44,7 +44,7 @@ the data exists, because survey #1 could not prove that ordering and said so:
        Stop speculating about push for this surface; optimising the poll is the only
        lever, and any future "we could subscribe instead" is refuted.
   * A WebSocket opens at any point
-    -> gflow has never modelled a live channel. Record when it opens relative to
+    -> supra has never modelled a live channel. Record when it opens relative to
        submit, and whether the poll rpcids continue anyway (a channel the app opens
        but ignores is not a lever). This is a NEW capability lead.
   * A streaming content-type on a generation route
@@ -158,7 +158,7 @@ def _classify(ctype: str) -> str:
 
 async def run_once(client: Any, project_id: str, run: int, mode: str) -> dict[str, Any]:
     """Drive one real generation with the wire fully instrumented."""
-    from gflow_cli.api.transports import migrated_composer as mc
+    from supra.api.transports import migrated_composer as mc
 
     page = await client._checkout_page()  # type: ignore[attr-defined]  # noqa: SLF001
     t0 = time.monotonic()
@@ -318,7 +318,7 @@ async def run_once(client: Any, project_id: str, run: int, mode: str) -> dict[st
         await composer.ensure_editor(page, project_id)
         events.append({"t": round(time.monotonic() - t0, 3), "marker": "editor_ready"})
         if mode == "video":
-            from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoModel
+            from supra.api.video import GenerateVideoRequest, Mode, VideoModel
 
             # veo_3_1_lite (10 credits) and x1, pinned: with model=None the editor
             # submits on whatever tier it last remembered, possibly the 100-credit
@@ -337,7 +337,7 @@ async def run_once(client: Any, project_id: str, run: int, mode: str) -> dict[st
                 page, poll_timeout_s=600.0, on_started=None, project_id=project_id
             )
         else:
-            from gflow_cli.api.image import GenerateImageRequest
+            from supra.api.image import GenerateImageRequest
 
             request = GenerateImageRequest(prompt=PROMPT)
             await composer.apply_image_settings(page, request)

@@ -56,8 +56,8 @@ import httpx
 sys.path.insert(0, str(Path(__file__).parent))
 from spike_direct_writes_1227 import Wire, listing, title_of  # noqa: E402
 
-from gflow_cli.api import flow_wire as fw  # noqa: E402
-from gflow_cli.config import get_settings  # noqa: E402
+from supra.api import flow_wire as fw  # noqa: E402
+from supra.config import get_settings  # noqa: E402
 
 OUT = Path("scripts/dev/_spike_out/1798")
 PREFIX = "spike1798-"
@@ -274,9 +274,9 @@ async def cmd_post_window(s: Session) -> None:
 
 
 async def cmd_page(profile: str) -> None:
-    from gflow_cli.api.client import FlowApiClient  # noqa: PLC0415
+    from supra.api.client import FlowApiClient  # noqa: PLC0415
 
-    os.environ["GFLOW_CLI_FLOW_HOST"] = "flow.google.com"  # skip the labs createProject POST
+    os.environ["SUPRA_CLI_FLOW_HOST"] = "flow.google.com"  # skip the labs createProject POST
     get_settings.cache_clear()
     assert get_settings().flow_host == "flow.google.com"
     title = f"{PREFIX}page-{secrets.token_hex(3)}"

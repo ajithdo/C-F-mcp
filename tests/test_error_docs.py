@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """RFC 9457 ``docs`` pointer mapping and resolution contracts (#1604).
 
-Every error `type` URI (both GFlowError subclasses and hand-built MCP/CLI/worker
+Every error `type` URI (both SupraError subclasses and hand-built MCP/CLI/worker
 envelopes documented in docs/ERRORS.md) must map to a real topic in ``docs_catalog``
 that fits cleanly inside the MCP per-topic byte cap without truncation.
 """
@@ -12,8 +12,8 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from gflow_cli import docs_catalog
-from gflow_cli.error_docs import (
+from supra import docs_catalog
+from supra.error_docs import (
     DEFAULT_ERROR_TOPIC,
     ERROR_TYPE_TO_TOPIC,
     cli_docs_pointer,
@@ -21,8 +21,8 @@ from gflow_cli.error_docs import (
     topic_for_type,
     with_mcp_docs,
 )
-from gflow_cli.errors import _CORE_V2_EXIT_CODES, EXIT_CODE_MAP, legacy_exit_code_for
-from gflow_cli.mcp.resources import MCP_DOC_SLUGS
+from supra.errors import _CORE_V2_EXIT_CODES, EXIT_CODE_MAP, legacy_exit_code_for
+from supra.mcp.resources import MCP_DOC_SLUGS
 from tests._error_classes import all_error_classes
 
 _REPO = Path(__file__).resolve().parents[1]
@@ -33,16 +33,16 @@ _MCP_DOC_CAP_BYTES = 64 * 1024
 
 def _documented_type_uris() -> set[str]:
     text = _ERRORS_MD.read_text(encoding="utf-8")
-    return set(re.findall(r"`(https://gflow-cli\.dev/errors/[a-z0-9-]+)`", text))
+    return set(re.findall(r"`(https://ajithdo\.github\.io/C-F-mcp/errors/[a-z0-9-]+)`", text))
 
 
-def test_every_gflow_error_subclass_has_explicit_doc_topic() -> None:
+def test_every_supra_error_subclass_has_explicit_doc_topic() -> None:
     missing = [
         cls.__name__
         for cls in all_error_classes()
         if cls.problem_type != "about:blank" and cls.problem_type not in ERROR_TYPE_TO_TOPIC
     ]
-    assert not missing, f"GFlowError subclasses missing ERROR_TYPE_TO_TOPIC entry: {missing}"
+    assert not missing, f"SupraError subclasses missing ERROR_TYPE_TO_TOPIC entry: {missing}"
 
 
 def test_every_errors_md_type_uri_has_explicit_doc_topic() -> None:
@@ -90,19 +90,25 @@ def test_every_mapped_topic_mentions_its_error() -> None:
 def test_unknown_type_falls_back_to_errors_topic() -> None:
     assert topic_for_type(None) == DEFAULT_ERROR_TOPIC
     assert topic_for_type("about:blank") == DEFAULT_ERROR_TOPIC
-    assert topic_for_type("https://gflow-cli.dev/errors/nonexistent") == DEFAULT_ERROR_TOPIC
-    assert cli_docs_pointer("about:blank") == f"gflow docs {DEFAULT_ERROR_TOPIC}"
     assert (
-        mcp_docs_pointer("https://gflow-cli.dev/errors/nonexistent")
-        == f"gflow://docs/{DEFAULT_ERROR_TOPIC}"
+        topic_for_type("https://ajithdo.github.io/C-F-mcp/errors/nonexistent")
+        == DEFAULT_ERROR_TOPIC
+    )
+    assert cli_docs_pointer("about:blank") == f"supra docs {DEFAULT_ERROR_TOPIC}"
+    assert (
+        mcp_docs_pointer("https://ajithdo.github.io/C-F-mcp/errors/nonexistent")
+        == f"supra://docs/{DEFAULT_ERROR_TOPIC}"
     )
 
 
 def test_with_mcp_docs_normalizes_surface_pointer() -> None:
-    cli_env = {"type": "https://gflow-cli.dev/errors/auth-expired", "docs": "gflow docs wrong"}
+    cli_env = {
+        "type": "https://ajithdo.github.io/C-F-mcp/errors/auth-expired",
+        "docs": "supra docs wrong",
+    }
     mcp_env = with_mcp_docs(cli_env)
-    assert mcp_env["docs"] == "gflow://docs/authentication"
-    assert cli_env["docs"] == "gflow docs wrong"
+    assert mcp_env["docs"] == "supra://docs/authentication"
+    assert cli_env["docs"] == "supra docs wrong"
 
 
 def _expand_code_tokens(cell: str) -> set[int]:

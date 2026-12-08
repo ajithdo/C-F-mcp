@@ -1,6 +1,6 @@
 # E2E Testing Strategy
 
-`gflow-cli` tests the real Google Flow API by necessity — the project drives a
+`supra` tests the real Google Flow API by necessity — the project drives a
 live browser session and there is no publicly-documented mock API. This document
 explains the layered testing strategy, how to run each layer, what it costs, and
 how to extend it.
@@ -9,7 +9,7 @@ how to extend it.
 
 ## Layer model
 
-Rather than a flat test pyramid, gflow-cli uses a **Cost–Risk Matrix** with five
+Rather than a flat test pyramid, supra uses a **Cost–Risk Matrix** with five
 layers. The dominant constraint is not developer time or CI compute but
 **external credit burn + API fragility**.
 
@@ -63,11 +63,11 @@ exactly the cost tier you can afford:
 |---|---|---|---|
 | `e2e_auth` | 0 | < 30 s | auth/session/health-check — always safe to run |
 | `e2e_telemetry` | 0 | < 60 s | usage telemetry against an installed wheel — zero credits, no browser, no Flow account |
-| `e2e_update` | 0 | < 120 s | `gflow update` through real installers in tmp venvs (needs the network for index dependencies, keeps pip and uv caches under tmp) — zero credits, no browser, no Flow account |
-| `e2e_config` | 0 | < 60 s | `gflow config` against an installed wheel — zero credits, no browser, no Flow account |
+| `e2e_update` | 0 | < 120 s | `supra update` through real installers in tmp venvs (needs the network for index dependencies, keeps pip and uv caches under tmp) — zero credits, no browser, no Flow account |
+| `e2e_config` | 0 | < 60 s | `supra config` against an installed wheel — zero credits, no browser, no Flow account |
 | `e2e_media` | 0 | < 120 s | Local media commands (`video assemble`, `video captions`) against an installed wheel on generated H264/AAC clips — zero credits, no browser, no Flow account |
 | `e2e_tts` | 0 Flow credits; provider network use may apply | 1–5 min | Edge or Gemini narration through installed CLI/MCP, followed by local voiceover assembly — no browser or Flow account |
-| `e2e_audio` | 0 Flow credits; ~20 ElevenLabs credits per test | 1–3 min | `gflow audio generate` of one 2 s sound through installed CLI/MCP, checked with ffprobe and the manifest — opt in with `GFLOW_CLI_E2E_RUN_AUDIO=1` and `ELEVENLABS_API_KEY`; needs `ffprobe` on `PATH`, which the test checks before its paid request; no browser or Flow account |
+| `e2e_audio` | 0 Flow credits; ~20 ElevenLabs credits per test | 1–3 min | `supra audio generate` of one 2 s sound through installed CLI/MCP, checked with ffprobe and the manifest — opt in with `SUPRA_CLI_E2E_RUN_AUDIO=1` and `ELEVENLABS_API_KEY`; needs `ffprobe` on `PATH`, which the test checks before its paid request; no browser or Flow account |
 | `e2e_image` | **0** (daily cap) | 30–120 s | text-to-image or image-to-image golden path |
 | `e2e_batch` | **0** (daily cap) | 2–10 min | batch image generation |
 | `e2e_video` | ~1 Veo | 1–10 min | text-to-video or image-to-video |
@@ -84,8 +84,8 @@ media, so run the $0 test by its path (`pytest tests/e2e/test_catalog_aliases_e2
 ```
 e2e ─┬─ e2e_auth      (auth/session, health check — zero credits)
      ├─ e2e_telemetry (usage telemetry against an installed wheel — zero credits)
-     ├─ e2e_update    (gflow update in tmp venvs — zero credits)
-     ├─ e2e_config    (gflow config in an installed wheel — zero credits)
+     ├─ e2e_update    (supra update in tmp venvs — zero credits)
+     ├─ e2e_config    (supra config in an installed wheel — zero credits)
      ├─ e2e_media     (local media commands — zero credits)
      ├─ e2e_tts       (network TTS providers; zero Flow credits)
      ├─ e2e_audio     (ElevenLabs sound generation; provider credits, zero Flow credits)
@@ -172,25 +172,25 @@ test, not a mocked proxy — the Bug Lane's step 5.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GFLOW_CLI_E2E_PROFILE` | *(unset)* | Master gate: name of a logged-in Chromium profile. **Required for Layers 3–4.** |
-| `GFLOW_CLI_E2E_PROJECT` | *(unset)* | An existing Flow project id on that profile. Tests that need a project read it; several skip without it. In `tests/e2e/test_mcp_wait_false_bdd.py` it is optional: set, the completing `wait=false` job generates into it instead of creating a project (the run prints which, with `-s`); the mid-job close scenario always creates one. The same file's zero-cost scenario checks the `wait` description in `tools/list` against `tests/mcp/_wait_contract.py` (#481). |
-| `GFLOW_CLI_E2E_RUN_TELEMETRY_UPLOAD` | `"0"` | Set to `"1"` to run the usage telemetry upload e2e against the live Cloudflare endpoint (requires `CLOUDFLARE_ACCOUNT_ID`, an endpoint checkout, and `npx wrangler`). |
-| `GFLOW_CLI_E2E_TELEMETRY_ENDPOINT_DIR` | `C:\development\github\gflow-telemetry-endpoint` | Path to a local `gflow-telemetry-endpoint` checkout for `tests/e2e/test_telemetry_upload_e2e.py` (used by `test_410_stops_the_client_for_good` and live D1 queries). If the directory or `npx wrangler` is absent, `test_410_stops_the_client_for_good` skips. |
-| `GFLOW_CLI_E2E_RUN_VIDEO` | `"0"` | Set to `"1"` to include video generation in the data-layer e2e run. Video is opt-in because Veo credits are the most expensive. |
-| `GFLOW_CLI_E2E_VIDEO_ASPECT` | `"landscape"` | Aspect ratio for video e2e: `landscape` or `portrait`. |
-| `GFLOW_CLI_E2E_VIDEO_MODEL` | `"veo-lite"` | Video model for the chain and transport i2v tests: a Veo 3.1 alias such as `veo-lite` (chains refuse Omni models). |
-| `GFLOW_CLI_E2E_VIDEO_DURATION` | `"4"` | Seconds of video to generate in i2v tests (minimum credit unit). |
-| `GFLOW_CLI_E2E_RUN_REFUSAL` | `"0"` | Set to `"1"` to run the migrated refusal e2e (`e2e_image`): one image submit goes out with its reCAPTCHA token corrupted so Flow refuses it, proving the refusal is reported as `WafRejectionError`. Zero credits, but a refused token can raise the profile's WAF score for hours, so run it **alone** and on a probe profile, never before other image tests in the same session. |
-| `GFLOW_CLI_E2E_RUN_CONSENT` | `"0"` | Set to `"1"` to run the upload consent e2e (#1496, `e2e_auth`, `tests/e2e/test_upload_consent_e2e.py`): with Flow's video consent key set to `"false"` an upload exits 46, then `gflow auth accept-upload-terms` records it and a second upload leaves the page. Zero credits (every upload request is aborted); needs `GFLOW_CLI_E2E_PROJECT` and `ffmpeg`. Opt-in because it changes the profile's consent; it restores the original value. |
-| `GFLOW_CLI_E2E_RUN_SLOW_LINK` | `"0"` | Set to `"1"` to run the slow-link project-create e2e (#1037, `e2e_auth`, `tests/e2e/test_project_create_slow_link_e2e.py`): it holds back Flow's create reply and checks that gflow returns the project it made, or exits 7 (not retryable) when it cannot tell. Zero credits; opt-in because each test leaves one empty project (`e2e-1037-*`, one untitled) and there is no delete route. |
-| `GFLOW_CLI_E2E_ZERO_BALANCE` | `"0"` | Set to `"1"` only on a profile whose Veo balance is exactly 0 to run the zero-balance credits e2e (#1632, `e2e_auth`, `tests/e2e/test_credits_mcp_e2e.py`): `gflow_get_credits` must report `credits: 0` on the direct and browser reads, and the pre-submit balance check must refuse with exit 37 before sending. Reads only, zero credits; opt-in because it fails on any funded profile. |
-| `GFLOW_CLI_E2E_RUN_ENTITY_PROV` | `"0"` | Set to `"1"` to run the entity-provenance e2e (#402) — asserts a generation Flow actually accepted records its `entity_ids` / `entity_names` in `operations.metadata_json`. Opt-in because it drives a real browser generation (no credit cost — images are free). |
-| `GFLOW_CLI_E2E_BATCH_MANIFEST` | `test_assets/sample_batch.tsv` | TSV manifest for the batch image e2e. |
-| `GFLOW_CLI_E2E_BATCH_JITTER` | `"1"` | Set to `"0"` to disable inter-request jitter in batch tests. |
-| `GFLOW_CLI_E2E_RPC_IMAGE` | *(unset)* | Path to an image you own, for `tests/e2e/test_migrated_rpc_readback_bdd.py` (#1009: a lost reply body is read back). Unset, that test **skips**. It creates one project, renames it and uploads this file; it spends no credits and no quota. |
-| `GFLOW_CLI_E2E_PROMPT` | *(safe default)* | Prompt override for the smoke test. |
-| `GFLOW_CLI_E2E_STALE_PROFILES` | *(unset)* | Comma-separated profiles whose session has **lapsed** (the credits read lands on a Google sign-in page, exit 3). Used by the session-renewal e2e (`e2e_auth`): index 0 drives `gflow_get_credits(refresh=true)`, index 1 drives `gflow credits user --refresh`, and index 2 drives `gflow auth renew`. Each is consumed by its first successful renewal, because a renewed session stays fresh for a while. A test whose profile is fresh **skips**; it never passes on a read that needed no renewal. `GFLOW_CLI_E2E_PROFILE` must also be set. |
-| `GFLOW_CLI_E2E_ABOUT_PROFILE` | *(unset)* | A profile Flow holds at its public `/about` page (see [KNOWN_ISSUES](../KNOWN_ISSUES.md)). `tests/e2e/test_auth_renew_e2e.py` asserts that `gflow auth renew` does **not** report it renewed. It skips if the profile reads a balance. |
+| `SUPRA_CLI_E2E_PROFILE` | *(unset)* | Master gate: name of a logged-in Chromium profile. **Required for Layers 3–4.** |
+| `SUPRA_CLI_E2E_PROJECT` | *(unset)* | An existing Flow project id on that profile. Tests that need a project read it; several skip without it. In `tests/e2e/test_mcp_wait_false_bdd.py` it is optional: set, the completing `wait=false` job generates into it instead of creating a project (the run prints which, with `-s`); the mid-job close scenario always creates one. The same file's zero-cost scenario checks the `wait` description in `tools/list` against `tests/mcp/_wait_contract.py` (#481). |
+| `SUPRA_CLI_E2E_RUN_TELEMETRY_UPLOAD` | `"0"` | Set to `"1"` to run the usage telemetry upload e2e against the live Cloudflare endpoint (requires `CLOUDFLARE_ACCOUNT_ID`, an endpoint checkout, and `npx wrangler`). |
+| `SUPRA_CLI_E2E_TELEMETRY_ENDPOINT_DIR` | `C:\development\github\supra-telemetry-endpoint` | Path to a local `supra-telemetry-endpoint` checkout for `tests/e2e/test_telemetry_upload_e2e.py` (used by `test_410_stops_the_client_for_good` and live D1 queries). If the directory or `npx wrangler` is absent, `test_410_stops_the_client_for_good` skips. |
+| `SUPRA_CLI_E2E_RUN_VIDEO` | `"0"` | Set to `"1"` to include video generation in the data-layer e2e run. Video is opt-in because Veo credits are the most expensive. |
+| `SUPRA_CLI_E2E_VIDEO_ASPECT` | `"landscape"` | Aspect ratio for video e2e: `landscape` or `portrait`. |
+| `SUPRA_CLI_E2E_VIDEO_MODEL` | `"veo-lite"` | Video model for the chain and transport i2v tests: a Veo 3.1 alias such as `veo-lite` (chains refuse Omni models). |
+| `SUPRA_CLI_E2E_VIDEO_DURATION` | `"4"` | Seconds of video to generate in i2v tests (minimum credit unit). |
+| `SUPRA_CLI_E2E_RUN_REFUSAL` | `"0"` | Set to `"1"` to run the migrated refusal e2e (`e2e_image`): one image submit goes out with its reCAPTCHA token corrupted so Flow refuses it, proving the refusal is reported as `WafRejectionError`. Zero credits, but a refused token can raise the profile's WAF score for hours, so run it **alone** and on a probe profile, never before other image tests in the same session. |
+| `SUPRA_CLI_E2E_RUN_CONSENT` | `"0"` | Set to `"1"` to run the upload consent e2e (#1496, `e2e_auth`, `tests/e2e/test_upload_consent_e2e.py`): with Flow's video consent key set to `"false"` an upload exits 46, then `supra auth accept-upload-terms` records it and a second upload leaves the page. Zero credits (every upload request is aborted); needs `SUPRA_CLI_E2E_PROJECT` and `ffmpeg`. Opt-in because it changes the profile's consent; it restores the original value. |
+| `SUPRA_CLI_E2E_RUN_SLOW_LINK` | `"0"` | Set to `"1"` to run the slow-link project-create e2e (#1037, `e2e_auth`, `tests/e2e/test_project_create_slow_link_e2e.py`): it holds back Flow's create reply and checks that supra returns the project it made, or exits 7 (not retryable) when it cannot tell. Zero credits; opt-in because each test leaves one empty project (`e2e-1037-*`, one untitled) and there is no delete route. |
+| `SUPRA_CLI_E2E_ZERO_BALANCE` | `"0"` | Set to `"1"` only on a profile whose Veo balance is exactly 0 to run the zero-balance credits e2e (#1632, `e2e_auth`, `tests/e2e/test_credits_mcp_e2e.py`): `supra_get_credits` must report `credits: 0` on the direct and browser reads, and the pre-submit balance check must refuse with exit 37 before sending. Reads only, zero credits; opt-in because it fails on any funded profile. |
+| `SUPRA_CLI_E2E_RUN_ENTITY_PROV` | `"0"` | Set to `"1"` to run the entity-provenance e2e (#402) — asserts a generation Flow actually accepted records its `entity_ids` / `entity_names` in `operations.metadata_json`. Opt-in because it drives a real browser generation (no credit cost — images are free). |
+| `SUPRA_CLI_E2E_BATCH_MANIFEST` | `test_assets/sample_batch.tsv` | TSV manifest for the batch image e2e. |
+| `SUPRA_CLI_E2E_BATCH_JITTER` | `"1"` | Set to `"0"` to disable inter-request jitter in batch tests. |
+| `SUPRA_CLI_E2E_RPC_IMAGE` | *(unset)* | Path to an image you own, for `tests/e2e/test_migrated_rpc_readback_bdd.py` (#1009: a lost reply body is read back). Unset, that test **skips**. It creates one project, renames it and uploads this file; it spends no credits and no quota. |
+| `SUPRA_CLI_E2E_PROMPT` | *(safe default)* | Prompt override for the smoke test. |
+| `SUPRA_CLI_E2E_STALE_PROFILES` | *(unset)* | Comma-separated profiles whose session has **lapsed** (the credits read lands on a Google sign-in page, exit 3). Used by the session-renewal e2e (`e2e_auth`): index 0 drives `supra_get_credits(refresh=true)`, index 1 drives `supra credits user --refresh`, and index 2 drives `supra auth renew`. Each is consumed by its first successful renewal, because a renewed session stays fresh for a while. A test whose profile is fresh **skips**; it never passes on a read that needed no renewal. `SUPRA_CLI_E2E_PROFILE` must also be set. |
+| `SUPRA_CLI_E2E_ABOUT_PROFILE` | *(unset)* | A profile Flow holds at its public `/about` page (see [KNOWN_ISSUES](../KNOWN_ISSUES.md)). `tests/e2e/test_auth_renew_e2e.py` asserts that `supra auth renew` does **not** report it renewed. It skips if the profile reads a balance. |
 
 ---
 
@@ -200,18 +200,18 @@ test, not a mocked proxy — the Bug Lane's step 5.
 
 ```bash
 # All fast tests; excludes e2e, smoke, and live
-uv run pytest -m "not e2e and not smoke and not live" -q --cov=gflow_cli
+uv run pytest -m "not e2e and not smoke and not live" -q --cov=supra
 ```
 
 ### Layer 3 — Smoke
 
 > **Requires a real authenticated profile.** Smoke tests will skip automatically
-> if `GFLOW_CLI_E2E_PROFILE` is not set or the named profile directory does not
+> if `SUPRA_CLI_E2E_PROFILE` is not set or the named profile directory does not
 > exist. They cannot be run in CI or any sandbox environment — a live Google
 > Flow session on a workstation or server with a headed browser is required.
 
 ```bash
-export GFLOW_CLI_E2E_PROFILE=<profile-name>
+export SUPRA_CLI_E2E_PROFILE=<profile-name>
 
 # All smoke tests (includes the golden-path image test — zero credits)
 uv run pytest -m smoke -v
@@ -222,13 +222,13 @@ uv run pytest -m smoke tests/smoke/test_profile_account_smoke.py -v
 
 | Smoke test | Credits | Notes |
 |---|---|---|
-| `test_real_flow.py` | **0** (daily cap) | Full golden path; use `GFLOW_CLI_E2E_PROMPT` to override the prompt |
-| `test_profile_account_smoke.py` | **0** | Auth verification only; backfills `.gflow_account` for pre-v0.10 profiles |
+| `test_real_flow.py` | **0** (daily cap) | Full golden path; use `SUPRA_CLI_E2E_PROMPT` to override the prompt |
+| `test_profile_account_smoke.py` | **0** | Auth verification only; backfills `.supra_account` for pre-v0.10 profiles |
 
 ### Layer 4 — Cost-stratified e2e runs
 
 ```bash
-export GFLOW_CLI_E2E_PROFILE=<profile-name>
+export SUPRA_CLI_E2E_PROFILE=<profile-name>
 
 # Zero-credit sanity check (auth, health, DB not-found)
 uv run pytest -m "e2e_auth or (e2e and e2e_data and not e2e_image and not e2e_video)" -v
@@ -240,17 +240,17 @@ uv run pytest -m "e2e_image and not e2e_batch" -v
 uv run pytest -m "e2e_image" -v
 
 # Add video (1 Veo credit per test)
-GFLOW_CLI_E2E_RUN_VIDEO=1 uv run pytest -m "e2e_video" -v
+SUPRA_CLI_E2E_RUN_VIDEO=1 uv run pytest -m "e2e_video" -v
 
 # Full regression (everything)
-GFLOW_CLI_E2E_RUN_VIDEO=1 uv run pytest -m e2e -v
+SUPRA_CLI_E2E_RUN_VIDEO=1 uv run pytest -m e2e -v
 ```
 
 ### Pre-release gate (develop → main)
 
 ```bash
-export GFLOW_CLI_E2E_PROFILE=<profile-name>
-GFLOW_CLI_E2E_RUN_VIDEO=1 uv run pytest -m e2e -v -p no:cov
+export SUPRA_CLI_E2E_PROFILE=<profile-name>
+SUPRA_CLI_E2E_RUN_VIDEO=1 uv run pytest -m e2e -v -p no:cov
 ```
 
 See [DEVELOPMENT.md § E2e gate](DEVELOPMENT.md#e2e-gate-before-merging-develop--main).
@@ -275,7 +275,7 @@ a machine that might be off is self-DoS).
 |---|---|---|
 | `GREEN` | every selected $0 tier passed | none |
 | `RED` | auth healthy, a $0 tier failed | **real drift or regression** — triage |
-| `AUTH-EXPIRED` | session rot (expected) | `gflow auth login` |
+| `AUTH-EXPIRED` | session rot (expected) | `supra auth login` |
 | `DEFERRED` | nothing conclusive ran | fix the profile / config — says nothing about Flow |
 
 Splitting the last two out of `RED` is the point: `RED` must always mean "code or
@@ -285,9 +285,9 @@ a pure function with all four states covered in
 
 **Rot vs. drift is decided by a second probe, not by error names.** When a tier
 fails for a reason other than a profile precondition, the canary re-runs
-`gflow auth status`. Session still valid ⇒ the failure is
+`supra auth status`. Session still valid ⇒ the failure is
 drift (`RED`); session now dead ⇒ genuine rot (`AUTH-EXPIRED`). An exit 11 from
-`gflow auth status` (a held profile lock or another configuration error) is no verdict
+`supra auth status` (a held profile lock or another configuration error) is no verdict
 either way: before the run it makes the run `DEFERRED`, after it the run stays `RED`. The first live run
 proved why this matters: an `AuthExpiredError` on `project.createProject`
 *looked* exactly like session rot, but the session verified clean seconds later —
@@ -324,18 +324,18 @@ Two subtleties, both found by council review and both regression-tested:
 
 Because the issue carries a last-updated timestamp, a machine that was off is
 *visibly stale* — unlike a lingering green commit status, which lies. A stale title
-while `Get-ScheduledTaskInfo gflow-canary` shows recent runs with a non-zero
+while `Get-ScheduledTaskInfo supra-canary` shows recent runs with a non-zero
 `LastTaskResult` means the canary itself broke before publishing. A clone that lost
 its `.git` reports `DEFERRED` ("not a git checkout"), and the `gh` calls name the
 repository, so a broken checkout cannot silence the report. Re-cloning (then `uv sync`,
 since the task runs the clone's `.venv`) is the remedy, and it is safe: the canary's history
-(streak state, RED evidence, RPC archive) lives in `~/.gflow-canary/`, outside the checkout.
+(streak state, RED evidence, RPC archive) lives in `~/.supra-canary/`, outside the checkout.
 A clone set up before this location existed keeps that history in its `tmp/`
 (`canary-state.json`, `canary-red-*.xml`, `rpc-inventory/`); move those into
-`~/.gflow-canary/` once, before re-cloning. A `--dry-run` writes nothing there.
+`~/.supra-canary/` once, before re-cloning. A `--dry-run` writes nothing there.
 
 **A RED preserves its own evidence, logs included.** The run's JUnit is copied to
-`~/.gflow-canary/canary-red-<stamp>.xml` (the live one is overwritten nightly), and pytest runs
+`~/.supra-canary/canary-red-<stamp>.xml` (the live one is overwritten nightly), and pytest runs
 with `-o junit_logging=all` so that copy carries the captured structlog output, not
 just a traceback. This is not optional detail: the canary's failures reproduce only
 unattended, so whatever the run does not record cannot be recovered afterwards. For
@@ -350,7 +350,7 @@ profile paths, which the sanitization contract keeps off the public issue.
 Windows, exit `0xC0000005`, an access violation) can end the session before pytest writes its
 result, so the run has no counts. When pytest exits non-zero with no failing test recorded, the
 **Reason:** names the exit code, and a RED keeps the run's output, which holds pytest's
-faulthandler traceback, as `~/.gflow-canary/canary-red-<stamp>.log` (beside the `.xml` when
+faulthandler traceback, as `~/.supra-canary/canary-red-<stamp>.log` (beside the `.xml` when
 one was written). Such a RED records no failing test, so like AUTH-EXPIRED and DEFERRED it
 leaves the streak state untouched: the next run still compares its failing set with the last
 run that recorded one.
@@ -360,17 +360,17 @@ run that recorded one.
 `-m "e2e_auth or canary"`, $0. `e2e_auth` never mints a reCAPTCHA token, so the
 `canary` marker adds a pinned **image probe**: one plain `image t2i`, one
 `image generate --ref <local file>` (image-to-image), and one MCP
-`gflow_generate_image`. That is three images a night against the account's daily image
+`supra_generate_image`. That is three images a night against the account's daily image
 cap and zero credits, and it exercises the headless reCAPTCHA mint and the direct
 request that every generation depends on. A probe failure is a `RED` like any other.
 `tests/scripts/test_canary_selection.py` pins the list, so adding a test to it is a
 deliberate edit. Whatever `--markers` says, the runner appends
 `and not (e2e_video or e2e_batch or e2e_character or smoke)`, so a test tagged `e2e_auth`
-beside a credit tier is never selected, and it drops `GFLOW_CLI_E2E_RUN_VIDEO` from the
+beside a credit tier is never selected, and it drops `SUPRA_CLI_E2E_RUN_VIDEO` from the
 run's environment. The tier is capped at 100 minutes (the scheduled task's limit is two
 hours, so a capped run still publishes). A run that reaches the cap reports no counts, and
 its **Reason:** says it was stopped. Every other generation test (`e2e_image`,
-`e2e_video`, `smoke`) stays **strictly manual** via `/gflow:live-verify`: no unattended
+`e2e_video`, `smoke`) stays **strictly manual** via `/supra:live-verify`: no unattended
 credit spend on a personal account.
 
 ### Run it
@@ -385,7 +385,7 @@ Generation markers (`e2e_image`, `e2e_video`, `e2e_batch`, `e2e_character`,
 generation tier unattended. (Only `e2e_video` spends credits; the image tiers are
 refused because 100+ tests would exhaust the daily image cap, not because they bill.)
 The three-image `canary` probe above is the only generation it runs. Run the rest
-manually via `/gflow:live-verify`.
+manually via `/supra:live-verify`.
 
 ### Schedule it
 
@@ -429,7 +429,7 @@ four modules plus one unknown name with HTTP 404 for the whole bundle, not a bun
 with that module left out, so any module rename reads `MODULES-CHANGED`.
 
 **Per-build archive (S3, #1223).** On the first real nightly run that sees a build label,
-the check writes `~/.gflow-canary/rpc-inventory/<build>.json`: the build's full
+the check writes `~/.supra-canary/rpc-inventory/<build>.json`: the build's full
 descriptor id list, the modules used, and the ids added and removed since the previous
 first-seen build. The comment carries the same diff. The archive is local and lives
 outside the checkout, so re-cloning the canary never deletes it.
@@ -445,9 +445,9 @@ comment publishes only the build label, ids and counts, and an error by its clas
 
 ## Selector drift check (#563, moved to the canary in #1083)
 
-The canary answers *"does gflow still work on the maintainer's cohort?"*; the drift check
+The canary answers *"does supra still work on the maintainer's cohort?"*; the drift check
 answers *"which Flow DOM selector moved?"*. It grades the structured selector inventory in
-`gflow_cli.flow_selectors` against a live editor: **$0**, never submits, never selects a
+`supra.flow_selectors` against a live editor: **$0**, never submits, never selects a
 model.
 
 **Where it runs.** `tests/e2e/test_migrated_selector_drift_e2e.py` (`e2e_auth`) grades the
@@ -499,7 +499,7 @@ tests/
     │                                     #   e2e_env (shared fixtures)
     ├── test_auth_verification_e2e.py     # [e2e, e2e_auth]
     ├── test_migrated_selector_drift_e2e.py # [e2e, e2e_auth] registry vs flow.google.com — 0 credits
-    ├── test_auth_renew_e2e.py            # [e2e, e2e_auth] `gflow auth renew` leaf — 0 credits
+    ├── test_auth_renew_e2e.py            # [e2e, e2e_auth] `supra auth renew` leaf — 0 credits
     ├── test_credits_refresh_e2e.py       # [e2e, e2e_auth] `--refresh` on CLI + MCP — 0 credits
     ├── test_credits_wire_bdd.py          # [e2e, e2e_auth] credits read with no browser, fallback (#1229) — 0 credits
     ├── test_transports_e2e.py            # [e2e, e2e_{auth,image,batch,video}]
@@ -516,7 +516,7 @@ tests/
 e2e failure as a **SKIP** when it was caused by Flow serving its public `/about`
 landing. That is a missing precondition — the account cannot reach Flow, so no
 browser-driving test can exercise anything — and it is *account-scoped*, not a
-product failure. Measured 2026-09-20: `gflow project create` succeeded on two
+product failure. Measured 2026-09-20: `supra project create` succeeded on two
 profiles and failed only on the canary's in the same minute (#888).
 
 It is a hook rather than a decorator because the affected tests fail in three
@@ -538,7 +538,7 @@ Two constraints keep it from becoming a way to hide regressions:
 ### Diagnosing a surface Flow has retired
 
 `test_retired_labs_route_diagnosis_e2e.py` (marker `e2e_auth`, **0 credits**,
-one read-only GET) guards what gflow *says* when a labs tRPC route answers
+one read-only GET) guards what supra *says* when a labs tRPC route answers
 `404 "Flow RPCs have been deprecated and disabled"` — that it names the retired
 route instead of telling the user to check a payload that is fine, simplify a
 prompt that does not exist, or file a bug for a condition Flow documents in the
@@ -578,12 +578,12 @@ field bundle a user emails), which is unit-covered offline by
 | File | Credits | What it verifies |
 |------|---------|-----------------|
 | `test_real_flow.py` | **0** | Golden path: open Flow, submit prompt, save PNG, check dimensions |
-| `test_profile_account_smoke.py` | 0 | `.gflow_account` file present + valid email; `list_profiles()` surfaces `google_account`; `gflow auth list --json` includes the field |
+| `test_profile_account_smoke.py` | 0 | `.supra_account` file present + valid email; `list_profiles()` surfaces `google_account`; `supra auth list --json` includes the field |
 
 > **Real environment required.** Both smoke tests require a profile that has been
-> authenticated with `gflow auth login` against real Google Flow. They cannot run in
+> authenticated with `supra auth login` against real Google Flow. They cannot run in
 > a sandbox, CI, or any environment without a live Google session.
-> Set `GFLOW_CLI_E2E_PROFILE=<name>` to the name of a logged-in profile before running.
+> Set `SUPRA_CLI_E2E_PROFILE=<name>` to the name of a logged-in profile before running.
 > See [AUTHENTICATION.md § Session storage](AUTHENTICATION.md#session-storage) for
 > where profile directories live on each OS.
 
@@ -601,9 +601,9 @@ All fixtures live in `tests/e2e/conftest.py` unless noted.
 
 | Fixture | Description |
 |---|---|
-| `e2e_profile_dir` | Resolves `GFLOW_CLI_E2E_PROFILE` → `Path`. Skips if unset or absent. Use in all tests that need a live authenticated session. |
-| `e2e_nosession_profile` | Creates a fresh UUID-named empty profile dir inside gflow home. For testing the "no session" path without spending credits. Tears down in `finally` with Windows-lock delay. |
-| `e2e_env` | Builds an isolated subprocess environment: temp SQLite DB + temp output dir + active profile. Use for tests that drive `gflow` via subprocess. It sets no log level or format, so the child logs at the CLI's default, WARNING, unless the developer's environment says otherwise. A test that reads INFO events from the child's stderr adds `"GFLOW_CLI_LOG_LEVEL": "INFO"` and `"GFLOW_CLI_LOG_FORMAT": "json"` to its env. `tests/test_e2e_log_level.py` checks the common form, a module that splits the child's stderr into lines and reads their `"event"` (#1332). |
+| `e2e_profile_dir` | Resolves `SUPRA_CLI_E2E_PROFILE` → `Path`. Skips if unset or absent. Use in all tests that need a live authenticated session. |
+| `e2e_nosession_profile` | Creates a fresh UUID-named empty profile dir inside supra home. For testing the "no session" path without spending credits. Tears down in `finally` with Windows-lock delay. |
+| `e2e_env` | Builds an isolated subprocess environment: temp SQLite DB + temp output dir + active profile. Use for tests that drive `supra` via subprocess. It sets no log level or format, so the child logs at the CLI's default, WARNING, unless the developer's environment says otherwise. A test that reads INFO events from the child's stderr adds `"SUPRA_CLI_LOG_LEVEL": "INFO"` and `"SUPRA_CLI_LOG_FORMAT": "json"` to its env. `tests/test_e2e_log_level.py` checks the common form, a module that splits the child's stderr into lines and reads their `"event"` (#1332). |
 | `install_log_capture` | *(in `tests/conftest.py`)* Installs a fresh `structlog.LogCapture` + `merge_contextvars`. Use instead of defining a local `log_capture` fixture. |
 
 ---
@@ -612,7 +612,7 @@ All fixtures live in `tests/e2e/conftest.py` unless noted.
 
 1. **Single model, minimum parameters** — always use `--model narwhal`, `--count 1`
    for image tests; `--model veo-lite`, `--count 1` and no `--duration` for video (omitting it keeps the editor's current length, which is not always the shortest; where the account shows a duration control, `--duration 4` is cheapest. a test about one model's own behaviour pins that model instead, and a test about a model Flow retires skips from that date with `until_retired`, #1375).
-2. **Video is always opt-in** — `GFLOW_CLI_E2E_RUN_VIDEO` defaults to `"0"`. A
+2. **Video is always opt-in** — `SUPRA_CLI_E2E_RUN_VIDEO` defaults to `"0"`. A
    developer running `pytest -m e2e` will not burn Veo credits by accident.
 3. **Shared project for batch** — `--same-project` (always-on in the batch runner)
    shares one project across all rows. One project creation instead of N.
@@ -631,8 +631,8 @@ Every e2e test that writes output or touches a database uses an isolated
 environment:
 
 - **Output files** → `tmp_path` (pytest-managed, auto-cleaned)
-- **SQLite database** → `tmp_path / "gflow.db"` via `e2e_env` fixture
-- **Empty profile** → UUID-named dir inside gflow home via `e2e_nosession_profile`
+- **SQLite database** → `tmp_path / "supra.db"` via `e2e_env` fixture
+- **Empty profile** → UUID-named dir inside supra home via `e2e_nosession_profile`
 - **Authenticated profile** → read-only borrow via `e2e_profile_dir`; tests must
   never write to the real profile directory
 
@@ -678,44 +678,44 @@ This work is tracked in the project backlog.
 
 ## Catalog sync on `flow.google.com` — `tests/e2e/test_data_sync_captions_e2e.py`
 
-`gflow data sync --names` syncs captions and presence from each project's `Zzl0ze` listing
+`supra data sync --names` syncs captions and presence from each project's `Zzl0ze` listing
 (#1815). The test reads one project's real listing, seeds an isolated catalog with nameless
 rows plus one id Flow cannot list, and checks the captions, the ghost mark and a no-op second
 run. Zero credits, no browser. It uses the same project variable as the migrated-host tests
 and skips without it:
 
 ```bash
-GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid>     uv run pytest -m e2e_auth tests/e2e/test_data_sync_captions_e2e.py -v
+SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid>     uv run pytest -m e2e_auth tests/e2e/test_data_sync_captions_e2e.py -v
 ```
 
 ## Migrated host (`flow.google.com`) — `tests/e2e/test_migrated_host_e2e.py`
 
 Google is moving accounts onto `flow.google.com` (#639). Under the default
-`GFLOW_CLI_FLOW_HOST=auto` every `video t2v` with an existing project runs on the
+`SUPRA_CLI_FLOW_HOST=auto` every `video t2v` with an existing project runs on the
 new host, on moved and unmoved accounts alike, so these tests hold for any
 logged-in profile. They need a project id on that host:
 
 ```bash
-GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \
+SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \
     uv run pytest -m e2e tests/e2e/test_migrated_host_e2e.py -v
 ```
 
 | Test | Marker | Cost | Proves |
 |---|---|---|---|
 | `test_e2e_migrated_host_serves_this_account` | `e2e_auth` | 0 | a direct load of `flow.google.com/project/<id>` renders the migrated editor for this account |
-| `test_e2e_kill_switch_keeps_exit_36_on_a_moved_account` | `e2e_auth` | 0 | `GFLOW_CLI_FLOW_HOST=labs.google` still yields the distinct exit 36 on a moved account (skips on an unmoved one) |
+| `test_e2e_kill_switch_keeps_exit_36_on_a_moved_account` | `e2e_auth` | 0 | `SUPRA_CLI_FLOW_HOST=labs.google` still yields the distinct exit 36 on a moved account (skips on an unmoved one) |
 | `test_e2e_t2v_runs_on_flow_google_com_by_default` | `e2e_video` | 1 clip (12 credits measured) | `migrated.dispatch` → `submit_observed` → `result`, a real mp4 (`ftyp`), recorder-visible ids |
 
-`GFLOW_CLI_E2E_FLOW_HOST` overrides the routing for the paid test (e.g.
-`flow.google.com` to force it). `GFLOW_CLI_E2E_VIDEO_DURATION` is honoured when set,
+`SUPRA_CLI_E2E_FLOW_HOST` overrides the routing for the paid test (e.g.
+`flow.google.com` to force it). `SUPRA_CLI_E2E_VIDEO_DURATION` is honoured when set,
 but on the migrated t2v and i2v tests an unset value sends **no** duration, so the editor
 keeps the length it currently holds. Cohorts whose settings pane shows no duration row for the default model
 refuse a forced length with a $0 exit 11 (#650, #948).
 
 `tests/e2e/test_video_t2v_e2e.py::test_t2v_on_flow_google_com_uploads_to_the_configured_storage_uri`
-(`e2e_video`, 1 clip, `GFLOW_CLI_E2E_RUN_VIDEO=1`) also needs
-`GFLOW_CLI_E2E_STORAGE_URI`. Point it at a bucket you control, for example
-`s3://gflow-test/gflow/` on the local RustFS stack with `AWS_ENDPOINT_URL`,
+(`e2e_video`, 1 clip, `SUPRA_CLI_E2E_RUN_VIDEO=1`) also needs
+`SUPRA_CLI_E2E_STORAGE_URI`. Point it at a bucket you control, for example
+`s3://supra-test/supra/` on the local RustFS stack with `AWS_ENDPOINT_URL`,
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` exported. The test checks that a
 flow.google.com clip lands in that bucket (#1003).
 

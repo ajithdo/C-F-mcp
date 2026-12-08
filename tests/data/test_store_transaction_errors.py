@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import DataStoreError
+from supra.data.store import DataStore
+from supra.errors import DataStoreError
 
 
 @pytest.fixture

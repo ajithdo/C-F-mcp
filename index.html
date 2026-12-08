@@ -4,59 +4,59 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Open-source MCP server and CLI for Google Flow: Veo 3.1, Omni and Nano Banana from Claude Code, Cursor, Codex or the terminal, on your own Flow credits.">
-<link rel="canonical" href="https://ffroliva.github.io/gflow-cli/">
+<link rel="canonical" href="https://ajithdo.github.io/C-F-mcp/">
 <meta name="google-site-verification" content="N-39d2HUgQFtHIR74IujGpie5UeqZ3izSIob2wUslyY">
 <meta property="og:type" content="website">
-<meta property="og:title" content="gflow-cli: MCP server and CLI for Google Flow (Veo 3.1)">
+<meta property="og:title" content="supra: MCP server and CLI for Google Flow (Veo 3.1)">
 <meta property="og:description" content="Generate Google Flow video and images from Claude, Cursor, Codex or the terminal. Free, MIT, on PyPI.">
-<meta property="og:url" content="https://ffroliva.github.io/gflow-cli/">
-<meta property="og:image" content="https://ffroliva.github.io/gflow-cli/og-image.png">
+<meta property="og:url" content="https://ajithdo.github.io/C-F-mcp/">
+<meta property="og:image" content="https://ajithdo.github.io/C-F-mcp/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="gflow-cli: Google Flow from your terminal and your AI agent. uv tool install gflow-cli">
+<meta property="og:image:alt" content="supra: Google Flow from your terminal and your AI agent. uv tool install git+https://github.com/ajithdo/C-F-mcp">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://ffroliva.github.io/gflow-cli/og-image.png">
+<meta name="twitter:image" content="https://ajithdo.github.io/C-F-mcp/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%AC%3C/text%3E%3C/svg%3E">
-<title>gflow-cli: MCP server and CLI for Google Flow (Veo 3.1)</title>
+<title>supra: MCP server and CLI for Google Flow (Veo 3.1)</title>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "name": "gflow-cli",
+      "name": "supra",
       "description": "Open-source MCP server and command-line tool that automates Google Flow: Veo 3.1 and Omni video, Nano Banana and Imagen images, from MCP clients such as Claude Code, Claude Desktop, Cursor and Codex, or from the terminal.",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "macOS, Windows, Linux",
       "softwareRequirements": "Python 3.11 or newer, Google Chrome, a Google account with Flow access",
       "inLanguage": "en",
       "featureList": [
-        "OpenAI-compatible image endpoint (gflow serve)",
+        "OpenAI-compatible image endpoint (supra serve)",
         "Spend lockout for agents (--no-spend) and a per-call credit cap (--max-credits)",
         "Video extend past 8 seconds, characters, video-to-video edit, upscale and captions"
       ],
-      "url": "https://ffroliva.github.io/gflow-cli/",
-      "downloadUrl": "https://pypi.org/project/gflow-cli/",
-      "installUrl": "https://pypi.org/project/gflow-cli/",
-      "sameAs": ["https://github.com/ffroliva/gflow-cli", "https://pypi.org/project/gflow-cli/"],
+      "url": "https://ajithdo.github.io/C-F-mcp/",
+      "downloadUrl": "https://github.com/ajithdo/C-F-mcp",
+      "installUrl": "https://github.com/ajithdo/C-F-mcp",
+      "sameAs": ["https://github.com/ajithdo/C-F-mcp", "https://github.com/ajithdo/C-F-mcp"],
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-      "author": {"@type": "Person", "name": "Flavio Oliva", "url": "https://github.com/ffroliva"}
+      "author": {"@type": "Person", "name": "Supra", "url": "https://github.com/ajithdo"}
     },
     {
       "@type": "FAQPage",
       "mainEntity": [
-        {"@type": "Question", "name": "Is gflow-cli an official Google tool?",
+        {"@type": "Question", "name": "Is supra an official Google tool?",
          "acceptedAnswer": {"@type": "Answer", "text": "No. It is an independent, MIT-licensed project that drives your own signed-in Google Flow session."}},
-        {"@type": "Question", "name": "Is this the gflow-cli package on npm or JSR?",
-         "acceptedAnswer": {"@type": "Answer", "text": "No. Other projects use the name, including Node.js packages on npm and JSR. This gflow-cli is the Python package on PyPI, maintained at github.com/ffroliva/gflow-cli and listed in the MCP Registry as io.github.ffroliva/gflow-cli."}},
+        {"@type": "Question", "name": "Is this the supra package on npm or JSR?",
+         "acceptedAnswer": {"@type": "Answer", "text": "No. Other projects use the name, including Node.js packages on npm and JSR. This supra is the Python package on PyPI, maintained at github.com/ajithdo/C-F-mcp and listed in the MCP Registry as io.github.ajithdo/supra."}},
         {"@type": "Question", "name": "Do I need a Gemini or Vertex AI API key?",
-         "acceptedAnswer": {"@type": "Answer", "text": "No. gflow-cli uses your Google account's Flow access and Flow credits, not the pay-per-use API."}},
+         "acceptedAnswer": {"@type": "Answer", "text": "No. supra uses your Google account's Flow access and Flow credits, not the pay-per-use API."}},
         {"@type": "Question", "name": "How do I connect Claude or Cursor to Google Flow?",
-         "acceptedAnswer": {"@type": "Answer", "text": "Install with uv tool install gflow-cli, sign in once with gflow auth login --browser chrome, then run gflow mcp setup (Claude Desktop), gflow mcp setup --target cursor, or install the Claude Code plugin."}},
+         "acceptedAnswer": {"@type": "Answer", "text": "Install with uv tool install git+https://github.com/ajithdo/C-F-mcp, sign in once with supra auth login --browser chrome, then run supra mcp setup (Claude Desktop), supra mcp setup --target cursor, or install the Claude Code plugin."}},
         {"@type": "Question", "name": "Can an AI agent spend my Flow credits without asking?",
-         "acceptedAnswer": {"@type": "Answer", "text": "Not when the server runs as gflow mcp run --no-spend: the credit-spending tools are never registered. Image generation spends no credits (it counts against a daily image quota); only video spends credits."}}
+         "acceptedAnswer": {"@type": "Answer", "text": "Not when the server runs as supra mcp run --no-spend: the credit-spending tools are never registered. Image generation spends no credits (it counts against a daily image quota); only video spends credits."}}
       ]
     }
   ]
@@ -203,28 +203,28 @@
 
 <header>
   <div class="wrap bar">
-    <span class="brand"><span class="caret">›</span> gflow-cli</span>
+    <span class="brand"><span class="caret">›</span> supra</span>
     <nav>
       <a href="#drive">Agent-driven</a>
       <a href="#features">Features</a>
       <a href="docs/">Docs</a>
-      <a href="https://github.com/ffroliva/gflow-cli">GitHub ↗</a>
+      <a href="https://github.com/ajithdo/C-F-mcp">GitHub ↗</a>
     </nav>
-    <a class="ghost-btn" href="https://github.com/ffroliva/gflow-cli">★ Star on GitHub</a>
+    <a class="ghost-btn" href="https://github.com/ajithdo/C-F-mcp">★ Star on GitHub</a>
   </div>
 </header>
 
 <main>
   <div class="wrap hero">
     <h1>The MCP server and CLI for Google Flow.<br><span class="amber">Drive it from your terminal, or let your AI assistant drive it.</span></h1>
-    <p class="lede">gflow-cli is an open-source MCP server and command-line tool for Google Flow, in beta: generate Veo 3.1 and Omni video and Nano Banana images instead of clicking through the web UI. Point Claude Code, Cursor, Codex, or VS Code at it and the agent picks the models, prompt tooling, and settings for you.</p>
+    <p class="lede">supra is an open-source MCP server and command-line tool for Google Flow, in beta: generate Veo 3.1 and Omni video and Nano Banana images instead of clicking through the web UI. Point Claude Code, Cursor, Codex, or VS Code at it and the agent picks the models, prompt tooling, and settings for you.</p>
 
-    <div class="term" role="img" aria-label="Terminal: an agent runs gflow to generate a Veo clip">
-      <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="term-title">claude · gflow mcp</span></div>
+    <div class="term" role="img" aria-label="Terminal: an agent runs supra to generate a Veo clip">
+      <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="term-title">claude · supra mcp</span></div>
       <div class="term-body" id="term">
         <span class="ln"><span class="out"># you, to your assistant:</span></span>
         <span class="ln"><span class="cmd">"make a 9:16 clip of a lighthouse in a storm, moody, slow push-in"</span></span>
-        <span class="ln" id="typed"><span class="prompt">gflow&nbsp;›</span> <span class="cmd" id="typetarget"></span><span class="cursor" id="cur"></span></span>
+        <span class="ln" id="typed"><span class="prompt">supra&nbsp;›</span> <span class="cmd" id="typetarget"></span><span class="cursor" id="cur"></span></span>
         <span class="ln reveal" style="display:none"><span class="out">  ↳ tool: creative-director  ·  model: veo-lite  ·  aspect: 9:16</span></span>
         <span class="ln reveal" style="display:none"><span class="out">  ↳ paced batch · reusing project · no re-upload</span></span>
         <span class="ln reveal" style="display:none"><span class="ok">  ✓ lighthouse_storm.mp4  ·  8s  ·  1080×1920</span></span>
@@ -232,16 +232,16 @@
     </div>
 
     <div class="cta-row">
-      <span class="install"><span><span class="p">$</span> uv tool install gflow-cli</span><button id="copy" aria-label="Copy install command">Copy</button></span>
+      <span class="install"><span><span class="p">$</span> uv tool install git+https://github.com/ajithdo/C-F-mcp</span><button id="copy" aria-label="Copy install command">Copy</button></span>
       <a class="btn primary" href="docs/">Get started →</a>
       <a class="btn line" href="https://www.youtube.com/shorts/SyJb2jfLMrw">▶ Watch the demo</a>
     </div>
 
     <p style="margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <a href="https://pypi.org/project/gflow-cli/"><img alt="Latest version on PyPI" src="https://img.shields.io/pypi/v/gflow-cli?label=pypi&amp;color=ffb03a&amp;labelColor=1c212a" height="20"></a>
-      <a href="https://github.com/ffroliva/gflow-cli/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ffroliva/gflow-cli?label=stars&amp;color=ffb03a&amp;labelColor=1c212a" height="20"></a>
-      <a href="https://github.com/ffroliva/gflow-cli/commits/develop"><img alt="Last commit" src="https://img.shields.io/github/last-commit/ffroliva/gflow-cli/develop?label=last%20commit&amp;color=ffb03a&amp;labelColor=1c212a" height="20"></a>
-      <a href="https://github.com/ffroliva/gflow-cli/blob/develop/LICENSE"><img alt="MIT licensed" src="https://img.shields.io/badge/license-MIT-ffb03a?labelColor=1c212a" height="20"></a>
+      <a href="https://github.com/ajithdo/C-F-mcp"><img alt="Latest version on PyPI" src="https://img.shields.io/pypi/v/supra?label=pypi&amp;color=ffb03a&amp;labelColor=1c212a" height="20"></a>
+      <a href="https://github.com/ajithdo/C-F-mcp/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ajithdo/C-F-mcp?label=stars&amp;color=ffb03a&amp;labelColor=1c212a" height="20"></a>
+      <a href="https://github.com/ajithdo/C-F-mcp/commits/develop"><img alt="Last commit" src="https://img.shields.io/github/last-commit/ajithdo/C-F-mcp/develop?label=last%20commit&amp;color=ffb03a&amp;labelColor=1c212a" height="20"></a>
+      <a href="https://github.com/ajithdo/C-F-mcp/blob/develop/LICENSE"><img alt="MIT licensed" src="https://img.shields.io/badge/license-MIT-ffb03a?labelColor=1c212a" height="20"></a>
     </p>
   </div>
 
@@ -250,9 +250,9 @@
       <div class="drive">
         <div class="sec-head">
           <h2>You describe it. The agent runs it.</h2>
-          <p>gflow-cli ships an MCP server, so an AI assistant connects to it natively, with no pasting docs and no copying commands back and forth. CLI-to-MCP parity is enforced in CI: anything the terminal can do, your assistant can do.</p>
+          <p>supra ships an MCP server, so an AI assistant connects to it natively, with no pasting docs and no copying commands back and forth. CLI-to-MCP parity is enforced in CI: anything the terminal can do, your assistant can do.</p>
           <ol class="steps">
-            <li><span class="n">01</span><div><b>gflow mcp setup</b><br><span>One command writes the server entry into Claude Desktop, Cursor, or VS Code.</span></div></li>
+            <li><span class="n">01</span><div><b>supra mcp setup</b><br><span>One command writes the server entry into Claude Desktop, Cursor, or VS Code.</span></div></li>
             <li><span class="n">02</span><div><b>Ask in plain language</b><br><span>The agent picks the Veo, Omni or Nano Banana model, the aspect and the prompt tooling.</span></div></li>
             <li><span class="n">03</span><div><b>Get files back</b><br><span>It runs the generation on your own Flow session and hands you the output.</span></div></li>
           </ol>
@@ -260,10 +260,10 @@
         <div class="term" aria-hidden="true">
           <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="term-title">~/.config · AGENTS.md</span></div>
           <div class="term-body">
-<span class="ln"><span class="out">$</span> <span class="cmd">gflow mcp run</span></span>
+<span class="ln"><span class="out">$</span> <span class="cmd">supra mcp run</span></span>
 <span class="ln"><span class="out">  serving 35 tools over stdio, including:</span></span>
-<span class="ln"><span class="ok">  • gflow_generate_image</span></span>
-<span class="ln"><span class="ok">  • gflow_generate_video</span></span>
+<span class="ln"><span class="ok">  • supra_generate_image</span></span>
+<span class="ln"><span class="ok">  • supra_generate_video</span></span>
 <span class="ln"><span class="out">  ready: your assistant can drive Flow.</span></span>
           </div>
         </div>
@@ -279,12 +279,12 @@
       </div>
       <div class="grid">
         <div class="cell"><code>--tool creative-director</code><h3>Prompt-crafting, built in</h3><p>Rewrites a terse line with Google's 5-component formula before a single credit is spent.</p></div>
-        <div class="cell"><code>gflow instructions</code><h3>Instruction cards</h3><p>Persistent, credit-free brief cards that steer look and tone across every generation.</p></div>
+        <div class="cell"><code>supra instructions</code><h3>Instruction cards</h3><p>Persistent, credit-free brief cards that steer look and tone across every generation.</p></div>
         <div class="cell"><code>reuse by UUID</code><h3>Reference an asset, don't re-upload</h3><p>Chain a still into a video by its id: no duplicate uploads, no shuffling files.</p></div>
-        <div class="cell"><code>gflow character create</code><h3>The same face, shot after shot</h3><p>Mint a Flow Character once and the same person carries across every generation, instead of re-rolling until the face matches.</p></div>
+        <div class="cell"><code>supra character create</code><h3>The same face, shot after shot</h3><p>Mint a Flow Character once and the same person carries across every generation, instead of re-rolling until the face matches.</p></div>
         <div class="cell"><code>exit 23</code><h3>A broken run costs a message, not credits</h3><p>A billed request is sent once and never retried automatically, and a drifting UI aborts with a distinct exit code instead of resubmitting into a stale state. Nothing generated, nothing spent.</p></div>
         <div class="cell"><code>nightly drift probe</code><h3>It notices when Flow moves</h3><p>A selector registry plus a nightly canary run against the live UI, so breakage is caught by a scheduled run rather than by your batch job.</p></div>
-        <div class="cell"><code>GFLOW_CLI_JITTER_RANGE</code><h3>Configurable batch pacing</h3><p>Tunable jitter between submissions to reduce rate limiting in multi-prompt runs.</p></div>
+        <div class="cell"><code>SUPRA_CLI_JITTER_RANGE</code><h3>Configurable batch pacing</h3><p>Tunable jitter between submissions to reduce rate limiting in multi-prompt runs.</p></div>
         <div class="cell"><code>movie.toml</code><h3>Multi-scene pipeline</h3><p>Direct a whole sequence from one manifest: chain clips, compose scenes, render.</p></div>
       </div>
     </div>
@@ -294,7 +294,7 @@
     <div class="wrap">
       <h2 class="sec-head" style="font-size:clamp(22px,3vw,28px)">Independent and in beta.</h2>
       <ul>
-        <li><span><strong>Not affiliated with Google.</strong> gflow-cli is an independent project. Flow, Veo, and Imagen are Google's.</span></li>
+        <li><span><strong>Not affiliated with Google.</strong> supra is an independent project. Flow, Veo, and Imagen are Google's.</span></li>
         <li><span><strong>Reverse-engineered.</strong> It drives Flow's private interfaces, so Google can change them without notice. Every release since v0.54.0 is live-verified against real Flow.</span></li>
         <li><span><strong>Runs a headed browser on your own Flow session.</strong> Treat it as your own account risk.</span></li>
         <li><span><strong>Needs a Google account with Flow access.</strong> Every video generation bills your own account's Flow credits; images spend none but count against a daily image quota.</span></li>
@@ -309,11 +309,11 @@
       </div>
       <a class="demo-card" href="https://www.youtube.com/shorts/SyJb2jfLMrw">
         <span class="play" aria-hidden="true">▶</span>
-        <span class="t"><b>Watch the 100-second demo</b><p>Generated end to end through gflow-cli, on YouTube Shorts.</p></span>
+        <span class="t"><b>Watch the 100-second demo</b><p>Generated end to end through supra, on YouTube Shorts.</p></span>
         <span class="btn line" aria-hidden="true">Open ↗</span>
       </a>
       <div class="cta-row" style="margin-top:34px">
-        <span class="install"><span><span class="p">$</span> uv tool install gflow-cli</span><button id="copy2" aria-label="Copy install command">Copy</button></span>
+        <span class="install"><span><span class="p">$</span> uv tool install git+https://github.com/ajithdo/C-F-mcp</span><button id="copy2" aria-label="Copy install command">Copy</button></span>
         <a class="btn primary" href="docs/">Read the docs →</a>
       </div>
     </div>
@@ -324,11 +324,11 @@
         <h2>Frequently asked questions</h2>
       </div>
       <div class="grid">
-        <div class="cell"><h3>Is gflow-cli an official Google tool?</h3><p>No. It is an independent, MIT-licensed project that drives your own signed-in Google Flow session.</p></div>
-        <div class="cell"><h3>Is this the gflow-cli package on npm or JSR?</h3><p>No. Other projects use the name, including Node.js packages on npm and JSR. This gflow-cli is the Python package on PyPI, maintained at github.com/ffroliva/gflow-cli and listed in the MCP Registry as io.github.ffroliva/gflow-cli.</p></div>
-        <div class="cell"><h3>Do I need a Gemini or Vertex AI API key?</h3><p>No. gflow-cli uses your Google account's Flow access and Flow credits, not the pay-per-use API.</p></div>
-        <div class="cell"><h3>How do I connect Claude or Cursor to Google Flow?</h3><p>Install with uv tool install gflow-cli, sign in once with gflow auth login --browser chrome, then run gflow mcp setup (Claude Desktop), gflow mcp setup --target cursor, or install the Claude Code plugin.</p></div>
-        <div class="cell"><h3>Can an AI agent spend my Flow credits without asking?</h3><p>Not when the server runs as gflow mcp run --no-spend: the credit-spending tools are never registered. Image generation spends no credits (it counts against a daily image quota); only video spends credits.</p></div>
+        <div class="cell"><h3>Is supra an official Google tool?</h3><p>No. It is an independent, MIT-licensed project that drives your own signed-in Google Flow session.</p></div>
+        <div class="cell"><h3>Is this the supra package on npm or JSR?</h3><p>No. Other projects use the name, including Node.js packages on npm and JSR. This supra is the Python package on PyPI, maintained at github.com/ajithdo/C-F-mcp and listed in the MCP Registry as io.github.ajithdo/supra.</p></div>
+        <div class="cell"><h3>Do I need a Gemini or Vertex AI API key?</h3><p>No. supra uses your Google account's Flow access and Flow credits, not the pay-per-use API.</p></div>
+        <div class="cell"><h3>How do I connect Claude or Cursor to Google Flow?</h3><p>Install with uv tool install git+https://github.com/ajithdo/C-F-mcp, sign in once with supra auth login --browser chrome, then run supra mcp setup (Claude Desktop), supra mcp setup --target cursor, or install the Claude Code plugin.</p></div>
+        <div class="cell"><h3>Can an AI agent spend my Flow credits without asking?</h3><p>Not when the server runs as supra mcp run --no-spend: the credit-spending tools are never registered. Image generation spends no credits (it counts against a daily image quota); only video spends credits.</p></div>
       </div>
     </div>
   </section>
@@ -336,12 +336,12 @@
 
 <footer>
   <div class="wrap foot">
-    <span class="brand"><span class="caret">›</span> gflow-cli</span>
+    <span class="brand"><span class="caret">›</span> supra</span>
     <nav>
       <a href="docs/">Docs</a>
-      <a href="https://github.com/ffroliva/gflow-cli">GitHub</a>
+      <a href="https://github.com/ajithdo/C-F-mcp">GitHub</a>
       <a href="https://www.youtube.com/shorts/SyJb2jfLMrw">Demo</a>
-      <a href="https://github.com/ffroliva/gflow-cli/issues">Issues</a>
+      <a href="https://github.com/ajithdo/C-F-mcp/issues">Issues</a>
     </nav>
     <p class="fine">Not affiliated with Google · MIT-licensed · your credits, your account, your risk.</p>
   </div>
@@ -367,7 +367,7 @@
   function wireCopy(id){
     var b=document.getElementById(id); if(!b) return;
     b.addEventListener('click', function(){
-      var t='uv tool install gflow-cli';
+      var t='uv tool install git+https://github.com/ajithdo/C-F-mcp';
       if(navigator.clipboard){ navigator.clipboard.writeText(t).then(function(){ var o=b.textContent; b.textContent='Copied'; setTimeout(function(){b.textContent=o;},1400); }); }
     });
   }

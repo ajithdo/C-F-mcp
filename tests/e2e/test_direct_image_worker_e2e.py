@@ -1,12 +1,12 @@
 """Live proof that the queued MCP path runs the direct_http image transport (T1.7).
 
-The MCP server queues ``gflow_generate_image(wait=False)`` and ``FlowWorker`` runs it: a
+The MCP server queues ``supra_generate_image(wait=False)`` and ``FlowWorker`` runs it: a
 different code path from the CLI's in-process call. This drives ``FlowWorker.process_task``
 on a ``t2i`` task whose payload names ``transport: "direct_http"`` and checks the catalog
 records the image as made by that transport.
 
 Cost: one image (daily quota, zero credits). Opt-in: ``-m e2e_image`` with
-``GFLOW_CLI_E2E_PROFILE`` set.
+``SUPRA_CLI_E2E_PROFILE`` set.
 """
 
 from __future__ import annotations
@@ -17,8 +17,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gflow_cli.worker.codec import task_partial, task_warnings
-from gflow_cli.worker.daemon import FlowWorker
+from supra.worker.codec import task_partial, task_warnings
+from supra.worker.daemon import FlowWorker
 
 if TYPE_CHECKING:
     from pathlib import Path

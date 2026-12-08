@@ -2,7 +2,7 @@
 # One-shot recording prep for the v0.5.0a1 demo (AUDIT_E1 F.6).
 #
 # What it does (in order):
-#   1. Validates prerequisites: uv, ffmpeg, gifski, GFLOW_EXAMPLE_PROFILE.
+#   1. Validates prerequisites: uv, ffmpeg, gifski, SUPRA_EXAMPLE_PROFILE.
 #   2. Cleans the demo output dir so the final ls shows exactly 3 fresh PNGs.
 #   3. Verifies the named Playwright profile is authenticated.
 #   4. Sizes the terminal to match the OBS scene.
@@ -11,7 +11,7 @@
 #   7. Post-processes MP4 to GIF via ffmpeg + gifski.
 #
 # Usage:
-#   $env:GFLOW_EXAMPLE_PROFILE = "denon82"
+#   $env:SUPRA_EXAMPLE_PROFILE = "denon82"
 #   pwsh scripts/record_demo.ps1
 #
 # Pass -SkipPostProcess to do the recording only and skip the GIF conversion.
@@ -19,7 +19,7 @@
 
 [CmdletBinding()]
 param(
-    [string]$ProfileName = $env:GFLOW_EXAMPLE_PROFILE,
+    [string]$ProfileName = $env:SUPRA_EXAMPLE_PROFILE,
     [ValidateSet("single", "batch")]
     [string]$Mode = "single",
     [string]$Prompt = "a quiet mountain lake at dawn, cinematic photography",
@@ -31,10 +31,10 @@ param(
     [string]$MasterMp4 = "docs/assets/example-run.mp4",
     [string]$OutputGif = "docs/assets/example-run.gif",
     # Default under $HOME so running the script from the repo root does not
-    # leave gflow-output/ in the repo. Override with -BatchOutputDir to point
+    # leave supra-output/ in the repo. Override with -BatchOutputDir to point
     # somewhere else.
-    [string]$BatchOutputDir = (Join-Path $env:USERPROFILE "gflow-output\example-batch"),
-    [string]$SingleOutputDir = (Join-Path $env:USERPROFILE "gflow-output\example-single"),
+    [string]$BatchOutputDir = (Join-Path $env:USERPROFILE "supra-output\example-batch"),
+    [string]$SingleOutputDir = (Join-Path $env:USERPROFILE "supra-output\example-single"),
     [int]$GifFps = 12,
     [int]$GifWidth = 960,
     [int]$GifQuality = 80,
@@ -77,20 +77,20 @@ if ($PostProcessOnly) {
 # -------- PREREQUISITES --------
 Step "Checking prerequisites"
 Require-Tool "uv" "https://docs.astral.sh/uv/"
-Require-Tool "gflow" "uv tool install gflow-cli  (so 'gflow' is on PATH for a clean recording)"
+Require-Tool "supra" "uv tool install git+https://github.com/ajithdo/C-F-mcp  (so 'supra' is on PATH for a clean recording)"
 if (-not $SkipPostProcess) {
     Require-Tool "ffmpeg" "scoop install ffmpeg"
     Require-Tool "gifski" "scoop install gifski  (or: cargo install gifski)"
 }
 if (-not $ProfileName) {
-    Die "Profile not set. Pass -ProfileName <name> or set `$env:GFLOW_EXAMPLE_PROFILE."
+    Die "Profile not set. Pass -ProfileName <name> or set `$env:SUPRA_EXAMPLE_PROFILE."
 }
 Ok "profile = $ProfileName"
 
 # -------- PRE-RECORD --------
 Step "Preparing demo environment"
-$env:GFLOW_EXAMPLE_PROFILE = $ProfileName
-$env:GFLOW_CLI_HEADLESS = "false"   # SHOW the Chromium dance, the visual hook
+$env:SUPRA_EXAMPLE_PROFILE = $ProfileName
+$env:SUPRA_CLI_HEADLESS = "false"   # SHOW the Chromium dance, the visual hook
 $env:PYTHONUNBUFFERED = "1"         # stream logs live
 
 # Pick the output dir based on Mode. Clean it so the demo's final
@@ -110,25 +110,25 @@ if (-not (Test-Path $assetsDir)) {
 
 # -------- AUTH PRECHECK --------
 Step "Verifying auth on profile '$ProfileName' (no quota burn yet)"
-# Note: `gflow auth status` probes the live Flow session endpoint with the
+# Note: `supra auth status` probes the live Flow session endpoint with the
 # profile's cookies and exits non-zero when it cannot verify one (#471).
 # Keep it ADVISORY here: an offline/firewalled probe must not block a
-# recording session — the real `gflow run` is the actual test.
-$statusOutput = (& uv run gflow auth status 2>&1) | Out-String
+# recording session — the real `supra run` is the actual test.
+$statusOutput = (& uv run supra auth status 2>&1) | Out-String
 Write-Host $statusOutput
 if ($LASTEXITCODE -ne 0) {
-    Warn "gflow auth status exited $LASTEXITCODE - continuing; the real 'gflow run' is the actual test."
+    Warn "supra auth status exited $LASTEXITCODE - continuing; the real 'supra run' is the actual test."
 }
-$profileDir = "$env:LOCALAPPDATA\ffroliva\gflow-cli\profile_$ProfileName"
+$profileDir = "$env:LOCALAPPDATA\Supra\supra\profile_$ProfileName"
 if (-not (Test-Path $profileDir)) {
-    Die "Profile dir not found: $profileDir. Run 'uv run gflow auth login --profile $ProfileName' first."
+    Die "Profile dir not found: $profileDir. Run 'uv run supra auth login --profile $ProfileName' first."
 }
 if ($statusOutput -match 'cookies_present:\s*False' -or
     $statusOutput -match 'has no session') {
     Warn "auth status reports no exported session - that's normal for UiAutomationTransport."
     Warn "  Cookies live INSIDE the profile dir, not in an export, so status cannot see them."
     Warn "  If the batch later fails with HTTP 401, redo:"
-    Warn "    uv run gflow auth login --profile $ProfileName"
+    Warn "    uv run supra auth login --profile $ProfileName"
     Warn "  IMPORTANT: in the opened window, navigate to the Flow editor BEFORE closing it."
 } else {
     Ok "profile reports an exported session"
@@ -151,22 +151,22 @@ Write-Host " Mode: $Mode -- $modeBlurb"
 Write-Host " 1. Position your OBS scene: terminal (left) + headed Chromium (right)."
 Write-Host " 2. Start OBS recording NOW."
 Write-Host " 3. Press ENTER below. The screen will clear and the demo begins."
-Write-Host " 4. The recording captures ONLY the gflow command and its output -- no wrapper noise."
+Write-Host " 4. The recording captures ONLY the supra command and its output -- no wrapper noise."
 Write-Host " 5. After the PNGs land, the script will pause again."
 Write-Host " 6. Stop OBS, save the file as: $MasterMp4"
 Write-Host "==================================================" -ForegroundColor Green
 Read-Host "Press ENTER once OBS is recording"
 
-# CRITICAL: clear the screen so the recording captures ONLY gflow-cli output,
+# CRITICAL: clear the screen so the recording captures ONLY supra output,
 # not the prep / precheck noise above.
 Clear-Host
 
 if ($Mode -eq "single") {
     # Compose the command we want the viewer to see (as if a user typed it).
-    $cmdLine = "gflow image t2i `"$Prompt`" --aspect $Aspect --model $Model --out $SingleOutputDir"
+    $cmdLine = "supra image t2i `"$Prompt`" --aspect $Aspect --model $Model --out $SingleOutputDir"
     Write-Host "PS> $cmdLine" -ForegroundColor White
     Start-Sleep -Milliseconds 1200
-    & gflow image t2i $Prompt --aspect $Aspect --model $Model --out $SingleOutputDir
+    & supra image t2i $Prompt --aspect $Aspect --model $Model --out $SingleOutputDir
 } else {
     # Show the config first as if `cat`-ed, then run the batch.
     Write-Host "PS> cat $BatchConfig" -ForegroundColor White
@@ -175,10 +175,10 @@ if ($Mode -eq "single") {
     Start-Sleep -Seconds 2
 
     Write-Host ""
-    $cmdLine = "gflow run --config $BatchConfig"
+    $cmdLine = "supra run --config $BatchConfig"
     Write-Host "PS> $cmdLine" -ForegroundColor White
     Start-Sleep -Milliseconds 1200
-    & gflow run --config $BatchConfig
+    & supra run --config $BatchConfig
 }
 $batchExit = $LASTEXITCODE
 

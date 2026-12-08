@@ -14,7 +14,7 @@ item below instead names the evidence that is appropriate to it, and the items t
 
 **Verified live, by this session, on two real accounts.**
 
-An account with no Flow access previously got `UiSelectorDriftError` (exit 23) — gflow
+An account with no Flow access previously got `UiSelectorDriftError` (exit 23) — supra
 blaming its own selectors and inviting a bug report — when the truth was that Google had
 never granted the account Flow.
 
@@ -43,7 +43,7 @@ denon82              0                    1                https://flow.google.c
 ```
 __version__ = 0.76.0
 FlowAccessUnavailableError -> 39     (EXIT_CODE_MAP)
-python -m gflow_cli, version 0.76.0
+python -m supra, version 0.76.0
 ```
 
 ## 2 · mcpservers.org listing + badge (#834)
@@ -54,7 +54,7 @@ would have called the link dead:
 | request | result |
 |---|---|
 | `mcpservers.org/badge.svg` | **200**, `image/svg+xml` |
-| `/servers/ffroliva/gflow-cli` (browser UA) | **200**, 115 643 B, contains `gflow-cli` and `Google Flow` |
+| `/servers/ajithdo/C-F-mcp` (browser UA) | **200**, 115 643 B, contains `supra` and `Google Flow` |
 | `/servers/ffroliva/<bogus>` (browser UA) | **404** — the control, so the 200 is not a catch-all |
 
 The 403 is user-agent bot-blocking.
@@ -108,7 +108,7 @@ Full retraction in the § Q6 section of the spike carried on PR
 release because the branch was never merged. **#791 remains open**; PR #835 stays a draft because its HTTP findings and plumbing
 are reusable.
 
-### `gflow credits` on migrated accounts (#795)
+### `supra credits` on migrated accounts (#795)
 
 Unchanged and still open. A rescued login would not have fixed it — the two share a root
 condition (labs mints no `access_token`) but only login had a way around it.

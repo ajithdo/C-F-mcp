@@ -33,7 +33,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-KEY, SECRET, BUCKET = "minioadmin", "minioadmin", "gflow-test"
+KEY, SECRET, BUCKET = "minioadmin", "minioadmin", "supra-test"
 # Garage only accepts its own key-id shape: "GK" + 24 hex, secret 64 hex.
 GARAGE_KEY, GARAGE_SECRET = "GK" + "0" * 24, "0" * 64
 
@@ -103,8 +103,8 @@ def _garage_bootstrap(name: str) -> None:
             time.sleep(0.5)
     garage("layout", "assign", "-z", "dc1", "-c", "1G", node)
     garage("layout", "apply", "--version", "1")
-    garage("key", "import", "--yes", "-n", "gflow", GARAGE_KEY, GARAGE_SECRET)
-    garage("key", "allow", "--create-bucket", "gflow")
+    garage("key", "import", "--yes", "-n", "supra", GARAGE_KEY, GARAGE_SECRET)
+    garage("key", "allow", "--create-bucket", "supra")
 
 
 def measure(cand: str) -> str:
@@ -193,7 +193,7 @@ def _pytest_mode() -> int:
                 "AWS_DEFAULT_REGION": "us-east-1",
             }
         )
-        yield f"s3://{BUCKET}/gflow/"
+        yield f"s3://{BUCKET}/supra/"
 
     cf.s3_storage_uri = s3_storage_uri  # pytest reuses this module from sys.modules
     return pytest.main(

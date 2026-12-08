@@ -1,7 +1,7 @@
 """The migrated host answers on its own wire, so the ENTITY is the result (#703).
 
 Live 2026-09-06 on ``ci-probe`` (a moved account), a character portrait generation
-completed end to end on ``flow.google.com`` — and gflow reported failure. The
+completed end to end on ``flow.google.com`` — and supra reported failure. The
 driver reached the editor, selected the model, typed the prompt and submitted;
 then it waited 180 s for ``aisandbox .../flowMedia:batchGenerateImages``, the
 **labs** wire, which that frontend never calls. Reading the entity back from the
@@ -25,7 +25,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.character import Character, CharacterImageRequest
+from supra.api.character import Character, CharacterImageRequest
 
 PROJECT = "proj-1"
 ENTITY = "ent-1"
@@ -49,7 +49,7 @@ def _character(*, workflow_ids: tuple[str, ...], thumb: str | None) -> Character
 
 def _client(monkeypatch: pytest.MonkeyPatch, *, transport_exc: Exception | None) -> Any:
     """A FlowApiClient with its transport stubbed and REST reads faked."""
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     client = FlowApiClient.__new__(FlowApiClient)
     client._account_locale = "en"  # noqa: SLF001

@@ -6,12 +6,12 @@ import json
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
-from gflow_cli.api.transports.migrated_character import CreatedCharacter
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import DataStoreError
-from gflow_cli.services.character_create import character_create_from_prompts
+from supra.api.transports.migrated_character import CreatedCharacter
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import DataStoreError
+from supra.services.character_create import character_create_from_prompts
 
 _CREATED = CreatedCharacter(entity_id="entity-1", workflow_ids=("wf-0",), media_ids=("m-0",))
 
@@ -39,7 +39,7 @@ async def _create(tmp_path: Path, recorder: OperationRecorder) -> object:
 
 
 async def test_the_operation_is_recorded_with_which_character_it_made(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         result = await _create(
             tmp_path, OperationRecorder(DataRepository(store), prompt_mode="store")
         )
@@ -55,7 +55,7 @@ async def test_the_operation_is_recorded_with_which_character_it_made(tmp_path: 
 async def test_an_editor_generated_row_left_started_is_never_resumed(tmp_path: Path) -> None:
     """The labs saga resumes only its own rows: resuming this one would generate again
     into a character this run already finished."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
         failure = DataStoreError(detail="database is locked")
@@ -72,7 +72,7 @@ async def test_an_editor_generated_row_left_started_is_never_resumed(tmp_path: P
 
 
 async def test_a_labs_saga_row_left_started_is_still_resumed(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         OperationRecorder(repo, prompt_mode="store").record_character_started(
             profile_name="default",

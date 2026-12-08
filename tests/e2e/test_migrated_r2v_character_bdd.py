@@ -3,9 +3,9 @@
 Binds ``tests/features/migrated_r2v_character.feature``. Selected by ``-m e2e_video``;
 see ``docs/E2E_TESTING.md`` § BDD-bound e2e::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
-    GFLOW_CLI_E2E_CHARACTER=<OneWordName> GFLOW_CLI_E2E_CHARACTER_ID=<entity-uuid> \\
-    GFLOW_CLI_E2E_RUN_VIDEO=1 \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_CHARACTER=<OneWordName> SUPRA_CLI_E2E_CHARACTER_ID=<entity-uuid> \\
+    SUPRA_CLI_E2E_RUN_VIDEO=1 \\
         uv run pytest -m e2e_video tests/e2e/test_migrated_r2v_character_bdd.py -v
 
 **Why an e2e.** The gate this replaces rested on a null ``MZZa6b`` reply measured on
@@ -13,7 +13,7 @@ see ``docs/E2E_TESTING.md`` § BDD-bound e2e::
 with a record, or whether the body still carries the entity id the guard requires.
 
 **Cost.** The three generating scenarios spend Veo credits (12 per clip measured on
-2026-10-26) and run only with ``GFLOW_CLI_E2E_RUN_VIDEO=1``. The id-only refusal is $0
+2026-10-26) and run only with ``SUPRA_CLI_E2E_RUN_VIDEO=1``. The id-only refusal is $0
 and always runs. Each generating run uploads one small reference image to the project.
 """
 
@@ -31,7 +31,7 @@ import pytest
 import structlog
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.mcp import tools as mcp_tools
+from supra.mcp import tools as mcp_tools
 from tests.e2e._redacted_env import RedactedEnv
 
 scenarios("../features/migrated_r2v_character.feature")
@@ -47,8 +47,8 @@ def _env(name: str) -> str:
 
 
 def _require_paid() -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend credits on the r2v character e2e")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend credits on the r2v character e2e")
 
 
 @pytest.fixture
@@ -58,9 +58,9 @@ def world() -> dict[str, Any]:
 
 @given("a project on flow.google.com that holds the named character")
 def _project(world: dict[str, Any]) -> None:
-    world["project"] = _env("GFLOW_CLI_E2E_PROJECT")
-    world["character"] = _env("GFLOW_CLI_E2E_CHARACTER")
-    world["entity"] = _env("GFLOW_CLI_E2E_CHARACTER_ID")
+    world["project"] = _env("SUPRA_CLI_E2E_PROJECT")
+    world["character"] = _env("SUPRA_CLI_E2E_CHARACTER")
+    world["entity"] = _env("SUPRA_CLI_E2E_CHARACTER_ID")
     assert " " not in world["character"], "the by-name attach takes one word"
 
 
@@ -87,7 +87,7 @@ def _run_cli(
         [
             sys.executable,
             "-m",
-            "gflow_cli",
+            "supra",
             "video",
             verb,
             _PROMPT.format(name=world["character"]),
@@ -100,7 +100,7 @@ def _run_cli(
             "--out-dir",
             str(out),
         ],
-        env=e2e_env | {"GFLOW_CLI_LOG_LEVEL": "INFO"},
+        env=e2e_env | {"SUPRA_CLI_LOG_LEVEL": "INFO"},
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -197,18 +197,18 @@ def _mcp(
     e2e_profile_dir: Path,
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
-    del e2e_profile_dir  # fixture selects the real authenticated gflow home
+    del e2e_profile_dir  # fixture selects the real authenticated supra home
     _require_paid()
     world["capture"] = install_log_capture
     world["result"] = asyncio.run(
-        mcp_tools.gflow_generate_video(
+        mcp_tools.supra_generate_video(
             prompt=_PROMPT.format(name=world["character"]),
             mode="r2v",
             aspect="16:9",
             reference_images=[str(_ref(tmp_path))],
             reference_entities=[world["entity"]],
             reference_entity_names=[world["character"]],
-            profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
             project=world["project"],
             wait=True,
         )

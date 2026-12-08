@@ -14,12 +14,12 @@ from typing import Any
 import httpx
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.transports.direct_http import _session
-from gflow_cli.api.transports.direct_http._gateway import _client
-from gflow_cli.api.transports.direct_http._session import _project_shell
-from gflow_cli.errors import EXIT_CODE_MAP, ConfigurationError
+from supra.api import flow_wire
+from supra.api.image import GenerateImageRequest
+from supra.api.transports.direct_http import _session
+from supra.api.transports.direct_http._gateway import _client
+from supra.api.transports.direct_http._session import _project_shell
+from supra.errors import EXIT_CODE_MAP, ConfigurationError
 from tests.api.transports.test_direct_http_gateway import (
     _SHELL_HTML,
     _TOKENS,
@@ -141,5 +141,5 @@ def stub_mint_and_body(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         events.append("mint")
         return "mock_token"
 
-    monkeypatch.setattr("gflow_cli.api.recaptcha.TokenMinter.mint", mint)
+    monkeypatch.setattr("supra.api.recaptcha.TokenMinter.mint", mint)
     return events

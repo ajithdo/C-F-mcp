@@ -1,4 +1,4 @@
-"""`gflow auth accept-upload-terms`: the account owner's acceptance, from a terminal (#1496).
+"""`supra auth accept-upload-terms`: the account owner's acceptance, from a terminal (#1496).
 
 The use case is replaced by a recorder; its own behaviour is covered by
 tests/auth/test_upload_terms.py. The TTY checks are the module's injectable helpers.
@@ -12,9 +12,9 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import cli_auth_upload_terms as cmd
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings
+from supra import cli_auth_upload_terms as cmd
+from supra.cli import main
+from supra.config import get_settings
 
 
 def _make_profile(name: str) -> Path:
@@ -90,8 +90,8 @@ def test_the_typed_profile_name_records_the_acceptance(calls: list[Any]) -> None
     for phrase in (
         "hold the rights to every video",
         "every later upload",
-        "gflow serve",
-        "gflow mcp run",
+        "supra serve",
+        "supra mcp run",
         "not to the Google account",
         "no command to undo",
         "flow-video-upload-consent-dismissed",

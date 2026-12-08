@@ -2,7 +2,7 @@
 
 Scoped to this feature only — pytest-bdd uses module-scoped step registries.
 
-Patching strategy: replace ``gflow_cli.cli_image._run_t2i`` with async stubs
+Patching strategy: replace ``supra.cli_image._run_t2i`` with async stubs
 (same seam as test_image_steps.py). The selector-tier mechanics are unit-tested
 in tests/api/transports/test_ui_automation_video.py; these scenarios pin the
 CLI contract: entity pass-through, typed locale-neutral failure (exit 9), and
@@ -19,9 +19,9 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.cli import main
-from gflow_cli.errors import TransportTimeoutError, WireFormatError
+from supra import config
+from supra.cli import main
+from supra.errors import TransportTimeoutError, WireFormatError
 
 scenarios("locale_picker_include.feature")
 
@@ -64,8 +64,8 @@ def _patch_image_profile_resolution(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     """Bypass profile resolution + provider-dir existence checks so image
     commands reach the patched ``_run_t2i`` instead of bailing out with
     exit 2 during profile discovery."""
-    monkeypatch.setattr("gflow_cli.cli_image._resolve_profile", lambda profile: "test")
-    monkeypatch.setattr("gflow_cli.cli_image._make_provider_dir", lambda name: tmp_path)
+    monkeypatch.setattr("supra.cli_image._resolve_profile", lambda profile: "test")
+    monkeypatch.setattr("supra.cli_image._make_provider_dir", lambda name: tmp_path)
 
 
 @pytest.fixture(autouse=True)
@@ -100,7 +100,7 @@ def _mock_recording_runner(monkeypatch: pytest.MonkeyPatch, runner_state: dict[s
         base.mkdir(parents=True, exist_ok=True)
         (base / "fake_1.png").write_bytes(b"\x89PNG\r\n\x1a\n")
 
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _fake_t2i)
+    monkeypatch.setattr("supra.cli_image._run_t2i", _fake_t2i)
 
 
 @given("the mocked t2i runner raises the include-action timeout")
@@ -116,11 +116,11 @@ def _mock_include_timeout_runner(monkeypatch: pytest.MonkeyPatch) -> None:
             remediation_hint=(
                 "Flow's context menu may have changed or your account language "
                 "is not yet covered — open the menu manually and report its "
-                "captions on https://github.com/ffroliva/gflow-cli/issues."
+                "captions on https://github.com/ajithdo/C-F-mcp/issues."
             ),
         )
 
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _fake_t2i)
+    monkeypatch.setattr("supra.cli_image._run_t2i", _fake_t2i)
 
 
 @given("the mocked t2i runner raises the reference-entity submit backstop")
@@ -131,7 +131,7 @@ def _mock_backstop_runner(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _fake_t2i(**_kwargs: Any) -> None:
         # Mirror the real raise site (ui_automation._assert_image_entities_attached):
         # since issue #174 it carries the library-UI drift hint + discovery payload.
-        from gflow_cli.api.transports.ui_automation_video import ENTITY_ATTACH_DRIFT_HINT
+        from supra.api.transports.ui_automation_video import ENTITY_ATTACH_DRIFT_HINT
 
         raise WireFormatError(
             "captured batchGenerateImages submit is missing referenceEntities ['ent-123']",
@@ -140,7 +140,7 @@ def _mock_backstop_runner(monkeypatch: pytest.MonkeyPatch) -> None:
             discovery={"entity_attach_context": "image"},
         )
 
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _fake_t2i)
+    monkeypatch.setattr("supra.cli_image._run_t2i", _fake_t2i)
 
 
 # ---------------------------------------------------------------------------
@@ -149,7 +149,7 @@ def _mock_backstop_runner(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @when(
-    'I run "gflow image t2i a knight --project proj-1 '
+    'I run "supra image t2i a knight --project proj-1 '
     '--reference-entity ent-123 --reference-entity-name Lukas"'
 )
 def _run_t2i_with_entity(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:

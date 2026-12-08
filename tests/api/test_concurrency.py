@@ -13,8 +13,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.config import Settings
+from supra.api.client import FlowApiClient
+from supra.config import Settings
 
 
 @pytest.fixture
@@ -49,7 +49,7 @@ async def test_aenter_opens_n_pages(
     tmp_path: Path, settings_n4: Settings, fake_context: MagicMock
 ) -> None:
     """N=4 → 4 Pages opened on __aenter__."""
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
         mock_pw_factory.return_value.start = AsyncMock(return_value=pw)
@@ -67,7 +67,7 @@ async def test_checkout_checkin_preserves_identity_and_fifo(
     """Checkout returns slot-0 first (FIFO); checkin + re-checkout returns the
     SAME Page object — proves identity is preserved across the queue round-trip
     (not just the qsize delta)."""
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
@@ -94,7 +94,7 @@ async def test_aenter_reuses_existing_first_page(
     existing_page = MagicMock(name="ExistingDefaultPage")
     existing_page.goto = AsyncMock()
     fake_context.pages = [existing_page]
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
@@ -120,7 +120,7 @@ async def test_parallel_checkouts_hold_n_distinct_pages(
         await gate.wait()
         client._checkin_page(page)
 
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
         mock_pw_factory.return_value.start = AsyncMock(return_value=pw)
@@ -146,7 +146,7 @@ async def test_aenter_with_concurrency_1_opens_one_page(
 ) -> None:
     """Default N=1 retains single-Page behavior."""
     settings = Settings(concurrency=1, profile="t", output_dir=tmp_path)
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
         mock_pw_factory.return_value.start = AsyncMock(return_value=pw)
@@ -163,7 +163,7 @@ async def test_aexit_closes_browser_context(
     """__aexit__ closes the BrowserContext. (BrowserContext.close closes its
     child Pages implicitly per Playwright's API contract — no per-Page close
     call is needed.)"""
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
@@ -184,7 +184,7 @@ async def test_aexit_resets_pool_even_when_close_raises(
     of pool fields. A regression that moves the reset OUT of finally would
     leave the next client instance with dangling Pages."""
     fake_context.close = AsyncMock(side_effect=RuntimeError("simulated browser crash"))
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
@@ -210,7 +210,7 @@ async def test_aenter_partial_failure_tears_down_browser(
     (regression: next run spirals into about:blank spam + TargetClosedError).
     The partial-setup guard owns cleanup here."""
     fake_context.add_init_script = AsyncMock(side_effect=RuntimeError("boom mid-setup"))
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
@@ -237,7 +237,7 @@ async def test_close_failure_force_closes_browser_before_stop(
     the browser before stopping the driver."""
     fake_context.close = AsyncMock(side_effect=RuntimeError("simulated wedged close"))
     fake_context.browser.close = AsyncMock()
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
@@ -259,7 +259,7 @@ async def test_close_hang_times_out_and_force_closes(
 ) -> None:
     """#293: an UNBOUNDED context.close() can hang teardown forever on an
     errored page; it must be deadline-bounded, then fall back to force-close."""
-    import gflow_cli.api._engine as engine_mod
+    import supra.api._engine as engine_mod
 
     monkeypatch.setattr(engine_mod, "_CONTEXT_CLOSE_TIMEOUT_S", 0.05)
 
@@ -268,7 +268,7 @@ async def test_close_hang_times_out_and_force_closes(
 
     fake_context.close = AsyncMock(side_effect=_hang)
     fake_context.browser.close = AsyncMock()
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
@@ -290,7 +290,7 @@ async def test_force_close_runs_before_driver_stop(
     order: list[str] = []
     fake_context.close = AsyncMock(side_effect=RuntimeError("wedged"))
     fake_context.browser.close = AsyncMock(side_effect=lambda: order.append("force_close"))
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock(side_effect=lambda: order.append("pw_stop"))
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
@@ -311,7 +311,7 @@ async def test_double_close_failure_still_stops_driver_and_resets(
     log)."""
     fake_context.close = AsyncMock(side_effect=RuntimeError("wedged"))
     fake_context.browser.close = AsyncMock(side_effect=RuntimeError("also wedged"))
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(return_value=fake_context)
@@ -331,12 +331,12 @@ async def test_launch_marker_message_raises_profile_locked_error(
     """The message-marker branch of _is_target_closed — real Playwright launch
     failures often arrive as a generically-named Error carrying only the
     'Target closed' marker text (the class-name branch is tested below)."""
-    from gflow_cli.errors import ProfileLockedError
+    from supra.errors import ProfileLockedError
 
     class SomePlaywrightError(Exception):
         pass
 
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(
@@ -356,7 +356,7 @@ async def test_launch_target_closed_raises_profile_locked_error(
     always means a stale Chrome (crashed/leaked prior run) still holds the
     profile dir — surface it as ProfileLockedError with a remediation instead
     of falling through to 'Unexpected error.' exit 1."""
-    from gflow_cli.errors import ProfileLockedError
+    from supra.errors import ProfileLockedError
 
     # Named exactly like Playwright's class but carrying NO marker message —
     # exercises the class-NAME branch of _is_target_closed in isolation (the
@@ -364,7 +364,7 @@ async def test_launch_target_closed_raises_profile_locked_error(
     class TargetClosedError(Exception):
         pass
 
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(
@@ -403,11 +403,11 @@ async def test_process_singleton_access_denied_raises_profile_access_error(
     """A launch-time access denial is not evidence of a competing Chrome owner — in
     any Windows display language, and whether Playwright raises TargetClosedError
     or a generic Error (Chrome 154's real shape)."""
-    from gflow_cli.errors import ProfileAccessError
-    from gflow_cli.json_output import exit_code_for
+    from supra.errors import ProfileAccessError
+    from supra.json_output import exit_code_for
 
     launch_error = type(error_class_name, (Exception,), {})
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(
@@ -419,7 +419,10 @@ async def test_process_singleton_access_denied_raises_profile_access_error(
             await client.__aenter__()
         error = exc_info.value
         assert exit_code_for(error) == 11
-        assert error.to_problem_details()["type"] == "https://gflow-cli.dev/errors/profile-access"
+        assert (
+            error.to_problem_details()["type"]
+            == "https://ajithdo.github.io/C-F-mcp/errors/profile-access"
+        )
         assert "filesystem permissions" in (error.remediation_hint or "")
         pw.stop.assert_awaited()
 
@@ -429,12 +432,12 @@ async def test_process_singleton_without_access_code_stays_contention(
     tmp_path: Path, settings_n4: Settings
 ) -> None:
     """Playwright's real 'already in use' header with no 0x5 line is still contention."""
-    from gflow_cli.errors import ProfileLockedError
+    from supra.errors import ProfileLockedError
 
     class TargetClosedError(Exception):
         pass
 
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         pw = MagicMock()
         pw.stop = AsyncMock()
         pw.chromium.launch_persistent_context = AsyncMock(
@@ -455,6 +458,6 @@ async def test_process_singleton_without_access_code_stays_contention(
     ],
 )
 def test_profile_access_denied_requires_singleton_and_permission_markers(detail: str) -> None:
-    from gflow_cli.api.client import _is_profile_access_denied
+    from supra.api.client import _is_profile_access_denied
 
     assert not _is_profile_access_denied(RuntimeError(detail))

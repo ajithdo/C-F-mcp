@@ -1,4 +1,4 @@
-"""Tests for `gflow video extend` — the extend primitive at the CLI seam.
+"""Tests for `supra video extend` — the extend primitive at the CLI seam.
 
 Driven through `CliRunner`, with the async runner patched so no browser, no
 network and no credits are involved.
@@ -23,8 +23,8 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main as cli
-from gflow_cli.data.recorder import OperationRecorder
+from supra.cli import main as cli
+from supra.data.recorder import OperationRecorder
 
 MEDIA = "b9458021-fc2d-4d95-ab53-cf844c6f1079"
 PROJECT = "7d3d6bd9-a39f-4c2d-b772-146e73e539cf"
@@ -54,7 +54,7 @@ def test_dry_run_spends_nothing(runner: CliRunner, monkeypatch: pytest.MonkeyPat
         called.append("ran")
         raise AssertionError("dry-run must not reach the runner")
 
-    monkeypatch.setattr("gflow_cli.cli_video.run_with_handlers", _boom)
+    monkeypatch.setattr("supra.cli_video.run_with_handlers", _boom)
     result = runner.invoke(
         cli, ["video", "extend", MEDIA, "keep going", "--project", PROJECT, "--dry-run"]
     )
@@ -160,7 +160,7 @@ class _FakeClient:
         return _FakeScene(scene_id, list(self.scene_clips))
 
     async def extend_video(self, **kwargs: Any) -> Any:
-        from gflow_cli.api.video_extend import ExtendStarted
+        from supra.api.video_extend import ExtendStarted
 
         self.submitted.append(kwargs)
         n = len(self.submitted)
@@ -200,7 +200,7 @@ def _listing_fixture() -> dict[str, Any]:
 @pytest.fixture
 def _patched_client(monkeypatch: pytest.MonkeyPatch) -> _FakeClient:
     fake = _FakeClient(_listing_fixture())
-    monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", lambda **_kw: fake)
+    monkeypatch.setattr("supra.cli_video.FlowApiClient", lambda **_kw: fake)
     return fake
 
 
@@ -209,7 +209,7 @@ async def test_session_creates_a_scene_and_chains(
     _patched_client: _FakeClient, tmp_path: Path
 ) -> None:
     """Flow's own UI creates the scene before extending into it, so we do too."""
-    from gflow_cli.cli_video import _extend_session
+    from supra.cli_video import _extend_session
 
     await _extend_session(
         profile_name="p",
@@ -236,8 +236,8 @@ async def test_session_refuses_when_the_balance_cannot_finish_the_run(
 ) -> None:
     """Stopping before segment 1 beats stopping at segment 6 holding a
     half-length video and a spent balance."""
-    from gflow_cli.cli_video import _extend_session
-    from gflow_cli.errors import ConfigurationError
+    from supra.cli_video import _extend_session
+    from supra.errors import ConfigurationError
 
     listing = _patched_client._listing
     listing["result"]["data"]["json"]["userData"]["credits"] = 5  # < 10 * 2
@@ -268,7 +268,7 @@ async def test_session_renders_when_output_is_given(
 ) -> None:
     # labs: the scene render is "original + N extensions" (KNOWN_ISSUES), even for N=1;
     # downloading the lone new segment would drop the source clip from --output.
-    from gflow_cli.cli_video import _extend_session
+    from supra.cli_video import _extend_session
 
     await _extend_session(
         profile_name="p",
@@ -302,9 +302,9 @@ async def test_an_unported_form_on_a_page_served_flow_google_com_is_exit_36(
 ) -> None:
     # Default host `auto` routes an unported form to the labs arm; if Flow then serves
     # flow.google.com, the retired projectInitialData read would be exit 7. Refuse first.
-    from gflow_cli.cli_video import _extend_session
-    from gflow_cli.errors import FlowHostMigratedError
-    from gflow_cli.json_output import exit_code_for
+    from supra.cli_video import _extend_session
+    from supra.errors import FlowHostMigratedError
+    from supra.json_output import exit_code_for
 
     _patched_client.served = "migrated"
     with pytest.raises(FlowHostMigratedError, match="not ported") as info:
@@ -330,8 +330,8 @@ async def test_an_unported_form_on_a_page_served_flow_google_com_is_exit_36(
 @pytest.mark.asyncio
 async def test_session_requires_a_project(tmp_path: Path) -> None:
     """Extend must know which project owns MEDIA_ID before anything else."""
-    from gflow_cli.cli_video import _run_extend
-    from gflow_cli.errors import ConfigurationError
+    from supra.cli_video import _run_extend
+    from supra.errors import ConfigurationError
 
     with pytest.raises(ConfigurationError, match="--project is required"):
         await _run_extend(
@@ -363,7 +363,7 @@ def _clip(position: int, media_id: str | None) -> SimpleNamespace:
 def _chain_spy(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     """Replaces run_extend_chain so the session's own decisions are visible
     without submitting anything."""
-    from gflow_cli.api.extend_chain import ExtendChainResult
+    from supra.api.extend_chain import ExtendChainResult
 
     seen: dict[str, Any] = {}
 
@@ -378,7 +378,7 @@ def _chain_spy(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
             ExtendChainResult(scene_id=kwargs["scene_id"], completed_media_ids=["m1"]),
         )
 
-    monkeypatch.setattr("gflow_cli.cli_video.run_extend_chain", _fake)
+    monkeypatch.setattr("supra.cli_video.run_extend_chain", _fake)
     return seen
 
 
@@ -389,7 +389,7 @@ async def test_resume_appends_after_the_last_clip_not_at_its_count(
     """Positions go non-contiguous when clips are deleted in Flow's UI, so the
     next slot is `last position + 1` — `len(clips)` would collide with an
     occupied one. The seed is the scene's real tail, not the original media."""
-    from gflow_cli.cli_video import _extend_session
+    from supra.cli_video import _extend_session
 
     scene = "bbbbbbbb-0000-0000-0000-000000000000"
     _patched_client.scene_clips = [_clip(1, "first"), _clip(5, "tail-media")]
@@ -422,9 +422,9 @@ async def test_a_failed_catalog_write_never_sinks_a_paid_segment(
 ) -> None:
     """Flow bills on acceptance. A DataStore failure at submit is logged and
     swallowed — the user has already paid for that segment."""
-    from gflow_cli.api.video_extend import ExtendStarted
-    from gflow_cli.cli_video import _extend_session
-    from gflow_cli.errors import DataStoreError
+    from supra.api.video_extend import ExtendStarted
+    from supra.cli_video import _extend_session
+    from supra.errors import DataStoreError
 
     calls: list[str] = []
 
@@ -464,9 +464,9 @@ async def test_an_aborted_chain_does_not_exit_zero(
     _patched_client: _FakeClient, _chain_spy: dict[str, Any], tmp_path: Path
 ) -> None:
     """A run that abandoned paid work must surface its error, not look complete."""
-    from gflow_cli.api.extend_chain import ExtendChainResult
-    from gflow_cli.cli_video import _extend_session
-    from gflow_cli.errors import ConfigurationError
+    from supra.api.extend_chain import ExtendChainResult
+    from supra.cli_video import _extend_session
+    from supra.errors import ConfigurationError
 
     boom = ConfigurationError("refused at segment 2")
     _chain_spy["_result"] = ExtendChainResult(
@@ -501,15 +501,15 @@ async def test_json_mode_emits_exactly_one_document_when_the_chain_aborts(
     """Re-raising in JSON mode would print a SECOND document and make
     json.loads(stdout) fail with "Extra data", so the payload is emitted once
     and the failure is carried by the exit code alone."""
-    from gflow_cli.api.extend_chain import ExtendChainResult
-    from gflow_cli.cli_video import _extend_session
-    from gflow_cli.errors import GFlowError
+    from supra.api.extend_chain import ExtendChainResult
+    from supra.cli_video import _extend_session
+    from supra.errors import SupraError
 
     _chain_spy["_result"] = ExtendChainResult(
         scene_id="s",
         completed_media_ids=["m1"],
         credits_spent=10,
-        error=GFlowError("refused", charged="yes", next_action="reconcile"),
+        error=SupraError("refused", charged="yes", next_action="reconcile"),
     )
 
     with pytest.raises(SystemExit) as exit_info:
@@ -547,11 +547,11 @@ async def test_json_mode_emits_exactly_one_document_when_the_chain_aborts(
 def test_extend_json_uses_error_charge_and_action(
     failure: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from gflow_cli.api.extend_chain import ExtendChainResult
-    from gflow_cli.cli_video_reporting import _emit_extend_json_payload
-    from gflow_cli.errors import CreditCapExceededError, ExtendUnavailableError, GFlowError
+    from supra.api.extend_chain import ExtendChainResult
+    from supra.cli_video_reporting import _emit_extend_json_payload
+    from supra.errors import CreditCapExceededError, ExtendUnavailableError, SupraError
 
-    error: GFlowError
+    error: SupraError
     if failure == "credit_cap":
         error = CreditCapExceededError(quoted=10, max_credits=5)
     else:
@@ -571,9 +571,9 @@ async def test_in_flight_poll_value_error_stays_maybe_in_extend_json(
 ) -> None:
     from structlog.testing import capture_logs
 
-    from gflow_cli.api.extend_chain import run_extend_chain
-    from gflow_cli.api.video_extend import ExtendStarted
-    from gflow_cli.cli_video_reporting import _emit_extend_json_payload
+    from supra.api.extend_chain import run_extend_chain
+    from supra.api.video_extend import ExtendStarted
+    from supra.cli_video_reporting import _emit_extend_json_payload
 
     class _PollValueError:
         async def extend_video(self, **_kwargs: Any) -> ExtendStarted:
@@ -601,13 +601,13 @@ SCENE = "cccccccc-0000-4000-8000-000000000000"
 
 @pytest.fixture
 def _host(monkeypatch: pytest.MonkeyPatch) -> Any:
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     def set_host(value: str | None) -> None:
         if value is None:
-            monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+            monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
         else:
-            monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", value)
+            monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", value)
         reset_settings()
 
     yield set_host
@@ -621,9 +621,9 @@ def _run_spy(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     async def _fake(**kwargs: Any) -> None:
         seen.update(kwargs)
 
-    monkeypatch.setattr("gflow_cli.cli_video._run_extend", _fake)
-    monkeypatch.setattr("gflow_cli.cli_video._make_provider_dir", lambda _p: Path("."))
-    monkeypatch.setattr("gflow_cli.cli_video._resolve_profile", lambda _p: "p")
+    monkeypatch.setattr("supra.cli_video._run_extend", _fake)
+    monkeypatch.setattr("supra.cli_video._make_provider_dir", lambda _p: Path("."))
+    monkeypatch.setattr("supra.cli_video._resolve_profile", lambda _p: "p")
     return seen
 
 
@@ -772,9 +772,9 @@ def test_cli_refuses_migrated_only_extend_options_on_labs_host(
 
 
 def test_migrated_payload_reports_quoted_credits_and_uploaded_source_length() -> None:
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_extend import ExtendOutcome
-    from gflow_cli.cli_video_reporting import _migrated_extend_payload
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_extend import ExtendOutcome
+    from supra.cli_video_reporting import _migrated_extend_payload
 
     uploaded_id = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
     record = GenerationRecord(
@@ -819,9 +819,9 @@ class _MigratedClient:
         return None
 
     async def extend_video_migrated(self, **kwargs: Any) -> Any:
-        from gflow_cli.api.transports.batchexecute import GenerationRecord
-        from gflow_cli.api.transports.migrated_extend import ExtendOutcome
-        from gflow_cli.api.video_extend import ExtendStarted
+        from supra.api.transports.batchexecute import GenerationRecord
+        from supra.api.transports.migrated_extend import ExtendOutcome
+        from supra.api.video_extend import ExtendStarted
 
         self.calls.append(kwargs)
         kwargs["on_started"](
@@ -850,10 +850,10 @@ async def test_the_migrated_session_reports_one_video_result(
     capsys: pytest.CaptureFixture[str],
     done: bool,
 ) -> None:
-    from gflow_cli.cli_video import _extend_migrated_session
+    from supra.cli_video import _extend_migrated_session
 
     fake = _MigratedClient(done=done)
-    monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", lambda **_kw: fake)
+    monkeypatch.setattr("supra.cli_video.FlowApiClient", lambda **_kw: fake)
     rows: list[tuple[str, str]] = []
 
     class _Recorder:
@@ -904,10 +904,10 @@ async def test_an_in_place_session_notes_the_clip_only_after_success(
 ) -> None:
     """#1184: the submit hook is told the source id (so it can skip the in-place clip),
     and the extend note lands only once Flow reports the clip done."""
-    from gflow_cli.cli_video import _extend_migrated_session
+    from supra.cli_video import _extend_migrated_session
 
     fake = _MigratedClient(done=done, media=MEDIA)
-    monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", lambda **_kw: fake)
+    monkeypatch.setattr("supra.cli_video.FlowApiClient", lambda **_kw: fake)
     sources: list[str | None] = []
     notes: list[tuple[Any, ...]] = []
     settled: list[str] = []
@@ -955,10 +955,10 @@ async def test_a_same_day_rerun_does_not_overwrite_the_default_file(
     run's file there must survive; the first run of the day keeps the plain name."""
     from datetime import date
 
-    from gflow_cli.cli_video import _extend_migrated_session
+    from supra.cli_video import _extend_migrated_session
 
     monkeypatch.setattr(
-        "gflow_cli.cli_video.get_settings",
+        "supra.cli_video.get_settings",
         lambda: SimpleNamespace(output_dir=tmp_path, browser_visibility="auto"),
     )
     day = tmp_path / "videos" / date.today().isoformat()
@@ -966,7 +966,7 @@ async def test_a_same_day_rerun_does_not_overwrite_the_default_file(
 
     async def _run() -> Path:
         fake = _MigratedClient(done=True, media=MEDIA)
-        monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", lambda **_kw: fake)
+        monkeypatch.setattr("supra.cli_video.FlowApiClient", lambda **_kw: fake)
         await _extend_migrated_session(
             profile_name="p",
             profile_dir=tmp_path,
@@ -1006,9 +1006,9 @@ def test_the_migrated_payload_reports_the_length_by_identity(
     """#1184: "in place" is the returned id being the source's, not the key's name. An
     in-place extend reads its length from the key's ``_<n>s`` token (+3.9 s measured for
     ``_4s``) or reports it unknown; a separate segment keeps the measured 7 s / 8 s."""
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_extend import ExtendOutcome
-    from gflow_cli.cli_video_reporting import _migrated_extend_payload
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_extend import ExtendOutcome
+    from supra.cli_video_reporting import _migrated_extend_payload
 
     record = GenerationRecord(
         workflow_id="wf",
@@ -1034,10 +1034,10 @@ def test_a_failed_migrated_extend_names_flows_error() -> None:
 
     from rich.console import Console
 
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_extend import ExtendOutcome
-    from gflow_cli.cli_video_reporting import _migrated_extend_payload, _report_migrated_extend
-    from gflow_cli.errors import FlowApiError
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_extend import ExtendOutcome
+    from supra.cli_video_reporting import _migrated_extend_payload, _report_migrated_extend
+    from supra.errors import FlowApiError
 
     flow_error = "Flow failed the generation (code 13): Generation job finished with state: FAILED"
     record = GenerationRecord(
@@ -1073,8 +1073,8 @@ def test_a_failed_video_prints_flows_error_text_literally(
 
     from rich.console import Console
 
-    from gflow_cli.api.video import VideoResult, VideoStatus
-    from gflow_cli.cli_video_reporting import _emit_video_result
+    from supra.api.video import VideoResult, VideoStatus
+    from supra.cli_video_reporting import _emit_video_result
 
     text = "Flow failed the generation (code 13): bad [/x] tag"
     result = VideoResult(
@@ -1104,7 +1104,7 @@ def test_a_failed_video_prints_flows_error_text_literally(
 def test_the_extend_seconds_token_is_read_from_any_omni_key(
     key: str | None, expected: int | None
 ) -> None:
-    from gflow_cli.api.transports.migrated_extend import extend_key_seconds
+    from supra.api.transports.migrated_extend import extend_key_seconds
 
     assert extend_key_seconds(key) == expected
 
@@ -1122,9 +1122,9 @@ def test_json_mode_prints_no_human_plan(runner: CliRunner) -> None:
 async def test_the_store_is_closed_even_when_the_session_fails(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A stray handle blocks a later `gflow data` call in the same process on
+    """A stray handle blocks a later `supra data` call in the same process on
     Windows, so the close has to survive the failure path too."""
-    from gflow_cli.cli_video import _run_extend
+    from supra.cli_video import _run_extend
 
     closed: list[bool] = []
 
@@ -1132,15 +1132,15 @@ async def test_the_store_is_closed_even_when_the_session_fails(
         def close(self) -> None:
             closed.append(True)
 
-    monkeypatch.setattr("gflow_cli.cli_video.DataStore.open", lambda _p: _Store())
-    monkeypatch.setattr("gflow_cli.cli_video.DataRepository", lambda _s: object())
-    monkeypatch.setattr("gflow_cli.cli_video.OperationRecorder", lambda *_a, **_kw: object())
+    monkeypatch.setattr("supra.cli_video.DataStore.open", lambda _p: _Store())
+    monkeypatch.setattr("supra.cli_video.DataRepository", lambda _s: object())
+    monkeypatch.setattr("supra.cli_video.OperationRecorder", lambda *_a, **_kw: object())
 
     async def _boom(**_kw: Any) -> None:
         msg = "browser died"
         raise RuntimeError(msg)
 
-    monkeypatch.setattr("gflow_cli.cli_video._extend_session", _boom)
+    monkeypatch.setattr("supra.cli_video._extend_session", _boom)
 
     with pytest.raises(RuntimeError, match="browser died"):
         await _run_extend(
@@ -1166,21 +1166,21 @@ async def test_an_unavailable_catalog_does_not_block_the_run(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The catalog is a convenience, never a gate."""
-    from gflow_cli.cli_video import _run_extend
-    from gflow_cli.errors import DataStoreError
+    from supra.cli_video import _run_extend
+    from supra.errors import DataStoreError
 
     def _unavailable(_path: Any) -> None:
         msg = "locked"
         raise DataStoreError(msg)
 
-    monkeypatch.setattr("gflow_cli.cli_video.DataStore.open", _unavailable)
+    monkeypatch.setattr("supra.cli_video.DataStore.open", _unavailable)
 
     seen: dict[str, Any] = {}
 
     async def _session(**kwargs: Any) -> None:
         seen.update(kwargs)
 
-    monkeypatch.setattr("gflow_cli.cli_video._extend_session", _session)
+    monkeypatch.setattr("supra.cli_video._extend_session", _session)
 
     await _run_extend(
         profile_name="p",
@@ -1207,8 +1207,8 @@ async def test_a_media_id_no_workflow_owns_names_the_project_flag(
     """A scene can only be created from the workflow that owns the media, so a
     media id from another project fails here — and the message says which flag
     to fix rather than surfacing later as an opaque scene error."""
-    from gflow_cli.cli_video import _extend_session
-    from gflow_cli.errors import ConfigurationError
+    from supra.cli_video import _extend_session
+    from supra.errors import ConfigurationError
 
     stranger = "00000000-dead-4000-8000-000000000000"
 
@@ -1238,7 +1238,7 @@ def test_declining_the_confirmation_submits_nothing(
     """Without --yes the cost prompt is the last gate, and answering no must
     abort before a profile is resolved or a browser is opened."""
     called: list[object] = []
-    monkeypatch.setattr("gflow_cli.cli_video._run_extend", lambda **kw: called.append(kw))
+    monkeypatch.setattr("supra.cli_video._run_extend", lambda **kw: called.append(kw))
 
     result = runner.invoke(
         cli,
@@ -1259,11 +1259,11 @@ def test_segments_defaults_to_one_per_prompt(
     async def _run(**kwargs: Any) -> None:
         seen.update(kwargs)
 
-    monkeypatch.setattr("gflow_cli.cli_video._run_extend", _run)
+    monkeypatch.setattr("supra.cli_video._run_extend", _run)
     # Profile resolution happens after the confirm gate; stubbing it keeps this
     # test about argument shaping rather than about the machine's auth state.
-    monkeypatch.setattr("gflow_cli.cli_video._resolve_profile", lambda _p: "default")
-    monkeypatch.setattr("gflow_cli.cli_video._make_provider_dir", lambda _n: Path("."))
+    monkeypatch.setattr("supra.cli_video._resolve_profile", lambda _p: "default")
+    monkeypatch.setattr("supra.cli_video._make_provider_dir", lambda _n: Path("."))
 
     result = runner.invoke(
         cli,
@@ -1289,8 +1289,8 @@ async def test_a_render_failure_after_billed_segments_points_at_the_free_rerende
     _patched_client: _FakeClient, _chain_spy: dict[str, Any], tmp_path: Path
 ) -> None:
     """#1201 review: the segments are billed; the render is the part that failed."""
-    from gflow_cli.cli_video import _extend_session
-    from gflow_cli.errors import SceneConcatError
+    from supra.cli_video import _extend_session
+    from supra.errors import SceneConcatError
 
     async def _boom(_inputs: Any, *, out_path: Any) -> Any:
         raise SceneConcatError("render failed")
@@ -1314,7 +1314,7 @@ async def test_a_render_failure_after_billed_segments_points_at_the_free_rerende
         )
     pd = info.value.to_problem_details()
     assert (pd["charged"], pd["next_action"]) == ("yes", "reconcile")
-    assert f"gflow scene create --project {PROJECT}" in pd["remediation_hint"]
+    assert f"supra scene create --project {PROJECT}" in pd["remediation_hint"]
 
 
 @pytest.mark.asyncio
@@ -1325,9 +1325,9 @@ async def test_an_in_flight_segment_whose_poll_failed_reads_maybe_with_its_id(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """#1201: submission leaves the in-flight segment uncertain until it finishes."""
-    from gflow_cli.api.extend_chain import ExtendChainResult
-    from gflow_cli.cli_video import _extend_session
-    from gflow_cli.errors import TransportTimeoutError
+    from supra.api.extend_chain import ExtendChainResult
+    from supra.cli_video import _extend_session
+    from supra.errors import TransportTimeoutError
 
     _chain_spy["_result"] = ExtendChainResult(
         scene_id="s",
@@ -1363,10 +1363,10 @@ async def test_a_failed_scene_read_before_the_render_is_reconciled_with_a_runnab
     _patched_client: _FakeClient, _chain_spy: dict[str, Any], tmp_path: Path
 ) -> None:
     """#1201 review: every step of the render after billed segments is covered, and
-    the hint is a `gflow scene create` command that actually runs."""
-    from gflow_cli.api.video_extend import ExtendStarted
-    from gflow_cli.cli_video import _extend_session
-    from gflow_cli.errors import NetworkError
+    the hint is a `supra scene create` command that actually runs."""
+    from supra.api.video_extend import ExtendStarted
+    from supra.cli_video import _extend_session
+    from supra.errors import NetworkError
 
     async def _boom(_scene_id: str, *, project_id: str) -> Any:
         raise NetworkError("scene read failed")
@@ -1394,7 +1394,7 @@ async def test_a_failed_scene_read_before_the_render_is_reconciled_with_a_runnab
     pd = info.value.to_problem_details()
     assert (pd["charged"], pd["next_action"]) == ("yes", "reconcile")
     hint = pd["remediation_hint"]
-    assert f"gflow scene create --project {PROJECT}" in hint
+    assert f"supra scene create --project {PROJECT}" in hint
     assert "wf-seg-1" in hint
 
 
@@ -1404,10 +1404,10 @@ async def test_the_free_rerender_names_only_confirmed_segments_and_the_profile(
 ) -> None:
     """#1208 review: a segment whose poll failed is not confirmed, so the recovery
     command must not render it; and the command must reach the run's own profile."""
-    from gflow_cli.api.extend_chain import ExtendChainResult
-    from gflow_cli.api.video_extend import ExtendStarted
-    from gflow_cli.cli_video import _extend_session
-    from gflow_cli.errors import SceneConcatError
+    from supra.api.extend_chain import ExtendChainResult
+    from supra.api.video_extend import ExtendStarted
+    from supra.cli_video import _extend_session
+    from supra.errors import SceneConcatError
 
     async def _boom(_inputs: Any, *, out_path: Any) -> Any:
         raise SceneConcatError("render failed")
@@ -1444,11 +1444,11 @@ async def test_the_free_rerender_names_only_confirmed_segments_and_the_profile(
 
 def test_a_resumed_rerender_keeps_the_instruction_out_of_the_command() -> None:
     """#1208 review: prose inside the command made it fail in a shell."""
-    from gflow_cli.cli_video import _free_rerender_hint
+    from supra.cli_video import _free_rerender_hint
 
     hint = _free_rerender_hint("proj", "p", ["wf-1"], resumed=True)
     command, _, rest = hint.partition("--out-file <path>")
-    assert command.startswith("gflow scene create --project proj --profile p wf-1")
+    assert command.startswith("supra scene create --project proj --profile p wf-1")
     assert "(" not in command
     assert "earlier clips" in rest
 
@@ -1460,19 +1460,19 @@ async def test_migrated_session_new_id_leaves_row_completed_and_drives_readers(
     """#1299 Item 1 & 4: on flow.google.com, a Veo-key extend returning a new media id
     leaves the catalog row completed, records the local file, and drives list_videos,
     data media, and MCP ref resolvers."""
-    from gflow_cli.cli_video import _extend_migrated_session
-    from gflow_cli.data.queries import list_videos
-    from gflow_cli.data.recorder import OperationRecorder
-    from gflow_cli.data.repository import DataRepository, verified_local_path
-    from gflow_cli.data.store import DataStore
-    from gflow_cli.mcp.tools import _ref_meta_entry
+    from supra.cli_video import _extend_migrated_session
+    from supra.data.queries import list_videos
+    from supra.data.recorder import OperationRecorder
+    from supra.data.repository import DataRepository, verified_local_path
+    from supra.data.store import DataStore
+    from supra.mcp.tools import _ref_meta_entry
 
     out_file = tmp_path / "out.mp4"
     out_file.write_bytes(b"veo-segment-bytes")
     fake = _MigratedClient(done=True, media="new-media-id")
-    monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", lambda **_kw: fake)
+    monkeypatch.setattr("supra.cli_video.FlowApiClient", lambda **_kw: fake)
 
-    db_path = tmp_path / "gflow.db"
+    db_path = tmp_path / "supra.db"
     with DataStore.open(db_path) as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
@@ -1518,13 +1518,13 @@ async def test_migrated_session_in_place_drives_write_and_read_paths(
     all readers (list_videos, MCP refs, verified_local_path) meet at the new file."""
     import hashlib
 
-    from gflow_cli.cli_video import _extend_migrated_session
-    from gflow_cli.data.models import AssetKind, AssetRecord, LocalFileRecord, ProjectRecord
-    from gflow_cli.data.queries import list_videos
-    from gflow_cli.data.recorder import OperationRecorder
-    from gflow_cli.data.repository import DataRepository, verified_local_path
-    from gflow_cli.data.store import DataStore
-    from gflow_cli.mcp.tools import _ref_meta_entry, _resolve_ref_local_path
+    from supra.cli_video import _extend_migrated_session
+    from supra.data.models import AssetKind, AssetRecord, LocalFileRecord, ProjectRecord
+    from supra.data.queries import list_videos
+    from supra.data.recorder import OperationRecorder
+    from supra.data.repository import DataRepository, verified_local_path
+    from supra.data.store import DataStore
+    from supra.mcp.tools import _ref_meta_entry, _resolve_ref_local_path
 
     pre_file = tmp_path / "old.mp4"
     pre_file.write_bytes(b"pre-extend-bytes")
@@ -1534,9 +1534,9 @@ async def test_migrated_session_in_place_drives_write_and_read_paths(
     new_file.write_bytes(b"grown-in-place-bytes")
 
     fake = _MigratedClient(done=True, media=MEDIA)
-    monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", lambda **_kw: fake)
+    monkeypatch.setattr("supra.cli_video.FlowApiClient", lambda **_kw: fake)
 
-    db_path = tmp_path / "gflow.db"
+    db_path = tmp_path / "supra.db"
     with DataStore.open(db_path) as store:
         repo = DataRepository(store)
         repo.upsert_profile("p", tmp_path)
@@ -1623,17 +1623,17 @@ async def test_migrated_session_in_place_drives_write_and_read_paths(
 def test_new_id_extend_fallback_preserves_aspect_and_model(tmp_path: Path) -> None:
     """#1299 Item 3: new-id fallback when no submit row exists must record the extend's real
     outcome.aspect (e.g. 9:16) and outcome.model_key rather than defaulting to 16:9 and None."""
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_extend import ExtendOutcome
-    from gflow_cli.cli_video_reporting import _record_migrated_extend
-    from gflow_cli.data.recorder import OperationRecorder
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_extend import ExtendOutcome
+    from supra.cli_video_reporting import _record_migrated_extend
+    from supra.data.recorder import OperationRecorder
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
     out_file = tmp_path / "extended_9_16.mp4"
     out_file.write_bytes(b"extended-9-16-bytes")
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("p", tmp_path)
         recorder = OperationRecorder(repo, prompt_mode="store")
@@ -1669,15 +1669,15 @@ def test_new_id_extend_fallback_preserves_aspect_and_model(tmp_path: Path) -> No
 def test_new_id_extend_failure_or_timeout_transitions_pending_to_terminal(tmp_path: Path) -> None:
     """#1299 Item 5: a new-id extend that fails or times out after billing (target is None)
     must move its submit-time 'pending' row to a terminal status."""
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_extend import ExtendOutcome
-    from gflow_cli.api.video_extend import ExtendStarted
-    from gflow_cli.cli_video_reporting import _record_migrated_extend
-    from gflow_cli.data.recorder import OperationRecorder
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_extend import ExtendOutcome
+    from supra.api.video_extend import ExtendStarted
+    from supra.cli_video_reporting import _record_migrated_extend
+    from supra.data.recorder import OperationRecorder
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
         recorder.record_started_extend(
@@ -1731,8 +1731,8 @@ def test_new_id_extend_failure_or_timeout_transitions_pending_to_terminal(tmp_pa
 def test_cli_extend_honours_the_default_project_for_an_uncatalogued_clip(
     runner: CliRunner, _host: Any, _run_spy: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Parity with every other generate command and the MCP twin: GFLOW_CLI_PROJECT."""
-    monkeypatch.setenv("GFLOW_CLI_PROJECT", PROJECT)
+    """Parity with every other generate command and the MCP twin: SUPRA_CLI_PROJECT."""
+    monkeypatch.setenv("SUPRA_CLI_PROJECT", PROJECT)
     _host("flow.google.com")
     result = runner.invoke(cli, ["video", "extend", MEDIA, "go", "--yes"])
     assert result.exit_code == 0, result.output
@@ -1774,9 +1774,9 @@ def test_cli_an_unsupported_local_file_is_exit_11_before_any_project(
         async def create_project(self, **_kw: Any) -> Any:
             created.append("project")
 
-    monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", _Client)
-    monkeypatch.setattr("gflow_cli.cli_video._make_provider_dir", lambda _p: tmp_path)
-    monkeypatch.setattr("gflow_cli.cli_video._resolve_profile", lambda _p: "p")
+    monkeypatch.setattr("supra.cli_video.FlowApiClient", _Client)
+    monkeypatch.setattr("supra.cli_video._make_provider_dir", lambda _p: tmp_path)
+    monkeypatch.setattr("supra.cli_video._resolve_profile", lambda _p: "p")
     _host("flow.google.com")
     path = tmp_path / name
     path.write_bytes(data)
@@ -1794,11 +1794,11 @@ async def test_only_the_migrated_extend_launches_headless_by_default(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, migrated: bool
 ) -> None:
     """#1554: the flow.google.com extend is measured headless; labs.google is not."""
-    from gflow_cli import config
-    from gflow_cli.api.submit_policy import BrowserVisibility
-    from gflow_cli.cli_video import _extend_migrated_session, _extend_session
+    from supra import config
+    from supra.api.submit_policy import BrowserVisibility
+    from supra.cli_video import _extend_migrated_session, _extend_session
 
-    for name in ("GFLOW_CLI_BROWSER_VISIBILITY", "GFLOW_CLI_HEADLESS", "GFLOW_CLI_TRANSPORT"):
+    for name in ("SUPRA_CLI_BROWSER_VISIBILITY", "SUPRA_CLI_HEADLESS", "SUPRA_CLI_TRANSPORT"):
         monkeypatch.delenv(name, raising=False)
     config.reset_settings()
     seen: list[dict[str, Any]] = []
@@ -1808,7 +1808,7 @@ async def test_only_the_migrated_extend_launches_headless_by_default(
         seen.append(kw)
         return fake
 
-    monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", _client)
+    monkeypatch.setattr("supra.cli_video.FlowApiClient", _client)
     common: dict[str, Any] = {"profile_name": "p", "profile_dir": tmp_path, "media_id": MEDIA}
     with contextlib.suppress(Exception):  # only the launch is under test
         if migrated:
@@ -1843,9 +1843,9 @@ async def test_only_the_migrated_extend_launches_headless_by_default(
 
 def test_the_migrated_extend_json_names_its_route_and_launch() -> None:
     """#1554: like the direct shapes, the extend result says which path and browser ran."""
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_extend import ExtendOutcome
-    from gflow_cli.cli_video_reporting import _migrated_extend_payload
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_extend import ExtendOutcome
+    from supra.cli_video_reporting import _migrated_extend_payload
 
     record = GenerationRecord(
         workflow_id="wf",

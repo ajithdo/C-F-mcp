@@ -1,7 +1,7 @@
 """FlowApiClient — construction + lifecycle smoke tests (no live network).
 
 End-to-end live tests against the real Flow API live in
-`tests/api/test_client_live.py` (planned) and are gated by `GFLOW_LIVE=1`.
+`tests/api/test_client_live.py` (planned) and are gated by `SUPRA_LIVE=1`.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.client import (
+from supra.api.client import (
     MAX_IMAGE_BYTES,
     FlowApiClient,
     FlowApiError,
@@ -20,14 +20,14 @@ from gflow_cli.api.client import (
     _is_supported_image_header,
     _is_target_closed,
 )
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.api.image import AgentInstruction, Aspect, GenerateImageRequest, Model
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports.base import SupportsTransportSetup, TransportSetup
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import Settings
-from gflow_cli.errors import BrowserSessionClosedError, ConfigurationError
-from gflow_cli.profile_lease import ProfileLease
+from supra.api.dto import GeneratedImage
+from supra.api.image import AgentInstruction, Aspect, GenerateImageRequest, Model
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports.base import SupportsTransportSetup, TransportSetup
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import Settings
+from supra.errors import BrowserSessionClosedError, ConfigurationError
+from supra.profile_lease import ProfileLease
 
 
 class TestConstruction:
@@ -75,7 +75,7 @@ class TestApiError:
 class TestDefaultProjectTitle:
     def test_starts_with_flow_cli_prefix(self) -> None:
         title = _default_project_title()
-        assert title.startswith("gflow-cli ")
+        assert title.startswith("supra ")
 
 
 class TestSupportedImageHeader:
@@ -253,7 +253,7 @@ def _patch_playwright(monkeypatch: pytest.MonkeyPatch) -> None:
     fake_pw_starter = MagicMock()
     fake_pw_starter.start = AsyncMock(return_value=fake_pw)
 
-    monkeypatch.setattr("gflow_cli.api.client.async_playwright", lambda: fake_pw_starter)
+    monkeypatch.setattr("supra.api.client.async_playwright", lambda: fake_pw_starter)
 
 
 @pytest.mark.asyncio
@@ -261,7 +261,7 @@ async def test_client_with_preinitialized_transport_does_not_own_lifecycle(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Pre-initialized transport: client must NOT call setup() or teardown()."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     fake = _FakeTransport()
     async with FlowApiClient(profile_dir=tmp_path, transport=fake) as client:
@@ -278,7 +278,7 @@ async def test_enter_setup_routes_launch_through_kwargs_seam(
     _persistent_context_kwargs() seam, not a stale inline dict, so a dev-scoped
     recording subclass override actually takes effect. The pin test alone cannot
     catch a re-inlined call site; this can."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     fake = _FakeTransport()
     seam_calls: list[object] = []
@@ -306,11 +306,11 @@ async def test_client_with_string_transport_owns_lifecycle(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """String/None transport: client resolves via make_transport, owns lifecycle."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     fake = _FakeTransport()
     monkeypatch.setattr(
-        "gflow_cli.api.client.make_transport",
+        "supra.api.client.make_transport",
         lambda name=None: fake,
     )
     async with FlowApiClient(profile_dir=tmp_path, transport=None) as client:
@@ -334,7 +334,7 @@ def _held_lease(profile_dir: Path) -> ProfileLease:
 
 def _record_lease_events(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Patch ProfileLease.acquire/release to record ordering without real locks."""
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
     events: list[str] = []
 
@@ -357,7 +357,7 @@ async def test_client_lease_wraps_persistent_context_launch(
     """The client-owned context launch acquires exactly one lease on enter and
     releases it on exit — proving the profile is owned across the whole
     persistent-context lifetime (D3)."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     events = _record_lease_events(monkeypatch)
     fake = _FakeTransport()
@@ -378,7 +378,7 @@ async def test_preinitialized_transport_does_not_acquire_a_second_lease(
     (The brief sketch asserts ``== []`` by mocking the client launch away; here
     the launch is faked realistically, so the client's single lease is present
     and the assertion proves the transport added no *second* acquire.)"""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     events = _record_lease_events(monkeypatch)
     fake = _FakeTransport()
@@ -394,10 +394,10 @@ async def test_client_lease_contention_raises_before_launch(
 ) -> None:
     """When the profile is already held, entering the client raises
     ProfileLockedError BEFORE Chrome launches — no persistent context is opened."""
-    from gflow_cli.errors import ProfileLockedError
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.errors import ProfileLockedError
+    from supra.profile_lease import ProfileLease
 
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
 
     def raise_locked(self: ProfileLease) -> ProfileLease:
@@ -430,14 +430,14 @@ async def test_client_owned_standalone_transport_refused_before_setup(
     experimental transport (bearer/sapisidhash) with a clear ConfigurationError,
     rather than let the transport's own ``ProfileLease.acquire()`` self-lock with an
     opaque ProfileLockedError. The refusal fires before the transport is built."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     made: list[str | None] = []
 
     def spy_make(name: str | None = None) -> _FakeTransport:
         made.append(name)
         return _FakeTransport()
 
-    monkeypatch.setattr("gflow_cli.api.client.make_transport", spy_make)
+    monkeypatch.setattr("supra.api.client.make_transport", spy_make)
 
     client = FlowApiClient(profile_dir=tmp_path, transport=transport_name)
     client._lease = _held_lease(tmp_path)  # simulate the client holding the lease
@@ -451,11 +451,11 @@ async def test_client_owned_standalone_transport_refused_before_setup(
 async def test_client_owned_standalone_transport_via_env_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The guard resolves GFLOW_CLI_TRANSPORT the same way make_transport does, so a
+    """The guard resolves SUPRA_CLI_TRANSPORT the same way make_transport does, so a
     standalone-only transport chosen via env (transport=None on the client) is also
     refused."""
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "bearer")
-    monkeypatch.setattr("gflow_cli.api.client.make_transport", lambda name=None: _FakeTransport())
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "bearer")
+    monkeypatch.setattr("supra.api.client.make_transport", lambda name=None: _FakeTransport())
     client = FlowApiClient(profile_dir=tmp_path, transport=None)
     client._lease = _held_lease(tmp_path)
     with pytest.raises(ConfigurationError):
@@ -468,9 +468,9 @@ async def test_client_owned_evaluate_fetch_is_not_refused(
 ) -> None:
     """evaluate_fetch shares the client's page (no second lease) so it is NOT
     standalone-only — the guard must let it through even while the lease is held."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     fake = _FakeTransport()
-    monkeypatch.setattr("gflow_cli.api.client.make_transport", lambda name=None: fake)
+    monkeypatch.setattr("supra.api.client.make_transport", lambda name=None: fake)
     client = FlowApiClient(profile_dir=tmp_path, transport="evaluate_fetch")
     client._lease = _held_lease(tmp_path)
     await client._setup_transport()
@@ -490,7 +490,7 @@ async def test_client_delegates_image_gen_to_transport(
     """A.7 — client.generate_image MUST delegate to self.transport.generate_images,
     not POST directly. This is the contract introduced by Phase A and consumed by
     Phase B strategy implementations."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     fake = _FakeTransport()
 
@@ -555,7 +555,7 @@ async def test_client_passes_typed_output_configuration_to_transport(
     Driven through the real constructor/context-manager lifecycle rather than a
     synthetic call, and against a PRE-INITIALIZED transport, so it also proves
     the caller-owned path still receives configuration."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     fake = _ConfigAwareTransport()
     settings = Settings(storage_uri="s3://bucket/prefix/", output_dir=tmp_path / "out")
@@ -574,7 +574,7 @@ async def test_client_does_not_write_transport_private_attributes(
     """A transport that does not implement the seam is left untouched — the
     client never injects `_out_dir` into its __dict__ (replaces the old
     hasattr-guarded private write)."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     fake = _FakeTransport()  # does NOT implement apply_setup
     assert not isinstance(fake, SupportsTransportSetup)
@@ -603,9 +603,9 @@ async def test_generate_image_translates_target_closed_to_browser_session_closed
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Playwright TargetClosedError raised by the transport must surface as
-    gflow_cli.errors.BrowserSessionClosedError so long-lived workers can catch
+    supra.errors.BrowserSessionClosedError so long-lived workers can catch
     a stable library-owned class without importing playwright._impl._errors."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     fake = _FakeTransport()
 
@@ -643,7 +643,7 @@ class _VideoCapableFakeTransport(_FakeTransport):
         download: bool,
         on_started: object = None,
     ) -> object:
-        from gflow_cli.api.video import VideoResult, VideoStatus
+        from supra.api.video import VideoResult, VideoStatus
 
         status = VideoStatus(media_id="media-1", status="MEDIA_GENERATION_STATUS_SUCCESSFUL")
         return VideoResult(status=status, local_path=None)
@@ -654,11 +654,11 @@ async def test_generate_video_delegates_to_transport(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """FlowApiClient.generate_video must delegate to the transport's generate_video."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     fake = _VideoCapableFakeTransport()
 
-    from gflow_cli.api.video import GenerateVideoRequest, Mode
+    from supra.api.video import GenerateVideoRequest, Mode
 
     request = GenerateVideoRequest(prompt="sunset over mountains", mode=Mode.T2V)
 
@@ -675,7 +675,7 @@ async def test_ui_automation_result_reports_launch_visibility(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A result that skips the retry loop still says the visibility it launched at."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     image = GeneratedImage(
         media_name="m",
@@ -694,7 +694,7 @@ async def test_ui_automation_result_reports_launch_visibility(
         ) -> list[object]:
             return [image]
 
-    from gflow_cli.api.video import GenerateVideoRequest, Mode
+    from supra.api.video import GenerateVideoRequest, Mode
 
     settings = Settings(browser_visibility="auto")
     async with FlowApiClient(
@@ -717,11 +717,11 @@ async def test_generate_video_raises_for_non_video_transport(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """generate_video must raise RuntimeError if the transport lacks generate_video."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     _patch_playwright(monkeypatch)
     fake = _FakeTransport()  # does NOT implement generate_video
 
-    from gflow_cli.api.video import GenerateVideoRequest, Mode
+    from supra.api.video import GenerateVideoRequest, Mode
 
     request = GenerateVideoRequest(prompt="x", mode=Mode.T2V)
 
@@ -866,8 +866,8 @@ async def test_agent_info_methods_refuse_migrated_host_before_io(
     """#1812: served flow.google.com exits 36 (charged='no', next_action='none') before I/O."""
     from types import SimpleNamespace
 
-    from gflow_cli.config import Settings
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.config import Settings
+    from supra.errors import FlowHostMigratedError
 
     c = FlowApiClient(
         profile_dir=tmp_path / "prof", settings=Settings(home=tmp_path, flow_host=flow_host)
@@ -939,7 +939,7 @@ def _recording_playwright(
 
     starter = MagicMock()
     starter.start = AsyncMock(return_value=fake_pw)
-    monkeypatch.setattr("gflow_cli.api.client.async_playwright", lambda: starter)
+    monkeypatch.setattr("supra.api.client.async_playwright", lambda: starter)
     _ = asyncio  # keep the import referenced for symmetry with callers
     return fake_context, fake_pw
 
@@ -950,8 +950,8 @@ async def test_teardown_order_browser_before_lease(
 ) -> None:
     """D4 teardown order: the context closes and the driver stops (step 4)
     BEFORE the profile lease is released (step 6) — proven with recording fakes."""
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
-    from gflow_cli.profile_lease import ProfileLease
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
+    from supra.profile_lease import ProfileLease
 
     order: list[str] = []
 
@@ -980,8 +980,8 @@ async def test_cancel_during_context_close_still_stops_playwright(
     must NOT skip the driver stop or the lease release, and must propagate."""
     import asyncio
 
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
-    from gflow_cli.profile_lease import ProfileLease
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
+    from supra.profile_lease import ProfileLease
 
     order: list[str] = []
     released: list[bool] = []

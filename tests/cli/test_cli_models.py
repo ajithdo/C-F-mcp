@@ -1,4 +1,4 @@
-"""Click-runner tests for `gflow models` (no network — pure catalog)."""
+"""Click-runner tests for `supra models` (no network — pure catalog)."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli_models import build_catalog
+from supra.cli_models import build_catalog
 
 
 def test_models_json_lists_image_and_video() -> None:
     runner = CliRunner()
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = runner.invoke(main, ["models", "--json"], catch_exceptions=False)
 
@@ -56,7 +56,7 @@ def test_catalog_video_entries_carry_retires_on() -> None:
 
 def test_models_table_renders_without_json() -> None:
     runner = CliRunner()
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = runner.invoke(main, ["models"], catch_exceptions=False)
 
@@ -69,8 +69,8 @@ def test_catalog_aliases_are_all_gen_command_accepted() -> None:
     """Every alias the catalog advertises MUST be accepted by the gen command's
     `--model` Choice — else a UI picks an alias the gen command rejects with a
     Click usage error (exit 2). Regression guard for that exact mismatch."""
-    from gflow_cli.cli_models import _VIDEO_CLI_MODELS
-    from gflow_cli.image_batch import ALLOWED_MODELS
+    from supra.cli_models import _VIDEO_CLI_MODELS
+    from supra.image_batch import ALLOWED_MODELS
 
     catalog = build_catalog()
     for m in catalog["image"]["models"]:
@@ -98,7 +98,7 @@ def test_catalog_video_aspects_are_all_gen_command_accepted() -> None:
     would mislead a UI into passing a value the gen command rejects with a
     Click usage error (exit 2).
     """
-    from gflow_cli.cli_models import _VIDEO_CLI_ASPECTS
+    from supra.cli_models import _VIDEO_CLI_ASPECTS
 
     catalog = build_catalog()
     video_ratios = {a["ratio"] for a in catalog["video"]["aspects"]}
@@ -108,7 +108,7 @@ def test_catalog_video_aspects_are_all_gen_command_accepted() -> None:
         "any drift leaks an unaccepted value to UI consumers."
     )
     assert "1:1" not in video_ratios, (
-        "video catalog must NOT advertise 1:1 — `gflow video t2v --aspect 1:1` "
+        "video catalog must NOT advertise 1:1 — `supra video t2v --aspect 1:1` "
         "exits with Click invalid-choice (only 9:16 / 16:9 are accepted)."
     )
 
@@ -125,7 +125,7 @@ def test_image_models_carry_flow_product_label() -> None:
 
 
 def test_models_table_shows_label() -> None:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = CliRunner().invoke(main, ["models"], catch_exceptions=False)
 
@@ -134,8 +134,8 @@ def test_models_table_shows_label() -> None:
 
 def test_nano_2_1_spellings_select_the_nano2_tier() -> None:
     """#1038: Flow's menu says 2.1, so `--model nano2.1` and manifests must accept it."""
-    from gflow_cli.api.image import Model
-    from gflow_cli.image_batch import ALLOWED_MODELS
+    from supra.api.image import Model
+    from supra.image_batch import ALLOWED_MODELS
 
     for alias in ("nano21", "nano2.1", "nano-2.1"):
         assert alias in ALLOWED_MODELS
@@ -146,7 +146,7 @@ def test_nano_2_1_spellings_select_the_nano2_tier() -> None:
 
 
 def _invoke(*args: str) -> Any:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     return CliRunner().invoke(main, ["models", *args], catch_exceptions=False)
 
@@ -165,9 +165,9 @@ def _entries(catalog: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _mcp_entries() -> list[dict[str, Any]]:
-    from gflow_cli.mcp.tools import gflow_list_models
+    from supra.mcp.tools import supra_list_models
 
-    return _entries(asyncio.run(gflow_list_models()))
+    return _entries(asyncio.run(supra_list_models()))
 
 
 # Ids come from the pure catalog: the MCP tool records telemetry, so it runs only inside a
@@ -178,7 +178,7 @@ def _mcp_entries() -> list[dict[str, Any]]:
     ids=lambda v: str(v),
 )
 def test_models_show_json_is_the_mcp_entry_for_that_model(model_id: str, name: str) -> None:
-    """One serializer: `show --json` emits exactly what gflow_list_models carries."""
+    """One serializer: `show --json` emits exactly what supra_list_models carries."""
     [entry] = [e for e in _mcp_entries() if e["name"] == name]
     result = _invoke("show", model_id, "--json")
     assert result.exit_code == 0, result.output
@@ -223,7 +223,7 @@ def test_models_show_table_names_the_model() -> None:
 
 @pytest.mark.parametrize(("typo", "expected"), [("narwal", "NARWHAL"), ("omni-flsh", "omni-flash")])
 def test_unknown_model_exits_2_with_closest_matches(typo: str, expected: str) -> None:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = CliRunner().invoke(main, ["models", "show", typo])
 
@@ -241,7 +241,7 @@ def test_model_ids_are_unique_across_kinds_ignoring_case() -> None:
 
 
 def test_video_entries_carry_their_selectable_durations() -> None:
-    from gflow_cli.api import video as video_api
+    from supra.api import video as video_api
 
     for entry in _mcp_entries():
         if "max_duration" not in entry:
@@ -272,7 +272,7 @@ def test_show_accepts_every_spelling_the_generate_commands_accept(spelling: str,
 
 
 def _unknown(model_id: str) -> str:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = CliRunner().invoke(main, ["models", "show", model_id])
     assert result.exit_code == 2, result.output
@@ -284,7 +284,7 @@ def test_unknown_prefix_still_gets_a_substring_suggestion() -> None:
 
 
 def test_suggestions_name_each_model_at_most_once() -> None:
-    from gflow_cli.cli_models import find_model
+    from supra.cli_models import find_model
 
     catalog = build_catalog()
     hint = _unknown("nano").split("Did you mean:")[1].split("?")[0]
@@ -332,9 +332,9 @@ def test_models_list_and_show_prefer_live_catalog_and_record_provenance(
     from datetime import UTC, date, datetime
     from pathlib import Path
 
-    from gflow_cli.api import flow_wire
-    from gflow_cli.config import get_settings
-    from gflow_cli.services import model_catalog as svc
+    from supra.api import flow_wire
+    from supra.config import get_settings
+    from supra.services import model_catalog as svc
 
     fixture = Path(__file__).parent.parent / "fixtures" / "flow_htrjv_model_families.json"
     families = json.loads(fixture.read_text(encoding="utf-8"))["families"]
@@ -349,8 +349,8 @@ def test_models_list_and_show_prefer_live_catalog_and_record_provenance(
 
     pdir = get_settings().profile_subdir("denon")
     pdir.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
-    from gflow_cli.config import reset_settings
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
+    from supra.config import reset_settings
 
     reset_settings()
 
@@ -396,11 +396,11 @@ def test_models_list_and_show_prefer_live_catalog_and_record_provenance(
 def test_show_validates_the_id_before_any_catalog_read(monkeypatch: pytest.MonkeyPatch) -> None:
     from pathlib import Path
 
-    from gflow_cli.api import flow_wire
-    from gflow_cli.config import get_settings, reset_settings
+    from supra.api import flow_wire
+    from supra.config import get_settings, reset_settings
 
     get_settings().profile_subdir("denon").mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
     seen: list[Path] = []
 

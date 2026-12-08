@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.diagnostics import (
+from supra.diagnostics import (
     BundleDir,
     run_retention,
     validated_incidents_root,
@@ -36,7 +36,7 @@ def _complete_bundle(
     b = BundleDir.create_exclusive(root, incident_id, now=now)
     b.write_artifact("ui.json", payload)
     b.write_artifact("network.json", b"[]")
-    b.finalize({"schema": "gflow-incident-v1", "incident_id": incident_id})
+    b.finalize({"schema": "supra-incident-v1", "incident_id": incident_id})
     return b.path
 
 
@@ -58,23 +58,23 @@ class TestRetentionSafety:
         root = _root(tmp_path)
         day = root / "2026-07-22"
         day.mkdir(exist_ok=True)
-        # Unknown directory with no gflow marker.
+        # Unknown directory with no supra marker.
         (day / "user-notes").mkdir()
         (day / "user-notes" / "notes.txt").write_text("keep me")
         # Wrong-schema manifest.
         wrong = day / "20260722T000000Z-wrong-aaaaaa"
         wrong.mkdir()
-        (wrong / "manifest.json").write_text(json.dumps({"schema": "not-gflow"}))
+        (wrong / "manifest.json").write_text(json.dumps({"schema": "not-supra"}))
         # Oversized manifest (> 64 KiB parse cap).
         huge = day / "20260722T000001Z-huge-aaaaaa"
         huge.mkdir()
         (huge / "manifest.json").write_text(
-            '{"schema": "gflow-incident-v1", "pad": "' + "x" * 70_000 + '"}'
+            '{"schema": "supra-incident-v1", "pad": "' + "x" * 70_000 + '"}'
         )
         # Bundle containing an unknown artifact file.
         alien = day / "20260722T000002Z-alien-aaaaaa"
         alien.mkdir()
-        (alien / "manifest.json").write_text(json.dumps({"schema": "gflow-incident-v1"}))
+        (alien / "manifest.json").write_text(json.dumps({"schema": "supra-incident-v1"}))
         (alien / "passwords.txt").write_text("keep")
         # Valid bundles beyond the count cap — only these are prunable.
         valid = [_complete_bundle(root, f"v{i}", now=_NOW.replace(minute=i)) for i in range(5)]
@@ -102,7 +102,7 @@ class TestRetentionSafety:
         else:
             link.symlink_to(outside, target_is_directory=True)
         # Give the linked dir a "valid" manifest so ONLY link-refusal saves it.
-        (outside / "manifest.json").write_text(json.dumps({"schema": "gflow-incident-v1"}))
+        (outside / "manifest.json").write_text(json.dumps({"schema": "supra-incident-v1"}))
         run_retention(root, max_complete=0)
         assert (outside / "precious.txt").exists()
         assert (outside / "manifest.json").exists()
@@ -116,7 +116,7 @@ class TestRetentionSafety:
             b = BundleDir.create_exclusive(root, f"r{i}", now=_NOW.replace(minute=i))
             b.write_artifact("ui.json", b"{}")
             b.write_artifact("report.md", b"# report")
-            b.finalize({"schema": "gflow-incident-v1", "incident_id": f"r{i}"})
+            b.finalize({"schema": "supra-incident-v1", "incident_id": f"r{i}"})
             bundles.append(b.path)
         run_retention(root, max_complete=1)
         assert sum(p.exists() for p in bundles) == 1
@@ -139,7 +139,7 @@ class TestPendingRetention:
         """S38: locked marker → active, untouched. Unlocked + young → kept.
         Unlocked + >24h → pruned. Unlocked + valid manifest → marker removed,
         bundle kept (crash-left stale marker)."""
-        import gflow_cli.diagnostics as diag
+        import supra.diagnostics as diag
 
         monkeypatch.setattr(diag.time, "time", lambda: _NOW.timestamp())
         root = _root(tmp_path)
@@ -155,7 +155,7 @@ class TestPendingRetention:
         crashed = _staged_bundle(root, "crashed", now=_NOW.replace(minute=3))
         crashed_path = crashed.path
         # Simulate manifest-written-then-crash-before-marker-removal.
-        (crashed_path / "manifest.json").write_text(json.dumps({"schema": "gflow-incident-v1"}))
+        (crashed_path / "manifest.json").write_text(json.dumps({"schema": "supra-incident-v1"}))
         _release_marker(crashed)
         _age_marker(crashed_path, hours=30)
 
@@ -172,7 +172,7 @@ class TestPendingRetention:
     ) -> None:
         """Review fix: a bundle the sweep cannot delete must not keep inflating
         the working byte total and take every healthy pending bundle with it."""
-        import gflow_cli.diagnostics as diag
+        import supra.diagnostics as diag
 
         monkeypatch.setattr(diag.time, "time", lambda: _NOW.timestamp())
         root = _root(tmp_path)
@@ -225,7 +225,7 @@ class TestMultiprocess:
             _complete_bundle(root, f"c{i}", now=_NOW.replace(second=i))
         script = (
             "from pathlib import Path\n"
-            "from gflow_cli.diagnostics import run_retention\n"
+            "from supra.diagnostics import run_retention\n"
             f"run_retention(Path({str(root)!r}), max_complete=1)\n"
             "print('OK')\n"
         )
@@ -235,7 +235,7 @@ class TestMultiprocess:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
-                env={**os.environ, "PYTHONUTF8": "1", "GFLOW_CLI_HOME": str(tmp_path)},
+                env={**os.environ, "PYTHONUTF8": "1", "SUPRA_CLI_HOME": str(tmp_path)},
             )
             for _ in range(2)
         ]
@@ -254,7 +254,7 @@ class TestMultiprocess:
 
 def _release_marker(bundle: BundleDir) -> None:
     """Release the marker lock WITHOUT finalizing (simulates a dead process)."""
-    import gflow_cli.diagnostics as diag
+    import supra.diagnostics as diag
 
     fd = bundle._marker_fd  # noqa: SLF001 — test needs to simulate process death
     if fd >= 0:
@@ -264,7 +264,7 @@ def _release_marker(bundle: BundleDir) -> None:
 
 
 def _hold_retention_lock(root: Path) -> int:
-    import gflow_cli.diagnostics as diag
+    import supra.diagnostics as diag
 
     fd = os.open(root / ".retention", os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o600)
     os.write(fd, b"\0")

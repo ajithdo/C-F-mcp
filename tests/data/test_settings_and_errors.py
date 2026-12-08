@@ -2,25 +2,25 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.config import Settings
-from gflow_cli.errors import (
+from supra.config import Settings
+from supra.errors import (
     EXIT_CODE_MAP,
     DataIntegrityError,
     DataMigrationError,
     DataStoreError,
-    GFlowError,
+    SupraError,
 )
-from gflow_cli.paths import database_path
+from supra.paths import database_path
 
 
 def test_database_path_defaults_under_home(tmp_path: Path) -> None:
-    assert database_path(tmp_path) == tmp_path / "gflow.db"
+    assert database_path(tmp_path) == tmp_path / "supra.db"
 
 
 def test_settings_resolves_default_db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
     settings = Settings(home=tmp_path)
-    assert settings.resolved_db_path() == tmp_path / "gflow.db"
+    assert settings.resolved_db_path() == tmp_path / "supra.db"
 
 
 def test_settings_respects_db_path_override(tmp_path: Path) -> None:
@@ -34,8 +34,8 @@ def test_settings_accepts_prompt_redaction_modes(tmp_path: Path) -> None:
     assert Settings(home=tmp_path, history_prompts="redacted").history_prompts == "redacted"
 
 
-def test_data_errors_extend_gflow_error() -> None:
-    assert issubclass(DataStoreError, GFlowError)
+def test_data_errors_extend_supra_error() -> None:
+    assert issubclass(DataStoreError, SupraError)
     assert issubclass(DataMigrationError, DataStoreError)
     assert issubclass(DataIntegrityError, DataStoreError)
 

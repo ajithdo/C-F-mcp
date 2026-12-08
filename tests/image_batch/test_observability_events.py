@@ -14,9 +14,9 @@ from pathlib import Path
 import pytest
 from structlog.testing import LogCapture
 
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.image_batch import BatchPromptItem, run_manifest_image_batch
+from supra.api.dto import GeneratedImage
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.image_batch import BatchPromptItem, run_manifest_image_batch
 
 # ---------------------------------------------------------------------------
 # FakeRecorder for recorder-observability tests
@@ -42,7 +42,7 @@ class FakeRecorder:
         idx = len(self.generated)
         self.generated.append(kwargs)
         if self.fail_index is not None and idx == self.fail_index:
-            from gflow_cli.errors import DataStoreError
+            from supra.errors import DataStoreError
 
             raise DataStoreError(detail="boom", route="test")
 
@@ -53,7 +53,7 @@ class FakeRecorder:
         self, *, profile_name: str, images: Sequence[GeneratedImage]
     ) -> None:
         """Mirrors ``OperationRecorder.verify_media_attribution`` (issue #283)."""
-        from gflow_cli.errors import MediaAttributionError
+        from supra.errors import MediaAttributionError
 
         already_recorded = [
             img.media_name
@@ -70,7 +70,7 @@ class FakeRecorder:
 
 
 def _make_fake_image() -> object:
-    from gflow_cli.api.dto import GeneratedImage
+    from supra.api.dto import GeneratedImage
 
     return GeneratedImage(
         media_name="m1",
@@ -86,7 +86,7 @@ def _make_fake_image() -> object:
 
 def _make_transport_stub(project_id: str = "project-abc123") -> UiAutomationTransport:
     """Build a UiAutomationTransport-shaped stub with generate_images_batch mocked."""
-    from gflow_cli.api.dto import BatchSubmissionResult
+    from supra.api.dto import BatchSubmissionResult
 
     fake_image = _make_fake_image()
     transport = UiAutomationTransport.__new__(UiAutomationTransport)
@@ -169,7 +169,7 @@ async def test_emits_row_completed_per_row(
     """Each ok result produces an image_batch.row_completed event with
     the new schema (prompt_hash, project_id, outcome fields)."""
     # Give the transport stub images so _download_results has something to emit.
-    from gflow_cli.api.dto import BatchSubmissionResult, GeneratedImage
+    from supra.api.dto import BatchSubmissionResult, GeneratedImage
 
     fake_image = GeneratedImage(
         media_name="m1",

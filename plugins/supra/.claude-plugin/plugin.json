@@ -1,0 +1,32 @@
+{
+  "name": "supra",
+  "displayName": "supra",
+  "version": "0.115.0",
+  "description": "Drive Google Flow from your agent: Veo 3.1 and Omni text-, image- and reference-to-video, clip extension, Nano Banana and Imagen images, reusable Characters and scene composition.",
+  "author": {
+    "name": "Supra",
+    "url": "https://github.com/ajithdo"
+  },
+  "homepage": "https://ajithdo.github.io/C-F-mcp/",
+  "repository": "https://github.com/ajithdo/C-F-mcp",
+  "license": "MIT",
+  "keywords": [
+    "google-flow",
+    "veo",
+    "imagen",
+    "omni",
+    "nano-banana",
+    "video-generation",
+    "mcp"
+  ],
+  "defaultEnabled": false,
+  "userConfig": {
+    "acknowledgeBilling": {
+      "type": "boolean",
+      "title": "I understand this plugin can spend my Google account's Veo credits",
+      "description": "supra's MCP server drives a real Chrome session signed in to your own Google account. Video generation bills against that account's Flow credit allowance. Images and composition are free; only Veo video spends. Enabling this plugin starts the MCP server automatically.",
+      "required": true,
+      "default": false
+    }
+  }
+}

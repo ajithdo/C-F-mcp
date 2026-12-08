@@ -3,7 +3,7 @@
 > Hand-run against the real Google Flow editor on profile `denon82`. v0.20.0
 > ships the pluggable `FlowUiDriver` strategy and **Agentic-cohort image
 > generation**. The agentic cohort is server-assigned and cannot be forced from
-> the client, so the deterministic trigger `GFLOW_CLI_FORCE_AGENT_UI=1` (clicks
+> the client, so the deterministic trigger `SUPRA_CLI_FORCE_AGENT_UI=1` (clicks
 > the in-input "Agent" toggle) is used to exercise the agentic path. Image
 > generation is credit-free.
 
@@ -14,7 +14,7 @@
 | Branch | `feature/agentic-ui-driver` → `develop` (PR [#189](https://github.com/ffroliva/gflow-cli/pull/189)) |
 | Version | `0.19.0` working tree (pre-v0.20.0 bump) |
 | Profile | `denon82` (real-browser Chrome) |
-| Profile dir | `C:\Users\ffrol\AppData\Local\ffroliva\gflow-cli\profile_denon82` |
+| Profile dir | `C:\Users\ffrol\AppData\Local\Supra\supra\profile_denon82` |
 | Date | 2026-06-14 |
 | Transport | `ui_automation` |
 | Engine | `playwright` |
@@ -24,13 +24,13 @@
 ```pwsh
 $env:PYTHONUTF8=1
 # Classic cohort (auto-detected):
-uv run gflow image t2i "a red apple on a rustic wooden table" --profile denon82 --aspect 16:9 --json
-uv run gflow video t2v "a golden sunset over calm ocean waves" --profile denon82 --aspect 16:9 --duration 4 --json
+uv run supra image t2i "a red apple on a rustic wooden table" --profile denon82 --aspect 16:9 --json
+uv run supra video t2v "a golden sunset over calm ocean waves" --profile denon82 --aspect 16:9 --duration 4 --json
 
 # Agentic cohort, forced deterministically (clicks the Agent toggle):
-$env:GFLOW_CLI_FORCE_AGENT_UI="1"
-uv run gflow image t2i "a single ripe banana on a white plate" --profile denon82 --aspect 16:9 --json
-uv run gflow image t2i "three colorful macarons on a marble surface" --profile denon82 --count 3 --json
+$env:SUPRA_CLI_FORCE_AGENT_UI="1"
+uv run supra image t2i "a single ripe banana on a white plate" --profile denon82 --aspect 16:9 --json
+uv run supra image t2i "three colorful macarons on a marble surface" --profile denon82 --count 3 --json
 
 # Deterministic harness (verifies forced→agentic→scrape→download, asserts file count):
 .\scripts\e2e\agentic_image_e2e.ps1 -Profile denon82 -Count 3

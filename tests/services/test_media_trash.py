@@ -15,11 +15,11 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports._media_trash_wire import (
+from supra.api import flow_wire
+from supra.api.client import FlowApiClient
+from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports._media_trash_wire import (
     RESTORE_FIELD_MASKS,
     TRASH_FIELD_MASK,
     TRASH_RPC,
@@ -28,12 +28,12 @@ from gflow_cli.api.transports._media_trash_wire import (
     parse_restore_response,
     parse_trash_response,
 )
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.models import AssetKind, AssetRecord, ProjectRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import DataStoreError, WireFormatError
-from gflow_cli.services.media_trash import (
+from supra.config import get_settings, reset_settings
+from supra.data.models import AssetKind, AssetRecord, ProjectRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import DataStoreError, WireFormatError
+from supra.services.media_trash import (
     MediaTrashResult,
     restore_media_service,
     trash_media_service,
@@ -69,8 +69,8 @@ _RESTORE_REPLY_BODY = (
 
 @pytest.fixture
 def profile_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fresh_wire: None) -> Path:
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
     p_dir = tmp_path / "profiles" / "test_prof"
     p_dir.mkdir(parents=True, exist_ok=True)
@@ -373,8 +373,8 @@ async def test_client_restore_media_page_evaluation(
 async def test_page_trash_media_http_error(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.transports._media_trash_wire import page_trash_media
-    from gflow_cli.errors import FlowApiError
+    from supra.api.transports._media_trash_wire import page_trash_media
+    from supra.errors import FlowApiError
 
     fake_page = MagicMock()
     fake_page.url = "https://flow.google.com"
@@ -398,8 +398,8 @@ async def test_page_trash_media_http_error(
 async def test_page_trash_media_rejection_separate_fields(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.transports._media_trash_wire import page_trash_media
-    from gflow_cli.errors import FlowApiError
+    from supra.api.transports._media_trash_wire import page_trash_media
+    from supra.errors import FlowApiError
 
     fake_page = MagicMock()
     fake_page.url = "https://flow.google.com"
@@ -428,8 +428,8 @@ async def test_page_trash_media_rejection_separate_fields(
 async def test_page_trash_media_empty_at_token_raises_auth_error(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.transports._media_trash_wire import page_trash_media
-    from gflow_cli.errors import AuthExpiredError
+    from supra.api.transports._media_trash_wire import page_trash_media
+    from supra.errors import AuthExpiredError
 
     fake_page = MagicMock()
     fake_page.url = "https://flow.google.com"
@@ -453,7 +453,7 @@ async def test_trash_media_service_fallback_to_client_on_wire_unavailable(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     _seed_test_asset(
@@ -478,7 +478,7 @@ async def test_trash_media_service_fallback_to_client_on_wire_unavailable(
         "archived": True,
     }
     monkeypatch.setattr(
-        "gflow_cli.services.media_trash.FlowApiClient",
+        "supra.services.media_trash.FlowApiClient",
         MagicMock(return_value=mock_client),
     )
 
@@ -494,7 +494,7 @@ async def test_restore_media_service_fallback_to_client_on_wire_unavailable(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     _seed_test_asset(
@@ -519,7 +519,7 @@ async def test_restore_media_service_fallback_to_client_on_wire_unavailable(
         "archived": False,
     }
     monkeypatch.setattr(
-        "gflow_cli.services.media_trash.FlowApiClient",
+        "supra.services.media_trash.FlowApiClient",
         MagicMock(return_value=mock_client),
     )
 
@@ -552,7 +552,7 @@ def _seed_test_asset(
         repo = DataRepository(store)
         repo.upsert_profile(
             name=profile_name,
-            profile_dir=Path(f"/home/{profile_name}/.config/gflow"),
+            profile_dir=Path(f"/home/{profile_name}/.config/supra"),
         )
         repo.upsert_project(
             ProjectRecord(
@@ -591,7 +591,7 @@ async def test_media_trash_service_resolves_local_id(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     _seed_test_asset(
@@ -618,7 +618,7 @@ async def test_media_trash_service_resolves_local_id(
     assert result.project_id == "p-flow-1"
     assert result.status == "trashed"
     assert result.charged == "no"
-    assert "gflow media restore m-flow-1" in (result.restore_hint or "")
+    assert "supra media restore m-flow-1" in (result.restore_hint or "")
     mock_trash.assert_awaited_once()
 
 
@@ -627,7 +627,7 @@ async def test_media_trash_service_refuses_cross_profile_ambiguity(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     _seed_test_asset(
@@ -672,7 +672,7 @@ async def test_media_trash_service_leaves_catalog_status_unchanged(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     _seed_test_asset(
@@ -733,7 +733,7 @@ async def test_media_trash_service_refuses_empty_or_blank_id(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     for blank in ("", "   ", "\t\n"):
@@ -748,7 +748,7 @@ async def test_media_trash_service_empty_id_does_not_match_blank_workflow_id(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     _seed_test_asset(
@@ -770,7 +770,7 @@ async def test_media_trash_service_refuses_same_profile_ambiguity(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     _seed_test_asset(
@@ -802,7 +802,7 @@ async def test_media_trash_service_with_explicit_project_sends_an_uncataloged_id
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     mock_trash = AsyncMock(
@@ -829,7 +829,7 @@ async def test_all_media_trash_errors_charge_no_and_have_correct_remediation(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     # 1. Uncataloged ID DataStoreError
@@ -867,9 +867,9 @@ async def test_direct_trash_flow_refusal_raises_flow_api_error_without_fallback(
     )
 
     client_mock = MagicMock()
-    monkeypatch.setattr("gflow_cli.services.media_trash.FlowApiClient", client_mock)
+    monkeypatch.setattr("supra.services.media_trash.FlowApiClient", client_mock)
 
-    from gflow_cli.errors import FlowApiError
+    from supra.errors import FlowApiError
 
     with pytest.raises(FlowApiError) as exc_info:
         await flow_wire.direct_trash_media(profile_dir, "m-1", "proj-1")
@@ -896,7 +896,7 @@ async def test_direct_trash_429_has_own_route_and_does_not_throttle_credits(
         lambda **kw: real_client(**{**kw, "transport": httpx.MockTransport(handler)}),
     )
 
-    from gflow_cli.errors import RateLimitError
+    from supra.errors import RateLimitError
 
     with pytest.raises(RateLimitError) as exc_info:
         await flow_wire.direct_trash_media(profile_dir, "m-1", "proj-1")
@@ -972,7 +972,7 @@ def test_cleanup_e2e_media_trash_loud_on_failure(capsys: pytest.CaptureFixture[s
     assert "[E2E CLEANUP FAILURE]" in output
     assert "loud-media-999" in output
     assert (
-        "gflow media restore loud-media-999 --project loud-proj-888 --profile loud-prof-777"
+        "supra media restore loud-media-999 --project loud-proj-888 --profile loud-prof-777"
         in output
     )
 
@@ -987,7 +987,7 @@ async def test_media_trash_service_returns_archived_in_result_and_as_json(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     mock_trash = AsyncMock(
@@ -1027,7 +1027,7 @@ async def test_media_trash_service_refuses_when_trash_did_not_set_archived(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
 
     # When wire/client returns mutation response without archived flag set to True
@@ -1065,7 +1065,7 @@ def _echo(sent_id: str, project_id: str, *, archived: bool, workflow_slot: str) 
 @pytest.fixture
 def catalog(profile_dir: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
     return db_path
 
@@ -1098,7 +1098,7 @@ async def test_image_is_trashed_by_its_workflow_id(
     assert result.media_id == "img-media"
     assert result.workflow_id == "img-wf"
     assert result.status == "trashed"
-    assert "gflow media restore img-media" in (result.restore_hint or "")
+    assert "supra media restore img-media" in (result.restore_hint or "")
 
 
 @pytest.mark.asyncio
@@ -1279,7 +1279,7 @@ async def test_project_refuses_an_id_that_stays_ambiguous(
 
 def _seed(profile_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     db_path = profile_dir.parent.parent / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     reset_settings()
     _seed_test_asset(
         db_path,
@@ -1304,7 +1304,7 @@ def _fallback_client(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
         "archived": True,
     }
     factory = MagicMock(return_value=mock_client)
-    monkeypatch.setattr("gflow_cli.services.media_trash.FlowApiClient", factory)
+    monkeypatch.setattr("supra.services.media_trash.FlowApiClient", factory)
     return factory
 
 
@@ -1321,7 +1321,7 @@ async def test_trash_fallback_launch_visibility_and_reported_route(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch, setting: str, launch: BrowserVisibility
 ) -> None:
     if setting:
-        monkeypatch.setenv("GFLOW_CLI_BROWSER_VISIBILITY", setting)
+        monkeypatch.setenv("SUPRA_CLI_BROWSER_VISIBILITY", setting)
     _seed(profile_dir, monkeypatch)
     factory = _fallback_client(monkeypatch)
 
@@ -1337,7 +1337,7 @@ async def test_trash_fallback_launch_visibility_and_reported_route(
 async def test_trash_fallback_under_the_kill_switch_stays_headed(
     profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "ui_automation")
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "ui_automation")
     _seed(profile_dir, monkeypatch)
     factory = _fallback_client(monkeypatch)
 
@@ -1357,7 +1357,7 @@ async def test_direct_trash_reports_the_direct_route_and_no_browser(
         AsyncMock(return_value={"media_id": "wf-1", "archived": True}),
     )
     factory = MagicMock()
-    monkeypatch.setattr("gflow_cli.services.media_trash.FlowApiClient", factory)
+    monkeypatch.setattr("supra.services.media_trash.FlowApiClient", factory)
 
     result = await trash_media_service("local-uuid-1")
 

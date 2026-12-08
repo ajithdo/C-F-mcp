@@ -1,10 +1,10 @@
-"""Unit tests for gflow_cli.data.models enums and dataclasses."""
+"""Unit tests for supra.data.models enums and dataclasses."""
 
 from __future__ import annotations
 
 import pytest
 
-from gflow_cli.data.models import OperationKind
+from supra.data.models import OperationKind
 
 
 @pytest.mark.parametrize(

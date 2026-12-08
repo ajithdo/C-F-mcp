@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Unit tests for the ``gflow_instructions_*`` MCP tools.
+"""Unit tests for the ``supra_instructions_*`` MCP tools.
 
 FlowApiClient is faked so the tests run offline: each fake records the
 ``patch_agent_info`` calls, letting the tests assert the read-modify-write
@@ -16,8 +16,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from gflow_cli.api._flow_workspace import require_labs_instructions
-from gflow_cli.api.image import AgentInstruction, ProjectBrief
+from supra.api._flow_workspace import require_labs_instructions
+from supra.api.image import AgentInstruction, ProjectBrief
 
 _PROJECT = "12345678-1234-1234-1234-123456789abc"
 
@@ -58,8 +58,8 @@ class _FakeClient:
 def _patched(fake: _FakeClient):
     """Patch client construction + profile resolution for one tool call."""
     return (
-        patch("gflow_cli.mcp.tools.FlowApiClient", MagicMock(return_value=fake)),
-        patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="testprof"),
+        patch("supra.mcp.tools.FlowApiClient", MagicMock(return_value=fake)),
+        patch("supra.mcp.tools._resolve_and_validate_profile", return_value="testprof"),
     )
 
 
@@ -72,7 +72,7 @@ _CARD_B = AgentInstruction(text="crayon style", title="Style", id="card-b", enab
 
 
 async def _call(tool_name: str, fake: _FakeClient, /, **kwargs: Any) -> dict[str, Any]:
-    from gflow_cli.mcp import tools as mcp_tools
+    from supra.mcp import tools as mcp_tools
 
     tool = getattr(mcp_tools, tool_name)
     p1, p2 = _patched(fake)
@@ -84,7 +84,7 @@ class TestInstructionsList:
     @pytest.mark.asyncio
     async def test_returns_cards_payload(self) -> None:
         fake = _FakeClient(_brief(_CARD_A, _CARD_B))
-        result = await _call("gflow_instructions_list", fake, project=_PROJECT)
+        result = await _call("supra_instructions_list", fake, project=_PROJECT)
         assert result["status"] == "ok"
         assert result["project_id"] == _PROJECT
         assert result["enabled"] is True
@@ -95,13 +95,13 @@ class TestInstructionsList:
 
     @pytest.mark.asyncio
     async def test_a_failed_brief_read_is_an_uncharged_retry_1810(self) -> None:
-        from gflow_cli.errors import WireFormatError
+        from supra.errors import WireFormatError
 
         fake = _FakeClient(_brief())
         fake.get_agent_info = MagicMock(  # type: ignore[method-assign]
             side_effect=WireFormatError(detail="tRPC reply missing 'result' dict")
         )
-        result = await _call("gflow_instructions_list", fake, project=_PROJECT)
+        result = await _call("supra_instructions_list", fake, project=_PROJECT)
         assert result["status"] == "error"
         assert (result["error"]["charged"], result["error"]["next_action"]) == ("no", "retry")
 
@@ -109,14 +109,14 @@ class TestInstructionsList:
     async def test_rejects_invalid_project_id(self) -> None:
         # Underscores/spaces fail the CLI's _FLOW_ID_RE — the MCP tool mirrors it.
         fake = _FakeClient(_brief())
-        result = await _call("gflow_instructions_list", fake, project="bad_id with spaces")
+        result = await _call("supra_instructions_list", fake, project="bad_id with spaces")
         assert result["status"] == "error"
         assert result["error"]["status"] == 400
 
     @pytest.mark.asyncio
     async def test_rejects_empty_project_id(self) -> None:
         fake = _FakeClient(_brief())
-        result = await _call("gflow_instructions_list", fake, project="")
+        result = await _call("supra_instructions_list", fake, project="")
         assert result["status"] == "error"
         assert result["error"]["status"] == 400
 
@@ -126,7 +126,7 @@ class TestInstructionsAdd:
     async def test_appends_card_and_patches_full_set(self) -> None:
         fake = _FakeClient(_brief(_CARD_A))
         result = await _call(
-            "gflow_instructions_add",
+            "supra_instructions_add",
             fake,
             project=_PROJECT,
             title="New rule",
@@ -144,7 +144,7 @@ class TestInstructionsAdd:
         fake = _FakeClient(_brief())
         ref = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
         result = await _call(
-            "gflow_instructions_add",
+            "supra_instructions_add",
             fake,
             project=_PROJECT,
             title="Ref card",
@@ -158,7 +158,7 @@ class TestInstructionsAdd:
     async def test_empty_card_is_bad_parameter(self) -> None:
         fake = _FakeClient(_brief())
         result = await _call(
-            "gflow_instructions_add", fake, project=_PROJECT, title="Empty", text="   "
+            "supra_instructions_add", fake, project=_PROJECT, title="Empty", text="   "
         )
         assert result["status"] == "error"
         assert result["error"]["status"] == 400
@@ -170,7 +170,7 @@ class TestInstructionsSetEnabled:
     async def test_enables_target_by_title_preserving_others(self) -> None:
         fake = _FakeClient(_brief(_CARD_A, _CARD_B))
         result = await _call(
-            "gflow_instructions_set_enabled",
+            "supra_instructions_set_enabled",
             fake,
             project=_PROJECT,
             title="Style",
@@ -185,11 +185,11 @@ class TestInstructionsSetEnabled:
     @pytest.mark.asyncio
     async def test_requires_exactly_one_selector(self) -> None:
         fake = _FakeClient(_brief(_CARD_A))
-        result = await _call("gflow_instructions_set_enabled", fake, project=_PROJECT, enabled=True)
+        result = await _call("supra_instructions_set_enabled", fake, project=_PROJECT, enabled=True)
         assert result["status"] == "error"
         assert result["error"]["status"] == 400
         both = await _call(
-            "gflow_instructions_set_enabled",
+            "supra_instructions_set_enabled",
             fake,
             project=_PROJECT,
             title="Hero look",
@@ -202,7 +202,7 @@ class TestInstructionsSetEnabled:
     async def test_unknown_title_is_bad_parameter(self) -> None:
         fake = _FakeClient(_brief(_CARD_A))
         result = await _call(
-            "gflow_instructions_set_enabled",
+            "supra_instructions_set_enabled",
             fake,
             project=_PROJECT,
             title="Nope",
@@ -217,7 +217,7 @@ class TestInstructionsRm:
     @pytest.mark.asyncio
     async def test_removes_by_id_and_sends_remaining_set(self) -> None:
         fake = _FakeClient(_brief(_CARD_A, _CARD_B))
-        result = await _call("gflow_instructions_rm", fake, project=_PROJECT, card_id="card-a")
+        result = await _call("supra_instructions_rm", fake, project=_PROJECT, card_id="card-a")
         assert result["status"] == "ok"
         assert result["card"]["id"] == "card-a"
         (call,) = fake.patch_calls
@@ -229,7 +229,7 @@ class TestInstructionsToggleMode:
     async def test_patches_master_switch_without_cards(self) -> None:
         fake = _FakeClient(_brief(_CARD_A))
         result = await _call(
-            "gflow_instructions_toggle_mode", fake, project=_PROJECT, enabled=False
+            "supra_instructions_toggle_mode", fake, project=_PROJECT, enabled=False
         )
         assert result["status"] == "ok"
         assert result["agent_mode_enabled"] is False
@@ -243,7 +243,7 @@ class TestInstructionsApply:
     async def test_full_replaces_brief_from_entries(self) -> None:
         fake = _FakeClient(_brief(_CARD_A))
         result = await _call(
-            "gflow_instructions_apply",
+            "supra_instructions_apply",
             fake,
             project=_PROJECT,
             cards=[
@@ -261,7 +261,7 @@ class TestInstructionsApply:
     async def test_malformed_entry_is_bad_parameter(self) -> None:
         fake = _FakeClient(_brief())
         result = await _call(
-            "gflow_instructions_apply",
+            "supra_instructions_apply",
             fake,
             project=_PROJECT,
             cards=[{"title": "Bad", "text": "x", "ref": "not-a-list"}],
@@ -280,14 +280,14 @@ class TestInstructionsApply:
         img.write_bytes(b"PNG")
 
         fake_list = _FakeClient(_brief(), route=route)
-        res_list = await _call("gflow_instructions_list", fake_list, project=_PROJECT)
+        res_list = await _call("supra_instructions_list", fake_list, project=_PROJECT)
         assert res_list["status"] == "error"
         assert res_list["error"]["type"].endswith("/flow-host-migrated")
         assert (res_list["error"]["charged"], res_list["error"]["next_action"]) == ("no", "none")
 
         fake_apply = _FakeClient(_brief(), route=route)
         res_apply = await _call(
-            "gflow_instructions_apply",
+            "supra_instructions_apply",
             fake_apply,
             project=_PROJECT,
             cards=[{"title": "T", "text": "body", "ref": [str(img)]}],
@@ -301,19 +301,19 @@ class TestInstructionsApply:
     async def test_refusal_names_the_route_the_cli_names(self) -> None:
         """#1812: the reads report projectInitialData, the writes agentInfo, as on the CLI."""
         res_list = await _call(
-            "gflow_instructions_list", _FakeClient(_brief(), route="migrated"), project=_PROJECT
+            "supra_instructions_list", _FakeClient(_brief(), route="migrated"), project=_PROJECT
         )
         assert res_list["error"]["route"] == "projectInitialData"
 
         fake_toggle = _FakeClient(_brief(), route="migrated")
         res_toggle = await _call(
-            "gflow_instructions_toggle_mode", fake_toggle, project=_PROJECT, enabled=True
+            "supra_instructions_toggle_mode", fake_toggle, project=_PROJECT, enabled=True
         )
         assert res_toggle["error"]["route"] == "agentInfo"
         assert fake_toggle.patch_calls == []
 
         res_apply = await _call(
-            "gflow_instructions_apply",
+            "supra_instructions_apply",
             _FakeClient(_brief(), route="migrated"),
             project=_PROJECT,
             cards=[{"title": "T", "text": "body"}],

@@ -1,6 +1,6 @@
 # Agentic UI — End-to-End Testing Runbook
 
-> How to **deterministically** drive and validate `gflow`'s **Agentic UI** image
+> How to **deterministically** drive and validate `supra`'s **Agentic UI** image
 > path against live Google Flow. Companion to
 > [AGENT_UI_RECON.md](AGENT_UI_RECON.md) (the reverse-engineered wire/DOM spec)
 > and [LIVE_VERIFICATION_v0.20.0.md](LIVE_VERIFICATION_v0.20.0.md) (the shipped
@@ -28,7 +28,7 @@ agentic driver. An **`expand_content`** button opens the full agent side panel.
 
 ## Repeatable procedure (deterministic)
 
-Set **`GFLOW_CLI_FORCE_AGENT_UI=1`** and the transport clicks the Agent toggle
+Set **`SUPRA_CLI_FORCE_AGENT_UI=1`** and the transport clicks the Agent toggle
 after entering the editor, forcing the agentic path on any load. The harness
 runs that and verifies the whole chain:
 
@@ -48,11 +48,11 @@ It PASSes only when all four hold (else it prints which stage failed):
 Run it directly without the harness, too:
 
 ```bash
-export GFLOW_CLI_FORCE_AGENT_UI=1     # Windows PowerShell: $env:GFLOW_CLI_FORCE_AGENT_UI = "1"
-uv run gflow image t2i "a ripe banana on a white plate" --profile denon82 --json
+export SUPRA_CLI_FORCE_AGENT_UI=1     # Windows PowerShell: $env:SUPRA_CLI_FORCE_AGENT_UI = "1"
+uv run supra image t2i "a ripe banana on a white plate" --profile denon82 --json
 ```
 
-> `GFLOW_CLI_FORCE_AGENT_UI` is a **testing/diagnostic opt-in**, not a user
+> `SUPRA_CLI_FORCE_AGENT_UI` is a **testing/diagnostic opt-in**, not a user
 > feature: it forces the agentic path even when the server served classic.
 > Leave it unset for normal use (the cohort is then auto-detected per
 > generation).
@@ -69,7 +69,7 @@ Forced-agentic runs validated the three assumptions that mocked tests cannot:
   confirming dedup: the agentic UI's multiple `<img>` nodes per asset collapse to
   the correct count.
 
-Classic remains unaffected: live `gflow image t2i` and `gflow video t2v` both
+Classic remains unaffected: live `supra image t2i` and `supra video t2v` both
 succeed when the cohort/loads serve classic.
 
 ## Knowledge extracted (this cost real e2e runs — keep it)
@@ -103,6 +103,6 @@ DOM checks race Flow's deferred composer mount.
 - A **captured positive content-policy refusal** in the agentic cohort, to widen
   detection safely beyond alert/dialog regions (chat-message refusals are
   currently missed → timeout). Trigger a disallowed prompt under
-  `GFLOW_CLI_FORCE_AGENT_UI=1` and capture how the refusal surfaces.
+  `SUPRA_CLI_FORCE_AGENT_UI=1` and capture how the refusal surfaces.
 - **Agentic video** — only the image path is validated; video stays on the
   classic→`FlowAgentUiError` path pending a video scraping capture.

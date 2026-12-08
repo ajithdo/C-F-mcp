@@ -26,17 +26,17 @@ import pytest
 from playwright.async_api import TimeoutError as RealPlaywrightTimeoutError
 from structlog.testing import capture_logs
 
-from gflow_cli.api.image import Aspect as ImageAspect
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.image import Model as ImageModel
-from gflow_cli.api.transports import (
+from supra.api.image import Aspect as ImageAspect
+from supra.api.image import GenerateImageRequest
+from supra.api.image import Model as ImageModel
+from supra.api.transports import (
     _mc_common,
     _mc_submit_observe,
     _mc_upload_frame,
     migrated_composer,
 )
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
-from gflow_cli.errors import (
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+from supra.errors import (
     EXIT_CODE_MAP,
     ConfigurationError,
     CreditCapExceededError,
@@ -941,7 +941,7 @@ def _t2v(**kw: Any) -> GenerateVideoRequest:
 
 
 async def test_apply_video_settings_selects_each_axis_and_reads_back() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.groups["aspect"][0].checked, page.dom.groups["aspect"][1].checked = False, True
@@ -957,7 +957,7 @@ async def test_apply_video_settings_selects_each_axis_and_reads_back() -> None:
 
 
 async def test_apply_video_settings_refuses_quote_over_cap_before_closing_pane() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     with pytest.raises(CreditCapExceededError) as caught:
@@ -969,7 +969,7 @@ async def test_apply_video_settings_refuses_quote_over_cap_before_closing_pane()
 
 
 async def test_apply_video_settings_fails_closed_when_quote_is_unreadable() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage(Dom(groups=_default_dom().groups, credit_label=""))
     with pytest.raises(CreditCapExceededError) as caught:
@@ -980,7 +980,7 @@ async def test_apply_video_settings_fails_closed_when_quote_is_unreadable() -> N
 
 
 async def test_refresh_credit_quote_reopens_settings_pane_and_checks_fresh_quote() -> None:
-    from gflow_cli.api.transports.migrated_composer import (
+    from supra.api.transports.migrated_composer import (
         MigratedComposer,
         _refresh_credit_quote,
     )
@@ -1005,7 +1005,7 @@ async def test_duration_is_matched_on_its_number_not_the_english_unit(unit: str)
     """#963: a Vietnamese pane reads `8 giây`, so `_exact("8s")` never matched and every
     `--duration` run stopped at exit 11. The number is the locale-invariant token; a
     sibling `4K`/`480p` radio sharing the leading digit must still not be taken for it."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.groups["resolution"] = [Radio("", "4K"), Radio("", "480p", checked=True)]
@@ -1043,7 +1043,7 @@ async def test_count_is_matched_on_its_number_not_the_english_prefix(
     The count number (1, 2, 3, 4) is the locale-invariant token; sibling resolution radios
     (4K, 480p) or duration radios (4s, 10s) must not be mistaken for it.
     """
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.groups["resolution"] = [Radio("", "4K"), Radio("", "480p", checked=True)]
@@ -1075,7 +1075,7 @@ async def test_count_is_matched_on_its_number_not_the_english_prefix(
 
 
 async def test_apply_video_settings_selects_resolution() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     assert page.dom.groups["resolution"][1].checked  # default 720p
@@ -1090,8 +1090,8 @@ async def test_apply_video_settings_selects_resolution() -> None:
 
 
 async def test_apply_video_settings_resolution_row_absent_raises() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import ConfigurationError
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import ConfigurationError
 
     page = FakePage()
     del page.dom.groups["resolution"]
@@ -1108,7 +1108,7 @@ async def test_the_consent_bar_is_cleared_on_the_video_path_too() -> None:
     trigger click while the bar is up — the 2026-09-11 geometry — so this fails if the
     dismissal is removed or moved above only the image path.
     """
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.cookie_bar_visible = True
@@ -1125,7 +1125,7 @@ async def test_a_notice_only_consent_bar_is_acknowledged_when_it_has_no_reject()
     `OK, got it` (`__accept`), so a reject-only dismissal left it over the settings
     trigger and the run died at exit 23 before any setting was read. Reject is still
     preferred wherever the bar offers it — see the test above."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.cookie_bar_visible = page.dom.cookie_bar_notice_only = True
@@ -1137,7 +1137,7 @@ async def test_a_notice_only_consent_bar_is_acknowledged_when_it_has_no_reject()
 
 
 async def test_apply_image_settings_selects_mode_model_aspect_and_count() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.models = ["🍌 Nano Banana 2", "🍌 Nano Banana 2 Lite", "🍌 Nano Banana Pro"]
@@ -1176,7 +1176,7 @@ async def test_the_submode_follows_the_reference_not_the_mode_name() -> None:
     under Frames clicked submit and got no reply at all — so this is measured, not a
     tidy-looking guess, and it must not be "simplified" back to `mode is R2V`.
     """
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     assert page.dom.groups["submode"][0].checked  # Frames, the fake's default
@@ -1190,7 +1190,7 @@ async def test_the_submode_follows_the_reference_not_the_mode_name() -> None:
 async def test_a_plain_t2v_still_leaves_the_submode_alone() -> None:
     """The control for the rule above: without a reference nothing touches submode, so
     the forcing cannot silently change every t2v run."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     await MigratedComposer().apply_video_settings(page, _t2v())
@@ -1198,7 +1198,7 @@ async def test_a_plain_t2v_still_leaves_the_submode_alone() -> None:
 
 
 async def test_missing_axis_is_a_configuration_error_naming_it() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     del page.dom.groups["duration"]
@@ -1207,7 +1207,7 @@ async def test_missing_axis_is_a_configuration_error_naming_it() -> None:
 
 
 async def test_axis_left_at_default_when_not_requested() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     del page.dom.groups["duration"]  # no control, but nothing requested either
@@ -1235,7 +1235,7 @@ async def test_r2v_pins_the_base_duration_instead_of_inheriting_the_editors() ->
 
     The editor remembers the last duration, so passing none is not "no opinion": it is
     whatever the previous run left. #125's shape, one axis over."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.groups["duration"][2].checked = False  # 8s
@@ -1250,7 +1250,7 @@ async def test_r2v_on_a_pane_with_no_duration_row_is_left_alone() -> None:
     """A cohort that renders no duration row already submits the base tier — that is the
     maintainer's account, where r2v has always worked. A missing row is the correct state,
     so the pin must not go through `_select`, whose duration branch raises exit 11."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     del page.dom.groups["duration"]
@@ -1264,7 +1264,7 @@ async def test_r2v_on_a_pane_with_no_duration_row_is_left_alone() -> None:
 async def test_r2v_with_an_explicit_degrading_duration_is_refused_before_submit() -> None:
     """Exit 11 at zero credits beats the post-submit body assertion, which can only name
     the fault after Flow has already been asked to bill it."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     with pytest.raises(ConfigurationError) as exc_info:
@@ -1275,7 +1275,7 @@ async def test_r2v_with_an_explicit_degrading_duration_is_refused_before_submit(
 
 
 async def test_r2v_at_the_supported_duration_is_allowed_through() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     await MigratedComposer().apply_video_settings(page, _r2v_request(duration=8))
@@ -1283,7 +1283,7 @@ async def test_r2v_at_the_supported_duration_is_allowed_through() -> None:
 
 
 async def test_stale_radio_that_never_flips_is_selector_drift_with_host() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.groups["duration"][3].stale = True
@@ -1293,7 +1293,7 @@ async def test_stale_radio_that_never_flips_is_selector_drift_with_host() -> Non
 
 
 async def test_model_selected_from_menu_by_product_name() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     await MigratedComposer().apply_video_settings(page, _t2v(model=VideoModel.VEO_3_1_LITE))
@@ -1304,7 +1304,7 @@ async def test_model_selected_from_menu_by_product_name() -> None:
 async def test_axes_still_resolve_after_a_model_switch() -> None:
     """$0 run 2026-09-05: with --model, every axis after the menu switch read
     "0 option groups" because a detached menu pane was the last overlay."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.menu_lingers = True
@@ -1317,7 +1317,7 @@ async def test_axes_still_resolve_after_a_model_switch() -> None:
 
 
 async def test_model_not_offered_lists_the_menu() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     with pytest.raises(ConfigurationError) as exc_info:
@@ -1329,7 +1329,7 @@ async def test_model_not_offered_lists_the_menu() -> None:
 # --- the lower-priority tier ------------------------------------------------
 #
 # `veo_3_1_lite_lower_priority` has no captured label — Flow has never rendered the
-# entry on any account gflow has driven — so it is matched by the `[Lower Priority]`
+# entry on any account supra has driven — so it is matched by the `[Lower Priority]`
 # tag alone, exactly as the labs driver has since #539. These fixtures therefore
 # describe the menu that tag implies, not one that was measured.
 
@@ -1337,7 +1337,7 @@ LP_LITE = "Veo 3.1 - Lite [Lower Priority]"
 
 
 async def test_lower_priority_tier_selects_by_its_tag() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.models = ["Omni 1.1 Flash", "Veo 3.1 - Lite", LP_LITE]
@@ -1350,7 +1350,7 @@ async def test_lower_priority_tier_selects_by_its_tag() -> None:
 async def test_plain_lite_never_binds_its_lower_priority_sibling() -> None:
     """`Veo 3.1 - Lite` is a substring of `Veo 3.1 - Lite [Lower Priority]`, so the
     pre-fix `.first` bound whichever Flow listed first — here, the wrong one."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.models = [LP_LITE, "Veo 3.1 - Lite"]  # LP deliberately first
@@ -1361,7 +1361,7 @@ async def test_plain_lite_never_binds_its_lower_priority_sibling() -> None:
 async def test_lower_priority_button_readback_does_not_pass_for_plain_lite() -> None:
     """The pane already shows the LP tier: `startswith('Veo 3.1 - Lite')` said "already
     selected" and returned without touching the menu, silently keeping it."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.models = ["Veo 3.1 - Lite", LP_LITE]
@@ -1374,7 +1374,7 @@ async def test_a_matching_button_readback_never_opens_the_menu() -> None:
     """Live 2026-09-05: the account's picker was already on the lower-priority tier, so
     the run bound it without touching the menu — and emitted no model event at all,
     which is why `migrated.model_already_selected` now marks the path."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.models = ["Omni 1.1 Flash", "Veo 3.1 - Lite", LP_LITE]
@@ -1387,7 +1387,7 @@ async def test_a_matching_button_readback_never_opens_the_menu() -> None:
 
 
 async def test_an_ambiguous_menu_refuses_instead_of_guessing() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.models = ["Veo 3.1 - Lite", LP_LITE, "Omni 1.1 Flash [Lower Priority]"]
@@ -1408,7 +1408,7 @@ async def test_a_model_switch_leaves_no_overlay_covering_the_composer() -> None:
     Escape `_close_pane` used to press left the settings pane over the composer —
     `send_prompt`'s click then died as a bare Playwright TimeoutError naming
     `[contenteditable='true']`, pointing nowhere near the pane."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     composer = MigratedComposer()
@@ -1423,7 +1423,7 @@ async def test_a_model_switch_leaves_no_overlay_covering_the_composer() -> None:
 async def test_repeating_the_same_model_never_stacks_the_second_overlay() -> None:
     """The other half of the report: a re-run binds at the button read-back, never opens
     the menu, and so passed even while a switch failed."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.model_label = "Veo 3.1 - Lite"
@@ -1435,7 +1435,7 @@ async def test_repeating_the_same_model_never_stacks_the_second_overlay() -> Non
 
 
 async def test_a_pane_that_refuses_to_close_is_named_not_left_to_the_composer() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.escapes_ignored = True
@@ -1451,7 +1451,7 @@ async def test_a_stuck_pane_never_masks_the_error_already_travelling() -> None:
     Flow does not offer raises ConfigurationError (exit 11) naming what IS offered; a
     pane that then refuses to close turned that into UiSelectorDriftError (exit 23) and
     the list was gone."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.escapes_ignored = True  # the pane will not close
@@ -1466,7 +1466,7 @@ async def test_an_unrelated_overlay_is_not_ours_to_dismiss() -> None:
     """Review D2: `.cdk-overlay-pane` is generic CDK — Flow mounts snackbars and tooltips
     in the same container. One visible at the wrong moment must not burn the escapes and
     abort a run that was fine."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.toast_visible = True
@@ -1481,13 +1481,13 @@ async def test_an_unrelated_overlay_is_not_ours_to_dismiss() -> None:
 def test_pane_close_escapes_matches_the_measured_stack_depth() -> None:
     """Review D14: the constant is evidence, not headroom — a switch stacks exactly two
     overlays (the menu, then the pane) and each Escape dismisses one."""
-    from gflow_cli.api.transports.migrated_composer import PANE_CLOSE_ESCAPES
+    from supra.api.transports.migrated_composer import PANE_CLOSE_ESCAPES
 
     assert PANE_CLOSE_ESCAPES == 2
 
 
 def test_matcher_excludes_the_lower_priority_suffix_by_default() -> None:
-    from gflow_cli.api.transports.migrated_composer import (
+    from supra.api.transports.migrated_composer import (
         VIDEO_MODEL_MENU_MATCHERS,
         ModelMenuMatcher,
     )
@@ -1509,7 +1509,7 @@ def test_matcher_excludes_the_lower_priority_suffix_by_default() -> None:
 
 
 async def test_prompt_goes_into_the_contenteditable_not_the_textarea() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     await MigratedComposer().send_prompt(page, "a crane")
@@ -1518,7 +1518,7 @@ async def test_prompt_goes_into_the_contenteditable_not_the_textarea() -> None:
 
 
 async def test_submit_observes_submit_then_poll_then_result() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -1546,7 +1546,7 @@ async def test_submit_observes_submit_then_poll_then_result() -> None:
 
 async def test_submit_rpcs_lets_another_surface_reuse_the_observer() -> None:
     """Extend (#882 takeover) submits on fZytfe; the same observer must read it."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "keep going"
@@ -1561,7 +1561,7 @@ async def test_submit_rpcs_lets_another_surface_reuse_the_observer() -> None:
 
 
 async def test_a_request_check_verdict_fails_the_run_before_any_reply() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "keep going"
@@ -1586,7 +1586,7 @@ async def test_a_request_check_verdict_fails_the_run_before_any_reply() -> None:
 
 async def test_submit_waits_for_the_button_to_enable_after_insert_text() -> None:
     """#670: the button reads disabled for a tick after the prompt lands; wait, don't raise."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -1605,7 +1605,7 @@ async def test_submit_waits_for_the_button_to_enable_after_insert_text() -> None
 async def test_submit_still_disabled_after_the_budget_is_selector_drift(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "SUBMIT_ENABLE_BUDGET_S", 0.05)
     monkeypatch.setattr(_mc_submit_observe, "SUBMIT_ENABLE_POLL_S", 0.01)
@@ -1629,11 +1629,11 @@ async def test_a_missing_submit_with_a_credits_warning_is_not_reported_as_drift(
     So the anchor's absence tracks the WALLET, not the frontend.
 
     Reported as `UiSelectorDriftError` this told the user "Google may have updated their
-    frontend. Check for a newer gflow-cli release, then file a bug" — a wrong diagnosis
+    frontend. Check for a newer supra release, then file a bug" — a wrong diagnosis
     pointed at a wrong culprit, and one that manufactures frontend-drift reports no code
     change can ever fix.
     """
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -1654,7 +1654,7 @@ async def test_a_missing_submit_with_a_credits_warning_is_not_reported_as_drift(
 async def test_a_missing_submit_with_no_credits_warning_is_still_drift() -> None:
     """The guard must not swallow real drift: no warning button means the anchor really
     is gone, and that IS a frontend change worth reporting."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -1670,7 +1670,7 @@ async def test_a_missing_submit_with_no_credits_warning_is_still_drift() -> None
 async def test_a_hidden_credits_warning_is_not_read_as_a_shortfall() -> None:
     """#745 item 3: a warning node Flow keeps mounted but hidden on a funded account must
     not turn every real submit-anchor drift into "top up your credits" (exit 37)."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -1688,14 +1688,14 @@ def test_the_credits_warning_anchor_carries_no_translated_text() -> None:
     """#745 item 2: AGENTS.md forbids text-label selectors in transports. The measured
     warning (2026-09-07) is one element carrying both the class and the English
     aria-label, so the class alone still finds it, and in every UI language."""
-    from gflow_cli.api.transports.migrated_composer import CREDITS_WARNING
+    from supra.api.transports.migrated_composer import CREDITS_WARNING
 
     assert CREDITS_WARNING == "button.prompt-warning-button"
 
 
 async def test_a_missing_custom_submit_names_its_own_selector() -> None:
     """Extend passes its own submit button; drift must name THAT, not arrow_forward."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     selector = "flow-edit-video-prompt-box button"
     page = FakePage()
@@ -1725,7 +1725,7 @@ async def test_a_submit_that_never_enables_also_checks_the_wallet_first(
     changes -- so a sibling branch left unguarded would be the only way this defect
     comes back.
     """
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "SUBMIT_ENABLE_BUDGET_S", 0.05)
     monkeypatch.setattr(_mc_submit_observe, "SUBMIT_ENABLE_POLL_S", 0.01)
@@ -1741,7 +1741,7 @@ async def test_a_submit_that_never_enables_also_checks_the_wallet_first(
 
 
 async def test_status_three_in_a_poll_is_terminal_even_without_as29s() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -1758,7 +1758,7 @@ async def test_status_three_in_a_poll_is_terminal_even_without_as29s() -> None:
 async def test_status_three_without_url_waits_for_the_record_that_carries_it() -> None:
     """Live 2026-09-05: the jwpduf poll reported 3 with no URL; as29s brought the
     URL 5 s later. The first status-3 record must NOT end the observation."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -1776,7 +1776,7 @@ async def test_status_three_without_url_waits_for_the_record_that_carries_it() -
 async def test_status_three_without_url_stands_after_the_grace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.transports import migrated_composer
+    from supra.api.transports import migrated_composer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.2)
     page = FakePage()
@@ -1803,8 +1803,8 @@ def _saver(out_dir: Path) -> Any:
 
 
 async def test_download_uses_the_signed_url_before_the_redirect_route(tmp_path: Any) -> None:
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class _Resp:
         status = 200
@@ -1840,8 +1840,8 @@ async def test_download_falls_back_to_the_other_url_when_the_first_is_a_jpeg(
     tmp_path: Any,
 ) -> None:
     """Live 2026-09-05: the first URL served the poster JPEG; the mp4 was the other."""
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     bodies = {
         "https://flow-content.google/p/x.jpg?Signature=a": b"\xff\xd8\xff\xfe\x00\tGoogle",
@@ -1879,8 +1879,8 @@ async def test_download_falls_back_to_the_other_url_when_the_first_is_a_jpeg(
 
 
 async def test_download_refuses_a_foreign_host_before_any_request(tmp_path: Any) -> None:
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     calls: list[str] = []
 
@@ -1904,8 +1904,8 @@ async def test_download_refuses_a_foreign_host_before_any_request(tmp_path: Any)
 
 
 async def test_download_never_follows_redirects(tmp_path: Any) -> None:
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     seen: dict[str, Any] = {}
 
@@ -1930,8 +1930,8 @@ async def test_download_never_follows_redirects(tmp_path: Any) -> None:
 
 
 async def test_download_refuses_when_no_url_is_an_mp4(tmp_path: Any) -> None:
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class _Resp:
         status = 200
@@ -1953,7 +1953,7 @@ async def test_download_refuses_when_no_url_is_an_mp4(tmp_path: Any) -> None:
 
 
 def test_migrated_can_serve_decides_what_the_new_host_takes() -> None:
-    from gflow_cli.api.transports.migrated_composer import migrated_can_serve
+    from supra.api.transports.migrated_composer import migrated_can_serve
 
     assert migrated_can_serve(_t2v(), "p1")
     assert migrated_can_serve(_t2v(model=VideoModel.VEO_3_1_FAST), "p1")
@@ -1965,7 +1965,7 @@ def test_migrated_can_serve_decides_what_the_new_host_takes() -> None:
 
 
 async def test_unknown_status_ends_the_wait_as_failed() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -1984,7 +1984,7 @@ async def test_a_failed_video_result_names_flows_error(monkeypatch: pytest.Monke
     from contextlib import nullcontext
     from unittest.mock import MagicMock
 
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.batchexecute import GenerationRecord
 
     composer = MagicMock()
     composer.apply_video_settings = AsyncMock(return_value=None)
@@ -2023,7 +2023,7 @@ async def test_a_failed_video_result_names_flows_error(monkeypatch: pytest.Monke
 
 
 async def test_no_submit_frame_within_budget_is_a_timeout() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -2035,7 +2035,7 @@ async def test_no_submit_frame_within_budget_is_a_timeout() -> None:
 
 
 async def test_submit_timeout_names_the_rpcs_it_did_see() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -2053,8 +2053,8 @@ async def test_a_video_submit_timeout_after_the_click_is_not_retryable() -> None
     """#1010: the click is the billed act. A timeout after it does not mean nothing was
     made (the spike found the clip finished in the project), so ``retryable: true``
     invites a second billed clip."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -2070,8 +2070,8 @@ async def test_a_video_submit_timeout_after_the_click_is_not_retryable() -> None
 async def test_an_unreadable_video_submit_body_is_named_and_not_retryable() -> None:
     """#1010: the reply arrived and Chrome lost its body. The detail used to say "no
     YhhmEf reply" while listing YhhmEf under rpcs seen."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -2123,7 +2123,7 @@ async def _observe_lost(
 ) -> tuple[Any, list[Any]]:
     from types import SimpleNamespace
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -2193,7 +2193,7 @@ async def test_an_adopted_clip_that_fails_is_a_failed_generation_not_exit_9_1112
 
 
 async def test_two_clips_carrying_our_upload_are_refused_not_guessed_1112() -> None:
-    from gflow_cli.errors import is_retryable
+    from supra.errors import is_retryable
 
     other = "99999999-9999-4999-8999-999999999999"
     with pytest.raises(TransportTimeoutError) as ei:
@@ -2210,7 +2210,7 @@ async def test_two_clips_carrying_our_upload_are_refused_not_guessed_1112() -> N
 
 
 async def test_a_lost_reply_with_no_matching_poll_names_the_project_1112() -> None:
-    from gflow_cli.errors import is_retryable
+    from supra.errors import is_retryable
 
     with pytest.raises(TransportTimeoutError) as ei:
         await _observe_lost(
@@ -2226,7 +2226,7 @@ async def test_with_no_status_match_the_listing_in_a_second_tab_adopts_1112(
 ) -> None:
     """Row 8: the polls after the loss never named our clip (their bodies lost too). The
     project listing, read in a tab opened after the submit, still holds it."""
-    from gflow_cli.api.transports import migrated_composer as mc
+    from supra.api.transports import migrated_composer as mc
 
     monkeypatch.setattr(_mc_submit_observe, "SUBMIT_REPLY_BUDGET_S", 0.2)
     tab = ListingTab(_frame("Zzl0ze", [[[_record(3, VIDEO_URL)], [_ours(3, VIDEO_URL)]]]))
@@ -2247,7 +2247,7 @@ async def test_a_failed_listing_tab_still_ends_in_the_named_exit_9_1112(
     the project with a raw browser error on an already-billed run."""
     from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-    from gflow_cli.errors import TransportTimeoutError
+    from supra.errors import TransportTimeoutError
 
     monkeypatch.setattr(_mc_submit_observe, "SUBMIT_REPLY_BUDGET_S", 0.2)
     tab = ListingTab(None, goto_error=PlaywrightTimeoutError("Page.goto: Timeout exceeded"))
@@ -2259,7 +2259,7 @@ async def test_a_failed_listing_tab_still_ends_in_the_named_exit_9_1112(
 async def test_a_lost_interpolation_submit_reply_is_followed_too_1112() -> None:
     """A start+end submit (nprQif) answers on a bare batchexecute URL with no rpcids
     param, so its lost body is tied to the submit through the request it answers."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -2299,8 +2299,8 @@ async def test_a_lost_status_body_is_skipped_and_the_next_poll_adopts_1112() -> 
 async def test_a_generation_not_terminal_in_time_is_not_retryable() -> None:
     """#1010: the poll ran out after the clip was submitted. That is where the spike
     found the clip finished and billed, so a re-run must not be invited."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     loop = asyncio.get_running_loop()
     with pytest.raises(TransportTimeoutError) as ei:
@@ -2316,7 +2316,7 @@ async def test_a_generation_not_terminal_in_time_is_not_retryable() -> None:
 
 
 async def test_submit_frame_without_record_is_wire_format_error() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -2331,7 +2331,7 @@ async def test_submit_frame_without_record_is_wire_format_error() -> None:
 
 
 def test_cdn_host_is_allowed_and_others_are_not() -> None:
-    from gflow_cli.api.transports.ui_automation import _is_allowed_download_host
+    from supra.api.transports.ui_automation import _is_allowed_download_host
 
     assert _is_allowed_download_host(VIDEO_URL)
     assert not _is_allowed_download_host("https://evil.example/v.mp4?Signature=s")
@@ -2341,7 +2341,7 @@ def test_cdn_host_is_allowed_and_others_are_not() -> None:
 
 
 async def test_ensure_editor_navigates_direct_when_not_on_the_project() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage(url="https://labs.google/fx/en/tools/flow/project/p1")
     await MigratedComposer().ensure_editor(page, "p1", timeout_s=1.0)
@@ -2349,7 +2349,7 @@ async def test_ensure_editor_navigates_direct_when_not_on_the_project() -> None:
 
 
 async def test_ensure_editor_skips_navigation_when_already_there() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage(url="https://flow.google.com/project/p1")
     await MigratedComposer().ensure_editor(page, "p1", timeout_s=1.0)
@@ -2357,7 +2357,7 @@ async def test_ensure_editor_skips_navigation_when_already_there() -> None:
 
 
 async def test_ensure_editor_navigates_away_from_a_character_sub_route() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage(url="https://flow.google.com/project/p1/character/e1")
     await MigratedComposer().ensure_editor(page, "p1", timeout_s=1.0)
@@ -2365,7 +2365,7 @@ async def test_ensure_editor_navigates_away_from_a_character_sub_route() -> None
 
 
 async def test_ensure_editor_exits_persisted_agent_mode_before_waiting_for_settings() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage(url="https://flow.google.com/project/p1")
     page.dom.agent_mode = True
@@ -2378,7 +2378,7 @@ async def test_ensure_editor_exits_persisted_agent_mode_before_waiting_for_setti
 
 
 async def test_ensure_editor_without_trigger_is_selector_drift() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.trigger_present = False
@@ -2418,7 +2418,7 @@ def _ingredients_default(page: FakePage) -> list[Radio]:
 
 
 async def test_i2v_settings_select_the_frames_submode(tmp_path: Path) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     sub = _ingredients_default(page)
@@ -2428,7 +2428,7 @@ async def test_i2v_settings_select_the_frames_submode(tmp_path: Path) -> None:
 
 
 async def test_t2v_settings_leave_the_submode_alone() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     sub = _ingredients_default(page)
@@ -2439,7 +2439,7 @@ async def test_t2v_settings_leave_the_submode_alone() -> None:
 async def test_i2v_without_a_model_binds_the_i2v_default(tmp_path: Path) -> None:
     """#125: a queued MCP request carries no model, and the editor would otherwise
     submit on whatever tier it last remembered — possibly a 100-credit one."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.model_label = "Veo 3.1 - Quality"  # what the account last used
@@ -2455,7 +2455,7 @@ async def test_i2v_without_a_model_binds_the_i2v_default(tmp_path: Path) -> None
 
 async def test_t2v_without_a_model_leaves_the_picker_alone() -> None:
     """Flow's sticky t2v default is unknowable here; only i2v gets a bound default."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.model_label = "Veo 3.1 - Quality"
@@ -2467,7 +2467,7 @@ async def test_attach_end_frame_binds_the_second_chip(tmp_path: Path) -> None:
     """`attach_end_frame` had ZERO coverage: it is the PR's largest new DOM surface
     and nothing offline exercised it. Start must be bound first; End then takes the
     one remaining empty chip and the driver reads back TWO bound chips."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     composer = MigratedComposer()
@@ -2498,7 +2498,7 @@ async def test_attach_end_frame_without_a_bound_start_is_selector_drift(
     """The Start chip must already hold a frame. If it silently did not bind, End
     would otherwise be written INTO the Start chip; the two-bound-chip readback is
     what turns that into a named failure instead of a wrong billed generation."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     with pytest.raises(UiSelectorDriftError) as excinfo:
@@ -2508,7 +2508,7 @@ async def test_attach_end_frame_without_a_bound_start_is_selector_drift(
 
 
 async def test_attach_uploads_then_binds_the_frame_by_file_name(tmp_path: Path) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     path = _png(tmp_path)
@@ -2537,7 +2537,7 @@ async def test_attach_uploads_then_binds_the_frame_by_file_name(tmp_path: Path) 
 
 
 async def test_attach_refuses_a_non_image_before_any_click(tmp_path: Path) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     path = tmp_path / "notes.txt"
@@ -2550,7 +2550,7 @@ async def test_attach_refuses_a_non_image_before_any_click(tmp_path: Path) -> No
 async def test_attach_refuses_when_the_add_menu_has_no_upload_entry(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_PICKER_OPEN_S", 0.05)
     page = FakePage()
@@ -2561,7 +2561,7 @@ async def test_attach_refuses_when_the_add_menu_has_no_upload_entry(
 
 
 async def test_attach_refuses_when_no_file_chooser_opens(tmp_path: Path) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.chooser_opens = False
@@ -2573,7 +2573,7 @@ async def test_attach_refuses_when_no_file_chooser_opens(tmp_path: Path) -> None
 async def test_attach_is_upload_rejected_when_maseq_does_not_answer(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_UPLOAD_S", 0.2)
     page = FakePage()
@@ -2597,7 +2597,7 @@ async def test_attach_names_the_one_time_terms_dialog_when_one_opens(
     full budget for a request the page had already declined to make. The old message
     said the upload "never reached Flow" and told the user to re-encode their image;
     it is neither the file nor the network."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_UPLOAD_S", 0.2)
     page = FakePage()
@@ -2621,7 +2621,7 @@ async def test_attach_does_not_blame_a_dialog_that_was_already_open(
     never on one that was already on screen — otherwise a lingering changelog modal
     (#26) would rewrite every unrelated upload timeout into a terms message and send
     the user to accept something that was never asked of them."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_UPLOAD_S", 0.2)
     page = FakePage()
@@ -2641,7 +2641,7 @@ async def test_attach_says_the_request_left_the_page_when_flow_just_never_answer
     different bugs with opposite fixes: one argues for a retry, the other against.
     `FRAME_UPLOAD_S` itself concedes a large file on a slow link can exceed the budget,
     so claiming nothing was sent would have been false on a perfectly healthy upload."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_UPLOAD_S", 0.2)
     page = FakePage()
@@ -2664,7 +2664,7 @@ async def test_attach_keeps_exit_27_when_the_dialog_probe_itself_dies(
     reason no reply arrived is that the page died or navigated — in which case the dialog
     count raises too, and letting that escape would swap a mapped exit 27 and its
     remediation for an unmapped traceback. Same lesson as #752, one surface over."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_UPLOAD_S", 0.2)
     page = FakePage()
@@ -2676,7 +2676,7 @@ async def test_attach_keeps_exit_27_when_the_dialog_probe_itself_dies(
 
 
 async def test_attach_is_upload_rejected_on_a_non_200_maseq(tmp_path: Path) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.maseq_reply = 400
@@ -2689,7 +2689,7 @@ async def test_attach_is_upload_rejected_on_a_non_200_maseq(tmp_path: Path) -> N
 async def test_a_declined_upload_says_flow_declined_the_image(tmp_path: Path) -> None:
     """#755: a readable gRPC 3 (INVALID_ARGUMENT) maseQ reply is Flow refusing the image,
     not a protocol break; the message must say so and point at the image."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.maseq_reply = "declined"
@@ -2702,7 +2702,7 @@ async def test_a_declined_upload_says_flow_declined_the_image(tmp_path: Path) ->
 
 
 async def test_attach_is_upload_rejected_when_maseq_names_no_media_id(tmp_path: Path) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.maseq_reply = "no_id"
@@ -2717,7 +2717,7 @@ async def test_attach_refuses_when_the_first_id_in_the_reply_is_the_project(
     """The measured reply is ``[media_id, project_id, …]``. If that order ever flips,
     binding the project id would sail through the submit-body check — every body
     carries the project id — so the shape change is refused here instead."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.maseq_reply = "project_first"
@@ -2729,7 +2729,7 @@ async def test_attach_refuses_when_the_first_id_in_the_reply_is_the_project(
 async def test_attach_is_reference_not_found_when_the_picker_lists_no_such_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_PICKER_OPEN_S", 0.1)
     page = FakePage()
@@ -2745,7 +2745,7 @@ async def test_attach_is_reference_not_found_when_the_picker_lists_no_such_name(
 async def test_attach_is_selector_drift_when_the_chip_stays_empty_after_the_pick(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_THUMB_VISIBLE_S", 0.1)
     page = FakePage()
@@ -2762,7 +2762,7 @@ async def test_attach_searches_again_when_the_upload_is_not_indexed_yet(
     """denon82, 2026-09-05: two runs missed the fresh upload within 8 s on a project
     with 30+ assets and a third listed it — the picker search is server-side. A
     miss is re-searched from a fresh popover before it is a refusal."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_PICKER_OPEN_S", 0.05)
     monkeypatch.setattr(_mc_upload_frame, "FRAME_SEARCH_RETRY_PAUSE_S", 0.01)
@@ -2775,8 +2775,8 @@ async def test_attach_searches_again_when_the_upload_is_not_indexed_yet(
 async def test_attach_gives_up_after_the_search_attempts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.transports import migrated_composer
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports import migrated_composer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_PICKER_OPEN_S", 0.05)
     monkeypatch.setattr(_mc_upload_frame, "FRAME_SEARCH_RETRY_PAUSE_S", 0.01)
@@ -2794,7 +2794,7 @@ async def test_attach_is_unambiguous_even_when_the_library_holds_the_same_file(
     the name search bound a stale one — the submit-body check then fired with `eb1hJf
     does not carry the uploaded start frame`. The upload is now run-unique, so prior
     copies of the very same file name cannot be matched at all."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     name = "01-pre-submit.png"
@@ -2808,7 +2808,7 @@ async def test_attach_is_unambiguous_even_when_the_library_holds_the_same_file(
 
 def test_unique_display_name_keeps_the_stem_and_never_repeats(tmp_path: Path) -> None:
     """The one function both attach paths route their naming through (#792)."""
-    from gflow_cli.api.transports.migrated_composer import _unique_display_name
+    from supra.api.transports.migrated_composer import _unique_display_name
 
     src = _png(tmp_path, "hero shot.png")
     seen = {_unique_display_name(src) for _ in range(3)}
@@ -2823,7 +2823,7 @@ async def test_r2v_references_upload_run_unique_names_and_mention_those(
     """#792's sibling: r2v finds its references by the SAME display-name lookup, and
     reference images are re-used across runs by design — so the duplicate-name hazard is
     if anything worse there. Fixed once in `_staged_upload`, not twice."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     mentioned: list[str] = []
 
@@ -2846,9 +2846,9 @@ async def test_attach_clicks_the_pickers_confirm_when_the_pick_does_not_commit(
     tmp_path: Path,
 ) -> None:
     """#792, the reporter's cohort: the option click no longer closes the picker — it
-    waits for its own "Add to prompt". gflow used to sit out FRAME_COMMIT_HIDDEN_S and
+    waits for its own "Add to prompt". supra used to sit out FRAME_COMMIT_HIDDEN_S and
     raise selector drift with the asset already picked."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.picker_needs_confirm = True
@@ -2867,7 +2867,7 @@ async def test_attach_says_so_when_the_confirm_was_clicked_and_the_picker_stayed
     confirm existed, took the click, and the picker still would not commit. Nothing had
     ever produced that string before this test — the fake closed the picker
     unconditionally on a confirm click, which is the same shortcut, one button over."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_COMMIT_GRACE_S", 0.05)
     monkeypatch.setattr(_mc_upload_frame, "FRAME_COMMIT_HIDDEN_S", 0.05)
@@ -2885,7 +2885,7 @@ async def test_attach_says_so_when_the_picker_neither_commits_nor_offers_a_confi
     """The confirm is a cohort observation, not a contract. When it is absent AND the
     pick does not commit, the error must say which of the two it was — otherwise the
     next cohort drift reads as the one we already fixed."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_COMMIT_GRACE_S", 0.05)
     monkeypatch.setattr(_mc_upload_frame, "FRAME_COMMIT_HIDDEN_S", 0.05)
@@ -2914,7 +2914,7 @@ def _interp_body(
 
 
 async def test_submit_accepts_eb1hjf_as_the_i2v_submit_rpc() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -2942,7 +2942,7 @@ async def test_submit_observes_the_interpolation_rpc_from_the_request_body() -> 
     """Start+end submits travel on nprQif with the rpc name in f.req, not the URL
     (captured 2026-09-16, #639): the observer routes by body, asserts the
     interpolation key and both frame ids, then reads the standard CAE reply."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -2969,7 +2969,7 @@ async def test_submit_observes_the_interpolation_rpc_from_the_request_body() -> 
 
 
 async def test_interpolation_submit_missing_the_end_frame_is_a_wire_format_error() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -2992,7 +2992,7 @@ async def test_interpolation_submit_missing_the_end_frame_is_a_wire_format_error
 
 async def test_interpolation_submit_on_a_start_only_run_is_refused() -> None:
     """nprQif without a bound end frame is a billing mismatch, not a run to adopt."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -3013,7 +3013,7 @@ async def test_interpolation_submit_on_a_start_only_run_is_refused() -> None:
 
 
 def test_interpolation_body_problem_names_what_is_wrong() -> None:
-    from gflow_cli.api.transports.migrated_composer import _interpolation_body_problem
+    from supra.api.transports.migrated_composer import _interpolation_body_problem
 
     ok = _interp_body()
     assert _interpolation_body_problem(ok, "nprQif", MEDIA_UP, END_UP) is None
@@ -3096,7 +3096,7 @@ async def test_a_prompt_that_reads_like_a_model_key_does_not_decide_the_start_en
 def test_i2v_and_r2v_guards_read_the_key_without_the_prompt(
     prompt: str, ensure_ascii: bool
 ) -> None:
-    from gflow_cli.api.transports._mc_common import _i2v_body_problem, _r2v_body_problem
+    from supra.api.transports._mc_common import _i2v_body_problem, _r2v_body_problem
 
     def body(typed: str, key: str) -> str:
         carried = _body_carrying(typed, key, ensure_ascii=ensure_ascii)
@@ -3122,7 +3122,7 @@ def test_i2v_and_r2v_guards_read_the_key_without_the_prompt(
 
 def test_the_guard_accepts_exactly_the_recorded_keys_that_require_an_end_image() -> None:
     """Flow's own catalogue says which keys take an end frame; the guard must agree (#1583)."""
-    from gflow_cli.api.transports.migrated_composer import _interpolation_body_problem
+    from supra.api.transports.migrated_composer import _interpolation_body_problem
 
     catalogue = Path(__file__).parents[1] / "fixtures" / "project_initial_data_extend_models.json"
     needs_end: dict[str, bool] = {}
@@ -3158,13 +3158,13 @@ def test_the_guard_accepts_exactly_the_recorded_keys_that_require_an_end_image()
 )
 def test_interpolation_body_problem_accepts_every_measured_start_end_key(key: str) -> None:
     """#1178: Omni 1.2 sends `*_i2v_fl_*`; refusing it exits 7 on a run Flow bills."""
-    from gflow_cli.api.transports.migrated_composer import _interpolation_body_problem
+    from supra.api.transports.migrated_composer import _interpolation_body_problem
 
     assert _interpolation_body_problem(_interp_body(key=key), "nprQif", MEDIA_UP, END_UP) is None
 
 
 def test_an_omni_12_start_end_key_still_needs_both_frames() -> None:
-    from gflow_cli.api.transports.migrated_composer import _interpolation_body_problem
+    from supra.api.transports.migrated_composer import _interpolation_body_problem
 
     body = _interp_body(key="macaron_cookie_i2v_fl_8s_360p", end_id=MEDIA)
     problem = _interpolation_body_problem(body, "nprQif", MEDIA_UP, END_UP)
@@ -3177,7 +3177,7 @@ async def test_interpolation_reply_on_a_bare_batchexecute_url_resolves() -> None
     id from the frame, so the response handler must let a param-less URL through
     instead of filtering it out. Measured 2026-09-17 (spike: end-frame submit
     contract) — the omni key is what this cohort sends."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     end = "77777777-7777-4777-8777-777777777777"
     body = (
@@ -3211,7 +3211,7 @@ async def test_submit_on_an_unwatched_rpc_is_never_adopted() -> None:
     """Adoption-by-content was removed: an unwatched rpcid whose body merely LOOKS
     like ours must not become our submit. It is recorded in the timeout diagnostic
     and nothing else — a named timeout beats a hard failure on a billed run."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     end = "77777777-7777-4777-8777-777777777777"
     body = (
@@ -3238,7 +3238,7 @@ async def test_submit_on_an_unwatched_rpc_is_never_adopted() -> None:
 
 
 async def test_submit_timeout_names_request_rpcids_too() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -3258,7 +3258,7 @@ async def test_submit_timeout_names_request_rpcids_too() -> None:
 
 
 async def test_submit_body_without_the_bound_media_id_is_wire_format_error() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -3275,7 +3275,7 @@ async def test_submit_body_without_the_bound_media_id_is_wire_format_error() -> 
 
 
 def test_i2v_body_problem_requires_the_bound_end_frame_when_expected() -> None:
-    from gflow_cli.api.transports.migrated_composer import _i2v_body_problem
+    from supra.api.transports.migrated_composer import _i2v_body_problem
 
     start, end = MEDIA_UP, "77777777-7777-4777-8777-777777777777"
 
@@ -3292,7 +3292,7 @@ def test_i2v_body_problem_requires_the_bound_end_frame_when_expected() -> None:
 async def test_submit_body_that_cannot_be_read_is_named_as_such() -> None:
     """An unreadable body must not be reported as "a text-to-video key" — that is a
     different fault with a different fix."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -3308,7 +3308,7 @@ async def test_submit_body_that_cannot_be_read_is_named_as_such() -> None:
 
 
 async def test_submit_body_with_a_t2v_key_is_wire_format_error() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -3325,7 +3325,7 @@ async def test_submit_body_with_a_t2v_key_is_wire_format_error() -> None:
 
 
 async def test_submit_body_assertion_is_off_for_t2v() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -3362,7 +3362,7 @@ async def test_submit_arms_the_body_assertion_on_the_r2v_path() -> None:
     directly proves it is correct; only this proves it RUNS. It did not — the listener was
     registered under `expect_media_id is not None`, which is never true for r2v, so the
     check was unreachable in a live run while every unit test stayed green."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a woman holding the product"
@@ -3383,7 +3383,7 @@ async def test_submit_arms_the_body_assertion_on_the_r2v_path() -> None:
 async def test_submit_on_the_r2v_path_names_a_t2v_key_as_the_lost_references() -> None:
     """The expensive shape: the picker closed having inserted nothing, so the app submits
     as plain text-to-video and Flow bills a clip with none of the references on it."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a woman holding the product"
@@ -3403,7 +3403,7 @@ async def test_submit_on_the_r2v_path_names_a_t2v_key_as_the_lost_references() -
 
 
 async def test_submit_r2v_with_every_reference_in_the_body_proceeds() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a woman holding the product"
@@ -3421,7 +3421,7 @@ async def test_submit_r2v_with_every_reference_in_the_body_proceeds() -> None:
 
 
 async def test_ensure_editor_dismisses_a_dialog_before_waiting_for_the_trigger() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.dialog_present = True  # the "Get started" changelog modal on first visit
@@ -3432,7 +3432,7 @@ async def test_ensure_editor_dismisses_a_dialog_before_waiting_for_the_trigger()
 
 
 async def test_ensure_editor_without_a_dialog_is_unchanged() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     with capture_logs() as logs:
@@ -3449,7 +3449,7 @@ async def test_ensure_editor_without_a_dialog_is_unchanged() -> None:
 
 
 async def test_ensure_editor_leaves_agent_mode_before_waiting_for_the_trigger() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3463,7 +3463,7 @@ async def test_ensure_editor_leaves_agent_mode_before_waiting_for_the_trigger() 
 async def test_ensure_editor_does_not_touch_the_chip_in_classic_mode() -> None:
     """The control. A recovery that fires unconditionally would click the chip INTO
     agent mode on every healthy run — the same bug, mirrored."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     with capture_logs() as logs:
@@ -3476,7 +3476,7 @@ async def test_ensure_editor_does_not_touch_the_chip_in_classic_mode() -> None:
 async def test_ensure_editor_names_agent_mode_when_the_chip_will_not_toggle_off() -> None:
     """Not observed on our accounts — but if Flow pins the mode, the user must be told
     THAT, not "file a frontend-drift bug"."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3491,7 +3491,7 @@ async def test_ensure_editor_does_not_claim_agent_mode_when_the_probe_itself_fai
     """An unreadable page is ordinary drift. Claiming "you were in agent mode" on the
     strength of a query that never answered sends the user to fix a mode they may never
     have been in."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3510,7 +3510,7 @@ async def test_ensure_editor_still_names_agent_mode_when_the_chip_click_fails() 
     a modal was covering it — and the run must not wait AGENT_RECOVERY_S for a trigger it
     knows was never asked to change. The click's own exception is chained, not truncated
     into a warning nobody reads."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3534,7 +3534,7 @@ async def test_ensure_editor_names_the_agent_only_cohort_instead_of_drift(
     and why the chip's ABSENCE is what separates them. Readiness now REPORTS the
     composer kind instead of raising, so the caller can route to the agent-only driver.
     """
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3567,7 +3567,7 @@ async def test_a_panel_that_mounts_after_the_first_look_is_not_called_agent_only
     """Review finding: the panel close looks once. A panel that mounts after that look
     left no toggle and `tune` in reach, which read as #799's composer, the #1374 symptom.
     A visible panel must never be called agent-only; the gate re-enters and closes it."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _panel_open()
     page.dom.agent_panel_mounts_late = True
@@ -3578,7 +3578,7 @@ async def test_a_panel_that_mounts_after_the_first_look_is_not_called_agent_only
 
 
 async def test_a_panel_close_that_does_not_land_is_drift_not_agent_only() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _panel_open()
     page.dom.agent_panel_close_raises = True
@@ -3591,7 +3591,7 @@ async def test_a_panel_close_that_does_not_land_is_drift_not_agent_only() -> Non
 
 async def test_a_panel_that_will_not_close_is_drift_after_one_close() -> None:
     """A close that lands but leaves the panel up must not be retried on every re-entry."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _panel_open()
     page.dom.agent_panel_sticks = True
@@ -3606,7 +3606,7 @@ async def test_an_unreadable_toggle_after_the_panel_close_is_drift(
 ) -> None:
     """Guard (also drift before the fix): unknown is not absent. The panel closes, and then
     no toggle probe answers at all."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _panel_open()
     page.dom.agent_chip_probe_raises_from = 0
@@ -3620,7 +3620,7 @@ async def test_an_unreadable_toggle_after_the_panel_close_is_drift(
 async def test_a_toggle_another_page_already_turned_off_is_classic_not_blocked() -> None:
     """Two pages on one profile: ours read the toggle pressed, the other page's click won,
     and ours finds nothing to click. The trigger is visible now, so this run is healthy."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3630,9 +3630,9 @@ async def test_a_toggle_another_page_already_turned_off_is_classic_not_blocked()
 
 
 async def test_leaving_agent_mode_is_a_warning_that_flow_remembers_it(install_log_capture) -> None:
-    """gflow changes a setting Flow keeps for the account; the user has to be able to see
+    """supra changes a setting Flow keeps for the account; the user has to be able to see
     that without turning on debug logs (#1374)."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _panel_open()
     await MigratedComposer().ensure_editor(page, "p1", timeout_s=1.0)
@@ -3647,7 +3647,7 @@ async def test_leaving_agent_mode_is_a_warning_that_flow_remembers_it(install_lo
 async def test_a_blocked_recovery_tells_the_user_what_to_do_on_either_build() -> None:
     """The old message named a chip, which the 2026-11-20 build no longer has, and could not
     be followed while the panel was open."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _panel_open()
     page.dom.agent_panel_close_raises = True
@@ -3660,13 +3660,13 @@ async def test_a_blocked_recovery_tells_the_user_what_to_do_on_either_build() ->
 
 
 async def test_ensure_editor_reports_classic_on_a_healthy_composer() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     assert await MigratedComposer().ensure_editor(FakePage(), "p1", timeout_s=1.0) == "classic"
 
 
 async def test_ensure_editor_reports_classic_after_leaving_agent_mode() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3684,7 +3684,7 @@ async def test_ensure_editor_does_not_claim_the_cohort_from_an_unreadable_page(
     else's composer. Here the pressed-probe answers and the any-state probe goes
     dark: the run must come out as ordinary drift, not exit 25.
     """
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3707,7 +3707,7 @@ async def test_ensure_editor_still_reports_drift_when_the_trigger_is_gone_entire
     A trigger that has left the DOM is a renamed or restructured selector — our bug,
     filed against us — and must not be dressed up as somebody else's cohort.
     """
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3724,7 +3724,7 @@ async def test_ensure_editor_reports_drift_once_agent_mode_is_actually_off() -> 
     """The chip clicked, the mode left, and the trigger STILL missing — a real
     selector-drift bug someone should file. A pinned-mode message written without reading
     `aria-pressed` back would bury it behind an account setting the driver just changed."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3741,7 +3741,7 @@ async def test_open_pane_names_agent_mode_when_the_mode_flips_after_readiness() 
     """#749 at the second gate. `ensure_editor` passed, then the mode flipped: a `count()`
     guard sees the still-present trigger, clicks the hidden element, and the run dies as a
     bare Playwright timeout with no exit code and no mention of the mode."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     composer = MigratedComposer()
@@ -3758,7 +3758,7 @@ async def test_ensure_editor_will_not_call_it_drift_when_the_chip_cannot_be_read
     NEGATIVE: an account genuinely pinned in agent mode, on a page that went dark during
     the recovery wait, would be told the mode is off and to file a frontend-drift bug —
     the exact mis-routing this whole issue exists to stop, one inversion further on."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3781,7 +3781,7 @@ async def test_ensure_editor_reports_but_never_clicks_a_chip_pressed_beside_a_re
     server-remembered account setting on a run that is otherwise healthy, and the same
     line fires right after a successful recovery, where a chip still reading pressed for
     one frame would toggle the account straight back into agent mode."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.agent_mode = True
@@ -3798,7 +3798,7 @@ async def test_ensure_editor_reports_but_never_clicks_a_chip_pressed_beside_a_re
 async def test_ensure_editor_drift_message_does_not_blame_agent_mode_in_classic() -> None:
     """A trigger missing outright is ordinary drift — the agent-mode wording must not
     leak onto it, or the next reporter gets sent to the wrong place."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.trigger_present = False
@@ -3825,8 +3825,8 @@ def _image_frame(reference: str | None = None) -> str:
 
 
 async def test_image_submit_decodes_the_ogiz0b_reply() -> None:
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a blue cup"
@@ -3843,17 +3843,17 @@ async def test_image_submit_decodes_the_ogiz0b_reply() -> None:
 
 
 async def test_the_migrated_reply_reports_no_model_because_it_carries_none() -> None:
-    """#789: the `ogiZ0b` reply has no model field, so gflow must report none.
+    """#789: the `ogiZ0b` reply has no model field, so supra must report none.
 
     Echoing `request.model` back made the catalogue assert an attribution nobody
-    observed — and `recorder.py` persists it as `AssetRecord.model`, so `gflow
+    observed — and `recorder.py` persists it as `AssetRecord.model`, so `supra
     data` reads the echo back as though Flow had confirmed it. That is the same
     class of claim #788 is about: a hidden picker can leave a *different* model
     selected, in which case the echo is not merely unverified but wrong, and it
     is the field a user would check to find out.
     """
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a blue cup"
@@ -3870,8 +3870,8 @@ async def test_an_image_submit_missing_its_reference_is_refused_not_reported_as_
     """The route-error listener is the only thing between a dropped upload and a
     plausible T2I result handed back as image-to-image. Flow answers 200 either way.
     """
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     missing = "44444444-4444-4444-8444-444444444444"
     page = FakePage()
@@ -3895,8 +3895,8 @@ async def test_the_submit_guard_is_installed_whenever_a_reference_is_expected(
 ) -> None:
     """A character-only run (#723) must be guarded too: without the route, a lost
     character or a stray media id would reach Flow instead of aborting the submit."""
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a blue cup"
@@ -3917,8 +3917,8 @@ async def test_the_submit_guard_is_installed_whenever_a_reference_is_expected(
 
 
 async def test_a_non_200_image_submit_is_a_wire_format_error_carrying_the_status() -> None:
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a blue cup"
@@ -3935,8 +3935,8 @@ async def test_a_non_200_image_submit_is_a_wire_format_error_carrying_the_status
 async def test_a_guarded_image_submit_the_route_aborts_reports_nothing_charged() -> None:
     """#1320: the request event fires before the route guard; the guard's abort, not the
     listener, decides, so an unsent image submit reads `no` / `retry`."""
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = RoutingPage()
     page.dom.prompt = "a blue cup"
@@ -3952,8 +3952,8 @@ async def test_a_guarded_image_submit_the_route_aborts_reports_nothing_charged()
 async def test_an_image_reply_that_never_arrives_is_a_timeout_not_a_hang(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "IMAGE_REPLY_BUDGET_S", 0.05)
     page = FakePage()
@@ -3970,8 +3970,8 @@ async def test_an_image_reply_timeout_after_the_click_is_not_retryable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """#1010 count arm, run 3: no reply was read, yet the image was in the project."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     monkeypatch.setattr(_mc_submit_observe, "IMAGE_REPLY_BUDGET_S", 0.05)
     page = FakePage()
@@ -3990,9 +3990,9 @@ async def test_an_unreadable_image_submit_body_is_a_typed_not_retryable_error(
     """#1010: the raw Playwright error reached the client's retry loop, which re-ran the
     billed submit. It must arrive typed, named, and marked not retryable — when no new
     tile on the grid recovers the image (#1075)."""
-    from gflow_cli.api.transports import _mc_common
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports import _mc_common
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     monkeypatch.setattr(_mc_common, "IMAGE_RECOVERY_S", 0.05)
 
@@ -4025,7 +4025,7 @@ NEW_TILE = "22222222-2222-2222-2222-222222222222"
 
 @pytest.fixture
 def _fast_recovery(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.api.transports import _mc_common
+    from supra.api.transports import _mc_common
 
     monkeypatch.setattr(_mc_common, "IMAGE_RECOVERY_S", 0.05)
     monkeypatch.setattr(_mc_common, "IMAGE_RECOVERY_SETTLE_S", 0.01)
@@ -4035,7 +4035,7 @@ def _fast_recovery(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_a_lost_image_reply_body_is_recovered_from_the_new_grid_tile() -> None:
     """#1075: Flow made the image every time; only the reply body was lost. The new tile
     on the project grid names it, so the run returns it instead of failing."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a blue cup"
@@ -4056,7 +4056,7 @@ async def test_a_lost_image_reply_body_is_recovered_from_the_new_grid_tile() -> 
 async def test_a_lost_image_reply_with_more_new_tiles_than_asked_is_not_guessed() -> None:
     """Two new tiles for a one-image run cannot be told apart from a second run's: the
     outcome stays unknown rather than returning someone else's image."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     third = "33333333-3333-3333-3333-333333333333"
     page = FakePage()
@@ -4074,7 +4074,7 @@ async def test_a_lost_image_reply_with_more_new_tiles_than_asked_is_not_guessed(
 async def test_a_second_new_tile_arriving_a_poll_later_is_not_guessed_either() -> None:
     """Another run in the same project can land its tile first: the count must hold
     still across a settle read before any tile is taken as ours."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     third = "33333333-3333-3333-3333-333333333333"
     page = FakePage()
@@ -4091,7 +4091,7 @@ async def test_a_second_new_tile_arriving_a_poll_later_is_not_guessed_either() -
 @pytest.mark.usefixtures("_fast_recovery")
 async def test_an_unreadable_baseline_grid_recovers_nothing() -> None:
     """Without the before-picture every old tile would read as new."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a blue cup"
@@ -4107,7 +4107,7 @@ async def test_an_unreadable_baseline_grid_recovers_nothing() -> None:
 @pytest.mark.usefixtures("_fast_recovery")
 async def test_a_reference_upload_listed_late_is_never_returned_as_the_result() -> None:
     """Flow lists a fresh upload late: the i2i reference must not read as the output."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a blue cup"
@@ -4151,8 +4151,8 @@ def _image_page() -> FakePage:
 
 
 async def test_run_images_drives_the_whole_t2i_path() -> None:
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import run_images
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import run_images
 
     page = _image_page()
     images = await run_images(page, GenerateImageRequest(prompt="a blue cup"), project_id="p1")
@@ -4163,8 +4163,8 @@ async def test_run_images_drives_the_whole_t2i_path() -> None:
 
 
 async def test_run_images_refuses_an_unported_form_before_touching_the_page() -> None:
-    from gflow_cli.api.image import GenerateImageRequest, ImageRef
-    from gflow_cli.api.transports.migrated_composer import run_images
+    from supra.api.image import GenerateImageRequest, ImageRef
+    from supra.api.transports.migrated_composer import run_images
 
     page = _image_page()
     with pytest.raises(FlowHostMigratedError, match="media UUID"):
@@ -4181,8 +4181,8 @@ async def test_run_images_without_a_project_is_a_configuration_error() -> None:
     """The client creates the project before this runs (#864); reaching it without one
     is a caller bug. Exit 11, not a mid-run failure after the editor is already mounted.
     """
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import run_images
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import run_images
 
     page = _image_page()
     page.url = "https://flow.google.com/"  # no project id to extract
@@ -4193,8 +4193,8 @@ async def test_run_images_without_a_project_is_a_configuration_error() -> None:
 
 async def test_a_settings_drift_before_submit_reports_nothing_charged() -> None:
     """#1320: the pane has no radio for the requested aspect, so nothing was submitted."""
-    from gflow_cli.api.image import Aspect, GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import run_images
+    from supra.api.image import Aspect, GenerateImageRequest
+    from supra.api.transports.migrated_composer import run_images
 
     page = _image_page()
     page.dom.groups["aspect"] = [r for r in page.dom.groups["aspect"] if r.label != "9:16"]
@@ -4208,7 +4208,7 @@ async def test_a_settings_drift_before_submit_reports_nothing_charged() -> None:
 
 async def test_missing_image_model_reports_nothing_charged() -> None:
     """A model absent from the settings menu is rejected before the submit click."""
-    from gflow_cli.api.transports.migrated_composer import run_images
+    from supra.api.transports.migrated_composer import run_images
 
     page = _image_page()
     page.dom.models = ["🍌 Nano Banana 2", "🍌 Nano Banana Pro"]
@@ -4225,8 +4225,8 @@ async def test_missing_image_model_reports_nothing_charged() -> None:
 
 async def test_a_drift_after_the_submit_click_still_reports_maybe_charged() -> None:
     """#1320's boundary: once the submit is clicked, Flow may have billed the run."""
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer, run_images
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer, run_images
 
     async def _drift_after_click(*_: Any, **__: Any) -> list[Any]:
         raise UiSelectorDriftError(detail="result grid moved")
@@ -4246,8 +4246,8 @@ async def test_run_images_refuses_when_a_reference_uploaded_but_never_bound(
     Flow would accept the submit and bill it, and the caller would get a plausible
     image that ignored their reference.
     """
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer, run_images
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer, run_images
 
     ref = tmp_path / "reference.png"
     ref.write_bytes(b"png")
@@ -4275,8 +4275,8 @@ async def test_a_missing_image_submit_with_a_credits_warning_is_not_drift() -> N
     needs its own proof. A drained wallet REPLACES Flow's submit button (#721); calling
     that selector drift tells the user to file a frontend bug no code change can fix.
     """
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _image_page()
     page.dom.submit_anchor_present = False
@@ -4291,8 +4291,8 @@ async def test_a_missing_image_submit_with_a_credits_warning_is_not_drift() -> N
 
 
 async def test_a_missing_image_submit_with_no_credits_warning_is_still_drift() -> None:
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _image_page()
     page.dom.submit_anchor_present = False
@@ -4307,8 +4307,8 @@ async def test_a_missing_image_submit_with_no_credits_warning_is_still_drift() -
 async def test_an_image_submit_that_stays_disabled_is_drift_not_a_hang(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "SUBMIT_ENABLE_BUDGET_S", 0.05)
     monkeypatch.setattr(_mc_submit_observe, "SUBMIT_ENABLE_POLL_S", 0.01)
@@ -4324,8 +4324,8 @@ async def test_an_image_submit_that_stays_disabled_is_drift_not_a_hang(
 
 
 async def test_pre_submit_gate_refuses_blocking_overlay_before_network_observers() -> None:
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _image_page()
     page.dom.pane_open = True
@@ -4341,7 +4341,7 @@ async def test_pre_submit_gate_refuses_blocking_overlay_before_network_observers
 
 
 async def test_upload_unreadable_reply_is_a_service_reply_not_a_bad_image(tmp_path: Path) -> None:
-    from gflow_cli.errors import is_retryable
+    from supra.errors import is_retryable
 
     page = FakePage()
 
@@ -4396,7 +4396,7 @@ async def test_upload_recovers_only_one_exact_unique_name(
 async def test_upload_readback_that_proves_nothing_keeps_the_unknown_outcome(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, readback: AsyncMock
 ) -> None:
-    from gflow_cli.errors import RpcResponseUnavailableError
+    from supra.errors import RpcResponseUnavailableError
 
     page = FakePage()
 
@@ -4449,7 +4449,7 @@ async def _observe_t2v(
 ) -> tuple[Any, int]:
     from types import SimpleNamespace
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = T2V_PROMPT
@@ -4495,7 +4495,7 @@ async def test_a_t2v_clip_is_adopted_when_polls_and_listing_agree_1141() -> None
 async def test_a_clip_that_finished_before_the_listing_read_is_adopted_1141(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("gflow_cli.api.transports._mc_submit_observe.SUBMIT_REPLY_BUDGET_S", 0.05)
+    monkeypatch.setattr("supra.api.transports._mc_submit_observe.SUBMIT_REPLY_BUDGET_S", 0.05)
     rec, _ = await _observe_t2v([], tab=ListingTab(_listing(_t2v_record(3, url=VIDEO_URL))))
     assert rec.workflow_id == WF_OURS and rec.is_done
 
@@ -4535,7 +4535,7 @@ async def test_every_doubt_stays_exit_9_and_never_adopts_1141(
 ) -> None:
     tab = ListingTab(None if listing is None else _listing(*listing))
     responses = [_poll(*polls)] if polls else []
-    monkeypatch.setattr("gflow_cli.api.transports._mc_submit_observe.SUBMIT_REPLY_BUDGET_S", 0.05)
+    monkeypatch.setattr("supra.api.transports._mc_submit_observe.SUBMIT_REPLY_BUDGET_S", 0.05)
     with pytest.raises(TransportTimeoutError) as ei:
         await _observe_t2v(responses, tab=tab)
     assert ei.value.retryable is False
@@ -4566,7 +4566,7 @@ async def test_an_unreadable_model_key_keeps_todays_immediate_exit_9_1141() -> N
 
 async def test_without_adopt_prompt_a_lost_reply_is_still_immediate_1141() -> None:
     """`run_extend` and every caller that does not opt in keep today's behaviour."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = T2V_PROMPT
@@ -4578,7 +4578,7 @@ async def test_without_adopt_prompt_a_lost_reply_is_still_immediate_1141() -> No
 
 
 def test_records_match_only_on_exact_prompt_model_and_project_1141() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_records_matching
+    from supra.api.transports.batchexecute import generation_records_matching
 
     def found(rec: list[Any]) -> int:
         return len(
@@ -4598,7 +4598,7 @@ THUMBNAIL_URL = "https://lh3.googleusercontent.com/asb/token"
 
 def test_a_thumbnail_in_the_video_slot_is_not_a_video_url() -> None:
     """Measured 2026-11-05: the link redirects twice and ends in a JPEG of about 20 KB."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     rec = generation_record("jwpduf", _ours(3, THUMBNAIL_URL), workflow_id=WF_OURS)
     assert rec.is_done and rec.video_url is None
@@ -4606,7 +4606,7 @@ def test_a_thumbnail_in_the_video_slot_is_not_a_video_url() -> None:
 
 async def test_a_polls_thumbnail_does_not_end_the_wait_for_the_real_url() -> None:
     """A thumbnail must not settle the run while a later reply can still name the clip."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -4625,9 +4625,9 @@ async def test_a_finished_clip_with_no_url_is_read_from_its_own_route(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """#1153: no poll names the clip's URL, so a billed run reads it the way recovery does."""
-    from gflow_cli.api.transports import migrated_recover
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports import migrated_recover
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     asked: dict[str, str] = {}
 
@@ -4669,9 +4669,9 @@ async def test_a_billed_clip_that_cannot_be_read_says_recover_it_never_re_run(
     monkeypatch: pytest.MonkeyPatch, failure: Exception
 ) -> None:
     """Advice to re-run bills a second time (#941), so every failure names the free route."""
-    from gflow_cli.api.transports import migrated_recover
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports import migrated_recover
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     async def read_clip(
         _page: Any,
@@ -4688,7 +4688,7 @@ async def test_a_billed_clip_that_cannot_be_read_says_recover_it_never_re_run(
     with pytest.raises(MediaDownloadError) as ei:
         await MigratedComposer.clip_bytes(FakePage(), record)
     assert ei.value.retryable is False and ei.value.media_id == MEDIA_OURS
-    assert f"gflow data download {MEDIA_OURS}" in ei.value.remediation_hint
+    assert f"supra data download {MEDIA_OURS}" in ei.value.remediation_hint
     assert "Do not re-generate" in ei.value.remediation_hint
 
 
@@ -4697,9 +4697,9 @@ async def test_a_billed_clip_is_read_at_the_version_the_run_made_1352(
 ) -> None:
     """An extended clip's route also lists its older versions; the run's own workflow is
     the clip it paid for."""
-    from gflow_cli.api.transports import migrated_recover
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports import migrated_recover
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     asked: dict[str, Any] = {}
 
@@ -4727,7 +4727,7 @@ async def test_a_billed_clip_is_read_at_the_version_the_run_made_1352(
 
 
 def test_an_asb_preview_is_not_a_clip_on_any_host() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     url = "https://flow.google.com/asb/token"
     assert generation_record("jwpduf", _ours(3, url), workflow_id=WF_OURS).video_url is None
@@ -4735,7 +4735,7 @@ def test_an_asb_preview_is_not_a_clip_on_any_host() -> None:
 
 def test_extend_reads_its_clip_through_the_same_seam_as_download() -> None:
     """`run_extend` once called `fetch_mp4` directly and so missed the route read (#1153)."""
-    from gflow_cli.api.transports import migrated_extend
+    from supra.api.transports import migrated_extend
 
     source = inspect.getsource(migrated_extend.run_extend)
     assert "clip_bytes(page, record, wait_s=NAMED_VERSION_WAIT_S)" in source
@@ -4746,10 +4746,10 @@ async def test_a_model_like_word_in_the_prompt_is_not_taken_for_the_key_1141(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The prompt precedes the key in the submit body."""
-    monkeypatch.setattr("gflow_cli.api.transports._mc_submit_observe.SUBMIT_REPLY_BUDGET_S", 0.05)
+    monkeypatch.setattr("supra.api.transports._mc_submit_observe.SUBMIT_REPLY_BUDGET_S", 0.05)
     from types import SimpleNamespace
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     prompt = "a poster that reads veo_3"
     page = FakePage()
@@ -4861,7 +4861,7 @@ def _omni12_interp_replies() -> list[tuple[str, ...]]:
 async def test_a_wrong_start_end_submit_is_aborted_before_it_is_sent() -> None:
     """The end frame missing from Omni 1.2's body-only nprQif: aborted, nothing answered,
     and the error says nothing was billed."""
-    from gflow_cli.api.transports.migrated_composer import (
+    from supra.api.transports.migrated_composer import (
         ABORTED_BEFORE_SEND,
         BATCHEXECUTE_GLOB,
         MigratedComposer,
@@ -4890,7 +4890,7 @@ async def test_a_wrong_start_end_submit_is_aborted_before_it_is_sent() -> None:
 
 async def test_a_right_start_end_submit_falls_through_and_completes() -> None:
     """fallback(), not continue_(): extend's outer guard must still see the request."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = RoutingPage()
     page.dom.prompt = "a crane"
@@ -4910,7 +4910,7 @@ async def test_a_right_start_end_submit_falls_through_and_completes() -> None:
 
 async def test_an_unreadable_submit_body_is_aborted_unsent() -> None:
     """Fail closed on a submit rpc: an unreadable body is refused unsent, not waved through."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = RoutingPage()
     page.dom.prompt = "a crane"
@@ -4930,7 +4930,7 @@ async def test_an_unreadable_submit_body_is_aborted_unsent() -> None:
 async def test_a_problem_the_route_never_saw_is_still_raised_after_send() -> None:
     """Backstop: if the route misses a request, the observer's verdict still fails the run
     (as before #1178), so a wrong clip is never adopted as the right one."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()  # its route() installs nothing: every request goes out unrouted
     page.dom.prompt = "a crane"
@@ -4954,7 +4954,7 @@ async def test_a_check_that_raises_on_a_submit_aborts_it_unsent(
 ) -> None:
     """The guard's own failure must fail CLOSED on a submit rpc: an unsettled or waved-through
     route is exactly how a wrong run gets billed."""
-    from gflow_cli.api.transports import migrated_composer as mc
+    from supra.api.transports import migrated_composer as mc
 
     def boom(*_a: Any, **_k: Any) -> str | None:
         raise RuntimeError("checker broke")
@@ -4977,7 +4977,7 @@ async def test_a_check_that_raises_on_a_submit_aborts_it_unsent(
 
 async def test_a_failed_route_registration_leaves_no_listener_on_the_page() -> None:
     """A pooled page is reused: a leaked listener would settle the next run's futures."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class BrokenRoutePage(RoutingPage):
         async def route(self, url: Any, handler: Any) -> None:
@@ -5024,8 +5024,8 @@ class _UnrouteSkippingPage(RoutingPage):
 async def test_the_request_listener_does_not_unroute_the_guard_before_it_aborts() -> None:
     """#1320 review: the request event precedes the route guard; ending the wait on it
     removed the guard before it ran, so the bad submit left the browser."""
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _UnrouteSkippingPage()
     page.dom.prompt = "a blue cup"
@@ -5042,7 +5042,7 @@ async def test_the_request_listener_does_not_unroute_the_guard_before_it_aborts(
 async def test_a_request_check_verdict_is_aborted_by_the_guard_and_reads_unsent() -> None:
     """#1320 review: video extend's request_check ended the wait from the request event,
     unrouting the guard before it aborted, so a wrong submit left the browser."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     def check(rpcid: str, _body: str) -> WireFormatError | None:
         return (
@@ -5074,7 +5074,7 @@ async def test_a_lost_terminal_status_poll_recovers_the_finished_clip_from_the_l
     600 s poll timeout drops a finished clip; re-reading `Zzl0ze` settles it."""
     from types import SimpleNamespace
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.05)
     page = FakePage()
@@ -5108,7 +5108,7 @@ async def test_an_intermediate_lost_status_poll_with_a_readable_poll_opens_no_li
     poll arrives and settles the run without opening a second tab."""
     from types import SimpleNamespace
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.2)
     page = FakePage()
@@ -5140,7 +5140,7 @@ async def test_a_poll_timeout_re_reads_the_listing_before_raising_exit_9_1484() 
     without an observed body-read error, check `Zzl0ze` once before raising exit 9."""
     from types import SimpleNamespace
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -5215,7 +5215,7 @@ async def test_a_loss_cleared_by_a_readable_poll_keeps_the_recovery_watching_148
     """A lost `jwpduf` and a readable running `as29s` on one tick cleared the loss before
     the loop looked; it read that as a timeout and stopped watching, so the later lost
     terminal poll went unnoticed and a finished clip waited blind for the deadline."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.02)
     monkeypatch.setattr(_mc_submit_observe, "LISTING_REREAD_INTERVAL_S", 0.0)
@@ -5242,7 +5242,7 @@ async def test_a_clip_settled_from_the_listing_carries_no_listing_url_1484(
 ) -> None:
     """The listing's URL is an unsigned lh3 rendition that answers 302 (#948); the
     download must go through the clip route, which fetches a signed one."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.02)
     page = FakePage()
@@ -5261,7 +5261,7 @@ async def test_a_clip_settled_from_the_listing_carries_no_listing_url_1484(
 async def test_repeated_lost_polls_re_read_the_listing_a_bounded_number_of_times_1484(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.01)
     page = _LatePollsPage([(_batch_url("jwpduf"), LOST_BODY)] * 6, spacing_s=0.05)
@@ -5307,7 +5307,7 @@ async def test_early_losses_leave_the_deadline_read_for_the_finished_clip_1484(
 ) -> None:
     """Losses while the clip still runs must not spend every listing read: the read at
     the poll deadline is the last chance for a billed clip whose terminal poll was lost."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.01)
     monkeypatch.setattr(_mc_submit_observe, "LISTING_REREAD_INTERVAL_S", 0.0)
@@ -5327,7 +5327,7 @@ async def test_a_loss_inside_the_read_interval_reads_once_the_interval_is_up_148
 ) -> None:
     """Flow sends no poll after the terminal one: a loss inside the interval must still be
     followed by a read when the interval ends, not only at the poll deadline (#1530)."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.01)
     monkeypatch.setattr(_mc_submit_observe, "LISTING_REREAD_INTERVAL_S", 0.3)
@@ -5362,7 +5362,7 @@ async def test_a_stale_running_frame_after_a_lost_terminal_poll_still_reads_the_
 ) -> None:
     """A readable running frame landing after the evicted terminal poll used to clear the
     loss; Flow then sends nothing more and the finished clip waited for the deadline."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.05)
     page = FakePage()
@@ -5389,7 +5389,7 @@ async def test_a_clip_settled_from_the_listing_skips_the_result_url_grace_1484(
     """No as29s with a signed URL follows a listing read, so waiting for one is dead time."""
     import structlog.testing
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.05)
     page = FakePage()
@@ -5414,7 +5414,7 @@ class _OtherEngineError(Exception):
 def _with_other_engine(monkeypatch: pytest.MonkeyPatch) -> None:
     from playwright.async_api import Error as PwError
 
-    from gflow_cli.api import _engine
+    from supra.api import _engine
 
     monkeypatch.setattr(_engine, "retryable_engine_errors", lambda: (PwError, _OtherEngineError))
 
@@ -5423,9 +5423,9 @@ async def test_a_billed_clip_unreadable_under_another_engine_says_recover_it_148
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """patchright raises its own Error class; the free-recovery hint must still apply."""
-    from gflow_cli.api.transports import migrated_recover
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports import migrated_recover
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     _with_other_engine(monkeypatch)
 
@@ -5444,7 +5444,7 @@ async def test_a_billed_clip_unreadable_under_another_engine_says_recover_it_148
         await MigratedComposer.clip_bytes(
             FakePage(), GenerationRecord(WF_OURS, PROJ_UUID, MEDIA_OURS, 3)
         )
-    assert f"gflow data download {MEDIA_OURS}" in ei.value.remediation_hint
+    assert f"supra data download {MEDIA_OURS}" in ei.value.remediation_hint
 
 
 async def test_a_finished_clip_adopted_from_the_listing_skips_the_url_grace_1484(
@@ -5509,7 +5509,7 @@ async def test_polls_whose_bodies_are_all_lost_still_count_as_flow_working_1484(
     readable frames read every eviction as silence and spent the listing reads early."""
     from types import SimpleNamespace
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.15)
     monkeypatch.setattr(_mc_submit_observe, "LISTING_REREAD_INTERVAL_S", 0.0)
@@ -5560,7 +5560,7 @@ def _keep(task: asyncio.Task[Any]) -> None:
 async def test_unguarded_request_check_verdict_during_terminal_wait_is_raised_1518() -> None:
     """#1518: on_request stays registered while _finish_submitted waits for terminal status;
     an unguarded request_check verdict recorded during that wait must be raised on settle."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "keep going"
@@ -5581,7 +5581,7 @@ async def test_unguarded_request_check_verdict_during_terminal_wait_is_raised_15
             FakeResponse(_batch_url("as29s"), _frame("as29s", _record(3, VIDEO_URL)))
         )
 
-    from gflow_cli.errors import is_retryable
+    from supra.errors import is_retryable
 
     with pytest.raises(WireFormatError, match="late wrong clip") as ei:
         await MigratedComposer().submit_and_observe(
@@ -5606,7 +5606,7 @@ async def test_unguarded_request_check_verdict_during_terminal_wait_is_raised_15
 
 async def test_unguarded_observed_body_problem_during_terminal_wait_is_raised_1518() -> None:
     """#1518: an unguarded submit body problem seen during _finish_submitted is also raised."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "a crane"
@@ -5636,7 +5636,7 @@ async def test_unguarded_observed_body_problem_during_terminal_wait_is_raised_15
 async def test_guarded_abort_during_terminal_wait_keeps_completed_clip_1518() -> None:
     """#1518 + #1320: when the route guard aborts a stray request during _finish_submitted,
     the settled billed clip returns without falsely raising the pre-guard shadow."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     def check(_rpcid: str, body: str) -> WireFormatError | None:
         return WireFormatError(detail="stray duplicate") if "stray-dup" in body else None
@@ -5675,7 +5675,7 @@ async def test_guarded_abort_during_terminal_wait_keeps_completed_clip_1518() ->
 async def test_unguarded_image_problem_during_grid_recovery_is_raised_1518() -> None:
     """#1518 sibling: an unguarded image request observed while _recover_images polls the
     grid must be raised instead of silently returning recovered tiles."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class _LateImageSubmitPage(FakePage):
         async def evaluate(self, expression: str, argument: Any = None) -> Any:
@@ -5695,15 +5695,15 @@ async def test_unguarded_image_problem_during_grid_recovery_is_raised_1518() -> 
             page, GenerateImageRequest(prompt="a blue cup"), reference_ids=("m-1",)
         )
     assert ei.value.charged == "maybe"
-    # The recovered image is named; `gflow data download` refuses images, so no hint.
+    # The recovered image is named; `supra data download` refuses images, so no hint.
     assert getattr(ei.value, "completed_media_ids", None) == [NEW_TILE]
     assert NEW_TILE in ei.value.detail and "data download" not in ei.value.detail
 
 
 async def test_guarded_abort_does_not_suppress_earlier_unguarded_verdict_1518() -> None:
     """#1518 review: aborting request B must only remove B's shadow, never A's unguarded verdict."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     def check(_rpcid: str, body: str) -> WireFormatError | None:
         if "unguarded-a" in body:
@@ -5751,7 +5751,7 @@ async def test_guarded_abort_does_not_suppress_earlier_unguarded_verdict_1518() 
 
 async def test_unguarded_verdict_after_earlier_guarded_abort_is_still_raised_1518() -> None:
     """#1518 review: an earlier route_error must not mute a later unguarded request C."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     def check(_rpcid: str, body: str) -> WireFormatError | None:
         if "guarded-b" in body:
@@ -5797,7 +5797,7 @@ async def test_unguarded_verdict_after_earlier_guarded_abort_is_still_raised_151
 async def test_in_flight_guard_abort_completing_after_terminal_status_keeps_clip_1518() -> None:
     """#1518 review: if _finish_submitted returns while guard's route.abort() is still pending,
     the check waits for the in-flight abort rather than raising the listener's pre-guard shadow."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     def check(_rpcid: str, body: str) -> WireFormatError | None:
         return WireFormatError(detail="stray duplicate") if "stray-dup" in body else None
@@ -5858,7 +5858,7 @@ async def test_in_flight_guard_abort_completing_after_terminal_status_keeps_clip
 @pytest.mark.usefixtures("_fast_recovery")
 async def test_image_guarded_abort_does_not_suppress_earlier_unguarded_problem_1518() -> None:
     """#1518 review (image sibling): a guarded abort of B must not hide unguarded problem A."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class _MixedImagePage(RoutingPage):
         injected = False
@@ -5899,7 +5899,7 @@ async def test_image_guarded_abort_does_not_suppress_earlier_unguarded_problem_1
 @pytest.mark.usefixtures("_fast_recovery")
 async def test_image_in_flight_guard_abort_during_recovery_keeps_images_1518() -> None:
     """#1518 review (image sibling): pending guard abort clears its verdict before return."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class _SlowImageAbortRoute(FakeRoute):
         def __init__(self, release: asyncio.Event) -> None:
@@ -5961,7 +5961,7 @@ async def test_guard_that_starts_after_the_terminal_status_still_keeps_the_clip_
     """#1518 review: Playwright starts the route guard a few loop turns after the request
     event, so the terminal status can land first. The settle waits for the guard's
     judgment instead of raising the listener's pre-guard verdict."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     def check(_rpcid: str, body: str) -> WireFormatError | None:
         return WireFormatError(detail="stray duplicate") if "stray-dup" in body else None
@@ -6005,7 +6005,7 @@ async def test_flagged_request_no_guard_judges_is_raised_after_the_wait_1518(
 ) -> None:
     """A flagged request the guard never judges (one the route did not intercept) is
     raised once GUARD_JUDGE_WAIT_S runs out, as possibly billed, naming the finished clip."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "GUARD_JUDGE_WAIT_S", 0.1)
 
@@ -6044,7 +6044,7 @@ async def test_flagged_request_no_guard_judges_is_raised_after_the_wait_1518(
 async def test_unguarded_verdict_outranks_a_non_timeout_failure_of_the_wait_1518() -> None:
     """Not only a timeout: whatever ends the terminal wait, a stray submit that left during
     it is what the user must see, because it may be billed."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     def check(_rpcid: str, body: str) -> WireFormatError | None:
         return WireFormatError(detail="late bad clip") if "late-bad" in body else None
@@ -6110,7 +6110,7 @@ async def test_a_stray_abort_after_the_submit_left_keeps_the_runs_clip_1529(
     """#1529 item 6: the guard aborts a stray after the run's own submit passed it. The
     aborted stray never reached Flow, so it does not fail the run, whether the submit's
     reply was read before the refusal or lands after it: the wait goes on to the clip."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _stray_after_clean_page(
         FakeRequest(_batch_url("fZytfe"), "f.req=clean-submit"),
@@ -6137,8 +6137,8 @@ async def test_a_body_guard_stray_after_the_submit_left_never_says_safe_to_rerun
     """The body guard builds its refusal with the "billed nothing, safe to re-run" hint;
     once the run's own submit has left, a reply that never comes is outcome-unknown
     (possibly billed), never that refusal (#1529 item 6)."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     page = _stray_after_clean_page(
         FakeRequest(_batch_url("eb1hJf"), _i2v_body()),
@@ -6159,8 +6159,8 @@ async def test_a_body_guard_stray_after_the_submit_left_never_says_safe_to_rerun
 async def test_a_poll_passing_the_guard_does_not_count_as_the_submit_leaving_1518() -> None:
     """Status polls go through the same guard. Only a submit rpc marks the run's submit as
     gone, so a refusal of the run's first submit stays unbilled and retryable."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     def check(_rpcid: str, body: str) -> WireFormatError | None:
         return WireFormatError(detail="wrong submit") if "wrong" in body else None
@@ -6204,8 +6204,8 @@ async def test_an_image_stray_after_the_image_submit_left_is_not_unbilled_1518(
     """The image guard marks the run's submit as gone when it lets it through: a stray
     aborted after that does not end the run (#1529 item 6), and a reply that never comes
     is possibly billed, never "safe to re-run"."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
     from tests.api.transports.test_migrated_images import REFERENCE, submit_body
 
     class _ContinuingRoute(FakeRoute):
@@ -6245,7 +6245,7 @@ async def test_a_clean_run_settles_without_waiting_for_the_guard_1518(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """With nothing flagged, the settle never waits: a healthy run pays nothing."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "GUARD_JUDGE_WAIT_S", 5.0)
     page = RoutingPage()
@@ -6270,7 +6270,7 @@ async def test_a_clean_run_settles_without_waiting_for_the_guard_1518(
 
 async def test_unguarded_verdict_during_terminal_timeout_is_raised_1518() -> None:
     """#1518 review: an unguarded verdict seen before terminal timeout wins over timeout."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakePage()
     page.dom.prompt = "keep going"
@@ -6304,7 +6304,7 @@ async def test_image_result_arriving_during_refusal_wait_is_returned_1518(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """#1518 review: if the image reply lands while _raise_if_refused awaits, return it."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     monkeypatch.setattr(_mc_submit_observe, "IMAGE_REPLY_BUDGET_S", 0.01)
     orig_check = _mc_submit_observe._raise_if_refused
@@ -6330,8 +6330,8 @@ async def test_a_guard_refusal_of_b_does_not_hide_an_unguarded_stray_a_1529(
 ) -> None:
     """#1529 item 2: request A left unguarded (it may have reached Flow) before the guard
     aborted request B. A's verdict is raised, possibly billed, not B's "retry"."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     monkeypatch.setattr(_mc_submit_observe, "GUARD_JUDGE_WAIT_S", 0.05)
 
@@ -6383,8 +6383,8 @@ async def test_an_unguarded_verdict_marked_retryable_is_raised_not_retryable_152
 ) -> None:
     """A request_check verdict may carry ``retryable=True``; once its request left
     unguarded, the raised verdict must not invite a re-run that bills again."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     monkeypatch.setattr(_mc_submit_observe, "GUARD_JUDGE_WAIT_S", 0.05)
 
@@ -6418,8 +6418,8 @@ async def test_an_unguarded_verdict_marked_retryable_is_raised_not_retryable_152
 async def test_a_terminal_timeout_after_the_submit_was_accepted_names_the_clip_1529() -> None:
     """#1529 item 3: the wait's own error after Flow accepted the submit carries the
     accepted media id, so the clip Flow may still finish and bill stays recoverable."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     page = FakePage()
     page.dom.prompt = "keep going"
@@ -6481,8 +6481,8 @@ async def test_route_error_is_recorded_before_the_abort_round_trip_finishes_1529
     """#1529 item 4: if the reply budget runs out while ``route.abort()`` is still in
     flight, the refusal is already recorded: the run reports the unsent request, not
     "outcome unknown, may be billed"."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     monkeypatch.setattr(_mc_submit_observe, "SUBMIT_REPLY_BUDGET_S", 0.01)
     entered, release = asyncio.Event(), asyncio.Event()
@@ -6513,8 +6513,8 @@ async def test_image_route_error_is_recorded_before_the_abort_round_trip_finishe
 ) -> None:
     """#1529 item 4 (image sibling): budget expiry during ``route.abort()`` still raises
     the refusal of the unsent submit."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
     from tests.api.transports.test_migrated_images import REFERENCE
 
     monkeypatch.setattr(_mc_submit_observe, "IMAGE_REPLY_BUDGET_S", 0.01)
@@ -6540,9 +6540,9 @@ async def test_a_refusal_whose_abort_fails_is_not_reported_unbilled_1529() -> No
     have left the browser, so the refusal no longer says "billed nothing, retry"."""
     import contextlib
 
-    from gflow_cli.api.transports import _mc_common
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports import _mc_common
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     class _FailingAbortRoute(FakeRoute):
         async def abort(self) -> None:
@@ -6583,8 +6583,8 @@ async def test_a_batched_submit_counts_as_the_submit_leaving_1529() -> None:
     """#1529 item 7: a batched request (``rpcids=uwAyfb,fZytfe``) carrying the run's submit
     marks it as gone when let through, so a later aborted stray is never "billed
     nothing, retry"; with no reply the run is outcome-unknown, possibly billed."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     page = _stray_after_clean_page(
         FakeRequest(
@@ -6612,7 +6612,7 @@ async def test_a_batched_submit_counts_as_the_submit_leaving_1529() -> None:
 async def test_a_confirmed_abort_says_the_request_never_reached_flow_1529() -> None:
     """#1529 item 5: request checks return neutral verdicts; the route guard adds the
     pre-send claim only once its abort of the request is confirmed."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = RoutingPage()
     page.dom.prompt = "keep going"
@@ -6640,8 +6640,8 @@ async def test_a_stray_whose_abort_fails_after_the_submit_left_ends_the_run_mayb
     naming the run's own clip."""
     import contextlib
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     class _FailingAbortRoute(FakeRoute):
         async def abort(self) -> None:
@@ -6688,8 +6688,8 @@ async def test_a_stray_whose_abort_fails_after_the_submit_left_ends_the_run_mayb
 async def test_a_batch_with_a_wrong_submit_behind_another_rpc_is_refused_1529() -> None:
     """A batch carries its submit second (``rpcids=uwAyfb,eb1hJf``): that submit frame is
     validated like a lone one, and a wrong one is aborted before it leaves."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import is_retryable
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import is_retryable
 
     wrong = f'[\\"veo_3_1_i2v_lite\\",\\"wrong-media-id\\",\\"{PROJ}\\"]'
     batch = FakeRequest(
@@ -6722,7 +6722,7 @@ async def test_a_non_submit_refused_before_the_submit_leaves_does_not_end_the_ru
     """A request that is not a submit is refused before the run's submit has passed the
     guard. The submit may still be on its way, so the run waits a short grace for it
     rather than reporting "billed nothing, retry" while Flow bills the submit."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     def check(rpcid: str, body: str) -> WireFormatError | None:
         return WireFormatError(detail="scene for another clip") if rpcid == "rqZuUc" else None
@@ -6766,7 +6766,7 @@ async def test_a_non_submit_refused_before_the_submit_leaves_does_not_end_the_ru
 def test_a_raised_verdict_keeps_an_action_the_user_must_take_1529(action: str) -> None:
     """``maybe`` is added, but an action only the user can take (sign in again, fix the
     input) is not replaced by ``reconcile`` (#1416)."""
-    from gflow_cli.errors import is_retryable
+    from supra.errors import is_retryable
 
     verdict = WireFormatError(detail="x")
     verdict.next_action = action  # type: ignore[assignment]

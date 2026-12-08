@@ -1,13 +1,13 @@
-"""Spike: what does playwright-stealth change on top of gflow's own generation context?
+"""Spike: what does playwright-stealth change on top of supra's own generation context?
 
 **Question (#906 / PR #907).** A contributor reports Flow refusing every Playwright-driven
 video submit with an "unusual activity" card, and that applying `playwright-stealth`
-(`Stealth().apply_stealth_async(context)`) makes it succeed. gflow's generation context
+(`Stealth().apply_stealth_async(context)`) makes it succeed. supra's generation context
 already drops `--enable-automation`, passes `--disable-blink-features=AutomationControlled`
 and overrides `navigator.webdriver` (`api/client.py`). So which properties does stealth
 still change? That delta is the only place a stealth-vs-bare difference can come from.
 
-**Method.** Through `FlowApiClient` (profile lease held, the page is gflow's own).
+**Method.** Through `FlowApiClient` (profile lease held, the page is supra's own).
 Arm `bare`: probe the fingerprint on flow.google.com. Arm `stealth`: apply stealth to
 the SAME context, reload, probe again. Bare runs first because init scripts cannot be
 removed. Also records request headers of the document load in each arm.

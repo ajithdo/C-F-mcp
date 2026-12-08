@@ -7,7 +7,7 @@ debug port exposed), UI-driven prompt submission against the Flow editor,
 URL extraction from ``media[].image.generatedImage.fifeUrl``.
 
 Each test pins ONE Protocol method's behavior. The implementation lives at
-``src/gflow_cli/api/transports/ui_automation.py``.
+``src/supra/api/transports/ui_automation.py``.
 """
 
 from __future__ import annotations
@@ -22,8 +22,8 @@ from unittest.mock import ANY, AsyncMock, patch
 import pytest
 import structlog
 
-from gflow_cli.api.image import AgentInstruction, Aspect, GenerateImageRequest, Model
-from gflow_cli.api.transports.ui_automation import (
+from supra.api.image import AgentInstruction, Aspect, GenerateImageRequest, Model
+from supra.api.transports.ui_automation import (
     _COUNT_TAB_TEXT_RE,  # noqa: PLC2701
     _ONBOARDING_STRUCTURAL_SELECTORS,  # noqa: PLC2701
     _ONBOARDING_TEXT_SELECTORS,  # noqa: PLC2701
@@ -36,12 +36,12 @@ from gflow_cli.api.transports.ui_automation import (
     _count_tabs_locator,  # noqa: PLC2701
     _summarize_batch_request_body,  # noqa: PLC2701
 )
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.transports.ui_automation_video import (
     COMPOSER_AGENT_TOGGLE_SELECTOR,
     VideoGenerationMixin,
     zip_entity_refs,
 )
-from gflow_cli.errors import (
+from supra.errors import (
     ContentPolicyError,
     MentionIndexUnavailableError,
     UiSelectorDriftError,
@@ -90,7 +90,7 @@ def _make_fake_context(*, pages: list[MagicMock] | None = None) -> MagicMock:
 
 def _record_lease_events(monkeypatch: pytest.MonkeyPatch, events: list[str]) -> None:
     """Patch ProfileLease.acquire/release to append to ``events`` — no real locks."""
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
     def acq(self: ProfileLease) -> ProfileLease:
         events.append("acquire")
@@ -209,7 +209,7 @@ class TestSetup:
         t = UiAutomationTransport()
         fake_page = MagicMock()
         # Patch async_playwright to confirm it is NOT called on the shared path.
-        with patch("gflow_cli.api.transports.ui_automation.async_playwright") as mock_pw:
+        with patch("supra.api.transports.ui_automation.async_playwright") as mock_pw:
             await t.setup(tmp_path, page=fake_page)
         mock_pw.assert_not_called()
         assert t._page is fake_page  # type: ignore[attr-defined]
@@ -224,7 +224,7 @@ class TestSetup:
         ctx = _make_fake_context(pages=[])
         pw_cm, fake_pw = _make_fake_playwright(ctx)
         with patch(
-            "gflow_cli.api.transports.ui_automation.async_playwright",
+            "supra.api.transports.ui_automation.async_playwright",
             return_value=pw_cm,
         ):
             try:
@@ -248,19 +248,19 @@ class TestSetup:
     async def test_locale_set_in_a_dotenv_file_reaches_the_launch(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """#1726: GFLOW_CLI_LOCALE in ./.env (not the environment) sets the browser locale."""
-        from gflow_cli.config import reset_settings
+        """#1726: SUPRA_CLI_LOCALE in ./.env (not the environment) sets the browser locale."""
+        from supra.config import reset_settings
 
-        monkeypatch.delenv("GFLOW_CLI_LOCALE", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_LOCALE", raising=False)
         cwd = tmp_path / "cwd"
         cwd.mkdir()
-        (cwd / ".env").write_text("GFLOW_CLI_LOCALE=pt-BR\n", encoding="utf-8")
+        (cwd / ".env").write_text("SUPRA_CLI_LOCALE=pt-BR\n", encoding="utf-8")
         monkeypatch.chdir(cwd)
         reset_settings()
         t = UiAutomationTransport()
         pw_cm, fake_pw = _make_fake_playwright(_make_fake_context(pages=[]))
         with patch(
-            "gflow_cli.api.transports.ui_automation.async_playwright",
+            "supra.api.transports.ui_automation.async_playwright",
             return_value=pw_cm,
         ):
             try:
@@ -289,7 +289,7 @@ class TestSetup:
 
         fake_pw.chromium.launch_persistent_context = AsyncMock(side_effect=_launch)
         with patch(
-            "gflow_cli.api.transports.ui_automation.async_playwright",
+            "supra.api.transports.ui_automation.async_playwright",
             return_value=pw_cm,
         ):
             await t.setup(tmp_path)
@@ -319,7 +319,7 @@ class TestSetup:
         ctx = _make_fake_context(pages=[existing_page])
         pw_cm, _ = _make_fake_playwright(ctx)
         with patch(
-            "gflow_cli.api.transports.ui_automation.async_playwright",
+            "supra.api.transports.ui_automation.async_playwright",
             return_value=pw_cm,
         ):
             try:
@@ -336,7 +336,7 @@ class TestSetup:
         ctx = _make_fake_context(pages=[])
         pw_cm, _ = _make_fake_playwright(ctx)
         with patch(
-            "gflow_cli.api.transports.ui_automation.async_playwright",
+            "supra.api.transports.ui_automation.async_playwright",
             return_value=pw_cm,
         ):
             try:
@@ -354,7 +354,7 @@ class TestSetup:
         ctx = _make_fake_context(pages=[page])
         pw_cm, _ = _make_fake_playwright(ctx)
         with patch(
-            "gflow_cli.api.transports.ui_automation.async_playwright",
+            "supra.api.transports.ui_automation.async_playwright",
             return_value=pw_cm,
         ):
             try:
@@ -371,7 +371,7 @@ class TestSetup:
         ctx = _make_fake_context(pages=[])
         pw_cm, fake_pw = _make_fake_playwright(ctx)
         with patch(
-            "gflow_cli.api.transports.ui_automation.async_playwright",
+            "supra.api.transports.ui_automation.async_playwright",
             return_value=pw_cm,
         ):
             try:
@@ -392,7 +392,7 @@ class TestSetup:
         ctx = _make_fake_context(pages=[page])
         pw_cm, _ = _make_fake_playwright(ctx)
         with patch(
-            "gflow_cli.api.transports.ui_automation.async_playwright",
+            "supra.api.transports.ui_automation.async_playwright",
             return_value=pw_cm,
         ):
             try:
@@ -820,7 +820,7 @@ async def test_submit_listener_is_registered_before_click() -> None:
     runs back-to-back: ``_attach_batch_response_listener`` (``page.on``) then the
     classic driver's ``send_prompt`` (which clicks submit via the typed transport
     seam)."""
-    from gflow_cli.api.transports.drivers.classic import ClassicFlowUiDriver
+    from supra.api.transports.drivers.classic import ClassicFlowUiDriver
 
     events: list[str] = []
     page = _make_prompt_page(input_visible=True, submit_visible=True)
@@ -1124,16 +1124,16 @@ class TestGenerateImages:
 
     @pytest.mark.asyncio
     async def test_generate_images_threads_ui_mode(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from gflow_cli.config import UiMode
+        from supra.config import UiMode
 
         t = UiAutomationTransport()
         t._setup_done = True
         t._page = MagicMock()
 
-        # GFLOW_CLI_UI_MODE=classic resolves to UiMode.CLASSIC and is threaded
+        # SUPRA_CLI_UI_MODE=classic resolves to UiMode.CLASSIC and is threaded
         # into get_ui_driver (subsumes the deprecated prefer_classic).
-        monkeypatch.setenv("GFLOW_CLI_UI_MODE", "classic")
-        from gflow_cli.config import reset_settings
+        monkeypatch.setenv("SUPRA_CLI_UI_MODE", "classic")
+        from supra.config import reset_settings
 
         reset_settings()
 
@@ -1141,7 +1141,7 @@ class TestGenerateImages:
         mock_get_driver.return_value.name = "classic"
 
         with (
-            patch("gflow_cli.api.transports.drivers.factory.get_ui_driver", new=mock_get_driver),
+            patch("supra.api.transports.drivers.factory.get_ui_driver", new=mock_get_driver),
             patch.object(t, "_enter_editor", new=AsyncMock()),
             patch.object(t, "_send_prompt", new=AsyncMock()),
             patch.object(t, "_await_captured", new=AsyncMock(return_value=[_flow_200_capture()])),
@@ -1385,13 +1385,13 @@ class TestSummarizeBatchRequestBody:
 
 class TestElideLargeValue:
     def test_small_value_passes_through(self) -> None:
-        from gflow_cli.api.transports.ui_automation import _elide_large_value
+        from supra.api.transports.ui_automation import _elide_large_value
 
         v = [{"entityId": "ent-1"}]
         assert _elide_large_value(v) == v
 
     def test_large_value_is_elided(self) -> None:
-        from gflow_cli.api.transports.ui_automation import _elide_large_value
+        from supra.api.transports.ui_automation import _elide_large_value
 
         out = _elide_large_value("Z" * 5000)
         assert isinstance(out, str) and "elided" in out
@@ -1454,7 +1454,7 @@ class TestImageEntityBackstop:
         monkeypatch.setattr(UiAutomationTransport, "_select_image_model", AsyncMock())
 
     def test_entity_ids_extracted_from_request_body(self) -> None:
-        from gflow_cli.api.transports.ui_automation import _entity_ids_from_request_body
+        from supra.api.transports.ui_automation import _entity_ids_from_request_body
 
         body = json.dumps(
             {
@@ -1467,7 +1467,7 @@ class TestImageEntityBackstop:
         assert _entity_ids_from_request_body(body) == {"ent-1", "ent-2", "ent-3"}
 
     def test_entity_ids_empty_for_none_garbage_or_absent(self) -> None:
-        from gflow_cli.api.transports.ui_automation import _entity_ids_from_request_body
+        from supra.api.transports.ui_automation import _entity_ids_from_request_body
 
         assert _entity_ids_from_request_body(None) == set()
         assert _entity_ids_from_request_body("garbage-not-json") == set()
@@ -1497,7 +1497,7 @@ class TestImageEntityBackstop:
         assert sink[0]["entity_ids"] == {"ent-1"}
 
     def test_assert_raises_when_entity_missing(self) -> None:
-        from gflow_cli.errors import WireFormatError
+        from supra.errors import WireFormatError
 
         with pytest.raises(WireFormatError, match="referenceEntities"):
             UiAutomationTransport._assert_image_entities_attached(
@@ -1505,7 +1505,7 @@ class TestImageEntityBackstop:
             )
 
     def test_assert_raises_when_nothing_was_captured(self) -> None:
-        from gflow_cli.errors import WireFormatError
+        from supra.errors import WireFormatError
 
         with pytest.raises(WireFormatError, match="referenceEntities"):
             UiAutomationTransport._assert_image_entities_attached([], expected=["ent-1"])
@@ -1520,7 +1520,7 @@ class TestImageEntityBackstop:
         """Issue #174: an attach miss on the new library UI must point the
         user at the tracking issue (typed-error remediation hint) and tag
         the surface in the discovery payload."""
-        from gflow_cli.errors import WireFormatError
+        from supra.errors import WireFormatError
 
         with pytest.raises(WireFormatError) as exc_info:
             UiAutomationTransport._assert_image_entities_attached([], expected=["ent-1"])
@@ -1533,7 +1533,7 @@ class TestImageEntityBackstop:
     async def test_generate_images_raises_when_entities_never_rode_the_wire(self) -> None:
         """The wiring: entities requested + no captured submit carries them →
         WireFormatError instead of returning images as a success."""
-        from gflow_cli.errors import WireFormatError
+        from supra.errors import WireFormatError
 
         t = UiAutomationTransport()
         t._setup_done = True  # type: ignore[attr-defined]
@@ -2473,7 +2473,7 @@ class TestSelectorLocaleInvariance:
 
     def test_image_model_option_selectors_are_tuples(self) -> None:
         """Every model entry in IMAGE_MODEL_OPTION_SELECTORS must be a non-empty tuple."""
-        from gflow_cli.api.image import Model
+        from supra.api.image import Model
 
         for model in (Model.NARWHAL, Model.GEM_PIX_2, Model.HARBOR_SEAL, Model.IMAGEN_3_5):
             sels = IMAGE_MODEL_OPTION_SELECTORS.get(model)
@@ -2490,7 +2490,7 @@ class TestSelectorLocaleInvariance:
 
     def test_image_model_option_selectors_all_models_covered(self) -> None:
         """All image models must have selector entries."""
-        from gflow_cli.api.image import Model
+        from supra.api.image import Model
 
         for model in (Model.NARWHAL, Model.GEM_PIX_2, Model.HARBOR_SEAL, Model.IMAGEN_3_5):
             assert model in IMAGE_MODEL_OPTION_SELECTORS, (
@@ -2507,7 +2507,7 @@ class TestSelectorLocaleInvariance:
         """
         import inspect
 
-        from gflow_cli.api.transports import (
+        from supra.api.transports import (
             _ui_capture,
             _ui_character,
             _ui_common,
@@ -2637,7 +2637,7 @@ class TestSelectImageModel:
     async def test_happy_path_selects_and_does_not_escape(self) -> None:
         sel = IMAGE_MODEL_OPTION_SELECTORS[Model.GEM_PIX_2][0]
         page = self._page({sel: 1})
-        with patch("gflow_cli.api.transports._ui_settings.log") as mock_log:
+        with patch("supra.api.transports._ui_settings.log") as mock_log:
             await UiAutomationTransport._select_image_model(page, Model.GEM_PIX_2)
         assert mock_log.info.call_args[0][0] == "ui_automation.image_model_selected"
         page.keyboard.press.assert_not_called()
@@ -2650,10 +2650,10 @@ class TestSelectImageModel:
         page = self._page({two[1]: 1})
         with (
             patch(
-                "gflow_cli.api.transports._ui_settings.IMAGE_MODEL_OPTION_SELECTORS",
+                "supra.api.transports._ui_settings.IMAGE_MODEL_OPTION_SELECTORS",
                 patched,
             ),
-            patch("gflow_cli.api.transports._ui_settings.log") as mock_log,
+            patch("supra.api.transports._ui_settings.log") as mock_log,
         ):
             await UiAutomationTransport._select_image_model(page, Model.IMAGEN_3_5)
         assert mock_log.info.call_args[1]["via"] == two[1]
@@ -2678,7 +2678,7 @@ class TestSelectImageModel:
         """WAS: warned and returned, so --model was a silent no-op."""
         page = self._page({})
         with (
-            patch("gflow_cli.api.transports._ui_settings.IMAGE_MODEL_OPTION_SELECTORS", {}),
+            patch("supra.api.transports._ui_settings.IMAGE_MODEL_OPTION_SELECTORS", {}),
             pytest.raises(UiSelectorDriftError) as info,
         ):
             await UiAutomationTransport._select_image_model(page, Model.NARWHAL)
@@ -2702,8 +2702,8 @@ def _exit_agent_page(initial: dict) -> tuple[MagicMock, dict]:
     ``(page, state)`` so a test can assert final counts + click tallies (the
     state dict also accrues ``pill_clicks`` / ``chat_clicks``).
     """
-    from gflow_cli.api.transports import mode_control
-    from gflow_cli.api.transports.ui_automation_video import (
+    from supra.api.transports import mode_control
+    from supra.api.transports.ui_automation_video import (
         COMPOSER_AGENT_TOGGLE_SELECTOR,
     )
 
@@ -2809,7 +2809,7 @@ class TestExitAgentMode:
         does NOT also match the sidebar's ``left_panel_close`` ligature. No
         localized text and no ``aria-`` attribute (same discipline as the pill).
         """
-        from gflow_cli.api.transports.ui_automation_video import (
+        from supra.api.transports.ui_automation_video import (
             AGENT_CHAT_PANEL_CLOSE_SELECTOR,
         )
 
@@ -2884,7 +2884,7 @@ class TestExitAgentMode:
             {"crop": 0, "pill": 1, "chat": 0, "crop_after_pill": 0},
         )
 
-        from gflow_cli.errors import FlowAgentUiError
+        from supra.errors import FlowAgentUiError
 
         with pytest.raises(FlowAgentUiError):
             await UiAutomationTransport._exit_agent_mode(page)
@@ -2899,7 +2899,7 @@ class TestExitAgentMode:
             {"crop": 0, "pill": 0, "chat": 0, "tune": 1},
         )
 
-        from gflow_cli.errors import FlowAgentUiError
+        from supra.errors import FlowAgentUiError
 
         with pytest.raises(FlowAgentUiError) as exc_info:
             await UiAutomationTransport._exit_agent_mode(page)
@@ -3070,10 +3070,10 @@ async def test_instructions_infer_agentic_required_mode(
     agentic arm (get_ui_driver ui_mode=AGENTIC). The switch/verify/fail-fast is
     then owned by get_ui_driver (see test_ui_mode.py) — the transport never
     binds classic with instructions, so the old silent-drop warning is gone."""
-    from gflow_cli.api.transports.drivers import factory as _factory
-    from gflow_cli.config import UiMode, reset_settings
+    from supra.api.transports.drivers import factory as _factory
+    from supra.config import UiMode, reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_UI_MODE", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_UI_MODE", raising=False)
     reset_settings()
 
     t = UiAutomationTransport()
@@ -3106,10 +3106,10 @@ async def test_no_instructions_requires_classic_ui_mode(
     """#595: no instructions and no explicit mode → the transport REQUIRES
     classic. Binding "whatever renders" put an agentic-cohort account on a
     driver that cannot satisfy an image request."""
-    from gflow_cli.api.transports.drivers import factory as _factory
-    from gflow_cli.config import UiMode, reset_settings
+    from supra.api.transports.drivers import factory as _factory
+    from supra.config import UiMode, reset_settings
 
-    for var in ("GFLOW_CLI_UI_MODE", "GFLOW_CLI_PREFER_CLASSIC", "GFLOW_CLI_FORCE_AGENT_UI"):
+    for var in ("SUPRA_CLI_UI_MODE", "SUPRA_CLI_PREFER_CLASSIC", "SUPRA_CLI_FORCE_AGENT_UI"):
         monkeypatch.delenv(var, raising=False)
     reset_settings()
 
@@ -3139,10 +3139,10 @@ async def test_batch_requires_classic_ui_mode(
 ) -> None:
     """#595: the batch path binds through the same policy as the single path.
     It had its own inline ``resolve_ui_mode(None)`` and so kept binding AUTO."""
-    from gflow_cli.api.transports.drivers import factory as _factory
-    from gflow_cli.config import UiMode, reset_settings
+    from supra.api.transports.drivers import factory as _factory
+    from supra.config import UiMode, reset_settings
 
-    for var in ("GFLOW_CLI_UI_MODE", "GFLOW_CLI_PREFER_CLASSIC", "GFLOW_CLI_FORCE_AGENT_UI"):
+    for var in ("SUPRA_CLI_UI_MODE", "SUPRA_CLI_PREFER_CLASSIC", "SUPRA_CLI_FORCE_AGENT_UI"):
         monkeypatch.delenv(var, raising=False)
     reset_settings()
 
@@ -3196,8 +3196,8 @@ class TestReferenceEntitiesInterception:
         invoked the handler by hand, so it stayed green for months while the guard
         never fired once. Assert against URLs the code actually builds.
         """
-        from gflow_cli.api import routes
-        from gflow_cli.api.transports import ui_automation_video as uav
+        from supra.api import routes
+        from supra.api.transports import ui_automation_video as uav
 
         image_url = routes.batch_generate_images_url("abc123")
         assert uav._GENERATION_ROUTE_RE.search(image_url), image_url  # noqa: SLF001
@@ -3211,7 +3211,7 @@ class TestReferenceEntitiesInterception:
         `page.route("**/batchGenerateImages")` requires the final path segment to
         equal `batchGenerateImages`. The real segment is namespaced, so it never did.
         """
-        from gflow_cli.api import routes
+        from supra.api import routes
 
         last_segment = routes.batch_generate_images_url("abc123").rsplit("/", 1)[-1]
         assert last_segment == "flowMedia:batchGenerateImages"
@@ -3219,7 +3219,7 @@ class TestReferenceEntitiesInterception:
 
     @pytest.mark.asyncio
     async def test_intercept_reference_entities_strips_unrequested(self) -> None:
-        from gflow_cli.api.transports.ui_automation_video import _GENERATION_ROUTE_RE
+        from supra.api.transports.ui_automation_video import _GENERATION_ROUTE_RE
 
         transport = UiAutomationTransport()
         mock_page = MagicMock()
@@ -3366,8 +3366,8 @@ class TestReferenceEntitiesInterception:
 
 def test_images_from_responses_raises_ratelimiterror_on_429():
     """HTTP 429 response in _images_from_responses MUST raise RateLimitError with retry_after."""
-    from gflow_cli.api.transports.ui_automation import _images_from_responses
-    from gflow_cli.errors import RateLimitError
+    from supra.api.transports.ui_automation import _images_from_responses
+    from supra.errors import RateLimitError
 
     responses = [
         {
@@ -3396,7 +3396,7 @@ def test_images_from_responses_preserves_workflow_display_name():
     full-body parser rather than dropping the sibling metadata by parsing each
     media item in isolation.
     """
-    from gflow_cli.api.transports.ui_automation import _images_from_responses
+    from supra.api.transports.ui_automation import _images_from_responses
 
     body = _flow_200_body()
     body["workflows"] = [
@@ -3419,7 +3419,7 @@ def test_images_from_responses_preserves_workflow_display_name():
 @pytest.mark.asyncio
 async def test_attach_batch_response_listener_records_headers():
     """_attach_batch_response_listener MUST capture response headers into the response dict."""
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+    from supra.api.transports.ui_automation import UiAutomationTransport
 
     fake_page = MagicMock()
     listener_cb = None
@@ -3457,13 +3457,13 @@ class TestJitterMsAndWaitJitter:
     """Issue #315: Unit tests for randomized delay jittering."""
 
     def test_jitter_ms_zero_returns_zero(self) -> None:
-        from gflow_cli.api.transports.ui_automation import _jitter_ms
+        from supra.api.transports.ui_automation import _jitter_ms
 
         assert _jitter_ms(0) == 0
         assert _jitter_ms(-100) == 0
 
     def test_jitter_ms_variance_bounds(self) -> None:
-        from gflow_cli.api.transports.ui_automation import _jitter_ms
+        from supra.api.transports.ui_automation import _jitter_ms
 
         samples = [_jitter_ms(1000, 0.25) for _ in range(100)]
         assert all(750 <= s <= 1250 for s in samples)
@@ -3472,7 +3472,7 @@ class TestJitterMsAndWaitJitter:
 
     @pytest.mark.asyncio
     async def test_wait_jitter_delegates_to_page_wait_for_timeout(self) -> None:
-        from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+        from supra.api.transports.ui_automation import UiAutomationTransport
 
         t = UiAutomationTransport()
         mock_page = MagicMock()

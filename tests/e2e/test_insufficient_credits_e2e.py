@@ -16,15 +16,15 @@ proves the branch. It cannot prove that Flow still renders that warning, or that
 selector still matches it — only a live account whose balance is short for the model
 can, which is what this is for::
 
-    GFLOW_CLI_E2E_DRAINED_PROFILE=<profile that cannot afford the model> \\
-    GFLOW_CLI_E2E_DRAINED_PROJECT=<project-uuid on that account> \\
+    SUPRA_CLI_E2E_DRAINED_PROFILE=<profile that cannot afford the model> \\
+    SUPRA_CLI_E2E_DRAINED_PROJECT=<project-uuid on that account> \\
         uv run pytest -m e2e tests/e2e/test_insufficient_credits_e2e.py -v
 
 **Cost: zero, and structurally so.** Flow refuses before any submit, so nothing is
 ordered and nothing is billed. That is why this carries ``e2e_auth`` rather than
 ``e2e_video``.
 
-Deliberately gated on its own env vars rather than ``GFLOW_CLI_E2E_PROFILE``: the normal
+Deliberately gated on its own env vars rather than ``SUPRA_CLI_E2E_PROFILE``: the normal
 e2e profile is a FUNDED one (the rest of the suite needs it to be), and pointing this at
 a funded account would silently pass by never reaching the branch — a green that proves
 nothing, which is the failure mode this whole change exists to remove.
@@ -36,16 +36,16 @@ import os
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
-from gflow_cli.errors import InsufficientCreditsError, UiSelectorDriftError
-from gflow_cli.paths import default_home, profile_subdir
+from supra.api.client import FlowApiClient
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+from supra.errors import InsufficientCreditsError, UiSelectorDriftError
+from supra.paths import default_home, profile_subdir
 from tests.e2e.conftest import until_retired
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
-_PROFILE_ENV = "GFLOW_CLI_E2E_DRAINED_PROFILE"
-_PROJECT_ENV = "GFLOW_CLI_E2E_DRAINED_PROJECT"
+_PROFILE_ENV = "SUPRA_CLI_E2E_DRAINED_PROFILE"
+_PROJECT_ENV = "SUPRA_CLI_E2E_DRAINED_PROJECT"
 
 
 def _drained() -> tuple[str, str]:
@@ -57,7 +57,7 @@ def _drained() -> tuple[str, str]:
             "SHORT for the model under test, and a project on it. Short, not "
             "necessarily zero: measured 2026-09-07, an account holding 50 credits still "
             "rendered Flow's insufficient-credits warning, because Veo tiers cost "
-            "different amounts. Check with `gflow credits user --profile <name>`; an "
+            "different amounts. Check with `supra credits user --profile <name>`; an "
             "account with enough credits makes this test vacuous."
         )
     return profile, project

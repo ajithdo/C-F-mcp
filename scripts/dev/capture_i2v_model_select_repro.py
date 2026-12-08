@@ -32,13 +32,13 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).parent.parent.parent / "src"))
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.client import FlowApiClient
+from supra.api.transports.ui_automation_video import (
     VideoGenerationMixin,
 )
-from gflow_cli.api.video import VideoModel
-from gflow_cli.paths import default_home, profile_subdir
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra.api.video import VideoModel
+from supra.paths import default_home, profile_subdir
+from supra.api.submit_policy import BrowserVisibility
 
 
 async def capture(profile_name: str, model_alias: str, settle_ms: int) -> int:

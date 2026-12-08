@@ -17,7 +17,7 @@ for**, and that is what this spike measures rather than assumes:
 Three questions, answered in order. Any NO is a real finding — it is cheaper to learn it
 here than after porting nine scripts.
 
-  Q1  Can Playwright attach to a CDP Chrome running a real gflow profile, and SEE the
+  Q1  Can Playwright attach to a CDP Chrome running a real supra profile, and SEE the
       page a human is driving?
   Q2  Does `browser.new_context(record_har_path=...)` work on a CDP-attached browser?
       (Expected: not for the persistent profile context — measure it.)
@@ -44,7 +44,7 @@ from typing import Any
 
 from playwright.async_api import async_playwright
 
-from gflow_cli.profile_lease import ProfileLease
+from supra.profile_lease import ProfileLease
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -99,7 +99,7 @@ def _har_from_cdp(events: dict[str, dict[str, Any]]) -> dict[str, Any]:
                 },
             }
         )
-    return {"log": {"version": "1.2", "creator": {"name": "gflow-cdp-spike"}, "entries": entries}}
+    return {"log": {"version": "1.2", "creator": {"name": "supra-cdp-spike"}, "entries": entries}}
 
 
 async def _main(profile: str, port: int) -> int:

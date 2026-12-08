@@ -2,7 +2,7 @@ r"""Does the migrated project composer's settings overlay carry an IMAGE mode? (
 
 Settles the contradiction at the heart of #692.
 
-`src/gflow_cli/api/client.py:2426-2436` asserts, as "measured, not assumed", that "the
+`src/supra/api/client.py:2426-2436` asserts, as "measured, not assumed", that "the
 migrated project composer has no image-generation mode ... its settings radios are
 grid/batch and size". The 2026-09-04 handoff-mechanism spike doc (lines 123-136)
 enumerates the SAME overlay — same trigger, same `.cdk-overlay-pane`, same

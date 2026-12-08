@@ -1,6 +1,6 @@
 """Dev-scoped ``FlowApiClient`` subclass that records the browser context.
 
-NOT imported by the ``gflow_cli`` package. It adds Playwright video recording to
+NOT imported by the ``supra`` package. It adds Playwright video recording to
 the client's persistent context purely via the core
 ``FlowApiClient._persistent_context_kwargs()`` seam, so no recording concern
 lives in core. Used only by ``scripts/dev`` recorders and their tests.
@@ -16,7 +16,7 @@ _SRC = Path(__file__).resolve().parents[2] / "src"
 if _SRC.exists() and str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
 
 
 class RecordingFlowApiClient(FlowApiClient):

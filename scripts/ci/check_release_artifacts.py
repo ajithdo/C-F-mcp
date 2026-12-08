@@ -1,7 +1,7 @@
-"""Release-protocol guard — a release PR must carry the /gflow:release artifacts.
+"""Release-protocol guard — a release PR must carry the /supra:release artifacts.
 
 Enforces (for the version in pyproject.toml):
-  1. ``src/gflow_cli/__init__.py`` ``__version__`` parity,
+  1. ``src/supra/__init__.py`` ``__version__`` parity,
   2. a ``## [<version>]`` CHANGELOG section,
   3. CHANGELOG footer links: ``[<version>]: …compare/…v<version>`` and
      ``[Unreleased]: …compare/v<version>...HEAD``,
@@ -13,10 +13,10 @@ Enforces (for the version in pyproject.toml):
      (added 2026-11-07 — see ``_released_section_violations``).
 
 Run by the main-base guard workflow on PRs targeting ``main`` (release PRs).
-Born 2026-07-17: v0.38.1 was initially cut WITHOUT /gflow:release — the missing
+Born 2026-07-17: v0.38.1 was initially cut WITHOUT /supra:release — the missing
 live-verification gate would have shipped a fix whose primary bug (the
 composer-render race) only the live run exposed. Owner directive: all releases
-must follow /gflow:release; this guard makes the documentation half structural.
+must follow /supra:release; this guard makes the documentation half structural.
 
 Usage: python scripts/ci/check_release_artifacts.py [repo_root]
 Exit 0 = all artifacts present; exit 1 = violations (each printed).
@@ -40,9 +40,9 @@ def find_violations(root: Path, released_changelog: str | None = None) -> list[s
         return ['pyproject.toml: no version = "…" found']
     version = m.group(1)
 
-    init_text = (root / "src" / "gflow_cli" / "__init__.py").read_text(encoding="utf-8")
+    init_text = (root / "src" / "supra" / "__init__.py").read_text(encoding="utf-8")
     if f'__version__ = "{version}"' not in init_text:
-        violations.append(f"src/gflow_cli/__init__.py: __version__ != {version} (pyproject)")
+        violations.append(f"src/supra/__init__.py: __version__ != {version} (pyproject)")
 
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     if not re.search(rf"^## \[{re.escape(version)}\]", changelog, re.M):
@@ -58,7 +58,7 @@ def find_violations(root: Path, released_changelog: str | None = None) -> list[s
     lv = root / "docs" / f"LIVE_VERIFICATION_v{version}.md"
     if not lv.exists():
         violations.append(
-            f"docs/LIVE_VERIFICATION_v{version}.md missing (step 4b of /gflow:release)"
+            f"docs/LIVE_VERIFICATION_v{version}.md missing (step 4b of /supra:release)"
         )
     elif f"LIVE_VERIFICATION_v{version}" not in (root / "docs" / "INDEX.md").read_text(
         encoding="utf-8"
@@ -195,7 +195,7 @@ def _project_status_violations(root: Path, version: str) -> list[str]:
     """
     status = root / "docs" / "PROJECT_STATUS.md"
     if not status.exists():
-        return ["docs/PROJECT_STATUS.md missing (step 9 of /gflow:release)"]
+        return ["docs/PROJECT_STATUS.md missing (step 9 of /supra:release)"]
 
     text = status.read_text(encoding="utf-8")
     m = re.search(r"^## Current release\s*$", text, re.M)
@@ -208,7 +208,7 @@ def _project_status_violations(root: Path, version: str) -> list[str]:
     if f"v{version}" not in section:
         return [
             f'docs/PROJECT_STATUS.md: "## Current release" does not mention v{version} '
-            "— update it to describe the release being cut (step 9 of /gflow:release)"
+            "— update it to describe the release being cut (step 9 of /supra:release)"
         ]
     return []
 
@@ -227,11 +227,11 @@ def main() -> int:
         for v in violations:
             print(f"::error title=Release protocol violation::{v}")
         print(
-            f"\n{len(violations)} violation(s) — releases must follow /gflow:release "
+            f"\n{len(violations)} violation(s) — releases must follow /supra:release "
             "(skills/release/SKILL.md)."
         )
         return 1
-    print("release artifacts OK — /gflow:release protocol satisfied.")
+    print("release artifacts OK — /supra:release protocol satisfied.")
     return 0
 
 

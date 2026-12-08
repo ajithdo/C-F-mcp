@@ -11,17 +11,17 @@ import structlog
 from playwright.async_api import Error as PwError
 from playwright.async_api import TimeoutError as PwTimeout
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.api.image import (
+from supra.api.client import FlowApiClient
+from supra.api.dto import GeneratedImage
+from supra.api.image import (
     AgentInstruction,
     Aspect,
     GenerateImageRequest,
     ImageRef,
     Model,
 )
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.errors import (
+from supra.api.submit_policy import BrowserVisibility
+from supra.errors import (
     EXIT_CODE_MAP,
     FlowHostMigratedError,
     NetworkError,
@@ -88,7 +88,7 @@ def _request(**changes: Any) -> GenerateImageRequest:
 
 
 def test_image_records_parse_the_measured_ogiz0b_shape() -> None:
-    from gflow_cli.api.transports.batchexecute import image_records
+    from supra.api.transports.batchexecute import image_records
 
     records = image_records("ogiZ0b", image_payload(reference=REFERENCE))
     assert len(records) == 1
@@ -104,7 +104,7 @@ def test_image_records_parse_the_measured_ogiz0b_shape() -> None:
 
 
 def test_image_records_reject_unknown_envelopes_without_leaking_tokens() -> None:
-    from gflow_cli.api.transports.batchexecute import image_records
+    from supra.api.transports.batchexecute import image_records
 
     token = "A" * 180
     with pytest.raises(WireFormatError) as info:
@@ -114,7 +114,7 @@ def test_image_records_reject_unknown_envelopes_without_leaking_tokens() -> None
 
 
 def test_unported_image_forms_are_named_and_refused_pre_submit() -> None:
-    from gflow_cli.api.transports.migrated_composer import _unported_image_form
+    from supra.api.transports.migrated_composer import _unported_image_form
 
     local = Path("reference.png")
     assert _unported_image_form(_request()) is None
@@ -143,13 +143,13 @@ def test_unported_image_forms_are_named_and_refused_pre_submit() -> None:
 
 
 def test_every_image_aspect_flow_renders_is_offered() -> None:
-    """All five of gflow's image aspects are served on flow.google.com.
+    """All five of supra's image aspects are served on flow.google.com.
 
     The 2026-09-08 enumeration found four radios and 3:4 was refused (exit 36). The
     2026-09-17 re-enumeration (scripts/dev/spike_migrated_aspect_radios.py) found five:
     ``crop_16_9, crop_landscape, crop_square, crop_portrait, crop_9_16``.
     """
-    from gflow_cli.api.transports.migrated_composer import (
+    from supra.api.transports.migrated_composer import (
         IMAGE_ASPECT_LIGATURE,
         IMAGE_ASPECT_LIGATURE_MEASURED,
         _unported_image_form,
@@ -162,7 +162,7 @@ def test_every_image_aspect_flow_renders_is_offered() -> None:
 
 
 def test_image_submit_body_requires_every_uploaded_reference() -> None:
-    from gflow_cli.api.transports.migrated_composer import _image_body_problem
+    from supra.api.transports.migrated_composer import _image_body_problem
 
     body = submit_body(media=(REFERENCE,), model="GEM_PIX_2")
     assert _image_body_problem(body, (REFERENCE,)) is None
@@ -176,7 +176,7 @@ def test_nano2_submit_accepts_the_beluga_token_nano_banana_2_1_sends() -> None:
 
     Before this, the default model aborted every image run on those accounts.
     """
-    from gflow_cli.api.transports.migrated_composer import _image_body_problem
+    from supra.api.transports.migrated_composer import _image_body_problem
 
     for token in ("NARWHAL", "BELUGA"):
         body = submit_body(media=(REFERENCE,), model=token)
@@ -195,7 +195,7 @@ def test_nano2_submit_accepts_the_beluga_token_nano_banana_2_1_sends() -> None:
 
 
 def test_nano2_matches_exactly_one_entry_of_the_live_2_1_menu() -> None:
-    from gflow_cli.api.transports.migrated_composer import IMAGE_MODEL_MENU_MATCHERS
+    from supra.api.transports.migrated_composer import IMAGE_MODEL_MENU_MATCHERS
 
     # Measured on denon82 and ffroliva, 2026-10-08 (spike_nano_banana_21_wire.py).
     offered = ["🍌 Nano Banana Pro", "🍌 Nano Banana 2 Lite", "🍌 Nano Banana 2.1"]
@@ -204,7 +204,7 @@ def test_nano2_matches_exactly_one_entry_of_the_live_2_1_menu() -> None:
 
 
 def test_nano_banana_2_does_not_match_the_lite_sibling() -> None:
-    from gflow_cli.api.transports.migrated_composer import IMAGE_MODEL_MENU_MATCHERS
+    from supra.api.transports.migrated_composer import IMAGE_MODEL_MENU_MATCHERS
 
     matcher = IMAGE_MODEL_MENU_MATCHERS[Model.NARWHAL]
     assert matcher.matches("🍌 Nano Banana 2")
@@ -359,10 +359,10 @@ async def test_client_sends_an_http_image_submit_once_and_asks_to_reconcile(
 async def test_migrated_image_route_dispatches_before_the_labs_driver(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-    from gflow_cli.config import reset_settings
+    from supra.api.transports.ui_automation import UiAutomationTransport
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "auto")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "auto")
     reset_settings()
     transport = UiAutomationTransport()
     page = MagicMock()
@@ -387,7 +387,7 @@ async def test_migrated_image_route_dispatches_before_the_labs_driver(
         )
     ]
     run_images = AsyncMock(return_value=generated)
-    monkeypatch.setattr("gflow_cli.api.transports.migrated_composer.run_images", run_images)
+    monkeypatch.setattr("supra.api.transports.migrated_composer.run_images", run_images)
 
     result = await transport.generate_images(project_id=PROJECT, request=_request())
 
@@ -401,10 +401,10 @@ async def test_the_migrated_image_route_hands_the_refresh_resolver_to_the_compos
 ) -> None:
     """#546: without the resolver, a renamed image in the project fails on this host (exit
     32) where the labs driver heals it from the project listing."""
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-    from gflow_cli.config import reset_settings
+    from supra.api.transports.ui_automation import UiAutomationTransport
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "auto")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "auto")
     reset_settings()
     transport = UiAutomationTransport()
     page = MagicMock()
@@ -417,7 +417,7 @@ async def test_the_migrated_image_route_hands_the_refresh_resolver_to_the_compos
     transport._page = page  # noqa: SLF001
     transport._setup_done = True  # noqa: SLF001
     run_images = AsyncMock(return_value=[])
-    monkeypatch.setattr("gflow_cli.api.transports.migrated_composer.run_images", run_images)
+    monkeypatch.setattr("supra.api.transports.migrated_composer.run_images", run_images)
 
     def resolver(_media_id: str) -> str | None:
         return None
@@ -433,7 +433,7 @@ def test_ui_transport_owns_its_image_recaptcha_on_about_blank(
     """#891: the answer no longer depends on the page. The URL-derived version read the
     parked ``about:blank`` as a labs account, and the client minted there -- turning
     exit 36 into a RecaptchaError. The UI transport never reads a client token."""
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+    from supra.api.transports.ui_automation import UiAutomationTransport
 
     transport = UiAutomationTransport()
     page = MagicMock()
@@ -447,12 +447,12 @@ async def test_image_kill_switch_refuses_a_migrated_page_with_exit_36(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """#891: with the client mint gone for the UI transport, this route guard is the only
-    thing that keeps `GFLOW_CLI_FLOW_HOST=labs.google` an exit 36 for images."""
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-    from gflow_cli.config import reset_settings
-    from gflow_cli.errors import FlowHostMigratedError
+    thing that keeps `SUPRA_CLI_FLOW_HOST=labs.google` an exit 36 for images."""
+    from supra.api.transports.ui_automation import UiAutomationTransport
+    from supra.config import reset_settings
+    from supra.errors import FlowHostMigratedError
 
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "labs.google")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "labs.google")
     reset_settings()
     transport = UiAutomationTransport()
     page = MagicMock()
@@ -476,11 +476,11 @@ async def test_image_batch_is_refused_on_the_migrated_host_before_any_submit(
     single-image path had a guard from the start; the batch path had none, and the
     parity gate could not see it because both are behind the same leaf command.
     """
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-    from gflow_cli.config import reset_settings
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.api.transports.ui_automation import UiAutomationTransport
+    from supra.config import reset_settings
+    from supra.errors import FlowHostMigratedError
 
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "auto")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "auto")
     reset_settings()
     transport = UiAutomationTransport()
     page = MagicMock()
@@ -499,10 +499,10 @@ async def test_a_failed_migrated_image_run_defers_its_park_for_the_incident_capt
     navigated to about:blank before ``FlowApiClient._capture_incident`` read the
     page and the bundle shipped an empty DOM. The park is deferred to the client's
     failure boundary; the routing/latch invariant above is unchanged."""
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-    from gflow_cli.config import reset_settings
+    from supra.api.transports.ui_automation import UiAutomationTransport
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "auto")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "auto")
     reset_settings()
     transport = UiAutomationTransport()
     page = MagicMock()
@@ -515,7 +515,7 @@ async def test_a_failed_migrated_image_run_defers_its_park_for_the_incident_capt
     transport._page = page  # noqa: SLF001
     transport._setup_done = True  # noqa: SLF001
     monkeypatch.setattr(
-        "gflow_cli.api.transports.migrated_composer.run_images",
+        "supra.api.transports.migrated_composer.run_images",
         AsyncMock(side_effect=WireFormatError(detail="maseQ answered 200 without a media id")),
     )
 
@@ -538,10 +538,10 @@ async def test_a_cancelled_migrated_image_run_still_parks_inline(
     because a re-delivered cancel can pre-empt the park at its own `await`."""
     import asyncio
 
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-    from gflow_cli.config import reset_settings
+    from supra.api.transports.ui_automation import UiAutomationTransport
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "auto")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "auto")
     reset_settings()
     transport = UiAutomationTransport()
     page = MagicMock()
@@ -554,7 +554,7 @@ async def test_a_cancelled_migrated_image_run_still_parks_inline(
     transport._page = page  # noqa: SLF001
     transport._setup_done = True  # noqa: SLF001
     monkeypatch.setattr(
-        "gflow_cli.api.transports.migrated_composer.run_images",
+        "supra.api.transports.migrated_composer.run_images",
         AsyncMock(side_effect=asyncio.CancelledError),
     )
 
@@ -568,7 +568,7 @@ async def test_a_cancelled_migrated_image_run_still_parks_inline(
 def test_a_character_image_request_keeps_the_labs_driver_on_a_labs_page() -> None:
     """Characters are driven on flow.google.com only when Flow SERVED it (#723): a page
     served labs keeps the labs driver, which attaches them by entity id."""
-    from gflow_cli.api.transports.migrated_composer import migrated_images_prefer
+    from supra.api.transports.migrated_composer import migrated_images_prefer
 
     assert migrated_images_prefer(_request(), page_url="about:blank", project_id=PROJECT)
     assert not migrated_images_prefer(
@@ -584,7 +584,7 @@ async def test_run_images_attaches_characters_then_appends_the_prompt(
 ) -> None:
     """#723: settings, then the character chips, then the prompt AFTER them; the
     committed entity id is handed to the submit guard as the exact character set."""
-    from gflow_cli.api.transports import migrated_composer as mc
+    from supra.api.transports import migrated_composer as mc
 
     calls: list[str] = []
     composer = MagicMock()
@@ -615,7 +615,7 @@ def test_a_submit_carrying_a_reference_nobody_asked_for_is_refused() -> None:
     """#723, measured live: a media chip deleted from the prompt with Backspace still rode
     the submit's media slot, and the old guard — which only checked that the expected ids
     were present — let five references through on a run that asked for one."""
-    from gflow_cli.api.transports.migrated_composer import _image_body_problem
+    from supra.api.transports.migrated_composer import _image_body_problem
 
     leaked = submit_body(media=(MEDIA,), entities=("ent-sussy",))
     problem = _image_body_problem(leaked, (), None, ("ent-sussy",))
@@ -631,7 +631,7 @@ def test_a_submit_carrying_a_reference_nobody_asked_for_is_refused() -> None:
 def test_a_reference_named_only_in_the_prompt_is_missing_from_the_submit() -> None:
     """Review of #979: the substring check passes an uploaded id that survives only in the
     prompt document; the parsed media slot is what decides, and the id is named."""
-    from gflow_cli.api.transports.migrated_composer import _image_body_problem
+    from supra.api.transports.migrated_composer import _image_body_problem
 
     body = submit_body(mentioned=(REFERENCE,), entities=("ent-sussy",))
     assert REFERENCE in body
@@ -640,7 +640,7 @@ def test_a_reference_named_only_in_the_prompt_is_missing_from_the_submit() -> No
 
 
 def test_an_unreadable_body_is_refused_only_when_references_are_expected() -> None:
-    from gflow_cli.api.transports.migrated_composer import _image_body_problem
+    from supra.api.transports.migrated_composer import _image_body_problem
 
     assert _image_body_problem("ogiZ0b something else", ()) is None
     problem = _image_body_problem(f"ogiZ0b {REFERENCE}", (REFERENCE,))
@@ -659,8 +659,8 @@ async def test_references_reload_past_an_intermittent_agent_only_composer(
 ) -> None:
     """An account normally on the classic composer is sometimes served the agent-only one,
     which takes no references: a reload is free, so it comes before refusing."""
-    import gflow_cli.api.transports.migrated_composer as mc
-    from gflow_cli.api.transports import _mc_editor_gate
+    import supra.api.transports.migrated_composer as mc
+    from supra.api.transports import _mc_editor_gate
 
     monkeypatch.setattr(_mc_editor_gate, "AGENT_ONLY_RELOAD_WAIT_S", 0)
     editor = AsyncMock(side_effect=["agent_only", "agent_only", "classic"])
@@ -681,8 +681,8 @@ async def test_references_reload_past_an_intermittent_agent_only_composer(
 async def test_references_are_refused_when_the_agent_only_composer_stays(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    import gflow_cli.api.transports.migrated_composer as mc
-    from gflow_cli.api.transports import _mc_editor_gate
+    import supra.api.transports.migrated_composer as mc
+    from supra.api.transports import _mc_editor_gate
 
     monkeypatch.setattr(_mc_editor_gate, "AGENT_ONLY_RELOAD_WAIT_S", 0)
     monkeypatch.setattr(mc.MigratedComposer, "ensure_editor", AsyncMock(return_value="agent_only"))

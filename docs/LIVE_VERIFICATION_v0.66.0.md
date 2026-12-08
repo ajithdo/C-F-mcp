@@ -17,7 +17,7 @@ rollout, so this did not need the reporter.
 
 ## Layer 1 — the migration is real, and it flaps on one account
 
-Same account, same profile, minutes apart, same gflow build:
+Same account, same profile, minutes apart, same supra build:
 
 | | old-host load | migrated load |
 |---|---|---|
@@ -25,7 +25,7 @@ Same account, same profile, minutes apart, same gflow build:
 | `document.querySelectorAll('i').length` | **55** (reporter) | **0** (measured here) |
 | `i.google-symbols` | 49 (reporter) | **0** (measured here) |
 | `crop_*` trigger | present | **absent** |
-| `gflow image t2i` | **exit 0**, image downloaded | **exit 36** |
+| `supra image t2i` | **exit 0**, image downloaded | **exit 36** |
 
 The migrated URL also **drops the `/fx/tools/flow` path entirely** — it is `/project/<id>`, not
 `/fx/<locale>/tools/flow/project/<id>`. That is why a substring gate on `labs.google` could never
@@ -56,7 +56,7 @@ for the composer, then run the real production functions against the live page.
 
 ## Layer 3 — no regression on the old host (full generation path, exit 0)
 
-`gflow image t2i --project <existing> --aspect 9:16 --count 1`
+`supra image t2i --project <existing> --aspect 9:16 --count 1`
 
 ```json
 {"status": "ok", "model": "NARWHAL",
@@ -88,7 +88,7 @@ With all three fix sites neutered, **exactly 9 tests fail** — one per claimed 
 A first `t2i` attempt died at **exit 3 / HTTP 401 on `project.createProject`** — open issue
 [#561](https://github.com/ffroliva/gflow-cli/issues/561), *not* this change: unmodified `develop`
 was A/B'd and failed **identically** (same exit, same route). Passing an existing `--project` skips
-project creation and routes past it. `gflow project list` succeeded throughout, confirming the
+project creation and routes past it. `supra project list` succeeded throughout, confirming the
 session itself was valid — the #561 signature exactly.
 
 ## Recon for the follow-up (support for the migrated frontend)
@@ -116,4 +116,4 @@ selectors. The durable anchors are structural — button ordering within the com
 | Exit 36 fires on a real migrated load | ✅ **VERIFIED LIVE** |
 | `_check_logged_in` accepts the real migrated host | ✅ **VERIFIED LIVE** |
 | Old-host generation path unregressed | ✅ **VERIFIED LIVE** (exit 0, real artifact) |
-| gflow *drives* the migrated frontend | ❌ **NOT CLAIMED** — out of scope; #639 stays open |
+| supra *drives* the migrated frontend | ❌ **NOT CLAIMED** — out of scope; #639 stays open |

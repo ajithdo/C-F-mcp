@@ -1,11 +1,11 @@
 """E2E: a project create on a slow link is never reported as a retryable failure (#1037).
 
-The #1037 spike measured a 40 s ``jHPbke`` round trip: gflow gave up at 30 s with a
+The #1037 spike measured a 40 s ``jHPbke`` round trip: supra gave up at 30 s with a
 retryable exit 9 while Flow made the project, so a retry made a second one. Here only
 the create reply is held back -- the request reaches Flow at once, its answer is delivered
 late or never -- and Flow's own projects page is the witness for how many projects exist::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_RUN_SLOW_LINK=1 \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_RUN_SLOW_LINK=1 \\
         uv run pytest -m e2e tests/e2e/test_project_create_slow_link_e2e.py -v
 
 Cost: $0 in credits; each test creates one empty project (~1-2 min per test). Opt-in
@@ -25,15 +25,15 @@ from typing import Any
 import pytest
 import structlog
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import RpcResponseUnavailableError, UiSelectorDriftError, is_retryable
-from gflow_cli.json_output import exit_code_for
+from supra.api.client import FlowApiClient
+from supra.api.transports import migrated_composer as mc
+from supra.config import reset_settings
+from supra.errors import RpcResponseUnavailableError, UiSelectorDriftError, is_retryable
+from supra.json_output import exit_code_for
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
-_RUN_ENV = "GFLOW_CLI_E2E_RUN_SLOW_LINK"
+_RUN_ENV = "SUPRA_CLI_E2E_RUN_SLOW_LINK"
 
 _IDS_JS = """
 () => [...new Set([...document.querySelectorAll('a[href*="/project/"]')]
@@ -46,7 +46,7 @@ _IDS_JS = """
 def _opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
     if os.environ.get(_RUN_ENV, "0").strip() != "1":
         pytest.skip(f"{_RUN_ENV} != 1 -- each run leaves an empty project in Flow")
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
 
 
@@ -161,7 +161,7 @@ async def test_no_reply_and_no_navigation_is_outcome_unknown_not_retryable(
         assert is_retryable(exc.value) is False
         assert "--project" in exc.value.remediation_hint
         await page.context.unroute("**/batchexecute*")
-        assert len(await _project_ids(page) - before) == 1  # made, though gflow never saw it
+        assert len(await _project_ids(page) - before) == 1  # made, though supra never saw it
     finally:
         client._checkin_page(page)  # noqa: SLF001
 

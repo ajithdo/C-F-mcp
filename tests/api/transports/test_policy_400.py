@@ -15,10 +15,10 @@ from __future__ import annotations
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli.api.transports._common import generation_error
-from gflow_cli.api.transports.ui_automation import _images_from_responses
-from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
-from gflow_cli.errors import (
+from supra.api.transports._common import generation_error
+from supra.api.transports.ui_automation import _images_from_responses
+from supra.api.transports.ui_automation_video import VideoGenerationMixin
+from supra.errors import (
     ContentPolicyError,
     RateLimitError,
     WireFormatError,

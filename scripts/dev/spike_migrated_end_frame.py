@@ -7,8 +7,8 @@ measures it: it opens a migrated project, selects the Frames sub-mode, and dumps
 the chip/picker DOM plus screenshots — read-only, zero credits, no uploads, no
 submit. Output tells whether an End chip exists to drive and what anchors it.
 
-Usage (from the repo root, with the gflow venv python for Playwright):
-    <gflow-venv>/Scripts/python.exe scripts/dev/spike_migrated_end_frame.py \
+Usage (from the repo root, with the supra venv python for Playwright):
+    <supra-venv>/Scripts/python.exe scripts/dev/spike_migrated_end_frame.py \
         --profile presentation-reels-google \
         --project dcc9bde8-57c2-4694-a123-eeffc1b7e93a \
         --out-dir scripts/dev/_spike_out/end_frame
@@ -26,8 +26,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 from playwright.async_api import Page  # noqa: E402
 
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     BOUND_CHIP,
     EMPTY_CHIP,
     FRAMES_LIGATURE,
@@ -39,8 +39,8 @@ from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
     body_rpcid,
     url_rpcid,
 )
-from gflow_cli.paths import default_home, profile_subdir  # noqa: E402
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra.paths import default_home, profile_subdir  # noqa: E402
+from supra.api.submit_policy import BrowserVisibility
 
 
 async def dump_chips(page, tag: str) -> dict:

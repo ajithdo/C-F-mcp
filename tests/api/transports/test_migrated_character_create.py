@@ -14,9 +14,9 @@ from typing import Any
 import pytest
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.transports import migrated_character as mc
-from gflow_cli.api.transports import migrated_composer
-from gflow_cli.errors import (
+from supra.api.transports import migrated_character as mc
+from supra.api.transports import migrated_composer
+from supra.errors import (
     ConfigurationError,
     MediaUploadRejectedError,
     ReferenceNotFoundError,
@@ -911,7 +911,7 @@ class TestSettledRefs:
     async def test_the_read_is_repeated_until_the_images_show(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from gflow_cli.api.character import Character
+        from supra.api.character import Character
 
         def char(*wfs: str) -> mc.ProjectRead:
             c = Character(
@@ -1005,7 +1005,7 @@ class TestRefusedRpc:
     async def test_a_refused_portrait_upload_is_not_retried_and_says_why(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        from gflow_cli.api.transports.batchexecute import rpc_errors
+        from supra.api.transports.batchexecute import rpc_errors
 
         attempts: list[int] = []
         err = rpc_errors(_refusal_body("maseQ"))[0]
@@ -1024,7 +1024,7 @@ class TestRefusedRpc:
     async def test_a_refused_create_is_raised_with_its_code(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        from gflow_cli.api.transports.batchexecute import rpc_errors
+        from supra.api.transports.batchexecute import rpc_errors
 
         err = rpc_errors(_refusal_body("C4BZMd"))[0]
         monkeypatch.setattr(mc, "_rpc_replies", _replies({"C4BZMd": err}))
@@ -1072,8 +1072,8 @@ class TestUploadTermsDialog:
     async def test_the_consent_element_is_exit_46(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        from gflow_cli.errors import UploadConsentRequiredError
-        from gflow_cli.json_output import exit_code_for
+        from supra.errors import UploadConsentRequiredError
+        from supra.json_output import exit_code_for
 
         monkeypatch.setattr(mc, "_rpc_replies", _replies({}))
         with pytest.raises(UploadConsentRequiredError) as exc:
@@ -1157,7 +1157,7 @@ class TestDraftLanding:
     async def test_a_sign_in_landing_is_diagnosed_not_called_unported(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        from gflow_cli.errors import AuthExpiredError
+        from supra.errors import AuthExpiredError
 
         page = _Page()
         page.redirect_to = "https://accounts.google.com/v3/signin"
@@ -1179,7 +1179,7 @@ class TestBrowserErrors:
     def test_a_closed_page_is_a_closed_session_not_drift(self) -> None:
         from playwright.async_api import Error as PlaywrightError
 
-        from gflow_cli.errors import BrowserSessionClosedError
+        from supra.errors import BrowserSessionClosedError
 
         exc = PlaywrightError("Target page, context or browser has been closed")
         assert isinstance(mc._browser_error(exc, "x"), BrowserSessionClosedError)  # pyright: ignore[reportPrivateUsage]
@@ -1187,7 +1187,7 @@ class TestBrowserErrors:
     def test_a_network_failure_is_a_network_error(self) -> None:
         from playwright.async_api import Error as PlaywrightError
 
-        from gflow_cli.errors import NetworkError
+        from supra.errors import NetworkError
 
         exc = PlaywrightError("page.goto: net::ERR_INTERNET_DISCONNECTED at https://x")
         assert isinstance(mc._browser_error(exc, "x"), NetworkError)  # pyright: ignore[reportPrivateUsage]
@@ -1311,7 +1311,7 @@ class TestBodyRefusal:
     async def test_a_refused_body_upload_keeps_flows_reason(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        from gflow_cli.api.transports.batchexecute import rpc_errors
+        from supra.api.transports.batchexecute import rpc_errors
 
         err = rpc_errors(_refusal_body("maseQ"))[0]
         monkeypatch.setattr(mc, "_rpc_replies", _replies({"maseQ": err}))

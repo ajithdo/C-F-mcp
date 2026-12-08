@@ -1,6 +1,6 @@
 """Unit tests for the council-memory routing gate.
 
-`scripts/` is outside `--cov=gflow_cli`, so coverage never sees this file and
+`scripts/` is outside `--cov=supra`, so coverage never sees this file and
 mutation resistance is the only real signal. An earlier version of these tests
 passed against 8 of 10 mutations of the gate — including one where the test
 named for fence-stripping used an already-exempt slug and therefore asserted
@@ -146,7 +146,7 @@ def test_every_forbidden_pattern_matches_its_sample() -> None:
         "OS username": "pytest-of-ffrol/pytest-3/test_x",
         "Flow project UUID": "project d2e1c023-de75-4196-a9c4-4be3fba5bc54",
         "device name": 'the key ("hp-elitebook-someone" in GitHub) must',
-        "local checkout path": "do NOT Read files in C:/development/github/gflow-cli/",
+        "local checkout path": "do NOT Read files in C:/development/github/supra/",
         "OAuth or API token": "Authorization: Bearer ya29.a0AfB_byXXXXX",
         "session cookie value": "__Secure-next-auth.session-token=abc123",
         "Claude session URL": "https://claude.ai/code/session_01RVav",
@@ -161,7 +161,7 @@ def test_public_references_survive_every_forbidden_pattern() -> None:
     # The PR #362 trap: `ffroliva` is the public handle and must not be scrubbed.
     for public in (
         "https://github.com/ffroliva/gflow-cli/issues/288",
-        "Subscribe to GitHub Releases for `ffroliva/gflow-cli`.",
+        "Subscribe to GitHub Releases for `ajithdo/C-F-mcp`.",
         # Assembled, not written literally: check_repo_hygiene.py forbids a
         # hardcoded user path in tracked source even when it is anonymised.
         "temp files live under C:" + "/Users/<you>/AppData/Local/Temp/",

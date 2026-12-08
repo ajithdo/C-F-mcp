@@ -18,16 +18,16 @@ import pytest
 import structlog
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.config import Settings
-from gflow_cli.diagnostics import BundleDir, IncidentRecorder, IncidentRef
-from gflow_cli.errors import (
+from supra.config import Settings
+from supra.diagnostics import BundleDir, IncidentRecorder, IncidentRef
+from supra.errors import (
     FlowAppError,
     ProfileLockedError,
     UiSelectorDriftError,
 )
-from gflow_cli.json_output import error_payload, exit_code_for
-from gflow_cli.mcp.tools import _gflow_error_dict
-from gflow_cli.profile_lease import ProfileLease
+from supra.json_output import error_payload, exit_code_for
+from supra.mcp.tools import _supra_error_dict
+from supra.profile_lease import ProfileLease
 
 scenarios("incident_diagnostics.feature")
 
@@ -160,8 +160,8 @@ def _bundle_cap(state: dict[str, Any]) -> None:
 
 @given("another process holds the selected profile lease", target_fixture="held")
 def _held_lease(state: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(state["home"]))
-    from gflow_cli import config as config_module
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(state["home"]))
+    from supra import config as config_module
 
     config_module.reset_settings()
     holder = ProfileLease(state["home"] / "profile").acquire()
@@ -221,7 +221,7 @@ def _captured_incident() -> FlowAppError:
     exc.incident_ref = IncidentRef(
         id="corr-fp",
         capture_status="complete",
-        path=Path("/home/CANARYUSER/gflow/incidents/2026-07-22/x"),
+        path=Path("/home/CANARYUSER/supra/incidents/2026-07-22/x"),
         artifacts=("ui.json", "sensitive/screenshot.png"),
     )
     return exc
@@ -229,7 +229,7 @@ def _captured_incident() -> FlowAppError:
 
 @when("the failure is returned through MCP or HTTP")
 def _through_mcp(state: dict[str, Any], remote_exc: FlowAppError) -> None:
-    state["envelope"] = _gflow_error_dict(remote_exc)
+    state["envelope"] = _supra_error_dict(remote_exc)
     state["local_payload"] = error_payload(remote_exc)
 
 
@@ -250,7 +250,7 @@ def _no_path_leak(state: dict[str, Any]) -> None:
 
 @given("incident capture is staging DOM evidence", target_fixture="teardown_state")
 def _staging(state: dict[str, Any]) -> dict[str, Any]:
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     # HAR configured but the session will not finalize it cleanly (S32).
     settings = Settings(home=state["home"], har_path=state["home"] / "session.har")

@@ -5,7 +5,7 @@ the account's Flow project library like any upload. No generation is submitted.
 
 Two cohorts disagree. The reporter on #792 measured a picker that STAYS OPEN after an
 asset is clicked and needs an "Add to prompt" confirm; the maintainer's cohort still
-auto-closes (tests/e2e/test_migrated_i2v_e2e.py passes unchanged). Before gflow clicks a
+auto-closes (tests/e2e/test_migrated_i2v_e2e.py passes unchanged). Before supra clicks a
 confirm it has never seen, measure whether the element EXISTS here and what anchors it.
 
 The r2v spike (2026-09-05-migrated-r2v-attach-surface.md:72) named it
@@ -16,7 +16,7 @@ Closed vocabulary only: tag names and class tokens. Never text, aria-label, alt 
 a signed-in Flow page carries the account email in aria-label (the _CLICK_POSTMORTEM_JS
 rule, one surface over).
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<uuid> \
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<uuid> \
         uv run python scripts/dev/spike_frames_picker_confirm.py
 """
 
@@ -31,13 +31,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spike_common import default_out_path  # noqa: E402
 
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     PICKER,
     PICKER_OPTION,
     PICKER_SEARCH,
     MigratedComposer,
 )
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport  # noqa: E402
+from supra.api.transports.ui_automation import UiAutomationTransport  # noqa: E402
 
 # Tag + class tokens only. No text, no attributes that can carry identity.
 _DUMP_JS = r"""
@@ -58,17 +58,17 @@ _DUMP_JS = r"""
 
 
 async def main() -> int:
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not profile or not project:
         # The named re-runner of this spike is an external reporter on an unknown box;
         # a bare KeyError is not a thing to hand them.
         print(__doc__)
-        print("ERROR: set GFLOW_CLI_E2E_PROFILE and GFLOW_CLI_E2E_PROJECT.")
+        print("ERROR: set SUPRA_CLI_E2E_PROFILE and SUPRA_CLI_E2E_PROJECT.")
         return 2
     from PIL import Image, ImageDraw
 
-    from gflow_cli.config import Settings
+    from supra.config import Settings
 
     img = Image.new("RGB", (256, 256), (70, 70, 70))
     ImageDraw.Draw(img).ellipse((64, 64, 192, 192), fill=(40, 90, 220))
@@ -92,7 +92,7 @@ async def main() -> int:
         assert page is not None
         composer = MigratedComposer()
         await composer.ensure_editor(page, project, timeout_s=45.0)
-        from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode
+        from supra.api.video import Aspect, GenerateVideoRequest, Mode
 
         await composer.apply_video_settings(
             page,

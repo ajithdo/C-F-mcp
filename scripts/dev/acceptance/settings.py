@@ -1,4 +1,4 @@
-"""How to reach a judge — resolved from the project's own ``GFLOW_CLI_LLM_*`` settings.
+"""How to reach a judge — resolved from the project's own ``SUPRA_CLI_LLM_*`` settings.
 
 The provider is a detail. Which gateway, which key, which model family: all of it is
 configuration, none of it belongs in a type name or an import. This module is the only
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 #: Models this project has confirmed can actually see, most capable first. A pool rather
 #: than one id because a rate-limited gateway is the normal case, not the exception, and
-#: rotating is cheaper than sleeping. Override with ``GFLOW_CLI_JUDGE_MODELS``.
+#: rotating is cheaper than sleeping. Override with ``SUPRA_CLI_JUDGE_MODELS``.
 DEFAULT_MODELS: tuple[str, ...] = (
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
@@ -60,24 +60,24 @@ class JudgeSettings:
 
     @classmethod
     def from_env(cls) -> JudgeSettings:
-        """Build from ``GFLOW_CLI_LLM_*``, the same settings the prompt tools use.
+        """Build from ``SUPRA_CLI_LLM_*``, the same settings the prompt tools use.
 
         Raises rather than defaulting a missing key: an unauthenticated judge fails on
         the first call anyway, and failing here says why.
         """
-        base_url = os.environ.get("GFLOW_CLI_LLM_BASE_URL", "").strip()
-        api_key = os.environ.get("GFLOW_CLI_LLM_API_KEY", "").strip()
+        base_url = os.environ.get("SUPRA_CLI_LLM_BASE_URL", "").strip()
+        api_key = os.environ.get("SUPRA_CLI_LLM_API_KEY", "").strip()
         if not base_url or not api_key:
             msg = (
-                "set GFLOW_CLI_LLM_BASE_URL and GFLOW_CLI_LLM_API_KEY to use a judge "
+                "set SUPRA_CLI_LLM_BASE_URL and SUPRA_CLI_LLM_API_KEY to use a judge "
                 "(the same settings the prompt tools and skillopt harness use)"
             )
             raise ValueError(msg)
-        raw = os.environ.get("GFLOW_CLI_JUDGE_MODELS", "").strip()
+        raw = os.environ.get("SUPRA_CLI_JUDGE_MODELS", "").strip()
         models = tuple(m.strip() for m in raw.split(",") if m.strip()) or DEFAULT_MODELS
         return cls(
             base_url=base_url,
             api_key=api_key,
             models=models,
-            max_tokens=int(os.environ.get("GFLOW_CLI_JUDGE_MAX_TOKENS", DEFAULT_MAX_TOKENS)),
+            max_tokens=int(os.environ.get("SUPRA_CLI_JUDGE_MAX_TOKENS", DEFAULT_MAX_TOKENS)),
         )

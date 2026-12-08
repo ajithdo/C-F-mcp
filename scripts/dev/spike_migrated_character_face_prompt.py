@@ -1,6 +1,6 @@
 r"""How does flow.google.com's character editor generate a face from a prompt? (#1587)
 
-``gflow character create --face-prompt`` exits 7 on an account served flow.google.com:
+``supra character create --face-prompt`` exits 7 on an account served flow.google.com:
 its first step is the labs tRPC ``flow.createEntity``, which that host now answers with
 "Flow RPCs have been deprecated and disabled". The file-built path (#639) shows the
 migrated editor creates the entity itself (``C4BZMd``) on the draft page
@@ -46,8 +46,8 @@ from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.transports import migrated_character  # noqa: E402
-from gflow_cli.api.transports._mc_editor_gate import clear_overlays  # noqa: E402
+from supra.api.transports import migrated_character  # noqa: E402
+from supra.api.transports._mc_editor_gate import clear_overlays  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,

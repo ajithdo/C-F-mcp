@@ -6,15 +6,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from gflow_cli.config import get_settings
-from gflow_cli.data.store import DataStore
-from gflow_cli.ui.app import app, lifespan
-from gflow_cli.worker.queue import QueueRepository
+from supra.config import get_settings
+from supra.data.store import DataStore
+from supra.ui.app import app, lifespan
+from supra.worker.queue import QueueRepository
 
 
 @pytest.fixture
 def mock_worker():
-    with patch("gflow_cli.ui.app.FlowWorker") as mock_cls:
+    with patch("supra.ui.app.FlowWorker") as mock_cls:
         mock_instance = MagicMock()
         mock_instance.start = AsyncMock()
         mock_instance.stop = MagicMock()
@@ -42,7 +42,7 @@ def test_sse_message_endpoint_is_reachable_where_it_is_advertised() -> None:
     """
     from starlette.routing import Mount
 
-    from gflow_cli.ui.app import mcp_sse_app
+    from supra.ui.app import mcp_sse_app
 
     # The Mount route's app is SseServerTransport.handle_post_message (a bound
     # method), so the transport that owns the advertised endpoint is reachable.
@@ -81,7 +81,7 @@ def test_message_proxying(mock_worker) -> None:
             }
         )
 
-    with patch("gflow_cli.ui.app.mcp_sse_app", new=dummy_asgi):
+    with patch("supra.ui.app.mcp_sse_app", new=dummy_asgi):
         with TestClient(app) as client:
             payload = {"jsonrpc": "2.0", "method": "ping", "id": 1}
             response = client.post("/mcp/message", json=payload, headers={"Host": "localhost:8000"})
@@ -141,7 +141,7 @@ def test_daemon_holds_no_profile_lock_while_idle(mock_worker) -> None:
     holds no profile lease while idle. Ownership is acquired per browser task
     inside FlowApiClient's launch path, so an idle daemon leaves the profile
     free — proven by a clean ProfileLease.try_acquire during its lifetime."""
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
     settings = get_settings()
     profile_name = "default"
@@ -174,7 +174,7 @@ async def test_lifespan_cancels_running_worker() -> None:
         started.set()
         await asyncio.Event().wait()  # blocks until cancelled
 
-    with patch("gflow_cli.ui.app.FlowWorker") as mock_cls:
+    with patch("supra.ui.app.FlowWorker") as mock_cls:
         instance = MagicMock()
         instance.start = _never_ending
         instance.stop = MagicMock()
@@ -195,7 +195,7 @@ async def test_daemon_lifespan_releases_lease_after_worker_cancellation() -> Non
     """D4: when the lifespan itself is cancelled mid-run, its try/finally
     shutdown still runs (stop -> cancel worker -> close store), leaving the
     profile free — a fresh ProfileLease.try_acquire succeeds (nothing leaked)."""
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
     settings = get_settings()
     profile_dir = settings.profile_subdir("default")
@@ -206,7 +206,7 @@ async def test_daemon_lifespan_releases_lease_after_worker_cancellation() -> Non
         started.set()
         await asyncio.Event().wait()  # blocks until cancelled
 
-    with patch("gflow_cli.ui.app.FlowWorker") as mock_cls:
+    with patch("supra.ui.app.FlowWorker") as mock_cls:
         instance = MagicMock()
         instance.start = _never_ending
         instance.stop = MagicMock()

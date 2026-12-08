@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.e2e.conftest import InstalledGFlow
+from tests.e2e.conftest import InstalledSupra
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_telemetry]
 
@@ -56,10 +56,10 @@ def clean_home(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith("GFLOW_CLI_") and k != "DO_NOT_TRACK"
+        if not k.startswith("SUPRA_CLI_") and k != "DO_NOT_TRACK"
     }
-    env["GFLOW_CLI_HOME"] = str(home)
-    env["GFLOW_CLI_UPDATE_CHECK"] = "0"
+    env["SUPRA_CLI_HOME"] = str(home)
+    env["SUPRA_CLI_UPDATE_CHECK"] = "0"
     env["PYTHONUTF8"] = "1"
     return home, env
 
@@ -79,14 +79,14 @@ def read_db_rows(home: Path) -> list[tuple[str, str, str, str, int]]:
 
 
 def test_commands_add_rows(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
     home, env = clean_home
 
-    # 1. gflow doctor (exit 0 clean, 33 findings present)
+    # 1. supra doctor (exit 0 clean, 33 findings present)
     doc_res = subprocess.run(
-        [str(installed_gflow.gflow), "doctor"],
+        [str(installed_supra.supra), "doctor"],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -94,9 +94,9 @@ def test_commands_add_rows(
     )
     assert doc_res.returncode in (0, 33), f"doctor exited {doc_res.returncode}:\n{doc_res.stderr}"
 
-    # 2. gflow data stats
+    # 2. supra data stats
     stats_res = subprocess.run(
-        [str(installed_gflow.gflow), "data", "stats"],
+        [str(installed_supra.supra), "data", "stats"],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -104,9 +104,9 @@ def test_commands_add_rows(
     )
     assert stats_res.returncode == 0, f"data stats failed:\n{stats_res.stderr}"
 
-    # 3. gflow telemetry show
+    # 3. supra telemetry show
     show_res = subprocess.run(
-        [str(installed_gflow.gflow), "telemetry", "show"],
+        [str(installed_supra.supra), "telemetry", "show"],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -136,14 +136,14 @@ def test_commands_add_rows(
 
 
 def test_do_not_track_adds_nothing(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
     home, env = clean_home
 
     # Run once without kill switch to ensure counters work
     subprocess.run(
-        [str(installed_gflow.gflow), "telemetry", "show"],
+        [str(installed_supra.supra), "telemetry", "show"],
         cwd=str(home),
         env=env,
         check=True,
@@ -156,21 +156,21 @@ def test_do_not_track_adds_nothing(
     # Set DO_NOT_TRACK=1
     env["DO_NOT_TRACK"] = "1"
     subprocess.run(
-        [str(installed_gflow.gflow), "doctor"],
+        [str(installed_supra.supra), "doctor"],
         cwd=str(home),
         env=env,
         capture_output=True,
         text=True,
     )
     subprocess.run(
-        [str(installed_gflow.gflow), "data", "stats"],
+        [str(installed_supra.supra), "data", "stats"],
         cwd=str(home),
         env=env,
         capture_output=True,
         text=True,
     )
     subprocess.run(
-        [str(installed_gflow.gflow), "telemetry", "show"],
+        [str(installed_supra.supra), "telemetry", "show"],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -181,15 +181,15 @@ def test_do_not_track_adds_nothing(
     assert after_rows == before_rows
 
 
-def test_gflow_cli_telemetry_0_adds_nothing(
-    installed_gflow: InstalledGFlow,
+def test_supra_cli_telemetry_0_adds_nothing(
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
     home, env = clean_home
 
     # Run once without kill switch
     subprocess.run(
-        [str(installed_gflow.gflow), "telemetry", "show"],
+        [str(installed_supra.supra), "telemetry", "show"],
         cwd=str(home),
         env=env,
         check=True,
@@ -197,26 +197,26 @@ def test_gflow_cli_telemetry_0_adds_nothing(
         text=True,
     )
     before_rows = read_db_rows(home)
-    assert before_rows, "Expected counters before GFLOW_CLI_TELEMETRY=0"
+    assert before_rows, "Expected counters before SUPRA_CLI_TELEMETRY=0"
 
-    # Set GFLOW_CLI_TELEMETRY=0
-    env["GFLOW_CLI_TELEMETRY"] = "0"
+    # Set SUPRA_CLI_TELEMETRY=0
+    env["SUPRA_CLI_TELEMETRY"] = "0"
     subprocess.run(
-        [str(installed_gflow.gflow), "doctor"],
+        [str(installed_supra.supra), "doctor"],
         cwd=str(home),
         env=env,
         capture_output=True,
         text=True,
     )
     subprocess.run(
-        [str(installed_gflow.gflow), "data", "stats"],
+        [str(installed_supra.supra), "data", "stats"],
         cwd=str(home),
         env=env,
         capture_output=True,
         text=True,
     )
     subprocess.run(
-        [str(installed_gflow.gflow), "telemetry", "show"],
+        [str(installed_supra.supra), "telemetry", "show"],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -228,23 +228,23 @@ def test_gflow_cli_telemetry_0_adds_nothing(
 
 
 def test_forced_crash_records_fingerprint_without_message_or_path(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
     home, env = clean_home
 
     code = (
-        "import gflow_cli.cli\n"
-        "import gflow_cli.cli_data\n"
+        "import supra.cli\n"
+        "import supra.cli_data\n"
         "\n"
         "def _crash(*args, **kwargs):\n"
         "    raise RuntimeError(r'secret prompt C:\\Users\\jane\\x.png')\n"
         "\n"
-        "gflow_cli.cli_data.collect_usage_stats = _crash\n"
-        "gflow_cli.cli.main(['data', 'stats'], standalone_mode=True)\n"
+        "supra.cli_data.collect_usage_stats = _crash\n"
+        "supra.cli.main(['data', 'stats'], standalone_mode=True)\n"
     )
     proc = subprocess.run(
-        [str(installed_gflow.python), "-c", code],
+        [str(installed_supra.python), "-c", code],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -278,7 +278,7 @@ def test_forced_crash_records_fingerprint_without_message_or_path(
 
 @pytest.mark.asyncio
 async def test_mcp_stdio_client_records_tool_and_client(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
     from mcp import ClientSession, StdioServerParameters
@@ -286,7 +286,7 @@ async def test_mcp_stdio_client_records_tool_and_client(
 
     home, env = clean_home
     params = StdioServerParameters(
-        command=str(installed_gflow.gflow),
+        command=str(installed_supra.supra),
         args=["mcp", "run"],
         env=env,
     )
@@ -294,7 +294,7 @@ async def test_mcp_stdio_client_records_tool_and_client(
         async with ClientSession(read_stream, write_stream) as session:
             init_res = await session.initialize()
             assert init_res.server_info is not None
-            result = await session.call_tool("gflow_usage_stats", {"weeks": 4})
+            result = await session.call_tool("supra_usage_stats", {"weeks": 4})
             assert not result.is_error
             assert result.content
             raw_text = getattr(result.content[0], "text", None)
@@ -308,13 +308,13 @@ async def test_mcp_stdio_client_records_tool_and_client(
     mcp_rows = [r for r in rows if r[1] == "mcp"]
     command_keys = {r[3] for r in mcp_rows if r[2] == "command"}
     client_keys = {r[3] for r in mcp_rows if r[2] == "client"}
-    assert "gflow_usage_stats" in command_keys, f"gflow_usage_stats not in {command_keys}"
+    assert "supra_usage_stats" in command_keys, f"supra_usage_stats not in {command_keys}"
     assert "mcp" in client_keys, f"mcp not in {client_keys}"
 
 
 @pytest.mark.asyncio
 async def test_no_network_socket_is_opened(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
     tmp_path: Path,
 ) -> None:
@@ -368,9 +368,9 @@ socket.create_connection = patched_create_connection
 
     env["PYTHONPATH"] = str(site_dir)
 
-    # 1. gflow doctor
+    # 1. supra doctor
     res_doc = subprocess.run(
-        [str(installed_gflow.gflow), "doctor"],
+        [str(installed_supra.supra), "doctor"],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -378,9 +378,9 @@ socket.create_connection = patched_create_connection
     )
     assert res_doc.returncode in (0, 33)
 
-    # 2. gflow data stats
+    # 2. supra data stats
     res_stats = subprocess.run(
-        [str(installed_gflow.gflow), "data", "stats"],
+        [str(installed_supra.supra), "data", "stats"],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -388,9 +388,9 @@ socket.create_connection = patched_create_connection
     )
     assert res_stats.returncode == 0
 
-    # 3. gflow telemetry show
+    # 3. supra telemetry show
     res_show = subprocess.run(
-        [str(installed_gflow.gflow), "telemetry", "show"],
+        [str(installed_supra.supra), "telemetry", "show"],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -403,14 +403,14 @@ socket.create_connection = patched_create_connection
     from mcp.client.stdio import stdio_client
 
     params = StdioServerParameters(
-        command=str(installed_gflow.gflow),
+        command=str(installed_supra.supra),
         args=["mcp", "run"],
         env=env,
     )
     async with stdio_client(params) as (read_stream, write_stream):
         async with ClientSession(read_stream, write_stream) as session:
             await session.initialize()
-            result = await session.call_tool("gflow_usage_stats", {"weeks": 4})
+            result = await session.call_tool("supra_usage_stats", {"weeks": 4})
             assert not result.is_error
 
     if socket_log.exists():

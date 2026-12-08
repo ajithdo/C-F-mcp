@@ -7,13 +7,13 @@ Feature: The editor gate returns to the classic composer from Flow's agent mode
 
   Scenario: The agent panel is open and Flow remembers it
     Given the project is left with agent mode on and the agent panel open
-    When gflow prepares the editor
+    When supra prepares the editor
     Then the composer is the classic one
     And the classic composer is still served after a reload
 
   Scenario: Agent mode is on with the panel closed
     Given the project is left with agent mode on and the agent panel closed
-    When gflow prepares the editor
+    When supra prepares the editor
     Then the composer is the classic one
 
   Scenario: A CLI video command reaches the submit from the agent panel

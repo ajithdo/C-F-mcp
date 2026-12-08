@@ -1,6 +1,6 @@
-"""End-to-end tests for `gflow update` through real installers in tmp venvs (#1298).
+"""End-to-end tests for `supra update` through real installers in tmp venvs (#1298).
 
-Validates that `gflow update` inside real installer environments (pip venv,
+Validates that `supra update` inside real installer environments (pip venv,
 pip --user, uv tool, pipx) either succeeds and leaves a working installation,
 or refuses before pip runs when another process holds a launcher.
 """
@@ -21,7 +21,7 @@ import pytest
 
 from tests.e2e._redacted_env import RedactedEnv
 
-# needs_network: gflow's dependencies come from the index; only gflow-cli itself is local.
+# needs_network: supra's dependencies come from the index; only supra itself is local.
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_update, pytest.mark.needs_network]
 
 
@@ -35,7 +35,7 @@ def _private_installer_caches(tmp_path_factory: pytest.TempPathFactory) -> Itera
         yield
 
 
-_PROBE_DIST = "gflow-e2e-extra-probe"
+_PROBE_DIST = "supra-e2e-extra-probe"
 #: The `e2e-probe` extra pins the probe at this version in LOW and HIGH (#1322). Local
 #: version labels cannot be uploaded to PyPI, so no index copy can stand in for a wheel.
 _PROBE_PINS = {"0.0.1": "1.0+e2e", "9999.0.0": "2.0+e2e"}
@@ -90,7 +90,7 @@ def update_wheels(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path,
         )
         pyproj.write_text(pyproj_content, encoding="utf-8", newline="\n")
 
-        init_py = src_tmp / "src" / "gflow_cli" / "__init__.py"
+        init_py = src_tmp / "src" / "supra" / "__init__.py"
         init_content = init_py.read_text(encoding="utf-8")
         init_content = re.sub(
             r'__version__\s*=\s*"[^"]+"', f'__version__ = "{ver}"', init_content, count=1
@@ -107,15 +107,15 @@ def update_wheels(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path,
         )
         assert build_res.returncode == 0, f"uv build failed for {ver}:\n{build_res.stderr}"
 
-    low_candidates = list(wheels_dir.glob("gflow_cli-0.0.1-*.whl"))
-    high_candidates = list(wheels_dir.glob("gflow_cli-9999.0.0-*.whl"))
+    low_candidates = list(wheels_dir.glob("supra-0.0.1-*.whl"))
+    high_candidates = list(wheels_dir.glob("supra-9999.0.0-*.whl"))
     assert len(low_candidates) == 1, f"Expected 1 low wheel, found: {low_candidates}"
     assert len(high_candidates) == 1, f"Expected 1 high wheel, found: {high_candidates}"
     return wheels_dir, low_candidates[0], high_candidates[0]
 
 
 def _make_pip_venv(
-    venv_dir: Path, wheels_dir: Path, spec: str = "gflow-cli==0.0.1"
+    venv_dir: Path, wheels_dir: Path, spec: str = "supra==0.0.1"
 ) -> tuple[Path, Path]:
     """Create a clean venv with pip and install LOW 0.0.1 (`spec`) from wheels_dir."""
     # Use Python's stdlib venv (py -3.13 or sys._base_executable)
@@ -141,10 +141,10 @@ def _make_pip_venv(
 
     if sys.platform == "win32":
         python_exe = venv_dir / "Scripts" / "python.exe"
-        gflow_exe = venv_dir / "Scripts" / "gflow.exe"
+        supra_exe = venv_dir / "Scripts" / "supra.exe"
     else:
         python_exe = venv_dir / "bin" / "python"
-        gflow_exe = venv_dir / "bin" / "gflow"
+        supra_exe = venv_dir / "bin" / "supra"
 
     assert python_exe.exists(), f"python missing at {python_exe}"
 
@@ -163,13 +163,13 @@ def _make_pip_venv(
         check=False,
     )
     assert install_res.returncode == 0, f"pip install failed:\n{install_res.stderr}"
-    assert gflow_exe.exists(), f"gflow launcher missing at {gflow_exe}"
+    assert supra_exe.exists(), f"supra launcher missing at {supra_exe}"
 
     # Ensure no direct_url.json so it is treated as an index install
-    for p in venv_dir.glob("**/gflow_cli-*.dist-info/direct_url.json"):
+    for p in venv_dir.glob("**/supra-*.dist-info/direct_url.json"):
         p.unlink(missing_ok=True)
 
-    return python_exe, gflow_exe
+    return python_exe, supra_exe
 
 
 def test_pip_venv_update_keeps_a_working_install(
@@ -179,29 +179,29 @@ def test_pip_venv_update_keeps_a_working_install(
     wheels_dir, _, _ = update_wheels
     venv_dir = tmp_path / "venv_a"
     home_dir = tmp_path / "home_a"
-    python_exe, gflow_exe = _make_pip_venv(venv_dir, wheels_dir)
+    python_exe, supra_exe = _make_pip_venv(venv_dir, wheels_dir)
 
     env = {
         **os.environ,
         "PIP_NO_INDEX": "1",
         "PIP_FIND_LINKS": wheels_dir.as_uri(),
-        "GFLOW_CLI_HOME": str(home_dir),
-        "GFLOW_CLI_UPDATE_CHECK": "0",
-        "GFLOW_CLI_TELEMETRY": "0",
+        "SUPRA_CLI_HOME": str(home_dir),
+        "SUPRA_CLI_UPDATE_CHECK": "0",
+        "SUPRA_CLI_TELEMETRY": "0",
         "UV_LINK_MODE": "copy",
         "PYTHONUTF8": "1",
     }
 
     # Execute update via the launcher
     up_res = subprocess.run(
-        [str(gflow_exe), "update"],
+        [str(supra_exe), "update"],
         capture_output=True,
         text=True,
         env=env,
         check=False,
     )
     assert up_res.returncode == 0, (
-        f"gflow update failed (exit {up_res.returncode}):\n{up_res.stdout}\n{up_res.stderr}"
+        f"supra update failed (exit {up_res.returncode}):\n{up_res.stdout}\n{up_res.stderr}"
     )
 
     # Verify import reports 9999.0.0
@@ -210,7 +210,7 @@ def test_pip_venv_update_keeps_a_working_install(
             str(python_exe),
             "-I",
             "-c",
-            "import gflow_cli.cli, gflow_cli; print(gflow_cli.__version__)",
+            "import supra.cli, supra; print(supra.__version__)",
         ],
         capture_output=True,
         text=True,
@@ -219,9 +219,9 @@ def test_pip_venv_update_keeps_a_working_install(
     assert probe.returncode == 0, f"Import probe failed:\n{probe.stderr}"
     assert probe.stdout.strip() == "9999.0.0"
 
-    # The new gflow --version runs
+    # The new supra --version runs
     ver_res = subprocess.run(
-        [str(gflow_exe), "--version"],
+        [str(supra_exe), "--version"],
         capture_output=True,
         text=True,
         env=env,
@@ -230,12 +230,12 @@ def test_pip_venv_update_keeps_a_working_install(
     assert ver_res.returncode == 0
     assert "9999.0.0" in ver_res.stdout
 
-    # After a second gflow --version and update --check, no *.gflow-update-*.old is left
-    subprocess.run([str(gflow_exe), "--version"], capture_output=True, env=env, check=True)
-    subprocess.run([str(gflow_exe), "update", "--check"], capture_output=True, env=env, check=True)
+    # After a second supra --version and update --check, no *.supra-update-*.old is left
+    subprocess.run([str(supra_exe), "--version"], capture_output=True, env=env, check=True)
+    subprocess.run([str(supra_exe), "update", "--check"], capture_output=True, env=env, check=True)
 
-    scripts_dir = gflow_exe.parent
-    old_files = list(scripts_dir.glob("*.gflow-update-*.old"))
+    scripts_dir = supra_exe.parent
+    old_files = list(scripts_dir.glob("*.supra-update-*.old"))
     assert old_files == [], f"Unexpected .old files remain: {old_files}"
 
 
@@ -244,29 +244,28 @@ def test_pip_update_moves_an_installed_extras_pin(
 ) -> None:
     """#1322: an extra installed with LOW is upgraded to HIGH's pin, not left behind."""
     wheels_dir, _, _ = update_wheels
-    python_exe, gflow_exe = _make_pip_venv(
-        tmp_path / "venv_x", wheels_dir, "gflow-cli[e2e-probe]==0.0.1"
+    python_exe, supra_exe = _make_pip_venv(
+        tmp_path / "venv_x", wheels_dir, "supra[e2e-probe]==0.0.1"
     )
     env = {
         **os.environ,
         "PIP_NO_INDEX": "1",
         "PIP_FIND_LINKS": wheels_dir.as_uri(),
-        "GFLOW_CLI_HOME": str(tmp_path / "home_x"),
-        "GFLOW_CLI_UPDATE_CHECK": "0",
-        "GFLOW_CLI_TELEMETRY": "0",
+        "SUPRA_CLI_HOME": str(tmp_path / "home_x"),
+        "SUPRA_CLI_UPDATE_CHECK": "0",
+        "SUPRA_CLI_TELEMETRY": "0",
         "PYTHONUTF8": "1",
     }
     up_res = subprocess.run(
-        [str(gflow_exe), "update"], capture_output=True, text=True, env=env, check=False
+        [str(supra_exe), "update"], capture_output=True, text=True, env=env, check=False
     )
-    assert up_res.returncode == 0, f"gflow update failed:\n{up_res.stdout}\n{up_res.stderr}"
+    assert up_res.returncode == 0, f"supra update failed:\n{up_res.stdout}\n{up_res.stderr}"
     probe = subprocess.run(
         [
             str(python_exe),
             "-I",
             "-c",
-            "import importlib.metadata as m;"
-            f"print(m.version('gflow-cli'), m.version('{_PROBE_DIST}'))",
+            f"import importlib.metadata as m;print(m.version('supra'), m.version('{_PROBE_DIST}'))",
         ],
         capture_output=True,
         text=True,
@@ -277,7 +276,7 @@ def test_pip_update_moves_an_installed_extras_pin(
 
 def _wait_until_mcp_answers(child: subprocess.Popen[str], timeout: float = 120) -> None:
     """Send MCP `initialize` and wait for its reply: by then the server has imported
-    gflow and holds its launcher, which a fixed sleep could not guarantee."""
+    supra and holds its launcher, which a fixed sleep could not guarantee."""
     assert child.stdin is not None and child.stdout is not None
     request = {
         "jsonrpc": "2.0",
@@ -299,29 +298,29 @@ def _wait_until_mcp_answers(child: subprocess.Popen[str], timeout: float = 120) 
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows-specific launcher lock test")
-def test_pip_update_refuses_untouched_while_another_gflow_runs(
+def test_pip_update_refuses_untouched_while_another_supra_runs(
     tmp_path: Path, update_wheels: tuple[Path, Path, Path]
 ) -> None:
-    """Case B: Windows only: live gflow.exe mcp run in the same venv refuses before pip."""
+    """Case B: Windows only: live supra.exe mcp run in the same venv refuses before pip."""
     wheels_dir, _, _ = update_wheels
     venv_dir = tmp_path / "venv_b"
     home_dir = tmp_path / "home_b"
-    python_exe, gflow_exe = _make_pip_venv(venv_dir, wheels_dir)
+    python_exe, supra_exe = _make_pip_venv(venv_dir, wheels_dir)
 
     env = {
         **os.environ,
         "PIP_NO_INDEX": "1",
         "PIP_FIND_LINKS": wheels_dir.as_uri(),
-        "GFLOW_CLI_HOME": str(home_dir),
-        "GFLOW_CLI_UPDATE_CHECK": "0",
-        "GFLOW_CLI_TELEMETRY": "0",
+        "SUPRA_CLI_HOME": str(home_dir),
+        "SUPRA_CLI_UPDATE_CHECK": "0",
+        "SUPRA_CLI_TELEMETRY": "0",
         "UV_LINK_MODE": "copy",
         "PYTHONUTF8": "1",
     }
 
-    # Start child: gflow.exe mcp run with stdin=PIPE
+    # Start child: supra.exe mcp run with stdin=PIPE
     child = subprocess.Popen(
-        [str(gflow_exe), "mcp", "run"],
+        [str(supra_exe), "mcp", "run"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -333,7 +332,7 @@ def test_pip_update_refuses_untouched_while_another_gflow_runs(
         assert child.poll() is None, "Child mcp run died prematurely"
 
         up_res = subprocess.run(
-            [str(gflow_exe), "update"],
+            [str(supra_exe), "update"],
             capture_output=True,
             text=True,
             env=env,
@@ -354,7 +353,7 @@ def test_pip_update_refuses_untouched_while_another_gflow_runs(
                 str(python_exe),
                 "-I",
                 "-c",
-                "import gflow_cli.cli, gflow_cli; print(gflow_cli.__version__)",
+                "import supra.cli, supra; print(supra.__version__)",
             ],
             capture_output=True,
             text=True,
@@ -364,11 +363,11 @@ def test_pip_update_refuses_untouched_while_another_gflow_runs(
         assert probe.stdout.strip() == "0.0.1"
 
         # Every launcher is present, and there is no .old
-        scripts_dir = gflow_exe.parent
-        assert (scripts_dir / "gflow.exe").exists()
+        scripts_dir = supra_exe.parent
+        assert (scripts_dir / "supra.exe").exists()
         assert (scripts_dir / "flow.exe").exists()
-        assert (scripts_dir / "gflow-cli.exe").exists()
-        assert list(scripts_dir.glob("*.gflow-update-*.old")) == []
+        assert (scripts_dir / "supra.exe").exists()
+        assert list(scripts_dir.glob("*.supra-update-*.old")) == []
     finally:
         child.terminate()
         try:
@@ -406,7 +405,7 @@ def test_pip_user_update_keeps_a_working_install(
             "--no-warn-script-location",
             "--find-links",
             wheels_dir.as_uri(),
-            "gflow-cli==0.0.1",
+            "supra==0.0.1",
         ],
         capture_output=True,
         text=True,
@@ -415,12 +414,12 @@ def test_pip_user_update_keeps_a_working_install(
     )
     assert install_res.returncode == 0, f"user pip install failed:\n{install_res.stderr}"
 
-    for p in user_base.glob("**/gflow_cli-*.dist-info/direct_url.json"):
+    for p in user_base.glob("**/supra-*.dist-info/direct_url.json"):
         p.unlink(missing_ok=True)
 
-    launchers = list(user_base.glob("**/Scripts/gflow.exe")) + list(user_base.glob("**/gflow.exe"))
-    assert len(launchers) >= 1, f"gflow.exe not found under {user_base}"
-    gflow_exe = launchers[0]
+    launchers = list(user_base.glob("**/Scripts/supra.exe")) + list(user_base.glob("**/supra.exe"))
+    assert len(launchers) >= 1, f"supra.exe not found under {user_base}"
+    supra_exe = launchers[0]
 
     update_env = {
         **os.environ,
@@ -428,29 +427,29 @@ def test_pip_user_update_keeps_a_working_install(
         "PIP_NO_INDEX": "1",
         "PIP_FIND_LINKS": wheels_dir.as_uri(),
         "PIP_BREAK_SYSTEM_PACKAGES": "1",
-        "GFLOW_CLI_HOME": str(home_dir),
-        "GFLOW_CLI_UPDATE_CHECK": "0",
-        "GFLOW_CLI_TELEMETRY": "0",
+        "SUPRA_CLI_HOME": str(home_dir),
+        "SUPRA_CLI_UPDATE_CHECK": "0",
+        "SUPRA_CLI_TELEMETRY": "0",
         "UV_LINK_MODE": "copy",
         "PYTHONUTF8": "1",
     }
 
     up_res = subprocess.run(
-        [str(gflow_exe), "update"],
+        [str(supra_exe), "update"],
         capture_output=True,
         text=True,
         env=update_env,
         check=False,
     )
     assert up_res.returncode == 0, (
-        f"gflow update failed (exit {up_res.returncode}):\n{up_res.stdout}\n{up_res.stderr}"
+        f"supra update failed (exit {up_res.returncode}):\n{up_res.stdout}\n{up_res.stderr}"
     )
 
     probe = subprocess.run(
         [
             sys._base_executable,
             "-c",
-            "import gflow_cli.cli, gflow_cli; print(gflow_cli.__version__)",
+            "import supra.cli, supra; print(supra.__version__)",
         ],
         capture_output=True,
         text=True,
@@ -461,7 +460,7 @@ def test_pip_user_update_keeps_a_working_install(
     assert probe.stdout.strip() == "9999.0.0"
 
     ver_res = subprocess.run(
-        [str(gflow_exe), "--version"],
+        [str(supra_exe), "--version"],
         capture_output=True,
         text=True,
         env=update_env,
@@ -471,12 +470,12 @@ def test_pip_user_update_keeps_a_working_install(
     assert "9999.0.0" in ver_res.stdout
 
     # Clean sweep verification
-    subprocess.run([str(gflow_exe), "--version"], capture_output=True, env=update_env, check=True)
+    subprocess.run([str(supra_exe), "--version"], capture_output=True, env=update_env, check=True)
     subprocess.run(
-        [str(gflow_exe), "update", "--check"], capture_output=True, env=update_env, check=True
+        [str(supra_exe), "update", "--check"], capture_output=True, env=update_env, check=True
     )
-    scripts_dir = gflow_exe.parent
-    old_files = list(scripts_dir.glob("*.gflow-update-*.old"))
+    scripts_dir = supra_exe.parent
+    old_files = list(scripts_dir.glob("*.supra-update-*.old"))
     assert old_files == [], f"Unexpected .old files remain: {old_files}"
 
 
@@ -497,15 +496,15 @@ def test_uv_tool_update_still_works(tmp_path: Path, update_wheels: tuple[Path, P
         "UV_LINK_MODE": "copy",
         "UV_FIND_LINKS": wheels_dir.as_uri(),
         "UV_NO_INDEX": "1",
-        "GFLOW_CLI_HOME": str(home_dir),
-        "GFLOW_CLI_UPDATE_CHECK": "0",
-        "GFLOW_CLI_TELEMETRY": "0",
+        "SUPRA_CLI_HOME": str(home_dir),
+        "SUPRA_CLI_UPDATE_CHECK": "0",
+        "SUPRA_CLI_TELEMETRY": "0",
         "PYTHONUTF8": "1",
     }
 
     # Install LOW 0.0.1 via uv tool install
     install_res = subprocess.run(
-        ["uv", "tool", "install", "--find-links", wheels_dir.as_uri(), "gflow-cli==0.0.1"],
+        ["uv", "tool", "install", "--find-links", wheels_dir.as_uri(), "supra==0.0.1"],
         capture_output=True,
         text=True,
         env=env,
@@ -515,29 +514,29 @@ def test_uv_tool_update_still_works(tmp_path: Path, update_wheels: tuple[Path, P
 
     # Simulate index install by removing specifier pin from uv-receipt.toml
     # and stripping direct_url.json
-    receipt_file = tool_dir / "gflow-cli" / "uv-receipt.toml"
+    receipt_file = tool_dir / "supra" / "uv-receipt.toml"
     if receipt_file.exists():
         content = receipt_file.read_text(encoding="utf-8")
         content = re.sub(r',\s*specifier\s*=\s*"==0\.0\.1"', "", content)
         content = re.sub(r'specifier\s*=\s*"==0\.0\.1",?\s*', "", content)
         receipt_file.write_text(content, encoding="utf-8")
-    for p in tool_dir.glob("**/gflow_cli-*.dist-info/direct_url.json"):
+    for p in tool_dir.glob("**/supra-*.dist-info/direct_url.json"):
         p.unlink(missing_ok=True)
 
-    gflow_bin = bin_dir / ("gflow.exe" if sys.platform == "win32" else "gflow")
-    assert gflow_bin.exists(), f"Launcher missing at {gflow_bin}"
+    supra_bin = bin_dir / ("supra.exe" if sys.platform == "win32" else "supra")
+    assert supra_bin.exists(), f"Launcher missing at {supra_bin}"
 
     up_res = subprocess.run(
-        [str(gflow_bin), "update"],
+        [str(supra_bin), "update"],
         capture_output=True,
         text=True,
         env=env,
         check=False,
     )
-    assert up_res.returncode == 0, f"uv tool gflow update failed:\n{up_res.stdout}\n{up_res.stderr}"
+    assert up_res.returncode == 0, f"uv tool supra update failed:\n{up_res.stdout}\n{up_res.stderr}"
 
     ver_res = subprocess.run(
-        [str(gflow_bin), "--version"],
+        [str(supra_bin), "--version"],
         capture_output=True,
         text=True,
         env=env,
@@ -563,15 +562,15 @@ def test_pipx_update_still_works(tmp_path: Path, update_wheels: tuple[Path, Path
         "PIPX_BIN_DIR": str(bin_dir),
         "PIP_FIND_LINKS": wheels_dir.as_uri(),
         "PIP_NO_INDEX": "1",
-        "GFLOW_CLI_HOME": str(home_dir),
-        "GFLOW_CLI_UPDATE_CHECK": "0",
-        "GFLOW_CLI_TELEMETRY": "0",
+        "SUPRA_CLI_HOME": str(home_dir),
+        "SUPRA_CLI_UPDATE_CHECK": "0",
+        "SUPRA_CLI_TELEMETRY": "0",
         "UV_LINK_MODE": "copy",
         "PYTHONUTF8": "1",
     }
 
-    # The install needs the index (gflow's dependencies, and pipx's own shared pip);
-    # only the update must resolve gflow-cli from the local wheels.
+    # The install needs the index (supra's dependencies, and pipx's own shared pip);
+    # only the update must resolve supra from the local wheels.
     install_env = {k: v for k, v in env.items() if k != "PIP_NO_INDEX"}
     install_res = subprocess.run(
         [
@@ -579,7 +578,7 @@ def test_pipx_update_still_works(tmp_path: Path, update_wheels: tuple[Path, Path
             "install",
             "--pip-args",
             f"--find-links {wheels_dir.as_uri()}",
-            "gflow-cli==0.0.1",
+            "supra==0.0.1",
         ],
         capture_output=True,
         text=True,
@@ -588,28 +587,28 @@ def test_pipx_update_still_works(tmp_path: Path, update_wheels: tuple[Path, Path
     )
     assert install_res.returncode == 0, f"pipx install failed:\n{install_res.stderr}"
 
-    for p in pipx_home.glob("**/gflow_cli-*.dist-info/direct_url.json"):
+    for p in pipx_home.glob("**/supra-*.dist-info/direct_url.json"):
         p.unlink(missing_ok=True)
-    meta_file = pipx_home / "venvs" / "gflow-cli" / "pipx_metadata.json"
+    meta_file = pipx_home / "venvs" / "supra" / "pipx_metadata.json"
     if meta_file.exists():
         content = meta_file.read_text(encoding="utf-8")
-        content = content.replace("gflow-cli==0.0.1", "gflow-cli")
+        content = content.replace("supra==0.0.1", "supra")
         meta_file.write_text(content, encoding="utf-8")
 
-    gflow_bin = bin_dir / ("gflow.exe" if sys.platform == "win32" else "gflow")
-    assert gflow_bin.exists(), f"Launcher missing at {gflow_bin}"
+    supra_bin = bin_dir / ("supra.exe" if sys.platform == "win32" else "supra")
+    assert supra_bin.exists(), f"Launcher missing at {supra_bin}"
 
     up_res = subprocess.run(
-        [str(gflow_bin), "update"],
+        [str(supra_bin), "update"],
         capture_output=True,
         text=True,
         env=env,
         check=False,
     )
-    assert up_res.returncode == 0, f"pipx gflow update failed:\n{up_res.stdout}\n{up_res.stderr}"
+    assert up_res.returncode == 0, f"pipx supra update failed:\n{up_res.stdout}\n{up_res.stderr}"
 
     ver_res = subprocess.run(
-        [str(gflow_bin), "--version"],
+        [str(supra_bin), "--version"],
         capture_output=True,
         text=True,
         env=env,

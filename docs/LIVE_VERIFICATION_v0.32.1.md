@@ -11,7 +11,7 @@ context launch with `TargetClosedError` → "Unexpected error." exit 1.
 
 Post-fix live repro, run twice (pre- and post-review-refactor):
 
-1. Trigger an error-path abort: `gflow video i2v --initial-frame
+1. Trigger an error-path abort: `supra video i2v --initial-frame
    <foreign-UUID> … --project dd9e498c-… --profile denon82` → **exit 9**
    (typed picker-miss abort, pre-credit).
 2. Immediately after process exit:

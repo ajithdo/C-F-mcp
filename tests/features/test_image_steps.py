@@ -4,9 +4,9 @@ Scoped to this feature only — pytest-bdd uses module-scoped step registries
 (per-conftest `scenarios()` call) so step phrases here don't leak into auth
 or video scenarios.
 
-Patching strategy: replace ``gflow_cli.cli_image._run_t2i`` with async stubs
+Patching strategy: replace ``supra.cli_image._run_t2i`` with async stubs
 that either write fake .png files (success scenarios) or raise typed
-:class:`GFlowError` subclasses (error scenarios). This matches the seam in
+:class:`SupraError` subclasses (error scenarios). This matches the seam in
 ``tests/cli/test_error_handling.py`` and avoids needing the real
 :class:`FlowApiClient`.
 """
@@ -21,9 +21,9 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.cli import main
-from gflow_cli.errors import ContentPolicyError, WireFormatError
+from supra import config
+from supra.cli import main
+from supra.errors import ContentPolicyError, WireFormatError
 
 scenarios("image.feature")
 
@@ -53,8 +53,8 @@ def _patch_image_profile_resolution(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     """Bypass profile resolution + provider-dir existence checks so image
     commands reach the patched ``_run_t2i`` instead of bailing out with
     exit 2 during profile discovery."""
-    monkeypatch.setattr("gflow_cli.cli_image._resolve_profile", lambda profile: "test")
-    monkeypatch.setattr("gflow_cli.cli_image._make_provider_dir", lambda name: tmp_path)
+    monkeypatch.setattr("supra.cli_image._resolve_profile", lambda profile: "test")
+    monkeypatch.setattr("supra.cli_image._make_provider_dir", lambda name: tmp_path)
 
 
 @pytest.fixture(autouse=True)
@@ -104,14 +104,14 @@ def _make_fake_t2i(file_count: int):
 def _mock_success_image(monkeypatch: pytest.MonkeyPatch) -> None:
     """Single-image happy path. ``count`` will be 1 (CLI default), so the
     stub writes one .png."""
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _make_fake_t2i(1))
+    monkeypatch.setattr("supra.cli_image._run_t2i", _make_fake_t2i(1))
 
 
 @given("the mocked FlowApiClient returns successful images")
 def _mock_success_images(monkeypatch: pytest.MonkeyPatch) -> None:
     """Multi-image happy path. The CLI invocation will pass ``-n 4`` so
     ``count`` arrives as 4; the stub writes 4 .pngs."""
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _make_fake_t2i(4))
+    monkeypatch.setattr("supra.cli_image._run_t2i", _make_fake_t2i(4))
 
 
 @given("the mocked FlowApiClient raises ContentPolicyError")
@@ -119,7 +119,7 @@ def _mock_content_policy(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _raise(*args: Any, **kwargs: Any) -> None:
         raise ContentPolicyError(detail="empty media[]")
 
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _raise)
+    monkeypatch.setattr("supra.cli_image._run_t2i", _raise)
 
 
 @given("the mocked FlowApiClient raises WireFormatError")
@@ -127,13 +127,13 @@ def _mock_wire_format(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _raise(*args: Any, **kwargs: Any) -> None:
         raise WireFormatError(detail="unknown shape", status=200)
 
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _raise)
+    monkeypatch.setattr("supra.cli_image._run_t2i", _raise)
 
 
 @given("the mocked t2i batch runner writes one image per prompt")
 def _mock_t2i_batch_runner(monkeypatch: pytest.MonkeyPatch, batch_state: dict[str, Any]) -> None:
     async def _fake_batch(**kwargs: Any) -> list[Any]:
-        from gflow_cli.image_batch import BatchOutcome
+        from supra.image_batch import BatchOutcome
 
         prompts = list(kwargs["prompts"])
         batch_state["prompts"] = prompts
@@ -155,7 +155,7 @@ def _mock_t2i_batch_runner(monkeypatch: pytest.MonkeyPatch, batch_state: dict[st
             )
         return outcomes
 
-    monkeypatch.setattr("gflow_cli.cli_image.run_image_batch", _fake_batch)
+    monkeypatch.setattr("supra.cli_image.run_image_batch", _fake_batch)
 
 
 @given("a prompt file with 3 valid prompts, 1 blank line, and 1 comment")
@@ -171,27 +171,27 @@ def _prompt_file_with_comments(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-@when('I run "gflow image t2i a peaceful lake"')
+@when('I run "supra image t2i a peaceful lake"')
 def _run_t2i_lake(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(main, ["image", "t2i", "a peaceful lake"])
 
 
-@when('I run "gflow image t2i mountains -n 4"')
+@when('I run "supra image t2i mountains -n 4"')
 def _run_t2i_mountains_n4(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(main, ["image", "t2i", "mountains", "-n", "4"])
 
 
-@when('I run "gflow image t2i something rejected"')
+@when('I run "supra image t2i something rejected"')
 def _run_t2i_rejected(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(main, ["image", "t2i", "something rejected"])
 
 
-@when('I run "gflow image t2i wire-fail"')
+@when('I run "supra image t2i wire-fail"')
 def _run_t2i_wire_fail(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(main, ["image", "t2i", "wire-fail"])
 
 
-@when('I run "gflow image t2i p1 p2 p3 --aspect 16:9 --model image4"')
+@when('I run "supra image t2i p1 p2 p3 --aspect 16:9 --model image4"')
 def _run_t2i_multi_positional(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(
         main,
@@ -199,7 +199,7 @@ def _run_t2i_multi_positional(runner: CliRunner, cli_result_holder: dict[str, An
     )
 
 
-@when('I run "gflow image t2i --prompts-file prompts.txt"')
+@when('I run "supra image t2i --prompts-file prompts.txt"')
 def _run_t2i_prompt_file(
     runner: CliRunner, cli_result_holder: dict[str, Any], tmp_path: Path
 ) -> None:
@@ -209,7 +209,7 @@ def _run_t2i_prompt_file(
     )
 
 
-@when('I run "gflow image t2i p1 --prompts-file prompts.txt"')
+@when('I run "supra image t2i p1 --prompts-file prompts.txt"')
 def _run_t2i_multiple_sources(
     runner: CliRunner, cli_result_holder: dict[str, Any], tmp_path: Path
 ) -> None:
@@ -219,7 +219,7 @@ def _run_t2i_multiple_sources(
     )
 
 
-@when('I pipe 3 prompts into "gflow image t2i --stdin"')
+@when('I pipe 3 prompts into "supra image t2i --stdin"')
 def _run_t2i_stdin(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(
         main,
@@ -228,7 +228,7 @@ def _run_t2i_stdin(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None
     )
 
 
-@when('I run "gflow image t2i" with 51 positional prompts')
+@when('I run "supra image t2i" with 51 positional prompts')
 def _run_t2i_51_prompts(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(
         main,

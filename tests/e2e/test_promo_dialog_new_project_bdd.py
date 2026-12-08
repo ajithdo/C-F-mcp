@@ -22,8 +22,8 @@ import pytest
 from playwright.async_api import Route, async_playwright
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.transports import _ui_navigation
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports import _ui_navigation
+from supra.api.transports.ui_automation import UiAutomationTransport
 
 scenarios("../features/promo_dialog_new_project.feature")
 

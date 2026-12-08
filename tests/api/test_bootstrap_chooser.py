@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.errors import FlowAccountChooserError
+from supra.errors import FlowAccountChooserError
 
 
 def _chooser_page(url: str, row_count: int) -> tuple[MagicMock, AsyncMock]:
@@ -29,9 +29,9 @@ def _chooser_page(url: str, row_count: int) -> tuple[MagicMock, AsyncMock]:
 
 @pytest.mark.asyncio
 async def test_bootstrap_detects_chooser_and_autoselects_account(tmp_path: Path) -> None:
-    """When bootstrap hits account chooser, it clicks the row matching .gflow_account."""
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.profile_store import ACCOUNT_FILE
+    """When bootstrap hits account chooser, it clicks the row matching .supra_account."""
+    from supra.api.client import FlowApiClient
+    from supra.profile_store import ACCOUNT_FILE
 
     profile = tmp_path / "profile_p1"
     profile.mkdir()
@@ -69,9 +69,9 @@ async def test_bootstrap_chooser_absent_account_raises_flow_account_chooser_erro
     tmp_path: Path,
 ) -> None:
     """When recorded account is not found on chooser, FlowAccountChooserError is raised."""
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.errors import EXIT_CODE_MAP
-    from gflow_cli.profile_store import ACCOUNT_FILE
+    from supra.api.client import FlowApiClient
+    from supra.errors import EXIT_CODE_MAP
+    from supra.profile_store import ACCOUNT_FILE
 
     profile = tmp_path / "profile_p1"
     profile.mkdir()
@@ -111,8 +111,8 @@ async def test_bootstrap_chooser_exact_match_never_clicks_superset_account(
     only ``ryan@corp.com`` present, neither the exact data-email row nor the
     exact-text fallback may match — the handler must raise, never click.
     """
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.profile_store import ACCOUNT_FILE
+    from supra.api.client import FlowApiClient
+    from supra.profile_store import ACCOUNT_FILE
 
     profile = tmp_path / "profile_p1"
     profile.mkdir()
@@ -136,8 +136,8 @@ async def test_bootstrap_chooser_click_no_editor_raises_flow_account_chooser_err
     tmp_path: Path,
 ) -> None:
     """Click-through that never reaches the editor raises FlowAccountChooserError."""
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.profile_store import ACCOUNT_FILE
+    from supra.api.client import FlowApiClient
+    from supra.profile_store import ACCOUNT_FILE
 
     profile = tmp_path / "profile_p1"
     profile.mkdir()
@@ -162,8 +162,8 @@ async def test_bootstrap_chooser_click_no_editor_raises_flow_account_chooser_err
 @pytest.mark.asyncio
 async def test_bootstrap_rejected_browser_hop_is_not_a_chooser(tmp_path: Path) -> None:
     """The bot-rejection hop must surface as its own error, never a missing account."""
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.profile_store import ACCOUNT_FILE
+    from supra.api.client import FlowApiClient
+    from supra.profile_store import ACCOUNT_FILE
 
     profile = tmp_path / "profile_p1"
     profile.mkdir()
@@ -182,8 +182,8 @@ async def test_bootstrap_chooser_non_string_url_is_not_a_chooser(
     tmp_path: Path,
 ) -> None:
     """A mocked page whose url is not a string must not raise (probe totality)."""
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.profile_store import ACCOUNT_FILE
+    from supra.api.client import FlowApiClient
+    from supra.profile_store import ACCOUNT_FILE
 
     profile = tmp_path / "profile_p1"
     profile.mkdir()
@@ -212,8 +212,8 @@ async def test_bootstrap_chooser_landing_timeout_names_where_the_page_landed(
     chooser URL means our click never navigated at all. Without the URL those
     are one indistinguishable exit 38.
     """
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.profile_store import ACCOUNT_FILE
+    from supra.api.client import FlowApiClient
+    from supra.profile_store import ACCOUNT_FILE
 
     profile = tmp_path / "profile_p1"
     profile.mkdir()
@@ -245,14 +245,14 @@ async def test_chooser_error_message_carries_no_oauth_query_params(tmp_path: Pat
     tokens in the query, and this message is the artifact users are asked to paste into
     a GitHub issue.
 
-    Measured, not imagined: a real `gflow image t2i --profile denon82` on 2026-09-10
+    Measured, not imagined: a real `supra image t2i --profile denon82` on 2026-09-10
     exited 38 and printed
     `accounts.google.com/v3/signin/challenge/pwd?TL=ACv9tzFkh8ZJ...` together with the
     OAuth `state` and `client_id`. The raise sites now route the URL through
     `safe_page_url`, which keeps scheme+host+path and drops query+fragment.
     """
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.profile_store import ACCOUNT_FILE
+    from supra.api.client import FlowApiClient
+    from supra.profile_store import ACCOUNT_FILE
 
     profile = tmp_path / "profile_p1"
     profile.mkdir()
@@ -281,16 +281,16 @@ async def test_chooser_error_message_carries_no_oauth_query_params(tmp_path: Pat
 
 
 async def test_chooser_with_no_recorded_account_raises_and_redacts(tmp_path: Path) -> None:
-    """A profile with no `.gflow_account` file, landing on a chooser.
+    """A profile with no `.supra_account` file, landing on a chooser.
 
     This branch had no test at all — every other chooser test writes an account file
     first — which is how the line stayed uncovered while the two raise sites beside it
     were exercised. Found by SonarCloud's `new_coverage` gate on the redaction PR.
 
-    It is a real path: a profile authenticated before `.gflow_account` existed, or one
+    It is a real path: a profile authenticated before `.supra_account` existed, or one
     whose file was removed, has nothing to auto-select with.
     """
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     profile = tmp_path / "profile_p1"
     profile.mkdir()  # deliberately NO ACCOUNT_FILE

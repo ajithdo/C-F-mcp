@@ -1,10 +1,10 @@
 # HAR + DOM spike harness (agent-browser over CDP)
 
-**This is the second of gflow's two spike modes. Read [Which spike mode](#which-spike-mode)
+**This is the second of supra's two spike modes. Read [Which spike mode](#which-spike-mode)
 before writing a new capture script — the first mode is usually cheaper.**
 
 Drives a CDP-attached **real Chrome** through `agent-browser` to capture a full HAR of a
-Flow generation you trigger **by hand**. Nothing here is imported by `gflow_cli`: the
+Flow generation you trigger **by hand**. Nothing here is imported by `supra`: the
 harness adds no Node.js packages, no `node_modules`, no `package.json` and no
 `agent-browser.json` to the project. Scripts call a pinned package through:
 
@@ -19,30 +19,30 @@ all three are gitignored.
 
 | | `scripts/dev/spike_*.py` | this harness |
 |---|---|---|
-| Driver | in-process Playwright, gflow's own transport | CDP-attached real Chrome |
+| Driver | in-process Playwright, supra's own transport | CDP-attached real Chrome |
 | Who clicks | the script | **you**, by hand |
 | Sees | requests/responses the page makes while your code drives it | the complete HAR of a real user's generation |
-| Reach for it when | you can drive the surface, or want to observe gflow's own path | the driver cannot reach the surface yet, or you need ground truth for an undocumented wire |
+| Reach for it when | you can drive the surface, or want to observe supra's own path | the driver cannot reach the surface yet, or you need ground truth for an undocumented wire |
 
 Start with a `spike_*.py`. Escalate here when a capture is ambiguous or the driver cannot
 get far enough to observe anything — a hand-driven HAR is the ground truth that settles it.
 
 Worked example: `spike_migrated_character_*.py` found the migrated character portrait
-generation on `batchexecute` rpcid `ogiZ0b` (2026-09-06) by listening on gflow's own page.
+generation on `batchexecute` rpcid `ogiZ0b` (2026-09-06) by listening on supra's own page.
 
 ## Goal
 
 The questions this harness was built to answer, kept because they document the technique:
 
 1. Does CDP-attached real Chrome report `navigator.webdriver === false`?
-2. Can `agent-browser` see a logged-in Flow page when attached to a gflow profile?
+2. Can `agent-browser` see a logged-in Flow page when attached to a supra profile?
 3. Can it capture useful HAR/network evidence during a manual Flow generation?
 
 ## Prerequisites
 
 - Node/npm available for `npx`.
 - Google Chrome installed.
-- A logged-in gflow profile created with `gflow auth login --browser chrome`.
+- A logged-in supra profile created with `supra auth login --browser chrome`.
 
 ## 1. Launch Chrome With CDP
 

@@ -5,7 +5,7 @@ Feature: An @mention of a character the project lacks is refused before submit (
   that name, the run ends in a typed refusal naming the character, with nothing sent to
   Flow: `ReferenceNotFoundError` (exit 32, `charged: no`), never a raw browser timeout.
   On the direct route the project read refuses the name the same way, before any click (#1682).
-  Needs a project on flow.google.com: GFLOW_CLI_E2E_PROJECT. Costs nothing, since no
+  Needs a project on flow.google.com: SUPRA_CLI_E2E_PROJECT. Costs nothing, since no
   generation is submitted.
 
   Scenario: The CLI refuses a missing character with exit 32

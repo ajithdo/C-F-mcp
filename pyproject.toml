@@ -1,11 +1,12 @@
 [project]
-name = "gflow-cli"
+name = "supra"
 version = "0.115.0"
 description = "MCP server and CLI for Google Flow: generate Veo 3.1 and Omni video and Nano Banana and Imagen images from Claude, Cursor, Codex or the terminal."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
-authors = [{ name = "Flavio Oliva", email = "ffroliva@gmail.com" }]
+authors = [{ name = "Supra" }]
+maintainers = [{ name = "Supra (GitHub @ajithdo)" }]
 # PyPI search matches on these, and every downstream catalog copies the summary
 # above verbatim. Both previously described only image-to-video and never
 # mentioned MCP, which is half of what this package is.
@@ -69,7 +70,7 @@ dependencies = [
     "click>=8.2.0",
     "httpx>=0.27.0",
     # Upper bound is mandatory, not cosmetic. playwright is not an ordinary
-    # library here: it ships the browser driver, and 100% of gflow's product
+    # library here: it ships the browser driver, and 100% of supra's product
     # surface is automation through it, so an untested playwright minor is an
     # untested product. Observed 2026-08-03: an install that resolved 1.62.0
     # (the lockfile pinned 1.59.0, and `uv tool install <path>` ignores the
@@ -82,7 +83,7 @@ dependencies = [
     # ever been tested there.
     # Raised 1.61.0 -> 1.65.2 (#1337); the offline suite and pyright pass on it.
     # The range keeps 1.65.x patch headroom (so a CVE fix does not require a
-    # gflow release) while excluding untested minors; the patchright extra
+    # supra release) while excluding untested minors; the patchright extra
     # below pins exactly for the same reason. Raise this deliberately, after
     # live-verifying a generation on the new minor — offline tests cannot see
     # a driver-behaviour regression (`resolve-drift` in CI only smoke-imports).
@@ -98,7 +99,7 @@ dependencies = [
     # `_init_terminal` raises SystemError outright when colorama is missing.
     # That runs in the Click group callback, so a clean Windows install aborted
     # EVERY interactive command before any subcommand body (#846, 0.76.0) with
-    # a traceback that named structlog and never gflow. Nothing in the runtime
+    # a traceback that named structlog and never supra. Nothing in the runtime
     # closure supplies it — structlog keeps colorama an optional extra and rich
     # ships its own Windows console handling — and the only colorama edge in
     # uv.lock comes from pytest, a DEV dependency, which is why every developer
@@ -107,7 +108,7 @@ dependencies = [
     'colorama>=0.4.6; sys_platform == "win32"',
     "tenacity>=8.2",
     "browser-cookie3>=0.20.1",
-    # MCP server + daemon layer (gflow serve / gflow mcp).
+    # MCP server + daemon layer (supra serve / supra mcp).
     # Upper bound is mandatory, not cosmetic: the MCP SDK ships breaking
     # protocol-era changes on major bumps. 2.0.0 deleted `mcp.server.fastmcp`
     # outright, so an unbounded `mcp>=1.0.0` silently broke every fresh install
@@ -138,7 +139,7 @@ dev = [
 # Cloud storage extras — install only one at a time.
 # aiobotocore and boto3 pin conflicting botocore versions; avoid mixing [s3]
 # with any package that pulls in boto3 (AWS CLI, CDK, SAM, etc.).
-# Use pipx or a dedicated venv: pipx install 'gflow-cli[s3]'
+# Use pipx or a dedicated venv: pipx install 'supra[s3] @ git+https://github.com/ajithdo/C-F-mcp'
 gcs = [
     "universal_pathlib>=0.2.5",
     "gcsfs>=2024.2.0",
@@ -147,7 +148,7 @@ s3 = [
     "universal_pathlib>=0.2.5",
     "s3fs>=2024.2.0",
 ]
-# Video-chain extra — everything `gflow video chain` imports. PyAV decodes the
+# Video-chain extra — everything `supra video chain` imports. PyAV decodes the
 # previous clip (no system ffmpeg needed) and Pillow writes the seed JPEG; both
 # are imported at module level by media.py, so both belong here. Shipping `av`
 # alone made the documented install command produce a CLI that could not run
@@ -159,7 +160,7 @@ chain = [
 tts = ["edge-tts>=7.3.1"]
 # Patchright engine extra — opt-in, drop-in patched Playwright (Chromium) that
 # avoids the Runtime.enable CDP leak. Selected via
-# GFLOW_CLI_BROWSER_ENGINE=patchright. Ships a PATCHED Chromium driver that
+# SUPRA_CLI_BROWSER_ENGINE=patchright. Ships a PATCHED Chromium driver that
 # handles live Google session cookies/Bearer/SAPISID, so it is EXACT-pinned and
 # treated as a security-review-required bump (NOT a dependabot auto-merge) —
 # see SECURITY.md. It does not hide the headless browser (`HeadlessChrome`).
@@ -168,34 +169,24 @@ patchright = [
 ]
 
 [project.scripts]
-gflow = "gflow_cli.cli:main"
-flow = "gflow_cli.cli:main"
-# Third alias, and it earns its keep: `uvx <name>` runs the console script whose
-# name matches the *package*, so without this `uvx gflow-cli mcp run` fails with
-# uv's own "Use `uvx --from gflow-cli <EXECUTABLE-NAME>` instead" (verified against
-# 0.74.0). The MCP registry's server.json builds exactly that `uvx <identifier>`
-# command from the PyPI identifier and has no field for a differing executable
-# name, so a listing without this alias would be broken on arrival. It is also
-# what a user types first, the package being what they just installed.
-gflow-cli = "gflow_cli.cli:main"
+supra = "supra.cli:main"
+flow = "supra.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/ffroliva/gflow-cli"
-Documentation = "https://ffroliva.github.io/gflow-cli/"
-Repository = "https://github.com/ffroliva/gflow-cli"
-Changelog = "https://github.com/ffroliva/gflow-cli/blob/main/CHANGELOG.md"
-"Documentation (简体中文)" = "https://github.com/ffroliva/gflow-cli/blob/main/README.zh-CN.md"
-Issues = "https://github.com/ffroliva/gflow-cli/issues"
-Funding = "https://github.com/sponsors/ffroliva"
-"LobeHub Market" = "https://lobechat.com/discover/plugin/gflow-cli"
-"Glama" = "https://glama.ai/mcp/servers/ffroliva/gflow-cli"
+Homepage = "https://github.com/ajithdo/C-F-mcp"
+Documentation = "https://ajithdo.github.io/C-F-mcp/"
+Repository = "https://github.com/ajithdo/C-F-mcp"
+Changelog = "https://github.com/ajithdo/C-F-mcp/blob/main/CHANGELOG.md"
+"Documentation (简体中文)" = "https://github.com/ajithdo/C-F-mcp/blob/main/README.zh-CN.md"
+Issues = "https://github.com/ajithdo/C-F-mcp/issues"
+"Based on" = "https://github.com/ffroliva/gflow-cli"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/gflow_cli"]
+packages = ["src/supra"]
 
 # Scratch output never ships, whatever .gitignore says. A checkout under .worktrees/ is
 # itself matched by our .gitignore, and hatchling then drops EVERY .gitignore pattern (it
@@ -204,7 +195,7 @@ packages = ["src/gflow_cli"]
 [tool.hatch.build.targets.sdist]
 exclude = ["/tmp", "/out"]
 
-# `gflow docs` reads the pages at runtime, so they have to be IN the wheel (#861).
+# `supra docs` reads the pages at runtime, so they have to be IN the wheel (#861).
 # `force-include` + `exclude` does NOT work here -- hatchling ignores exclude patterns for
 # forced inclusions, measured 2026-09-17 at 145 leaked `superpowers/` files. The hook globs
 # `docs/*.md` instead, which ships exactly the pages and cannot drift.
@@ -227,13 +218,13 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "T20", "S"]
 ignore = ["S101", "S110", "S112"]
 
 [tool.ruff.lint.per-file-ignores]
-# Tests hold fake credentials and fixed paths, hash fixtures, and shell out to `gflow`.
+# Tests hold fake credentials and fixed paths, hash fixtures, and shell out to `supra`.
 "tests/**" = ["T20", "S105", "S106", "S107", "S108", "S324", "S603", "S607", "S608"]
 "scripts/**" = ["T20"]
 "eval/**" = ["T20"]
 # skills/ ships runnable helper tools alongside each SKILL.md; a CLI helper prints.
 "skills/**" = ["T20"]
-"plugins/gflow/skills/**" = ["T20"]  # the plugin's byte copy of skills/
+"plugins/supra/skills/**" = ["T20"]  # the plugin's byte copy of skills/
 
 # Size/complexity thresholds read by scripts/ci/check_size.py, which runs C901, PLR0915 and
 # PLR0904 on src/ against a shrink-only baseline (#1249). They are not in `select` above:
@@ -247,7 +238,7 @@ max-public-methods = 20
 
 [tool.pyright]
 include = ["src", "tests"]
-strict = ["src/gflow_cli"]
+strict = ["src/supra"]
 pythonVersion = "3.11"
 
 [tool.pytest.ini_options]
@@ -266,13 +257,13 @@ markers = [
     "unit: pure logic, no I/O (the default category)",
     "integration: real Provider plumbing with mocked HTTP",
     "containers: requires Docker daemon; opt-in via -m containers",
-    "live: hits the real Flow API — opt-in via GFLOW_LIVE=1",
+    "live: hits the real Flow API — opt-in via SUPRA_LIVE=1",
     # -----------------------------------------------------------------------
     # e2e: tests that touch the real Google Flow API / real browser sessions.
-    # Always require GFLOW_CLI_E2E_PROFILE and opt-in via -m e2e.
+    # Always require SUPRA_CLI_E2E_PROFILE and opt-in via -m e2e.
     # Use cost sub-markers for selective execution (see docs/E2E_TESTING.md).
     # -----------------------------------------------------------------------
-    "e2e: real Flow API tests; require GFLOW_CLI_E2E_PROFILE env var; opt-in via -m e2e",
+    "e2e: real Flow API tests; require SUPRA_CLI_E2E_PROFILE env var; opt-in via -m e2e",
     # Cost sub-markers (each test carries 'e2e' PLUS one or more of these):
     "e2e_auth: auth/session/health tests — zero credits, needs browser only",
     "canary: the $0 image probe the unattended nightly canary runs; pinned by tests/scripts/test_canary_selection.py",
@@ -281,17 +272,17 @@ markers = [
     "e2e_batch: batch image generation — ZERO credits; consumes more of the daily image cap",
     "e2e_data: verifies data-layer (SQLite) persistence — with e2e_image or e2e_video, or on a seeded catalog; not by itself a $0 marker",
     "e2e_scene: scene/timeline compose (Add Clip) — zero credits, no reCAPTCHA",
-    "e2e_character: Character entity create (face/body image-gen + entity patch, and the file-built --image scenarios) — ZERO credits; opt-in via GFLOW_CLI_E2E_RUN_CHARACTER",
+    "e2e_character: Character entity create (face/body image-gen + entity patch, and the file-built --image scenarios) — ZERO credits; opt-in via SUPRA_CLI_E2E_RUN_CHARACTER",
     "e2e_telemetry: usage telemetry against an installed wheel — zero credits, no browser, no Flow account",
-    "e2e_update: gflow update through real installers in tmp venvs — zero credits, no browser, no Flow account",
+    "e2e_update: supra update through real installers in tmp venvs — zero credits, no browser, no Flow account",
     "e2e_media: local media commands (video assemble, captions) against an installed wheel — zero credits, no browser, no Flow account",
-    "e2e_config: gflow config against an installed wheel — zero credits, no browser, no Flow account",
+    "e2e_config: supra config against an installed wheel — zero credits, no browser, no Flow account",
     "e2e_tts: network TTS providers with installed CLI and MCP — zero Flow credits, no browser or Flow account",
-    "e2e_audio: sound generation through ElevenLabs with installed CLI and MCP — spends provider credits, zero Flow credits; opt-in via GFLOW_CLI_E2E_RUN_AUDIO and ELEVENLABS_API_KEY",
+    "e2e_audio: sound generation through ElevenLabs with installed CLI and MCP — spends provider credits, zero Flow credits; opt-in via SUPRA_CLI_E2E_RUN_AUDIO and ELEVENLABS_API_KEY",
     "sharpit(allow_n_plus_one=False, allow_swallowed=False): per-test sharpit gate settings; inert without --sharpit",
-    "smoke: golden-path live test (image gen — ZERO credits); opt-in via GFLOW_CLI_E2E_PROFILE",
+    "smoke: golden-path live test (image gen — ZERO credits); opt-in via SUPRA_CLI_E2E_PROFILE",
     "needs_network: may reach the package index (builds, installs); exempt from the no-outbound-network test guard",
-    "engine_contract: checks gflow against each installed browser engine: locators on system Chrome (#1319) and the driver-bundle parse (#1324); opt-in via -m engine_contract, run by the engine-contract CI job",
+    "engine_contract: checks supra against each installed browser engine: locators on system Chrome (#1319) and the driver-bundle parse (#1324); opt-in via -m engine_contract, run by the engine-contract CI job",
 ]
 
 [dependency-groups]

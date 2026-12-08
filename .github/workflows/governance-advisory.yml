@@ -1,7 +1,7 @@
 name: Governance advisory
 
 # Non-blocking governance signal: classifies touched paths (material vs routine)
-# and surfaces a recommendation to run /gflow:predict + council review. It NEVER
+# and surfaces a recommendation to run /supra:predict + council review. It NEVER
 # fails the build and is NOT a required check — mirrors the reference AI-DLC
 # orchestrator's advisory-by-default risk gate. Hard enforcement (--block-on +
 # branch protection) is a conscious, documented deferral.

@@ -3,7 +3,7 @@
 This file exists as the correction to a mistake, and keeps the measurement that settled it.
 
 #739 shipped a guard asserting that `flow.google.com` "renders no '+ New project' control
-gflow can drive", raising `FlowHostMigratedError` when the cascade missed. That was an
+supra can drive", raising `FlowHostMigratedError` when the cascade missed. That was an
 **unproven negative**, generalised from a sweep of two OTHER surfaces (the project composer
 and the character editor) to a third that was never probed. A live run disproved it in one
 click: `_enter_editor` with no project id created a project on the migrated host.
@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.api.transports.ui_automation import NEW_PROJECT_SELECTORS
+from supra.api.transports.ui_automation import NEW_PROJECT_SELECTORS
 
 
 class TestNewProjectCtaAnchors:

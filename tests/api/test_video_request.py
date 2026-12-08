@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.video import (
+from supra.api.video import (
     Aspect,
     GenerateVideoRequest,
     Mode,
@@ -70,9 +70,9 @@ def test_cap_budget_counts_entities_plus_images() -> None:
 
 def test_ui_mode_field_defaults_none_and_accepts_enum() -> None:
     # #299 PR-A: the video DTO carries the requested UI arm like the image DTO
-    # (api/image.py ui_mode). None -> resolve from GFLOW_CLI_UI_MODE at the
+    # (api/image.py ui_mode). None -> resolve from SUPRA_CLI_UI_MODE at the
     # transport; never sent on the wire.
-    from gflow_cli.config import UiMode
+    from supra.config import UiMode
 
     assert GenerateVideoRequest(prompt="x").ui_mode is None
     req = GenerateVideoRequest(prompt="x", ui_mode=UiMode.CLASSIC)
@@ -84,7 +84,7 @@ def test_ui_mode_agentic_rejected_at_dto() -> None:
     # errors, but queue payloads and programmatic use reach the DTO directly —
     # a silent classic clamp there would spend credits on a render the caller
     # believes is agentic. The DTO is the every-producer backstop.
-    from gflow_cli.config import UiMode
+    from supra.config import UiMode
 
     with pytest.raises(ValueError, match="agentic"):
         GenerateVideoRequest(prompt="x", ui_mode=UiMode.AGENTIC)

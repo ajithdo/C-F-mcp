@@ -1,4 +1,4 @@
-Feature: gflow character create
+Feature: supra character create
   # Mirrors tests/cli/test_cli_character_create.py + tests/services/test_character_create_saga.py,
   # but expressed as user-facing BDD scenarios over a fully MOCKED client/recorder/saga
   # (no live Playwright — see tests/features/conftest.py tripwires).
@@ -16,7 +16,7 @@ Feature: gflow character create
 
   Scenario: happy create prints the entity id and a workflow id
     Given a mocked saga that returns a created character
-    When I run "gflow character create --project P --name X --face-prompt a face"
+    When I run "supra character create --project P --name X --face-prompt a face"
     Then the create exit code is 0
     And the output contains the created entity id
     And the output contains the created workflow id
@@ -29,6 +29,6 @@ Feature: gflow character create
 
   Scenario: a foreign workflow aborts the command without patching the entity
     Given a mocked saga that raises a foreign-workflow wire error
-    When I run "gflow character create --project P --name X --face-prompt a face"
+    When I run "supra character create --project P --name X --face-prompt a face"
     Then the create exit code is 7
     And the entity is not patched

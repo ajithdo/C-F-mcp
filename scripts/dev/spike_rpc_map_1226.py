@@ -1,6 +1,6 @@
 """#1226 spike ($0): which batchexecute rpc ids does each Flow UI action send?
 
-Opens one profile's Flow in gflow's own transport and stays up, driven by a command file
+Opens one profile's Flow in supra's own transport and stays up, driven by a command file
 (one JSON object per line) so a run can explore the UI and log the wire in the same
 browser. Every ``batchexecute`` request and reply in the context is logged as SHAPE only:
 strings become ``<uuid>``/``<url>``/``<tok>``/``<s:N>``, except enum-like tokens
@@ -16,7 +16,7 @@ Billing guard (a context route, so it sees every page's request before it leaves
 - with ``{"guard": "strict"}``: abort new ids AND the known writes (``maseQ jHPbke
   o8DA4 QI2zvc``) too: used for character create and for any delete click on an object this
   spike did not create, whose request is then "seen, not sent".
-Credits are read before and after by the operator (``gflow credits user --json``).
+Credits are read before and after by the operator (``supra credits user --json``).
 
 Pre-registered reading (written before the run):
 - An id is attributed to an action only if it appears in that action's window AND not
@@ -54,11 +54,11 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.api.transports import migrated_extend as mx
-from gflow_cli.api.transports.batchexecute import parse_frames, rpc_errors
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
+from supra.api.transports import migrated_composer as mc
+from supra.api.transports import migrated_extend as mx
+from supra.api.transports.batchexecute import parse_frames, rpc_errors
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
 
 OUT = Path("scripts/dev/_spike_out/1226")
 BILLED = {"YhhmEf", "eb1hJf", "MZZa6b", "nprQif", "ogiZ0b", "fZytfe", "SPrCad", "p0UkFb"}

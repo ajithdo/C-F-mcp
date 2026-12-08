@@ -23,14 +23,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api import image as image_api
-from gflow_cli.api import video as video_api
-from gflow_cli.api.transports import agent_only_composer as aoc
-from gflow_cli.api.transports.migrated_composer import (
+from supra.api import image as image_api
+from supra.api import video as video_api
+from supra.api.transports import agent_only_composer as aoc
+from supra.api.transports.migrated_composer import (
     IMAGE_MODEL_MENU_MATCHERS,
     VIDEO_MODEL_MENU_MATCHERS,
 )
-from gflow_cli.errors import (
+from supra.errors import (
     FlowAgentUiError,
     FlowHostMigratedError,
     TransportTimeoutError,
@@ -415,9 +415,9 @@ async def test_an_opaque_asb_image_is_named_by_its_data_media_id_and_fetched_ful
 ) -> None:
     """The src names no uuid: the id comes from `data-media-id`, the pre-existing tile is in
     the baseline by that same id, and the download URL asks for the original size."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_AGENT_CONFIRM", "account")
+    monkeypatch.setenv("SUPRA_CLI_AGENT_CONFIRM", "account")
     reset_settings()
     await _load(page, kind="image", asbImages=True, preMedia=True)
     (image,) = await aoc.run_agent_images(
@@ -431,11 +431,11 @@ async def test_an_opaque_asb_image_is_named_by_its_data_media_id_and_fetched_ful
 async def test_an_image_does_not_report_the_requested_model_as_the_rendered_one(
     page: Page, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """#1012: asked for nano-pro, Flow rendered Nano Banana 2.1, gflow reported GEM_PIX_2.
+    """#1012: asked for nano-pro, Flow rendered Nano Banana 2.1, supra reported GEM_PIX_2.
     Nothing on this composer observes the rendered model, so none is reported (as #789)."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_AGENT_CONFIRM", "account")
+    monkeypatch.setenv("SUPRA_CLI_AGENT_CONFIRM", "account")
     reset_settings()
     await _load(page, kind="image", asbImages=True)
     (image,) = await aoc.run_agent_images(
@@ -456,7 +456,7 @@ async def test_an_image_reports_the_size_of_the_file_it_downloads_not_of_the_gri
 
     from PIL import Image
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     def png(w: int, h: int) -> bytes:
         buf = io.BytesIO()
@@ -473,7 +473,7 @@ async def test_an_image_reports_the_size_of_the_file_it_downloads_not_of_the_gri
             await route.fulfill(body=body, content_type="image/png")
 
     await page.route("https://flow.google.com/asb/**", serve)
-    monkeypatch.setenv("GFLOW_CLI_AGENT_CONFIRM", "account")
+    monkeypatch.setenv("SUPRA_CLI_AGENT_CONFIRM", "account")
     reset_settings()
     await _load(page, kind="image", asbImages=True)
     (image,) = await aoc.run_agent_images(
@@ -766,9 +766,9 @@ async def test_without_a_listing_reader_an_all_asb_clip_still_times_out_1354(
 async def test_run_agent_video_reads_the_project_listing_for_an_all_asb_clip_1354(
     page: Page, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_AGENT_CONFIRM", "account")
+    monkeypatch.setenv("SUPRA_CLI_AGENT_CONFIRM", "account")
     reset_settings()
     asked: list[str] = []
 
@@ -839,7 +839,7 @@ async def test_an_asb_src_redirected_to_googlevideo_downloads(tmp_path: Any) -> 
 
 @pytest.mark.asyncio
 async def test_a_redirect_off_google_is_refused(tmp_path: Any) -> None:
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     page = _page_answering(_Resp("https://evil.example/v.mp4", 200, MP4))
     with pytest.raises(WireFormatError, match="evil.example"):
@@ -851,7 +851,7 @@ async def test_a_redirect_off_google_is_refused(tmp_path: Any) -> None:
 
 @pytest.mark.asyncio
 async def test_a_body_that_is_not_an_mp4_is_refused(tmp_path: Any) -> None:
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     page = _page_answering(_Resp("https://rr2---sn-x.googlevideo.com/v", 200, b"<html>nope"))
     with pytest.raises(WireFormatError, match="MP4"):
@@ -862,7 +862,7 @@ async def test_a_body_that_is_not_an_mp4_is_refused(tmp_path: Any) -> None:
 
 @pytest.mark.asyncio
 async def test_a_non_google_src_is_never_requested(tmp_path: Any) -> None:
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     page = MagicMock()
     with pytest.raises(WireFormatError):
@@ -920,8 +920,8 @@ async def test_a_failed_apply_discards_the_draft_instead_of_leaving_the_pane_ope
 ) -> None:
     """Review finding: an apply that fails before Save left the pane open with the run's
     unsaved radios, so the next run in the session would snapshot them as the originals."""
-    from gflow_cli.api.transports.migrated_composer import ModelMenuMatcher
-    from gflow_cli.errors import ConfigurationError
+    from supra.api.transports.migrated_composer import ModelMenuMatcher
+    from supra.errors import ConfigurationError
 
     await _load(page)
     with pytest.raises(ConfigurationError):
@@ -941,7 +941,7 @@ async def test_a_failed_apply_discards_the_draft_instead_of_leaving_the_pane_ope
 async def test_a_failed_restore_discards_the_draft_too(page: Page) -> None:
     """Review finding 1: a restore that failed mid-pane left it open, and the next run's
     snapshot took this run's values for the account's originals."""
-    from gflow_cli.errors import ConfigurationError
+    from supra.errors import ConfigurationError
 
     await _load(page)
     composer = aoc.AgentOnlyComposer()
@@ -1015,9 +1015,9 @@ async def test_account_confirm_leaves_the_radio_alone(page: Page) -> None:
 async def test_defaults_are_restored_when_generation_fails(
     page: Page, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_AGENT_CONFIRM", "account")
+    monkeypatch.setenv("SUPRA_CLI_AGENT_CONFIRM", "account")
     reset_settings()
     await _load(page, kind="image", idle=True)
     request = image_api.GenerateImageRequest(prompt="x", aspect=image_api.Aspect.SQUARE)
@@ -1034,9 +1034,9 @@ async def test_run_agent_video_reports_the_clip_early_and_returns_it(
     page: Page, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The early media id is the crash-recovery record; an async callback must be awaited."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_AGENT_CONFIRM", "account")
+    monkeypatch.setenv("SUPRA_CLI_AGENT_CONFIRM", "account")
     reset_settings()
     await _load(page, kind="video", optionEarly=True)
     seen: list[str] = []
@@ -1064,9 +1064,9 @@ async def test_untyped_error_after_first_media_names_the_clip_1761(
     page: Page, monkeypatch: pytest.MonkeyPatch, stage: str
 ) -> None:
     """#1761: once the clip appeared, an untyped failure names it, with no callback set."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_AGENT_CONFIRM", "account")
+    monkeypatch.setenv("SUPRA_CLI_AGENT_CONFIRM", "account")
     reset_settings()
     await _load(page, kind="video", optionEarly=True)
     boom = RuntimeError("collection broke")
@@ -1104,9 +1104,9 @@ async def test_a_failed_restore_is_logged_and_never_hides_the_result(
     """Credits were spent and the images exist: a restore failure is reported, not raised."""
     from structlog.testing import capture_logs
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_AGENT_CONFIRM", "account")
+    monkeypatch.setenv("SUPRA_CLI_AGENT_CONFIRM", "account")
     reset_settings()
 
     async def broken(*_: Any, **__: Any) -> None:
@@ -1130,7 +1130,7 @@ async def test_a_failed_restore_is_logged_and_never_hides_the_result(
 async def test_run_images_and_run_video_route_the_agent_only_composer_here(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.transports import migrated_composer as mc
+    from supra.api.transports import migrated_composer as mc
 
     async def agent_only(*_: Any, **__: Any) -> str:
         return "agent_only"
@@ -1169,7 +1169,7 @@ async def test_a_form_only_the_agent_composer_takes_is_not_refused_up_front(
     classic pane has no 3:4 radio. The agent-only pane does, so that refusal belongs to
     the classic composer only. Since v0.82 the classic pane has 3:4 too (#864), so the
     classic-only refusal is simulated to keep the routing guarded."""
-    from gflow_cli.api.transports import migrated_composer as mc
+    from supra.api.transports import migrated_composer as mc
 
     monkeypatch.setattr(mc, "_unported_image_form", lambda _r: "the 3:4 aspect ratio")
 
@@ -1258,12 +1258,12 @@ async def test_a_names_only_character_routed_to_the_agent_composer_is_refused(
 ) -> None:
     """The classic composer attaches a named character; the agent-only one cannot, so a
     request it is routed to refuses (exit 36) rather than billing without the character."""
-    from gflow_cli.api.transports import migrated_composer as mc
+    from supra.api.transports import migrated_composer as mc
 
     async def agent_only(*_: Any, **__: Any) -> str:
         return "agent_only"
 
-    from gflow_cli.api.transports import _mc_editor_gate
+    from supra.api.transports import _mc_editor_gate
 
     monkeypatch.setattr(mc.MigratedComposer, "ensure_editor", agent_only)
     monkeypatch.setattr(_mc_editor_gate, "AGENT_ONLY_RELOAD_WAIT_S", 0)
@@ -1428,13 +1428,13 @@ async def test_an_image_in_the_wrong_orientation_is_kept_with_its_size(
     """PREDICT mitigation 2: the directive asks for an aspect the agent may ignore. The
     run is already billed and the file is valid, so the image is kept; the aspect is
     checked on the saved file, like every other image path (#1534)."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     async def sized(*_: Any) -> tuple[int, int]:
         return size
 
     monkeypatch.setattr(aoc, "_natural_size", sized)
-    monkeypatch.setenv("GFLOW_CLI_AGENT_CONFIRM", "account")
+    monkeypatch.setenv("SUPRA_CLI_AGENT_CONFIRM", "account")
     reset_settings()
     await _load(page, kind="image")
     (image,) = await aoc.run_agent_images(

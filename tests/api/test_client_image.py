@@ -24,12 +24,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import structlog
 
-from gflow_cli import telemetry
-from gflow_cli.api.client import FlowApiClient, FlowApiError
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.api.image import Aspect, GenerateImageRequest
-from gflow_cli.config import Settings
-from gflow_cli.errors import ContentPolicyError, WafRejectionError, WireFormatError
+from supra import telemetry
+from supra.api.client import FlowApiClient, FlowApiError
+from supra.api.dto import GeneratedImage
+from supra.api.image import Aspect, GenerateImageRequest
+from supra.config import Settings
+from supra.errors import ContentPolicyError, WafRejectionError, WireFormatError
 
 # Realistic mock response distilled from samples/captured/06_batchGenerateImages.json
 _FAKE_FIFE_URL = "https://flow-content.google/image/abc-123?Expires=1778380305&Signature=XYZ"
@@ -167,7 +167,7 @@ class TestGenerateImage:
         """
         cap = structlog.testing.LogCapture()
         with patch(
-            "gflow_cli.api._flow_generation.logger",
+            "supra.api._flow_generation.logger",
             structlog.wrap_logger(None, processors=[cap]),
         ):
             extra = dataclasses.replace(_FAKE_IMAGE, media_name="media-uuid-2")
@@ -190,7 +190,7 @@ class TestGenerateImage:
         """count=1 and transport returns 1 → no extra-returned warning (negative case)."""
         cap = structlog.testing.LogCapture()
         with patch(
-            "gflow_cli.api._flow_generation.logger",
+            "supra.api._flow_generation.logger",
             structlog.wrap_logger(None, processors=[cap]),
         ):
             transport = _FakeTransport()  # default single image
@@ -396,7 +396,7 @@ class TestDownloadImage:
     ) -> None:
         """#941: the image exists and spent quota, so re-running the generation spends it
         again; the download's NetworkError must say `retryable: false`."""
-        from gflow_cli.errors import NetworkError, is_retryable
+        from supra.errors import NetworkError, is_retryable
 
         async def exhausted(*_a: object, **_k: object) -> None:
             raise NetworkError(detail="5xx on every attempt", route="cdn")
@@ -472,7 +472,7 @@ class TestDownloadImage:
         signed = "https://flow-content.google/image/abc-123?Expires=1778380305&Signature=XYZ"
         image = _make_image(fife_url=signed)
 
-        with patch("gflow_cli.api._flow_generation.routes") as mock_routes:
+        with patch("supra.api._flow_generation.routes") as mock_routes:
             await client.download_image(image, tmp_path / "out.png")
             # The redirect helper must NOT be involved.
             mock_routes.media_download_url.assert_not_called()
@@ -504,7 +504,7 @@ class TestDownloadImage:
         self, client: FlowApiClient, tmp_path: Path
     ) -> None:
         """An image download whose bytes are actually a video (an agentic
-        gflow_generate_image can have Flow's agent produce a video) must fail
+        supra_generate_image can have Flow's agent produce a video) must fail
         loud with WireFormatError, not silently save a video with a .png
         suffix (which then fails far downstream as an i2v frame)."""
         mp4 = b"\x00\x00\x00\x20ftypisom\x00\x00\x02\x00isomiso2avc1mp41"
@@ -661,7 +661,7 @@ class TestDownloadImage:
             output_dir=tmp_path / "out",
         )
 
-        with patch("gflow_cli.api._flow_generation.storage_path", side_effect=fake_storage_path):
+        with patch("supra.api._flow_generation.storage_path", side_effect=fake_storage_path):
             result = await client.download_image(
                 _make_image(),
                 client.settings.output_dir / "images" / "2026-05-28" / "abc_1.png",
@@ -800,7 +800,7 @@ class TestGenerateImageAutoCreateProject:
     ) -> None:
         """generate_image(req=...) with no project_id calls create_project once
         and delegates to the transport with the resolved id."""
-        from gflow_cli.api.dto import ProjectInfo
+        from supra.api.dto import ProjectInfo
 
         fake_project = ProjectInfo(project_id="auto-proj-42", title="auto")
         transport = _FakeTransport(images=[_FAKE_IMAGE])
@@ -818,7 +818,7 @@ class TestGenerateImageAutoCreateProject:
     ) -> None:
         """generate_images_batch(req=..., count=2) with no project_id calls
         create_project exactly once (not once per parallel shot)."""
-        from gflow_cli.api.dto import ProjectInfo
+        from supra.api.dto import ProjectInfo
 
         fake_project = ProjectInfo(project_id="auto-batch-proj", title="auto")
         call_count = 0

@@ -1,8 +1,8 @@
-"""No gflow process logs an httpx request URL (#1229 review, security).
+"""No supra process logs an httpx request URL (#1229 review, security).
 
 Constructing an ``MCPServer`` configures stdlib logging at INFO, and httpx logs every request
 at INFO as ``HTTP Request: <METHOD> <full URL>``. The direct credits read carries ``f.sid``
-and ``bl`` in its batchexecute URL, and MCP clients persist the server's stderr. gflow sets
+and ``bl`` in its batchexecute URL, and MCP clients persist the server's stderr. supra sets
 the ``httpx`` and ``httpcore`` loggers to WARNING when the package is imported.
 """
 
@@ -27,10 +27,10 @@ def test_an_mcp_server_process_never_logs_an_httpx_request_url(
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # Every gflow process imports the package (and its logger clamp) first.
-    import gflow_cli  # noqa: F401
+    # Every supra process imports the package (and its logger clamp) first.
+    import supra  # noqa: F401
 
-    MCPServer(name="probe")  # configures the root logger at INFO, as gflow's server does
+    MCPServer(name="probe")  # configures the root logger at INFO, as supra's server does
     caplog.set_level(logging.DEBUG)
     httpx_logger = logging.getLogger("httpx")
     clamped = httpx_logger.level

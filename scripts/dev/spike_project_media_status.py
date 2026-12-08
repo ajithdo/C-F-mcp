@@ -27,7 +27,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from gflow_cli.api.transports.migrated_composer import MigratedComposer  # noqa: E402
+from supra.api.transports.migrated_composer import MigratedComposer  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir  # noqa: E402, isort: skip
 

@@ -32,13 +32,13 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.image import AgentInstruction, Aspect, GenerateImageRequest, Model
-from gflow_cli.api.transports.drivers.agentic import (
+from supra.api.image import AgentInstruction, Aspect, GenerateImageRequest, Model
+from supra.api.transports.drivers.agentic import (
     _MEDIA_REDIRECT_BASE,
     AgenticFlowUiDriver,
 )
-from gflow_cli.cli import main
-from gflow_cli.errors import ContentPolicyError, FlowAgentUiError, TransportTimeoutError
+from supra.cli import main
+from supra.errors import ContentPolicyError, FlowAgentUiError, TransportTimeoutError
 from tests.fakes import AwaitableMock as MagicMock
 
 scenarios("video_agent_ui.feature")
@@ -152,9 +152,9 @@ def driver_result() -> dict[str, Any]:
 @pytest.fixture(autouse=True)
 def _isolate_profile_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Isolate profile home environment variables for testing."""
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setattr("gflow_cli.cli_video._resolve_profile", lambda profile: "default")
-    monkeypatch.setattr("gflow_cli.cli_video._make_provider_dir", lambda name: tmp_path)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setattr("supra.cli_video._resolve_profile", lambda profile: "default")
+    monkeypatch.setattr("supra.cli_video._make_provider_dir", lambda name: tmp_path)
 
 
 # ---------------------------------------------------------------------------
@@ -183,22 +183,22 @@ def _mock_forced_agent_ui(monkeypatch: pytest.MonkeyPatch) -> None:
         return False
 
     async def _dummy_project(*args: Any, **kwargs: Any) -> Any:
-        from gflow_cli.api.dto import ProjectInfo
+        from supra.api.dto import ProjectInfo
 
-        return ProjectInfo(project_id="test_project", title="gflow-t2v-scratch")
+        return ProjectInfo(project_id="test_project", title="supra-t2v-scratch")
 
     async def _empty_list(*args: Any, **kwargs: Any) -> list[Any]:
         return []
 
-    monkeypatch.setattr("gflow_cli.cli_video._resolve_profile", lambda p: "default")
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient.__aenter__", _aenter)
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient.__aexit__", _aexit)
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient.create_project", _dummy_project)
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient.generate_video", _raise)
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient.list_characters", _empty_list)
+    monkeypatch.setattr("supra.cli_video._resolve_profile", lambda p: "default")
+    monkeypatch.setattr("supra.api.client.FlowApiClient.__aenter__", _aenter)
+    monkeypatch.setattr("supra.api.client.FlowApiClient.__aexit__", _aexit)
+    monkeypatch.setattr("supra.api.client.FlowApiClient.create_project", _dummy_project)
+    monkeypatch.setattr("supra.api.client.FlowApiClient.generate_video", _raise)
+    monkeypatch.setattr("supra.api.client.FlowApiClient.list_characters", _empty_list)
 
 
-@when('I run "gflow video t2v a futuristic city"')
+@when('I run "supra video t2v a futuristic city"')
 def _run_t2v_city(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     """Invoke the CLI command to generate a video."""
     cli_result_holder["result"] = runner.invoke(main, ["video", "t2v", "a futuristic city"])
@@ -316,7 +316,7 @@ def _when_send_prompt_red_apple(driver_state: dict[str, Any]) -> None:
 
     # The configured request's count / aspect are threaded into the directive
     # at submit time (no pending driver state) — mirrors AgenticFlowUiDriver.submit_images.
-    from gflow_cli.api.transports.drivers.agentic import _ASPECT_PROMPT_LABEL
+    from supra.api.transports.drivers.agentic import _ASPECT_PROMPT_LABEL
 
     req = driver_state["request"]
     aspect = _ASPECT_PROMPT_LABEL.get(str(req.aspect))
@@ -440,11 +440,11 @@ def _given_partial_page(driver_state: dict[str, Any]) -> None:
 def _given_tiny_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     """Patch module-level timeout constants so the test runs in milliseconds."""
     monkeypatch.setattr(
-        "gflow_cli.api.transports.drivers.agentic._AWAIT_TIMEOUT_S",
+        "supra.api.transports.drivers.agentic._AWAIT_TIMEOUT_S",
         0.15,
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.drivers.agentic._POLL_INTERVAL_S",
+        "supra.api.transports.drivers.agentic._POLL_INTERVAL_S",
         0.05,
     )
 
@@ -624,7 +624,7 @@ def _then_rest_patch_dispatched_with_cards(driver_state: dict[str, Any]) -> None
     assert disabled and disabled[0]["enabled"] is False
 
 
-@when("I run \"gflow image t2i first second -i 'do X'\"")
+@when("I run \"supra image t2i first second -i 'do X'\"")
 def _run_t2i_multi_prompt_with_instructions(
     runner: CliRunner,
     cli_result_holder: dict[str, Any],

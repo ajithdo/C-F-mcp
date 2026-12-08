@@ -12,9 +12,9 @@ from mcp.shared.exceptions import MCPError
 from mcp.types import METHOD_NOT_FOUND, CancelTaskRequestParams, GetTaskRequestParams, Request
 from pydantic import TypeAdapter
 
-from gflow_cli.data.store import DataStore
-from gflow_cli.mcp.tasks_extension import TasksExtension
-from gflow_cli.worker.queue import QueueRepository
+from supra.data.store import DataStore
+from supra.mcp.tasks_extension import TasksExtension
+from supra.worker.queue import QueueRepository
 
 
 @pytest.fixture
@@ -76,7 +76,7 @@ async def test_tasks_extension_cancel_task(test_db: DataStore) -> None:
     assert updated_task.error is not None
     err = updated_task.error
     assert (err["charged"], err["next_action"], err["retryable"]) == ("no", "none", False)
-    assert err["type"] == "https://gflow-cli.dev/errors/cancelled"
+    assert err["type"] == "https://ajithdo.github.io/C-F-mcp/errors/cancelled"
     assert "status" not in err  # no invented HTTP status (was 499)
 
 
@@ -121,7 +121,7 @@ class _Raw(Request[Any, str]):
 
 
 async def _wire(mode: str, method: str, task_id: str) -> dict[str, Any]:
-    from gflow_cli.mcp.server import server
+    from supra.mcp.server import server
 
     async with Client(server, mode=mode) as client:
         session = client._session  # pyright: ignore[reportPrivateUsage]
@@ -140,7 +140,7 @@ def _leaves(group: BaseExceptionGroup[BaseException]) -> list[BaseException]:
 
 @pytest.fixture
 def served(test_db: DataStore, monkeypatch: pytest.MonkeyPatch) -> DataStore:
-    from gflow_cli.mcp import server
+    from supra.mcp import server
 
     monkeypatch.setattr(server.tasks_extension, "_data_store", test_db)
     return test_db
@@ -193,15 +193,15 @@ async def test_tasks_cancel_is_an_empty_ack_on_the_wire(
 async def test_mcp_generate_image_non_blocking(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli.mcp.tools import gflow_generate_image
+    from supra.mcp.tools import supra_generate_image
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
     (tmp_path / "home" / "profile_default").mkdir(parents=True, exist_ok=True)
-    (tmp_path / "home" / "profile_default" / ".gflow_account").write_text("user@example.com")
+    (tmp_path / "home" / "profile_default" / ".supra_account").write_text("user@example.com")
     # wait=false now runs the job in the background (#1097); this test is about the handle.
-    monkeypatch.setattr("gflow_cli.mcp.tools._run_detached", AsyncMock())
+    monkeypatch.setattr("supra.mcp.tools._run_detached", AsyncMock())
 
-    resp = await gflow_generate_image(prompt="test prompt", wait=False)
+    resp = await supra_generate_image(prompt="test prompt", wait=False)
     assert resp.get("status") == "pending"
     assert "task_id" in resp
 
@@ -210,7 +210,7 @@ async def test_mcp_generate_image_non_blocking(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["legacy", "2026-07-28"])
 async def test_tasks_cancel_then_get_on_the_wire_per_state(served: DataStore, mode: str) -> None:
-    """The MCP twin of `gflow cancel` (#1198), driven through a real client in both eras:
+    """The MCP twin of `supra cancel` (#1198), driven through a real client in both eras:
     queued and claimed-not-submitted read `cancelled` with nothing charged, a submitted job
     reads `cancelled` with the charge warning and stays so after its worker finishes, and a
     finished job is untouched."""

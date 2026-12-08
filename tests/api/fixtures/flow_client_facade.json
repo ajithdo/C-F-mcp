@@ -104,12 +104,12 @@
     "problem": {
      "charged": "no",
      "detail": "character not found: 'Kael'",
-     "docs": "gflow docs configuration",
+     "docs": "supra docs configuration",
      "next_action": "fix_input",
-     "remediation_hint": "Run `gflow character list` to see available characters.",
+     "remediation_hint": "Run `supra character list` to see available characters.",
      "route": "projectInitialData",
      "title": "Configuration error",
-     "type": "https://gflow-cli.dev/errors/configuration"
+     "type": "https://ajithdo.github.io/C-F-mcp/errors/configuration"
     },
     "raise": "ConfigurationError"
    },
@@ -274,7 +274,7 @@
     {
      "body": {
       "json": {
-       "projectTitle": "gflow-cli <Mon D, HH:MM AM>",
+       "projectTitle": "supra <Mon D, HH:MM AM>",
        "toolName": "PINHOLE"
       }
      },
@@ -292,7 +292,7 @@
     {
      "data": {
       "json": {
-       "projectTitle": "gflow-cli <Mon D, HH:MM AM>",
+       "projectTitle": "supra <Mon D, HH:MM AM>",
        "toolName": "PINHOLE"
       }
      },
@@ -344,12 +344,12 @@
     "problem": {
      "charged": "maybe",
      "detail": "video generation failed: no reason given",
-     "docs": "gflow docs errors",
+     "docs": "supra docs errors",
      "next_action": "none",
      "remediation_hint": "Check request parameters and network connection, then retry the API call.",
      "route": "batchCheckAsyncVideoGenerationStatus",
      "title": "Flow API error",
-     "type": "https://gflow-cli.dev/errors/api-error"
+     "type": "https://ajithdo.github.io/C-F-mcp/errors/api-error"
     },
     "raise": "FlowApiError"
    },
@@ -1054,13 +1054,13 @@
   "upsample_video": "async (self, *, media_id: 'str', project_id: 'str', scale: 'str | None' = '1080p', out_path: 'Path') -> 'AnyPath'"
  },
  "module_names": {
-  "FlowApiClient": "type gflow_cli.api.client.FlowApiClient",
-  "FlowApiError": "type gflow_cli.errors.FlowApiError",
+  "FlowApiClient": "type supra.api.client.FlowApiClient",
+  "FlowApiError": "type supra.errors.FlowApiError",
   "MAX_CONCAT_B64_LEN": "int 367001600",
   "MAX_IMAGE_BYTES": "int 20971520",
   "MAX_UPSAMPLE_B64_LEN": "int 52428800",
-  "ProfileLease": "type gflow_cli.profile_lease.ProfileLease",
-  "WafRejectionError": "type gflow_cli.errors.WafRejectionError",
+  "ProfileLease": "type supra.profile_lease.ProfileLease",
+  "WafRejectionError": "type supra.errors.WafRejectionError",
   "_AISANDBOX_CONTENT_TYPE": "str 'text/plain;charset=UTF-8'",
   "_default_project_title": "function _default_project_title() -> 'str'",
   "_extract_provider_error_message": "function _extract_provider_error_message(body_text: 'str') -> 'str | None'",

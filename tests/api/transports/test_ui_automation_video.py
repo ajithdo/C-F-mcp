@@ -13,14 +13,14 @@ from unittest.mock import AsyncMock, patch
 import pytest
 import structlog
 
-from gflow_cli.api.transports._video_common import (
+from supra.api.transports._video_common import (
     _CONTEXT_INCLUDE_TIER_NAMES,
     _INCLUDE_BUTTON_TIER_NAMES,
     UPLOAD_MEDIA_BUTTON,
 )
-from gflow_cli.api.transports.migrated_composer import _duration
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.transports.migrated_composer import _duration
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports.ui_automation_video import (
     _PICKER_PROJECT_OPTION_MATCH_JS,
     _PICKER_PROJECT_TRIGGER_ACTIVE_JS,
     ADD_MEDIA_BUTTON,
@@ -38,8 +38,8 @@ from gflow_cli.api.transports.ui_automation_video import (
     VideoGenerationMixin,
     _upload_rejection_message,
 )
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel, VideoStatus
-from gflow_cli.errors import (
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel, VideoStatus
+from supra.errors import (
     EXIT_CODE_MAP,
     AuthExpiredError,
     TransportTimeoutError,
@@ -275,7 +275,7 @@ class TestProbeSelectorCascade:
 class TestSwitchToVideoMode:
     @pytest.mark.asyncio
     async def test_opens_dropdown_then_clicks_video_tab(self) -> None:
-        from gflow_cli.api.transports import ui_automation_video as mod
+        from supra.api.transports import ui_automation_video as mod
 
         trigger = mod.MODE_SWITCH_TRIGGER_SELECTORS[0]
         video_tab = mod.VIDEO_TAB_IN_MENU_SELECTORS[0]
@@ -293,7 +293,7 @@ class TestSwitchToVideoMode:
 
     @pytest.mark.asyncio
     async def test_raises_when_video_tab_missing(self) -> None:
-        from gflow_cli.api.transports import ui_automation_video as mod
+        from supra.api.transports import ui_automation_video as mod
 
         page = _cascade_page({mod.MODE_SWITCH_TRIGGER_SELECTORS[0]})
         with pytest.raises(UiSelectorDriftError, match="Video tab") as info:
@@ -313,7 +313,7 @@ class TestSwitchToVideoMode:
 class TestWaitVideoEditorReady:
     @pytest.mark.asyncio
     async def test_returns_when_anchor_visible(self) -> None:
-        from gflow_cli.api.transports import ui_automation_video as mod
+        from supra.api.transports import ui_automation_video as mod
 
         page = _cascade_page({mod._EDITOR_READY_ANCHOR})
         await VideoGenerationMixin._wait_video_editor_ready(page)  # must not raise
@@ -371,8 +371,8 @@ class TestSetOutputCountOne:
 class TestSelectVideoModel:
     @pytest.mark.asyncio
     async def test_clicks_trigger_then_option(self) -> None:
-        from gflow_cli.api.transports import ui_automation_video as mod
-        from gflow_cli.api.video import VideoModel
+        from supra.api.transports import ui_automation_video as mod
+        from supra.api.video import VideoModel
 
         trig = mod.MODEL_PICKER_TRIGGER
         opt = mod.VIDEO_MODEL_OPTION_SELECTORS[VideoModel.VEO_3_1_FAST]
@@ -389,8 +389,8 @@ class TestSelectVideoModel:
         CHARGED CREDITS for that tier. We only reach here when a model was
         explicitly requested, so there is nothing to legitimately fall back to.
         """
-        from gflow_cli.api.video import VideoModel
-        from gflow_cli.errors import VideoModelSelectionError
+        from supra.api.video import VideoModel
+        from supra.errors import VideoModelSelectionError
 
         page = _cascade_page(set())
         with pytest.raises(VideoModelSelectionError):
@@ -400,9 +400,9 @@ class TestSelectVideoModel:
 
     @pytest.mark.asyncio
     async def test_missing_option_escapes_to_recover_then_refuses(self) -> None:
-        from gflow_cli.api.transports import ui_automation_video as mod
-        from gflow_cli.api.video import VideoModel
-        from gflow_cli.errors import VideoModelSelectionError
+        from supra.api.transports import ui_automation_video as mod
+        from supra.api.video import VideoModel
+        from supra.errors import VideoModelSelectionError
 
         # trigger visible but the option is not -> Escape closes the stray menu,
         # and the run is refused rather than generating on the wrong tier.
@@ -432,7 +432,7 @@ class TestSelectVideoDuration:
         # #288: --duration is always explicit at this point (the classic driver
         # guards on request.duration is not None) — a silent 4->8 substitution
         # corrupts downstream timeline math, so a probe miss must fail fast.
-        from gflow_cli.errors import UiSelectorDriftError
+        from supra.errors import UiSelectorDriftError
 
         page = _cascade_page(set())
         with pytest.raises(UiSelectorDriftError) as exc_info:
@@ -444,7 +444,7 @@ class TestSelectVideoDuration:
 
     @pytest.mark.asyncio
     async def test_missing_duration_tab_captures_screenshot(self, tmp_path: Path) -> None:
-        from gflow_cli.errors import UiSelectorDriftError
+        from supra.errors import UiSelectorDriftError
 
         page = _cascade_page(set())
         with pytest.raises(UiSelectorDriftError) as exc_info:
@@ -456,7 +456,7 @@ class TestSelectVideoDuration:
 class TestRunStage:
     """`_run_stage` converts a wedged UI stage into a fast, named error.
 
-    The bug: `gflow video i2v` hung SILENTLY after `frame_attached` — browser
+    The bug: `supra video i2v` hung SILENTLY after `frame_attached` — browser
     alive, no error, no further log line — because a Playwright call stopped
     honouring its own per-probe deadline, so no inner timeout ever fired.
     """
@@ -502,7 +502,7 @@ class TestRunStage:
         async def _hang() -> None:
             await asyncio.sleep(10)
 
-        from gflow_cli.api.transports import ui_automation_video as mod
+        from supra.api.transports import ui_automation_video as mod
 
         with patch.object(mod, "STAGE_TIMEOUT_SHOT_S", 0.05):
             with pytest.raises(TransportTimeoutError):
@@ -554,8 +554,8 @@ class TestSetOutputCount:
 class TestSelectVideoAspect:
     @pytest.mark.asyncio
     async def test_clicks_the_landscape_tab(self) -> None:
-        from gflow_cli.api.transports import ui_automation_video as mod
-        from gflow_cli.api.video import Aspect
+        from supra.api.transports import ui_automation_video as mod
+        from supra.api.video import Aspect
 
         sel = mod.VIDEO_ASPECT_TAB_SELECTORS[Aspect.LANDSCAPE][0]
         page = _cascade_page({sel})
@@ -564,7 +564,7 @@ class TestSelectVideoAspect:
 
     @pytest.mark.asyncio
     async def test_missing_aspect_tab_is_non_fatal(self) -> None:
-        from gflow_cli.api.video import Aspect
+        from supra.api.video import Aspect
 
         page = _cascade_page(set())
         await VideoGenerationMixin._select_video_aspect(page, Aspect.PORTRAIT)  # must not raise
@@ -606,8 +606,8 @@ def _stub_video_helpers(monkeypatch: pytest.MonkeyPatch, *, generate_resp: dict)
     )
     # #299: generate_video binds its driver via the mode-policy factory; stub
     # the bind to a real classic driver so no DOM probing hits the mock page.
-    from gflow_cli.api.transports.drivers import factory
-    from gflow_cli.api.transports.drivers.classic import ClassicFlowUiDriver
+    from supra.api.transports.drivers import factory
+    from supra.api.transports.drivers.classic import ClassicFlowUiDriver
 
     async def _bind_classic(page, *, ui_mode, transport):  # type: ignore[no-untyped-def]  # noqa: ARG001
         return ClassicFlowUiDriver(transport=transport)
@@ -631,7 +631,7 @@ class TestGenerateVideoGuards:
         the pre-submit rejection this replaces is gone. Reinstating it would
         make this raise instead of returning the requested model.
         """
-        from gflow_cli.api.video import VideoModel
+        from supra.api.video import VideoModel
 
         req = GenerateVideoRequest(
             prompt="rise up",
@@ -650,7 +650,7 @@ class TestGenerateVideoGuards:
         """Start-only i2v with omni-flash is ACCEPTED: the 2026-08-03
         route-aborted re-capture (refs #125) proved Flow now routes it to the
         StartImage endpoint with the frame bound."""
-        from gflow_cli.api.video import VideoModel
+        from supra.api.video import VideoModel
 
         transport = UiAutomationTransport()
         transport._page = _mock_async_page()
@@ -689,7 +689,7 @@ class TestGenerateVideoGuards:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Guard is i2v-only: t2v + omni-flash is a valid combination."""
-        from gflow_cli.api.video import VideoModel
+        from supra.api.video import VideoModel
 
         transport = UiAutomationTransport()
         transport._page = _mock_async_page()
@@ -767,7 +767,7 @@ class TestGenerateVideoGuards:
         VideoGenerationMixin._attach_frame.assert_awaited()  # type: ignore[attr-defined]
         # model=None i2v must default to the interpolation-capable model and
         # call _select_video_model with required=True (issue #125).
-        from gflow_cli.api.video import I2V_DEFAULT_MODEL
+        from supra.api.video import I2V_DEFAULT_MODEL
 
         select_call = cast("Any", VideoGenerationMixin._select_video_model)
         select_call.assert_awaited()
@@ -831,7 +831,7 @@ class TestGenerateVideoOrchestration:
         sits AFTER routing: the same entry point serves flow.google.com, which does
         drive the radio (a guard at the entry blocked it, measured live).
         """
-        from gflow_cli.errors import ConfigurationError
+        from supra.errors import ConfigurationError
 
         transport = UiAutomationTransport()
         transport._page = _mock_async_page()
@@ -882,7 +882,7 @@ class TestGenerateVideoOrchestration:
         monkeypatch.setattr(transport, "_enter_editor", AsyncMock())
         monkeypatch.setattr(transport, "_send_prompt", AsyncMock())
         _stub_video_helpers(monkeypatch, generate_resp={"status": 401, "url": _T2V_URL, "body": {}})
-        from gflow_cli.errors import AuthExpiredError
+        from supra.errors import AuthExpiredError
 
         with pytest.raises(AuthExpiredError):
             await transport.generate_video(request=GenerateVideoRequest(prompt="x"))
@@ -896,7 +896,7 @@ class TestGenerateVideoOrchestration:
         monkeypatch.setattr(transport, "_enter_editor", AsyncMock())
         monkeypatch.setattr(transport, "_send_prompt", AsyncMock())
         _stub_video_helpers(monkeypatch, generate_resp={"status": 403, "url": _T2V_URL, "body": {}})
-        from gflow_cli.errors import WafRejectionError
+        from supra.errors import WafRejectionError
 
         with pytest.raises(WafRejectionError):
             await transport.generate_video(request=GenerateVideoRequest(prompt="x"))
@@ -909,7 +909,7 @@ class TestGenerateVideoOrchestration:
         monkeypatch.setattr(transport, "_enter_editor", AsyncMock())
         monkeypatch.setattr(transport, "_send_prompt", AsyncMock())
         _stub_video_helpers(monkeypatch, generate_resp={"status": 500, "url": _T2V_URL, "body": {}})
-        from gflow_cli.errors import WireFormatError
+        from supra.errors import WireFormatError
 
         with pytest.raises(WireFormatError):
             await transport.generate_video(request=GenerateVideoRequest(prompt="x"))
@@ -927,7 +927,7 @@ class TestGenerateVideoOrchestration:
             monkeypatch,
             generate_resp={"status": 200, "url": _T2V_URL, "body": {"media": []}},
         )
-        from gflow_cli.errors import WireFormatError
+        from supra.errors import WireFormatError
 
         with pytest.raises(WireFormatError):
             await transport.generate_video(request=GenerateVideoRequest(prompt="x"))
@@ -964,10 +964,10 @@ class TestDownloadVideo:
         """#1003 control: the labs arm writes to the cloud ``storage_uri`` when set —
         the behaviour the migrated arms now share through ``_save_clip``."""
         pytest.importorskip("upath")
-        from gflow_cli.storage import is_cloud_path
+        from supra.storage import is_cloud_path
 
         transport = UiAutomationTransport()
-        transport._storage_uri = "memory://b1003-labs/gflow/"
+        transport._storage_uri = "memory://b1003-labs/supra/"
         fake_page = MagicMock()
         fake_resp = AsyncMock()
         fake_resp.status = 200
@@ -989,8 +989,8 @@ class TestDownloadVideo:
         """#1003: once Flow has billed the clip, a bucket write that fails (bad creds,
         missing bucket) must say so with the media id and the free recovery command —
         MediaDownloadError is also what makes the recorder mark the asset generated."""
-        from gflow_cli.api.transports import _video_network as uav
-        from gflow_cli.errors import MediaDownloadError
+        from supra.api.transports import _video_network as uav
+        from supra.errors import MediaDownloadError
 
         async def _denied(_target: object, _data: bytes) -> None:
             raise PermissionError("AccessDenied")
@@ -1004,7 +1004,7 @@ class TestDownloadVideo:
             await transport._save_clip("m-1003", b"mp4", tmp_path)
 
         assert caught.value.media_id == "m-1003"
-        assert "gflow data download m-1003" in str(caught.value.remediation_hint)
+        assert "supra data download m-1003" in str(caught.value.remediation_hint)
         assert "PermissionError" in str(caught.value.detail)
 
     @pytest.mark.asyncio
@@ -1025,7 +1025,7 @@ class TestDownloadVideo:
         download it cannot use ``max_redirects=0`` to keep the chain honest. It checks
         where the chain landed instead: an open redirect on Flow's side must not get its
         bytes written to disk (#895)."""
-        from gflow_cli.errors import WireFormatError
+        from supra.errors import WireFormatError
 
         transport = UiAutomationTransport()
 
@@ -1045,8 +1045,8 @@ class TestDownloadVideo:
     async def test_download_video_raises_on_http_error(self, tmp_path: Path) -> None:
         """#941 part 2: a non-2xx signed-URL answer is a failed download of a billed clip
         (MediaDownloadError, exit 6, names the clip), not a wire fault."""
-        from gflow_cli.errors import MediaDownloadError, is_retryable
-        from gflow_cli.errors import exit_code_for as _exit_code_for
+        from supra.errors import MediaDownloadError, is_retryable
+        from supra.errors import exit_code_for as _exit_code_for
 
         transport = UiAutomationTransport()
 
@@ -1068,7 +1068,7 @@ class TestGenerateVideoReturnType:
         """generate_video must declare VideoResult as return type."""
         import typing
 
-        from gflow_cli.api.video import VideoResult
+        from supra.api.video import VideoResult
 
         transport = UiAutomationTransport()
         try:
@@ -1213,7 +1213,7 @@ def _select_model_page(*, option_visible_on_attempt: int | None) -> MagicMock:
     always visible; the model OPTION becomes visible only on
     `option_visible_on_attempt` (1-based trigger click). None => never visible.
     """
-    from gflow_cli.api.transports import ui_automation_video as mod
+    from supra.api.transports import ui_automation_video as mod
 
     trigger_sel = mod.MODEL_PICKER_TRIGGER
     option_sel = mod.VIDEO_MODEL_OPTION_SELECTORS[mod.VideoModel.VEO_3_1_LITE]
@@ -1269,7 +1269,7 @@ class TestSelectVideoModelRequired:
     async def test_required_raises_when_option_never_found(self) -> None:
         """Issue #125 Layer 1: a model-option miss is FATAL — raise rather than
         let Flow fall back to omni-flash -> T2V."""
-        from gflow_cli.errors import VideoModelSelectionError
+        from supra.errors import VideoModelSelectionError
 
         page = _select_model_page(option_visible_on_attempt=None)
         with pytest.raises(VideoModelSelectionError, match="#125"):
@@ -1286,7 +1286,7 @@ class TestSelectVideoModelRequired:
         function is only reached when a model was explicitly requested, so a miss
         has no defensible fallback. The `required` flag is gone entirely.
         """
-        from gflow_cli.errors import VideoModelSelectionError
+        from supra.errors import VideoModelSelectionError
 
         page = _select_model_page(option_visible_on_attempt=None)
         with pytest.raises(VideoModelSelectionError):
@@ -1858,8 +1858,8 @@ class TestAssertEntitiesAttached:
         }
 
     def test_backstop_raises_when_entity_missing_from_payload(self) -> None:
-        from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
-        from gflow_cli.errors import WireFormatError
+        from supra.api.transports.ui_automation_video import VideoGenerationMixin
+        from supra.errors import WireFormatError
 
         captured = {
             "url": "video:batchAsyncGenerateVideoReferenceImages",
@@ -1871,7 +1871,7 @@ class TestAssertEntitiesAttached:
             VideoGenerationMixin._assert_entities_attached(captured, expected=["ent-1"])
 
     def test_backstop_passes_on_live_response_shape(self) -> None:
-        from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
+        from supra.api.transports.ui_automation_video import VideoGenerationMixin
 
         # should NOT raise — entity echoed at the real response path.
         VideoGenerationMixin._assert_entities_attached(
@@ -1879,7 +1879,7 @@ class TestAssertEntitiesAttached:
         )
 
     def test_backstop_accepts_request_shape_fallback(self) -> None:
-        from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
+        from supra.api.transports.ui_automation_video import VideoGenerationMixin
 
         # request-body shape (referenceEntities) is also accepted.
         captured = {"body": {"requests": [{"referenceEntities": [{"entityId": "ent-1"}]}]}}
@@ -1889,8 +1889,8 @@ class TestAssertEntitiesAttached:
         """Issue #174: an attach miss on the new library UI must point the
         user at the tracking issue (typed-error remediation hint) and tag
         the surface in the discovery payload."""
-        from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
-        from gflow_cli.errors import WireFormatError
+        from supra.api.transports.ui_automation_video import VideoGenerationMixin
+        from supra.errors import WireFormatError
 
         captured = {"body": {"media": [{"mediaMetadata": {"requestData": {}}}]}}
         with pytest.raises(WireFormatError) as exc_info:
@@ -2237,7 +2237,7 @@ _PROJECT_URL_287 = f"https://labs.google/fx/tools/flow/project/{_PROJECT_ID_287}
 class TestPickerProjectSync:
     """#287 CONFIRMED (live round 2): the media picker's library component has
     its OWN project selection — the dump showed the library on an old test
-    project (`gflow-cli t2i`, 16 tiles, `target_project_in_dialog: false`)
+    project (`supra t2i`, 16 tiles, `target_project_in_dialog: false`)
     while `--project` had only navigated the EDITOR. The trigger is a Radix
     `ProjectDropdownSubTrigger` (aria-haspopup='menu', submenu semantics,
     portal-rendered options), the menu options render project NAMES (not
@@ -2506,7 +2506,7 @@ class TestPickerProjectSync:
         portal_state = {
             "child_elements": 42,
             "tag_histogram": {"div": 30, "a": 6, "span": 6},
-            "inner_html": "<div class='ScrollArea'><a href='/project/other'>gflow-cli t2i</a>",
+            "inner_html": "<div class='ScrollArea'><a href='/project/other'>supra t2i</a>",
         }
 
         def _eval(js: str, *args: object) -> object:
@@ -2546,7 +2546,7 @@ class TestPickerProjectSync:
         """The picker menu shows project NAMES; the CLI only knows the UUID.
         The name is resolved from the live page's raw signals (an element
         referencing the project id, e.g. an href — reflects renames, works
-        for projects not created by gflow)."""
+        for projects not created by supra)."""
         page = _mock_async_page()
         page.evaluate = AsyncMock(
             return_value={"title": "", "href_text": "Chalkboard Spike", "class_text": ""}
@@ -2577,8 +2577,8 @@ class TestPickerProjectSync:
         assert strip("Chalkboard Spike | Flow") == "Chalkboard Spike"
         assert strip("Flow - Chalkboard Spike") == "Chalkboard Spike"
         # Live round 5: the REAL observed pattern is a 'Google Flow - ' prefix.
-        assert strip("Google Flow - gflow-cli t2i") == "gflow-cli t2i"
-        assert strip("gflow-cli t2i - Google Flow") == "gflow-cli t2i"
+        assert strip("Google Flow - supra t2i") == "supra t2i"
+        assert strip("supra t2i - Google Flow") == "supra t2i"
         assert strip("Chalkboard Spike") == "Chalkboard Spike"  # raw fallback
 
     def test_trigger_active_probe_matches_name_by_contains(self) -> None:
@@ -2620,16 +2620,16 @@ class TestPickerProjectSync:
     @pytest.mark.asyncio
     async def test_resolver_rejects_branding_only_title(self) -> None:
         """A title that is ONLY Flow branding must never become the candidate
-        name — 'flow' as a contains-match would hit 'gflow-cli i2i' and click
+        name — 'flow' as a contains-match would hit 'supra i2i' and click
         the wrong project. Falls through to the href tier."""
         page = _mock_async_page()
         page.evaluate = AsyncMock(
-            return_value={"title": "Flow", "href_text": "gflow-cli i2i", "class_text": ""}
+            return_value={"title": "Flow", "href_text": "supra i2i", "class_text": ""}
         )
 
         name = await VideoGenerationMixin._resolve_project_name(page, _PROJECT_ID_287)
 
-        assert name == "gflow-cli i2i"
+        assert name == "supra i2i"
 
     @pytest.mark.asyncio
     async def test_resolver_unresolved_reports_raw_title(
@@ -2652,7 +2652,7 @@ class TestPickerProjectSync:
     async def test_sync_project_name_override_beats_resolution(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """`--project-name` / GFLOW_CLI_PROJECT_NAME is the highest-precedence
+        """`--project-name` / SUPRA_CLI_PROJECT_NAME is the highest-precedence
         name source — the user-supplied display name is used verbatim and the
         page resolver is not even consulted."""
         ensure = AsyncMock()
@@ -3392,7 +3392,7 @@ class TestAttachI2VFramesRefIdRouting:
     async def test_ref_ids_route_to_attach_frame_by_media_id(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from gflow_cli.api.video import GenerateVideoRequest, Mode
+        from supra.api.video import GenerateVideoRequest, Mode
 
         by_id = AsyncMock()
         local = AsyncMock()
@@ -3435,7 +3435,7 @@ class TestAttachI2VFramesRefIdRouting:
     ) -> None:
         """#287 round 5: `--project-name` rides the request into the frame-ref
         attach, where the picker project-menu match consumes it."""
-        from gflow_cli.api.video import GenerateVideoRequest, Mode
+        from supra.api.video import GenerateVideoRequest, Mode
 
         by_id = AsyncMock()
         monkeypatch.setattr(VideoGenerationMixin, "_attach_frame_by_media_id", by_id)
@@ -3455,7 +3455,7 @@ class TestUploadRejectionTypedError:
     async def test_http_400_raises_media_upload_rejected_error(self, tmp_path: Path) -> None:
         from types import SimpleNamespace
 
-        from gflow_cli.errors import MediaUploadRejectedError
+        from supra.errors import MediaUploadRejectedError
 
         handlers: dict[str, Any] = {}
         page = MagicMock()
@@ -3600,7 +3600,7 @@ class TestSelectVideoDurationLocale:
     async def test_only_resolution_siblings_is_a_drift_miss(
         self, page: Any, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        import gflow_cli.api.transports._video_editor_mode as editor_mode
+        import supra.api.transports._video_editor_mode as editor_mode
 
         monkeypatch.setattr(editor_mode, "_PROBE_TIMEOUT_MS", 100)
         await page.set_content(_DURATION_TABS_HTML.format(tabs=_tabs("480p", "4K")))
@@ -3616,7 +3616,7 @@ class TestCaptureDebugScreenshotFailure:
         """#283 follow-up (observed live 2026-07-11): when page.screenshot
         raises, the function reported a path that was never written — error
         messages then pointed users at a nonexistent file."""
-        from gflow_cli.api.transports.ui_automation_video import _capture_debug_screenshot
+        from supra.api.transports.ui_automation_video import _capture_debug_screenshot
 
         page = MagicMock()
         page.screenshot = AsyncMock(side_effect=RuntimeError("target closed"))
@@ -3628,7 +3628,7 @@ class TestCaptureDebugScreenshotFailure:
     async def test_image_module_copy_also_returns_none_on_failure(self, tmp_path: Path) -> None:
         # The function is duplicated in _ui_common.py (circular-import
         # discipline) — the failure-path fix must hold in BOTH copies.
-        from gflow_cli.api.transports.ui_automation import (
+        from supra.api.transports.ui_automation import (
             _capture_debug_screenshot as ua_capture,
         )
 
@@ -3830,8 +3830,8 @@ class TestVideoUiModePolicy:
     async def test_labs_credit_refusal_waits_for_the_post_hop_route(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from gflow_cli.api.transports import _mc_common, migrated_composer
-        from gflow_cli.api.video import VideoResult
+        from supra.api.transports import _mc_common, migrated_composer
+        from supra.api.video import VideoResult
 
         transport = self._transport(monkeypatch)
         transport._page.url = "https://labs.google/fx/tools/flow/project/p"
@@ -3841,7 +3841,7 @@ class TestVideoUiModePolicy:
         monkeypatch.setattr(transport, "_park_composer_page", AsyncMock())
         monkeypatch.setattr(_mc_common, "migrated_can_serve", lambda *_: False)
         route = MagicMock(side_effect=["labs", "migrated"])
-        monkeypatch.setattr("gflow_cli.api.transports.ui_automation_video.migrated_route", route)
+        monkeypatch.setattr("supra.api.transports.ui_automation_video.migrated_route", route)
         run = AsyncMock(
             return_value=VideoResult(
                 status=VideoStatus(media_id="m", status="MEDIA_GENERATION_STATUS_SUCCESSFUL"),
@@ -3864,12 +3864,12 @@ class TestVideoUiModePolicy:
     async def test_labs_route_still_refuses_a_cap_without_a_quote(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from gflow_cli.errors import CreditCapExceededError
+        from supra.errors import CreditCapExceededError
 
         transport = self._transport(monkeypatch)
         monkeypatch.setattr(transport, "_dismiss_blocking_overlays", AsyncMock())
         route = MagicMock(side_effect=["labs", "labs"])
-        monkeypatch.setattr("gflow_cli.api.transports.ui_automation_video.migrated_route", route)
+        monkeypatch.setattr("supra.api.transports.ui_automation_video.migrated_route", route)
         with pytest.raises(CreditCapExceededError) as caught:
             await transport.generate_video(
                 request=GenerateVideoRequest(prompt="x", max_credits=2),
@@ -3883,9 +3883,9 @@ class TestVideoUiModePolicy:
     async def test_binds_classic_via_policy_after_editor_mount(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from gflow_cli.api.transports.drivers import factory
-        from gflow_cli.api.transports.drivers.classic import ClassicFlowUiDriver
-        from gflow_cli.config import UiMode
+        from supra.api.transports.drivers import factory
+        from supra.api.transports.drivers.classic import ClassicFlowUiDriver
+        from supra.config import UiMode
 
         transport = self._transport(monkeypatch)
         order: list[str] = []
@@ -3921,9 +3921,9 @@ class TestVideoUiModePolicy:
     async def test_unreachable_arm_aborts_before_submit(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from gflow_cli.api.transports.drivers import factory
-        from gflow_cli.config import UiMode
-        from gflow_cli.errors import UiModeUnavailableError
+        from supra.api.transports.drivers import factory
+        from supra.config import UiMode
+        from supra.errors import UiModeUnavailableError
 
         transport = self._transport(monkeypatch)
         monkeypatch.setattr(
@@ -3944,10 +3944,10 @@ class TestVideoUiModePolicy:
         monkeypatch: pytest.MonkeyPatch,
         install_log_capture: structlog.testing.LogCapture,
     ) -> None:
-        import gflow_cli.config as config_mod
-        from gflow_cli.api.transports.drivers import factory
-        from gflow_cli.api.transports.drivers.classic import ClassicFlowUiDriver
-        from gflow_cli.config import UiMode
+        import supra.config as config_mod
+        from supra.api.transports.drivers import factory
+        from supra.api.transports.drivers.classic import ClassicFlowUiDriver
+        from supra.config import UiMode
 
         transport = self._transport(monkeypatch)
         monkeypatch.setattr(config_mod, "resolve_ui_mode", lambda _cli: UiMode.AGENTIC)
@@ -3973,10 +3973,10 @@ class TestVideoUiModePolicy:
     async def test_request_classic_threads_without_env_resolve(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        import gflow_cli.config as config_mod
-        from gflow_cli.api.transports.drivers import factory
-        from gflow_cli.api.transports.drivers.classic import ClassicFlowUiDriver
-        from gflow_cli.config import UiMode
+        import supra.config as config_mod
+        from supra.api.transports.drivers import factory
+        from supra.api.transports.drivers.classic import ClassicFlowUiDriver
+        from supra.config import UiMode
 
         transport = self._transport(monkeypatch)
 

@@ -10,20 +10,24 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import telemetry, update_check
-from gflow_cli.cli import main
+from supra import telemetry, telemetry_upload, update_check
+from supra.cli import main
 
 
 @pytest.fixture(autouse=True)
 def _tele_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY", raising=False)
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
     monkeypatch.delenv("CI", raising=False)
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     home.mkdir(exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(update_check, "_in_ci", lambda: False)
+    # The shipped build has no collector; these tests exercise the upload path itself.
+    monkeypatch.setattr(
+        telemetry_upload, "_ENDPOINT", "https://telemetry.example.invalid/v1/report"
+    )
     monkeypatch.setattr(update_check, "_installed_from_index", lambda: True)
     monkeypatch.setenv("TZ", "America/New_York")
     monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
@@ -55,7 +59,7 @@ def test_notice_not_seen_means_no_upload(tmp_path: Path) -> None:
 
 
 def test_notice_seen_means_upload_is_enabled_by_default(tmp_path: Path) -> None:
-    _enable_upload(tmp_path / "gflow_home")
+    _enable_upload(tmp_path / "supra_home")
     assert telemetry.uploads_enabled()
 
 
@@ -188,12 +192,12 @@ def test_timezone_env_precedes_windows_registry(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_consent_region_blocks_upload_until_consent(monkeypatch: pytest.MonkeyPatch) -> None:
-    home = Path.cwd() / "gflow_home"
+    home = Path.cwd() / "supra_home"
     _enable_upload(home)
     monkeypatch.setattr(telemetry, "consent_region", lambda: True)
     assert (
         telemetry.upload_disabled_reason()
-        == "consent needed in your region: run gflow telemetry on"
+        == "consent needed in your region: run supra telemetry on"
     )
     telemetry.set_consent()
     assert telemetry.uploads_enabled()
@@ -210,7 +214,7 @@ def test_consent_region_keeps_counting_local_without_consent(
 def test_on_and_off_persist_consent_only_in_consent_region(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    home = Path.cwd() / "gflow_home"
+    home = Path.cwd() / "supra_home"
     monkeypatch.setattr(telemetry, "consent_region", lambda: True)
     telemetry.set_opted_out(True)
     result = CliRunner().invoke(main, ["telemetry", "on"])
@@ -231,7 +235,7 @@ def test_on_does_not_write_consent_outside_consent_region(
     monkeypatch.setattr(telemetry, "consent_region", lambda: False)
     result = CliRunner().invoke(main, ["telemetry", "on"])
     assert result.exit_code == 0, result.output
-    assert not (Path.cwd() / "gflow_home" / "telemetry.consent").exists()
+    assert not (Path.cwd() / "supra_home" / "telemetry.consent").exists()
 
 
 def test_eu_notice_is_selected_and_mentions_explicit_consent(
@@ -246,24 +250,24 @@ def test_eu_notice_is_selected_and_mentions_explicit_consent(
 
 
 def test_telemetry_status_shows_consent_reason(monkeypatch: pytest.MonkeyPatch) -> None:
-    home = Path.cwd() / "gflow_home"
+    home = Path.cwd() / "supra_home"
     _enable_upload(home)
     monkeypatch.setattr(telemetry, "consent_region", lambda: True)
     result = CliRunner().invoke(main, ["telemetry", "status"])
     assert result.exit_code == 0, result.output
-    assert "Upload: off (consent needed in your region: run gflow telemetry on)" in result.output
+    assert "Upload: off (consent needed in your region: run supra telemetry on)" in result.output
 
 
 def test_notice_shows_once_per_version() -> None:
     assert telemetry.maybe_show_notice()
     assert not telemetry.maybe_show_notice()
-    assert _read_meta(Path.cwd() / "gflow_home")["notice_seen_version"] == str(
+    assert _read_meta(Path.cwd() / "supra_home")["notice_seen_version"] == str(
         telemetry.NOTICE_VERSION
     )
 
 
 def test_new_notice_version_stops_upload_until_shown(tmp_path: Path) -> None:
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     _meta(home, "notice_seen_version", str(telemetry.NOTICE_VERSION - 1))
     _meta(home, "notice_seen_at", "2026-11-01T00:00:00+00:00")
     assert not telemetry.uploads_enabled()
@@ -277,13 +281,13 @@ def test_new_notice_version_stops_upload_until_shown(tmp_path: Path) -> None:
         ("ci", "CI"),
         ("not_index", "not installed from a package index"),
         ("server_disabled", "server stopped uploads"),
-        ("killed", "killed: GFLOW_CLI_TELEMETRY"),
+        ("killed", "killed: SUPRA_CLI_TELEMETRY"),
     ],
 )
 def test_upload_disabled_reason(
     condition: str, reason: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    home = Path.cwd() / "gflow_home"
+    home = Path.cwd() / "supra_home"
     _enable_upload(home)
     if condition == "ci":
         monkeypatch.setattr(update_check, "_in_ci", lambda: True)
@@ -292,7 +296,7 @@ def test_upload_disabled_reason(
     elif condition == "server_disabled":
         _meta(home, "upload_disabled", "1")
     else:
-        monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+        monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
         telemetry.killed.cache_clear()
     assert telemetry.upload_disabled_reason() == reason
     assert not telemetry.uploads_enabled()
@@ -301,10 +305,10 @@ def test_upload_disabled_reason(
 def test_auth_login_shows_it_after_session_saved(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli import auth as auth_mod
-    from gflow_cli import cli
+    from supra import auth as auth_mod
+    from supra import cli
 
-    monkeypatch.setattr(sys, "argv", ["gflow", "auth", "login"])
+    monkeypatch.setattr(sys, "argv", ["supra", "auth", "login"])
     real_notice = telemetry.maybe_show_notice
 
     def show_notice() -> bool:
@@ -328,9 +332,9 @@ def test_auth_login_shows_it_after_session_saved(
 
 
 def test_mcp_setup_shows_it(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from gflow_cli import cli
+    from supra import cli
 
-    monkeypatch.setattr(sys, "argv", ["gflow", "mcp", "setup"])
+    monkeypatch.setattr(sys, "argv", ["supra", "mcp", "setup"])
     real_notice = telemetry.maybe_show_notice
 
     def show_notice() -> bool:
@@ -338,7 +342,7 @@ def test_mcp_setup_shows_it(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
         return real_notice()
 
     monkeypatch.setattr(cli.telemetry, "maybe_show_notice", show_notice)
-    monkeypatch.setattr("gflow_cli.mcp.setup.apply", lambda _target: (tmp_path / "config", True))
+    monkeypatch.setattr("supra.mcp.setup.apply", lambda _target: (tmp_path / "config", True))
     result = CliRunner().invoke(main, ["mcp", "setup"])
     assert result.exit_code == 0, result.output
     assert telemetry.NOTICE_TEXT.splitlines()[0] in result.output
@@ -348,13 +352,13 @@ def test_mcp_setup_shows_it(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
     "case", ["ci", "stderr_piped", "killed", "opted_out", "already_seen", "telemetry off"]
 )
 def test_notice_is_not_shown(case: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     if case == "ci":
         monkeypatch.setattr(update_check, "_in_ci", lambda: True)
     elif case == "stderr_piped":
         monkeypatch.setattr(sys.stderr, "isatty", lambda: False)
     elif case == "killed":
-        monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+        monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
         telemetry.killed.cache_clear()
     elif case == "opted_out":
         telemetry.set_opted_out(True)
@@ -369,7 +373,7 @@ def test_notice_is_not_shown(case: str, monkeypatch: pytest.MonkeyPatch, tmp_pat
 
 
 def test_off_stops_counting_and_upload_and_persists(tmp_path: Path) -> None:
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     _enable_upload(home)
     assert telemetry.uploads_enabled()
     result = CliRunner().invoke(main, ["telemetry", "off"])
@@ -396,7 +400,7 @@ def test_off_that_cannot_write_exits_11_and_says_so(
 ) -> None:
     blocker = tmp_path / "blocker"
     blocker.write_text("file")
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(blocker / "home"))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(blocker / "home"))
     result = CliRunner().invoke(main, ["telemetry", "off"])
     assert result.exit_code == 11
     assert str(blocker / "home" / "telemetry.off") in result.output
@@ -408,7 +412,7 @@ def test_off_delete_that_cannot_delete_exits_11_without_a_traceback(
     home = tmp_path / "home"
     home.mkdir()
     (home / "telemetry.db").write_bytes(b"x")
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     real_unlink = Path.unlink
 
     def locked(self: Path, missing_ok: bool = False) -> None:
@@ -446,7 +450,7 @@ def test_no_writer_can_undo_off() -> None:
 
 
 def test_off_delete_wipes_local_data_and_says_remote_holds_nothing_per_install() -> None:
-    home = Path.cwd() / "gflow_home"
+    home = Path.cwd() / "supra_home"
     for suffix in ("", "-wal", "-shm"):
         (home / f"telemetry.db{suffix}").write_text("local data")
     result = CliRunner().invoke(main, ["telemetry", "off", "--delete"])
@@ -460,7 +464,7 @@ def test_off_delete_wipes_local_data_and_says_remote_holds_nothing_per_install()
 
 
 def test_off_delete_preserves_server_upload_stop() -> None:
-    home = Path.cwd() / "gflow_home"
+    home = Path.cwd() / "supra_home"
     with closing(telemetry._connect(home)) as con, con:  # pyright: ignore[reportPrivateUsage]
         con.executemany(
             "INSERT OR REPLACE INTO meta VALUES (?, ?)",
@@ -480,21 +484,21 @@ def test_off_delete_preserves_server_upload_stop() -> None:
 def test_on_under_a_kill_switch_persists_says_what_blocks_and_exits_0(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
     telemetry.killed.cache_clear()
     result = CliRunner().invoke(main, ["telemetry", "on"])
     assert result.exit_code == 0, result.output
     assert "Usage telemetry is on." in result.output
-    assert "Telemetry is still off because GFLOW_CLI_TELEMETRY is set." in result.output
+    assert "Telemetry is still off because SUPRA_CLI_TELEMETRY is set." in result.output
     assert (
         "Weekly upload starts only after the usage notice has been shown in an interactive "
         "terminal." in result.output
     )
-    assert not (Path.cwd() / "gflow_home" / "telemetry.off").exists()
+    assert not (Path.cwd() / "supra_home" / "telemetry.off").exists()
 
 
 def test_corrupt_db_means_no_upload(tmp_path: Path) -> None:
-    db = tmp_path / "gflow_home" / "telemetry.db"
+    db = tmp_path / "supra_home" / "telemetry.db"
     db.write_bytes(b"not a database" * 100)
     assert not telemetry.uploads_enabled()
 
@@ -503,9 +507,9 @@ def test_consent_to_an_earlier_notice_is_not_consent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """#1326: the notice now names the engine and host, so a v2 consent must be renewed."""
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     home.mkdir(exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     monkeypatch.setattr(telemetry, "consent_region", lambda: True)
     (home / telemetry.CONSENT_FILE).write_text("2026-11-01T00:00:00+00:00", encoding="utf-8")
     assert telemetry.consent_at() is None  # v2 wrote a bare timestamp
@@ -517,11 +521,36 @@ def test_consent_to_v3_notice_is_not_consent_for_v4(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A v3 consent must be renewed now that notice v4 names image transport."""
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     home.mkdir(exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     monkeypatch.setattr(telemetry, "consent_region", lambda: True)
     (home / telemetry.CONSENT_FILE).write_text("2026-11-01T00:00:00+00:00\n3", encoding="utf-8")
     assert telemetry.consent_at() is None
     telemetry.set_consent()
     assert telemetry.consent_at() is not None
+
+
+def test_no_collector_is_configured_as_shipped() -> None:
+    import ast
+
+    source = Path(telemetry_upload.__file__).read_text(encoding="utf-8")
+    shipped = next(
+        node.value.value
+        for node in ast.parse(source).body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == "_ENDPOINT" for t in node.targets)
+        and isinstance(node.value, ast.Constant)
+    )
+    assert shipped == ""
+
+
+def test_without_an_endpoint_nothing_uploads_and_no_notice_shows(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(telemetry_upload, "_ENDPOINT", "")
+
+    assert telemetry.upload_disabled_reason() == "no upload endpoint configured"
+    assert not telemetry.uploads_enabled()
+    assert telemetry.maybe_show_notice() is False
+    assert capsys.readouterr().err == ""

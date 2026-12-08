@@ -191,7 +191,7 @@ def test_a_tier_run_clears_last_nights_junit_and_cannot_spend(
     junit = tmp_path / "canary-junit.xml"
     junit.write_text("<testsuites/>", encoding="utf-8")
     monkeypatch.setattr(mod, "JUNIT_PATH", junit)
-    monkeypatch.setenv("GFLOW_CLI_E2E_RUN_VIDEO", "1")
+    monkeypatch.setenv("SUPRA_CLI_E2E_RUN_VIDEO", "1")
     seen: dict[str, Any] = {}
 
     def timed_out(cmd: list[str], *, env: dict[str, str], timeout: float) -> None:
@@ -207,7 +207,7 @@ def test_a_tier_run_clears_last_nights_junit_and_cannot_spend(
     cmd = seen["cmd"]
     marker_flag = len(cmd) - 1 - cmd[::-1].index("-m")  # the first -m is `python -m pytest`
     assert cmd[marker_flag + 1] == mod.tier_expression("e2e_auth or canary")
-    assert "GFLOW_CLI_E2E_RUN_VIDEO" not in seen["env"]
+    assert "SUPRA_CLI_E2E_RUN_VIDEO" not in seen["env"]
 
 
 def test_the_tier_cap_leaves_room_to_publish_before_the_task_limit() -> None:

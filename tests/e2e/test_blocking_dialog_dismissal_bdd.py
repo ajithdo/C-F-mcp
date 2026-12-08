@@ -23,8 +23,8 @@ import pytest
 from playwright.async_api import Page, Route, async_playwright
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import UiSelectorDriftError
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import UiSelectorDriftError
 
 scenarios("../features/blocking_dialog_dismissal.feature")
 
@@ -195,7 +195,7 @@ def _closed_by_escape(world: dict[str, Any]) -> None:
 
 @then("it fails with exit 23")
 def _exit_23(world: dict[str, Any]) -> None:
-    from gflow_cli.errors import EXIT_CODE_MAP, is_retryable
+    from supra.errors import EXIT_CODE_MAP, is_retryable
 
     error = world["error"]
     assert isinstance(error, UiSelectorDriftError), f"expected exit 23, got {error!r}"

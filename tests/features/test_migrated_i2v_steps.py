@@ -17,11 +17,11 @@ from unittest.mock import AsyncMock
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import (
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports.ui_automation_video import VideoGenerationMixin
+from supra.api.video import Aspect, GenerateVideoRequest, Mode
+from supra.config import reset_settings
+from supra.errors import (
     EXIT_CODE_MAP,
     FlowHostMigratedError,
     MediaUploadRejectedError,
@@ -93,8 +93,8 @@ def world(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
     monkeypatch.setattr(transport, "_enter_editor", _enter)
     monkeypatch.setattr(VideoGenerationMixin, "_wait_video_editor_ready", AsyncMock())
     monkeypatch.setattr(transport, "_dismiss_blocking_overlays", AsyncMock())
-    monkeypatch.setattr("gflow_cli.api.transports.drivers.factory.get_ui_driver", _labs_bind)
-    from gflow_cli.api.transports import _mc_upload_frame
+    monkeypatch.setattr("supra.api.transports.drivers.factory.get_ui_driver", _labs_bind)
+    from supra.api.transports import _mc_upload_frame
 
     # Wait budgets that the fake page can never satisfy are shortened, not skipped.
     # `raising` stays on: a renamed constant must fail loudly here rather than leave
@@ -102,7 +102,7 @@ def world(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
     monkeypatch.setattr(_mc_upload_frame, "FRAME_PICKER_OPEN_S", 0.1)
     monkeypatch.setattr(_mc_upload_frame, "FRAME_UPLOAD_S", 0.2)
     monkeypatch.setattr(_mc_upload_frame, "FRAME_SEARCH_RETRY_PAUSE_S", 0.01)
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "auto")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "auto")
     reset_settings()
     return w
 
@@ -205,7 +205,7 @@ def _run(world: dict[str, Any], request: GenerateVideoRequest) -> None:
         world["error"] = exc
 
 
-@when("gflow video i2v runs with an 8 s request")
+@when("supra video i2v runs with an 8 s request")
 def _i2v_8s(world: dict[str, Any]) -> None:
     _run(
         world,
@@ -219,7 +219,7 @@ def _i2v_8s(world: dict[str, Any]) -> None:
     )
 
 
-@when("gflow video i2v runs with a local start frame and a local end frame")
+@when("supra video i2v runs with a local start frame and a local end frame")
 def _i2v_both_frames(world: dict[str, Any]) -> None:
     _run(
         world,

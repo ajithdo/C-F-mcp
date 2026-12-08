@@ -1,7 +1,7 @@
-# gflow-cli in a container, with authentication held in an external volume.
+# supra in a container, with authentication held in an external volume.
 #
 # The container is disposable; the volume is not. Everything that identifies you —
-# the Chrome profile, gflow's home, the SQLite catalog — lives in `gflow-auth` so the
+# the Chrome profile, supra's home, the SQLite catalog — lives in `supra-auth` so the
 # image can be rebuilt or upgraded without signing in again.
 #
 # NOTE: the profile must be created INSIDE the container (see `login` below). A Chrome
@@ -32,39 +32,39 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: gflow-cli:local
+    image: supra:local
     environment:
       DISPLAY: ${DISPLAY:-:0}
     volumes:
-      - gflow-auth:/data
+      - supra-auth:/data
       - ${X11_SOCKET:-/tmp/.X11-unix}:/tmp/.X11-unix:ro
-    command: ["gflow", "auth", "login", "--browser", "chrome"]
+    command: ["supra", "auth", "login", "--browser", "chrome"]
 
   # Everything after login. Runs headed under Xvfb — a real X server with no monitor,
   # which is not the same thing as Chrome's --headless mode.
-  gflow:
+  supra:
     build:
       context: .
       dockerfile: Dockerfile
-    image: gflow-cli:local
+    image: supra:local
     volumes:
-      - gflow-auth:/data
-    command: ["gflow", "auth", "status"]
+      - supra-auth:/data
+    command: ["supra", "auth", "status"]
 
   # The MCP server, for an agent on the host to connect to.
   serve:
     build:
       context: .
       dockerfile: Dockerfile
-    image: gflow-cli:local
+    image: supra:local
     volumes:
-      - gflow-auth:/data
+      - supra-auth:/data
     environment:
-      # Required: gflow serve verifies this on EVERY request as of v0.75.0.
-      GFLOW_CLI_DAEMON_TOKEN: ${GFLOW_CLI_DAEMON_TOKEN:?set a token before exposing this}
-    command: ["gflow", "serve", "--host", "0.0.0.0", "--port", "8000"]
+      # Required: supra serve verifies this on EVERY request as of v0.75.0.
+      SUPRA_CLI_DAEMON_TOKEN: ${SUPRA_CLI_DAEMON_TOKEN:?set a token before exposing this}
+    command: ["supra", "serve", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "127.0.0.1:8000:8000"   # loopback only; do not bind 0.0.0.0 on the host
 
 volumes:
-  gflow-auth:
+  supra-auth:

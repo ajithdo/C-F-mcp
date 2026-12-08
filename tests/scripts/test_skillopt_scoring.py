@@ -41,8 +41,8 @@ def test_threshold_case_is_not_lost_to_float_accumulation() -> None:
 
 def test_all_requirements_met_scores_one() -> None:
     score, reasons = score_response(
-        "gflow project create --name X --json",
-        {"must_include": ["gflow project create"], "must_not_include": ["placeholder"]},
+        "supra project create --name X --json",
+        {"must_include": ["supra project create"], "must_not_include": ["placeholder"]},
     )
     assert score == 1.0
     assert reasons == []

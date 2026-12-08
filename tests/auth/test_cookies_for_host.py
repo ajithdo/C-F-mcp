@@ -14,10 +14,10 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.auth import cookies
-from gflow_cli.auth.cookies import CookieStoreUnreadable, read_cookies_for
-from gflow_cli.config import get_settings
-from gflow_cli.errors import SecurityError
+from supra.auth import cookies
+from supra.auth.cookies import CookieStoreUnreadable, read_cookies_for
+from supra.config import get_settings
+from supra.errors import SecurityError
 
 
 def _cookie(name: str, domain: str, *, path: str = "/", expires: int | None = None) -> Any:
@@ -235,13 +235,13 @@ def test_no_cookie_read_ever_takes_a_shadow_copy(
 
 def test_browser_cookie3_is_loaded_without_shadowcopy() -> None:
     """Review #7: importing `shadowcopy` (WMI/COM) made every direct read print
-    'Win32 exception occurred releasing IUnknown' at exit. gflow never loads it."""
+    'Win32 exception occurred releasing IUnknown' at exit. supra never loads it."""
     import subprocess
 
     code = "; ".join(
         [
             "import sys",
-            "from gflow_cli.auth.cookies import _browser_cookie3",
+            "from supra.auth.cookies import _browser_cookie3",
             "bc3 = _browser_cookie3()",
             "real = sys.modules.get('shadowcopy') is not None",
             "print(bc3.shadowcopy is None, real, 'wmi' in sys.modules)",
@@ -254,7 +254,7 @@ def test_browser_cookie3_is_loaded_without_shadowcopy() -> None:
 def test_a_direct_import_in_a_test_never_loads_shadowcopy() -> None:
     """#1905: tests that patch ``browser_cookie3`` import it directly. Without the suite's
     guard, that import loaded the real ``shadowcopy`` (WMI over COM) into the xdist worker,
-    a process-global state gflow itself never creates. A fresh process, because production's
+    a process-global state supra itself never creates. A fresh process, because production's
     ``_browser_cookie3()`` sets the same key and would hide a missing guard in a worker."""
     import subprocess
 

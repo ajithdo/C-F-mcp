@@ -21,7 +21,7 @@ makes the test deterministic: the real Google chooser cannot be staged on demand
 The DOM here is a stand-in for Google's markup, so this proves the *mechanism*
 (guard → locate → click → land), not that ``[data-email]`` is still the live
 chooser's anchor. Selector drift on the real page is a separate question, and
-``/gflow:live-verify`` on a signed-out account is what answers it.
+``/supra:live-verify`` on a signed-out account is what answers it.
 """
 
 from __future__ import annotations
@@ -31,10 +31,10 @@ from pathlib import Path
 import pytest
 from playwright.async_api import Route, async_playwright
 
-from gflow_cli.api import _flow_bootstrap as client_module
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.errors import FlowAccountChooserError
-from gflow_cli.profile_store import ACCOUNT_FILE
+from supra.api import _flow_bootstrap as client_module
+from supra.api.client import FlowApiClient
+from supra.errors import FlowAccountChooserError
+from supra.profile_store import ACCOUNT_FILE
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -89,7 +89,7 @@ async def test_e2e_chooser_autoselect_lands_on_either_cohort(tmp_path: Path, lan
     Whichever host an account resolves to, leaving the chooser must count.
 
     ``account_email`` is deliberately NOT passed, so this drives the branch
-    production actually uses — the ``.gflow_account`` read — which every unit
+    production actually uses — the ``.supra_account`` read — which every unit
     test bypasses by passing the address in.
     """
     profile = tmp_path / "profile_e2e"
@@ -185,7 +185,7 @@ async def test_e2e_chooser_absent_row_raises_before_any_click(tmp_path: Path) ->
 async def test_e2e_chooser_matches_recorded_account_case_insensitively(tmp_path: Path) -> None:
     """A case variant of the recorded address still selects the row.
 
-    `gflow auth login --account` compares case-insensitively (`cli.py`:
+    `supra auth login --account` compares case-insensitively (`cli.py`:
     ``actual_account.lower() != account.strip().lower()``), but the row match is
     a CSS attribute selector and an exact-text fallback, both case-SENSITIVE, and
     ``read_account_file`` normalises nothing. So an address recorded in one case

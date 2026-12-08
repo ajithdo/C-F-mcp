@@ -17,7 +17,7 @@
 
 ## Pre-tag gates
 
-- `/gflow:check`: hygiene + doc links + website PII + mirror sync + ruff check +
+- `/supra:check`: hygiene + doc links + website PII + mirror sync + ruff check +
   format-check all green; pyright 0 errors; duplication proxy: 2 findings, both
   in code untouched by this release (experimental transports 401-retry; #477
   guard block) — develop's SonarCloud analysis green post-merge.
@@ -26,7 +26,7 @@
 - `/code-review 504 xhigh` (post-merge): no functional bugs; 4 confirmed
   doc/test-hygiene findings fixed on the release branch (commit `9fb53c2`).
 - `/ponytail:ponytail-review`: lean, no cuts.
-- `/gflow:doc-review`: council verdict **YELLOW / YELLOW / GREEN** across the 3
+- `/supra:doc-review`: council verdict **YELLOW / YELLOW / GREEN** across the 3
   auditors — zero Tier-1 (release-blocking) findings; 9 Tier-2 fixes applied in
   the release-prep commit (USAGE lease-wait + jq-pipe note + exit-row updates,
   root CONFIGURATION table, INDEX routing rows, PROJECT_STATUS develop marker +
@@ -40,8 +40,8 @@
 |---|---|---|---|
 | 1 | #493 fix — mode-switch path | `image t2i`, fresh project, 16:9 | ✅ exit 0 |
 | 2 | #477 downgrade guard | scratch profile, `Last Version` = 999.0.0.0 | ✅ exit 11 |
-| 3 | #478 lease wait — control | contended t2i, `GFLOW_CLI_LEASE_WAIT_SECONDS=0` | ✅ exit 11 fail-fast |
-| 4 | #478 lease wait — waiter | contended t2i, `GFLOW_CLI_LEASE_WAIT_SECONDS=180` | ✅ waited ≈11 s, then exit 0 |
+| 3 | #478 lease wait — control | contended t2i, `SUPRA_CLI_LEASE_WAIT_SECONDS=0` | ✅ exit 11 fail-fast |
+| 4 | #478 lease wait — waiter | contended t2i, `SUPRA_CLI_LEASE_WAIT_SECONDS=180` | ✅ waited ≈11 s, then exit 0 |
 | 5 | #479 update notice | — | ⏳ deferred post-release (see below) |
 
 ## 1. #493 — mode-switch drift fix (happy path)
@@ -66,14 +66,14 @@ was exercised live, and the new message text is pinned by unit tests
 
 Note: first two attempts failed `AuthExpiredError` (401 at
 `project.createProject`) — an expired denon82 session, not a code failure;
-`gflow auth login` re-mint fixed it and the same command then passed unchanged.
+`supra auth login` re-mint fixed it and the same command then passed unchanged.
 Recorded per failure-routing as external state, not a flake of the code under
 test.
 
 ## 2. #477 — Chromium downgrade guard
 
 Scratch profile `profile_scratch477` with `Last Version` = `999.0.0.0` and a
-stub cookies DB; `gflow image t2i … --profile scratch477` (playwright engine,
+stub cookies DB; `supra image t2i … --profile scratch477` (playwright engine,
 `channel=None`) refused **before** launching Chromium:
 
 - Exit code **11** (`ProfileEngineDowngradeError`), pre-auth, pre-credits.
@@ -110,7 +110,7 @@ Cannot be honestly verified pre-release: the notice fires only when PyPI
 carries a **newer** version than the running install, and it is skipped by
 design for editable/local installs (PEP 610) and under `CI`. Post-release plan
 (recorded here per the never-silently-omit rule): after v0.56.0 publishes,
-install `gflow-cli==0.55.0` in a scratch venv and run any command — expect the
+install `supra==0.55.0` in a scratch venv and run any command — expect the
 one-line stderr notice naming 0.56.0. Result to be appended below.
 
 ## Post-tag evidence (2026-08-13, after the PyPI publish)
@@ -121,18 +121,18 @@ one-line stderr notice naming 0.56.0. Result to be appended below.
   install announces 0.56.0) was impossible — #479 shipped *in* 0.56.0, so no
   older wheel contains the check; the notice first fires organically when
   0.57.0 publishes. Verified on the **released 0.56.0 wheel** instead
-  (scratch venv, scratch `GFLOW_CLI_HOME`):
-  - Run 1 (`gflow models`): silent, cache stamped synchronously with
+  (scratch venv, scratch `SUPRA_CLI_HOME`):
+  - Run 1 (`supra models`): silent, cache stamped synchronously with
     `latest: null` — the fetch daemon thread dies with a fast command and
     feeds the *next* invocation, exactly as the module contract states.
   - Real wire poll (`_refresh_cache` run synchronously): HTTPS GET to
-    `pypi.org/pypi/gflow-cli/json`, cache written with PyPI's answer. During
+    `pypi.org/pypi/supra/json`, cache written with PyPI's answer. During
     the test window PyPI's JSON CDN was mid-propagation (served 0.55.0 while
     stdlib requests to the same endpoint already got 0.56.0) — the code path
     is proven; the value converges PyPI-side.
-  - Cache seeded with `latest: 0.99.0` → next `gflow models` printed the
-    one-line stderr notice verbatim ("A newer gflow-cli is available: 0.99.0
+  - Cache seeded with `latest: 0.99.0` → next `supra models` printed the
+    one-line stderr notice verbatim ("A newer supra is available: 0.99.0
     (installed 0.56.0) …"), stdout untouched.
-- **Released-wheel live smoke**: `pip install gflow-cli==0.56.0` from PyPI in a
-  clean venv → `gflow image t2i` on `denon82`, exit 0, real 958,382 B JPEG
+- **Released-wheel live smoke**: `pip install git+https://github.com/ajithdo/C-F-mcp@v0.56.0` from PyPI in a
+  clean venv → `supra image t2i` on `denon82`, exit 0, real 958,382 B JPEG
   (`354e1d66-…_1.jpg`, log `t2i-released-056-smoke.log`).

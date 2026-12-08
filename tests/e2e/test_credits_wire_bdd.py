@@ -24,17 +24,17 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api import flow_wire
-from gflow_cli.cli import main
-from gflow_cli.config import reset_settings
-from gflow_cli.services import credits
+from supra.api import flow_wire
+from supra.cli import main
+from supra.config import reset_settings
+from supra.services import credits
 
 scenarios("../features/credits_wire_live.feature")
 
 
 @pytest.fixture
 def ctx(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
     # A process-wide disable from an earlier scenario must not leak into this one.
     flow_wire.reset_state()
@@ -94,14 +94,14 @@ def _wire_reads(ctx: dict[str, Any], n: int) -> None:
     assert ctx["reasons"] == []
 
 
-@when('I run "gflow credits user --json"')
+@when('I run "supra credits user --json"')
 def _run(ctx: dict[str, Any]) -> None:
     ctx["result"] = CliRunner().invoke(
         main, ["credits", "user", "--profile", ctx["profile"], "--json"]
     )
 
 
-@when('I run "gflow auth status"')
+@when('I run "supra auth status"')
 def _auth_status(ctx: dict[str, Any]) -> None:
     ctx["result"] = CliRunner().invoke(main, ["auth", "status", "--profile", ctx["profile"]])
 
@@ -152,7 +152,7 @@ def _valid(ctx: dict[str, Any]) -> None:
 def _page_read(ctx: dict[str, Any]) -> None:
     """`auth status` alone proves little on this host (its cookie fallback); the browser
     read is the evidence that the session survived (spike 2026-11-10, Q4)."""
-    ctx["mp"].setenv("GFLOW_CLI_WIRE_READS", "0")
+    ctx["mp"].setenv("SUPRA_CLI_WIRE_READS", "0")
     reset_settings()
     result = asyncio.run(credits.inspect_profile(ctx["profile"]))
     assert result["status"] == "ok" and result["authenticated"] is True, result

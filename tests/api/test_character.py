@@ -1,4 +1,4 @@
-"""Unit tests for gflow_cli.api.character — DTOs and projectInitialData parser."""
+"""Unit tests for supra.api.character — DTOs and projectInitialData parser."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from gflow_cli.api.character import (
+from supra.api.character import (
     VOICE_NAMES,
     VOICES,
     Character,
@@ -297,7 +297,7 @@ def test_character_image_request_custom_fields() -> None:
 
 
 def test_character_models_mapping() -> None:
-    from gflow_cli.api.character import CHARACTER_MODELS
+    from supra.api.character import CHARACTER_MODELS
 
     assert CHARACTER_MODELS == {
         "nano2": "Nano Banana 2",
@@ -312,7 +312,7 @@ def test_character_image_request_is_frozen() -> None:
 
 
 def test_character_image_request_carries_face_media_id() -> None:
-    from gflow_cli.api.character import CharacterImageRequest
+    from supra.api.character import CharacterImageRequest
 
     req = CharacterImageRequest(prompt="a knight", image_reference_index=1, face_media_id="m-face")
     assert req.face_media_id == "m-face"
@@ -320,13 +320,13 @@ def test_character_image_request_carries_face_media_id() -> None:
 
 
 def test_character_image_request_face_media_id_defaults_none() -> None:
-    from gflow_cli.api.character import CharacterImageRequest
+    from supra.api.character import CharacterImageRequest
 
     assert CharacterImageRequest(prompt="x").face_media_id is None
 
 
 def test_character_create_result_fields() -> None:
-    from gflow_cli.api.character import CharacterCreateResult
+    from supra.api.character import CharacterCreateResult
 
     r = CharacterCreateResult(
         entity_id="e1",
@@ -343,7 +343,7 @@ def test_character_create_result_fields() -> None:
 
 
 def test_character_create_result_voice_defaults_none() -> None:
-    from gflow_cli.api.character import CharacterCreateResult
+    from supra.api.character import CharacterCreateResult
 
     r = CharacterCreateResult(
         entity_id="e",

@@ -1,4 +1,4 @@
-"""#1039: GFLOW_CLI_PROJECT pins the project a generation runs in when none is named."""
+"""#1039: SUPRA_CLI_PROJECT pins the project a generation runs in when none is named."""
 
 from __future__ import annotations
 
@@ -9,16 +9,16 @@ from unittest.mock import patch
 import click
 import pytest
 
-from gflow_cli._cli_helpers import default_project
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.models import ProjectRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra._cli_helpers import default_project
+from supra.config import get_settings, reset_settings
+from supra.data.models import ProjectRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 
 @pytest.fixture
 def pin(monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("GFLOW_CLI_PROJECT", "proj-pinned")
+    monkeypatch.setenv("SUPRA_CLI_PROJECT", "proj-pinned")
     reset_settings()
     return "proj-pinned"
 
@@ -45,7 +45,7 @@ def test_unset_pin_changes_nothing() -> None:
 def test_pin_used_when_no_project_given(pin: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert default_project(None, None, "acct") == pin
     # stderr, so --json stdout stays one JSON document
-    assert "GFLOW_CLI_PROJECT" in capsys.readouterr().err
+    assert "SUPRA_CLI_PROJECT" in capsys.readouterr().err
 
 
 def test_explicit_project_beats_pin(pin: str) -> None:
@@ -69,9 +69,9 @@ def test_pin_catalogued_for_this_profile_is_used(pin: str) -> None:
 
 
 def test_invalid_pin_fails_at_load(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_PROJECT", "bad id")
+    monkeypatch.setenv("SUPRA_CLI_PROJECT", "bad id")
     reset_settings()
-    with pytest.raises(ValueError, match="GFLOW_CLI_PROJECT"):
+    with pytest.raises(ValueError, match="SUPRA_CLI_PROJECT"):
         get_settings()
 
 
@@ -81,14 +81,14 @@ def test_invalid_pin_fails_at_load(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_t2i_generates_in_the_pinned_project(pin: str, tmp_path: Path) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
     from tests.cli.test_cli_image import _make_t2i_client
 
     client = _make_t2i_client()
     with (
-        patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image.FlowApiClient", return_value=client),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
     ):
         result = CliRunner().invoke(
             main, ["image", "t2i", "a cat", "--out", str(tmp_path / "o")], catch_exceptions=False
@@ -103,7 +103,7 @@ def test_t2i_generates_in_the_pinned_project(pin: str, tmp_path: Path) -> None:
 def test_video_generates_in_the_pinned_project(pin: str, tmp_path: Path, cmd: str) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli_video import video
+    from supra.cli_video import video
 
     captured: dict[str, Any] = {}
 
@@ -116,9 +116,9 @@ def test_video_generates_in_the_pinned_project(pin: str, tmp_path: Path, cmd: st
         cmd, ["r2v", "a knight", "--ref", str(img)]
     )
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
     ):
         result = CliRunner().invoke(video, args)
 
@@ -127,23 +127,23 @@ def test_video_generates_in_the_pinned_project(pin: str, tmp_path: Path, cmd: st
 
 
 def test_run_config_project_beats_pin_and_pin_beats_creation(pin: str, tmp_path: Path) -> None:
-    from tests.cli.test_cli_run import TestGflowRunProject
+    from tests.cli.test_cli_run import TestSupraRunProject
 
-    result, client = TestGflowRunProject()._invoke(tmp_path, {"prompts": [{"text": "p1"}]})
+    result, client = TestSupraRunProject()._invoke(tmp_path, {"prompts": [{"text": "p1"}]})
     assert result.exit_code == 0, result.output
     assert client.create_project.call_count == 0
     assert client.generate_image.call_args.kwargs["project_id"] == pin
 
-    result, client = TestGflowRunProject()._invoke(
+    result, client = TestSupraRunProject()._invoke(
         tmp_path, {"project": "proj-config", "prompts": [{"text": "p1"}]}
     )
     assert client.generate_image.call_args.kwargs["project_id"] == "proj-config"
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("tool", ["gflow_generate_image", "gflow_generate_video"])
+@pytest.mark.parametrize("tool", ["supra_generate_image", "supra_generate_video"])
 async def test_mcp_queues_the_pinned_project(pin: str, tool: str) -> None:
-    from gflow_cli.mcp import tools as tools_mod
+    from supra.mcp import tools as tools_mod
 
     captured: dict[str, Any] = {}
 
@@ -152,8 +152,8 @@ async def test_mcp_queues_the_pinned_project(pin: str, tool: str) -> None:
         return {"status": "completed", "files": [], "flow_media_id": "m"}
 
     with (
-        patch("gflow_cli.mcp.tools._rate_limiter", tools_mod._TokenBucket(8, 0.0)),
-        patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
+        patch("supra.mcp.tools._rate_limiter", tools_mod._TokenBucket(8, 0.0)),
+        patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
         patch.object(tools_mod, "_run_generation_task", _fake_run),
     ):
         await getattr(tools_mod, tool)(prompt="a cat")
@@ -164,18 +164,18 @@ async def test_mcp_queues_the_pinned_project(pin: str, tool: str) -> None:
 
 @pytest.mark.asyncio
 async def test_mcp_refuses_a_pin_from_another_profile(pin: str) -> None:
-    from gflow_cli.mcp import tools as tools_mod
+    from supra.mcp import tools as tools_mod
 
     async def _never(**kw: Any) -> dict[str, Any]:
         raise AssertionError("a refused pin must not reach the worker")
 
     _catalog("other-acct", pin)
     with (
-        patch("gflow_cli.mcp.tools._rate_limiter", tools_mod._TokenBucket(8, 0.0)),
-        patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
+        patch("supra.mcp.tools._rate_limiter", tools_mod._TokenBucket(8, 0.0)),
+        patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
         patch.object(tools_mod, "_run_generation_task", _never),
     ):
-        result = await tools_mod.gflow_generate_image(prompt="a cat")
+        result = await tools_mod.supra_generate_image(prompt="a cat")
     assert result["status"] == "error"
     assert "other-acct" in str(result["error"])
 
@@ -183,15 +183,15 @@ async def test_mcp_refuses_a_pin_from_another_profile(pin: str) -> None:
 def test_i2i_generates_in_the_pinned_project(pin: str, tmp_path: Path) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
     from tests.cli.test_cli_image import _make_i2i_client
 
     client = _make_i2i_client()
     uuid = "11111111-1111-1111-1111-111111111111"
     with (
-        patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image.FlowApiClient", return_value=client),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
     ):
         result = CliRunner().invoke(
             main,
@@ -207,16 +207,16 @@ def test_i2i_generates_in_the_pinned_project(pin: str, tmp_path: Path) -> None:
 def test_multiprompt_t2i_runs_the_batch_in_the_pinned_project(pin: str, tmp_path: Path) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     async def _fake_run_batch(**_kwargs: object) -> list[object]:
         return []
 
     with (
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "p"),
-        patch("gflow_cli.cli_image.run_image_batch", side_effect=_fake_run_batch) as run,
-        patch("gflow_cli.cli_image.render_image_batch_summary", return_value=0),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "p"),
+        patch("supra.cli_image.run_image_batch", side_effect=_fake_run_batch) as run,
+        patch("supra.cli_image.render_image_batch_summary", return_value=0),
     ):
         result = CliRunner().invoke(
             main, ["image", "t2i", "a", "b", "--out", str(tmp_path / "o")], catch_exceptions=False
@@ -228,22 +228,22 @@ def test_multiprompt_t2i_runs_the_batch_in_the_pinned_project(pin: str, tmp_path
 def test_project_name_from_its_env_var_keeps_the_pin(
     pin: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """GFLOW_CLI_PROJECT_NAME names the pinned project; only a typed --project-name asks
+    """SUPRA_CLI_PROJECT_NAME names the pinned project; only a typed --project-name asks
     for a new one."""
     from click.testing import CliRunner
 
-    from gflow_cli.cli_video import video
+    from supra.cli_video import video
 
     captured: dict[str, Any] = {}
 
     async def _capture(request: object, **kwargs: object) -> None:
         captured.update(kwargs)
 
-    monkeypatch.setenv("GFLOW_CLI_PROJECT_NAME", "My Project")
+    monkeypatch.setenv("SUPRA_CLI_PROJECT_NAME", "My Project")
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
     ):
         CliRunner().invoke(video, ["t2v", "a sunset"])
         assert captured["project_id"] == pin
@@ -252,21 +252,21 @@ def test_project_name_from_its_env_var_keeps_the_pin(
 
 
 def test_unreadable_catalog_uses_the_pin(pin: str) -> None:
-    from gflow_cli.errors import DataStoreError
+    from supra.errors import DataStoreError
 
-    with patch("gflow_cli.data.store.DataStore.open", side_effect=DataStoreError("locked")):
+    with patch("supra.data.store.DataStore.open", side_effect=DataStoreError("locked")):
         assert default_project(None, None, "acct") == pin
 
 
 def test_video_extend_never_reads_the_pin(pin: str) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     def _never(*_a: Any, **_k: Any) -> None:
-        raise AssertionError("extend must not consult GFLOW_CLI_PROJECT")
+        raise AssertionError("extend must not consult SUPRA_CLI_PROJECT")
 
     media = "22222222-2222-2222-2222-222222222222"
-    with patch("gflow_cli.cli_video.default_project", _never):
+    with patch("supra.cli_video.default_project", _never):
         result = CliRunner().invoke(main, ["video", "extend", media, "go", "--dry-run"])
     assert pin not in result.output

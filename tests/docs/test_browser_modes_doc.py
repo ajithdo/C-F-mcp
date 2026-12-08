@@ -5,7 +5,7 @@ from pathlib import Path
 
 import click
 
-from gflow_cli.cli import main
+from supra.cli import main
 
 _DOC = Path(__file__).resolve().parents[2] / "docs" / "BROWSER_MODES.md"
 _GROUPS = ("## Headless", "## Headed", "## No browser")
@@ -41,5 +41,5 @@ def test_three_groups_and_the_stated_limits() -> None:
         assert heading in text, heading
     assert re.search(r"macOS.{0,120}?unmeasured", text, re.DOTALL)  # SCENARIO row 21
     assert "#1554" in text
-    assert "GFLOW_CLI_TRANSPORT=ui_automation" in text
+    assert "SUPRA_CLI_TRANSPORT=ui_automation" in text
     assert "```mermaid" in text

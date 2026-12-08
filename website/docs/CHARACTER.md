@@ -1,21 +1,21 @@
 ---
-description: "Reusable Google Flow Characters with gflow-cli: create a face and voice once, attach it to Veo video and images, and keep the same actor across scenes."
+description: "Reusable Google Flow Characters with supra: create a face and voice once, attach it to Veo video and images, and keep the same actor across scenes."
 ---
 
 # Characters — feature spec & system design
 
 > **Status:** SHIPPED (live-verified 2026-06-02) · **Issue:** [#145](https://github.com/ffroliva/gflow-cli/issues/145) · **Branch:** `feature/character-creation`
 > **Living document.** Evolve this as the feature and Flow's API evolve. Raw capture provenance lives in
-> [`CHARACTER_RECON.md`](https://github.com/ffroliva/gflow-cli/blob/develop/docs/CHARACTER_RECON.md); the cross-feature decision lens is
+> [`CHARACTER_RECON.md`](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/CHARACTER_RECON.md); the cross-feature decision lens is
 > [the REST-path capability matrix](#3-capability-cost).
 > **Credit:** pattern-references @kittinan's avatar PR #123 (attach-flow idiom + CLI scaffolding shape) — but
 > built **greenfield off `develop`, NOT stacked on #123** (that branch is CONFLICTING and likeness-specific;
 > see [Design decisions](#11-design-decisions-post-predict)).
 
-> **Shipped scope:** `gflow character create` + `list` + `show` + `voices` + `rm`. Name-based reuse via
+> **Shipped scope:** `supra character create` + `list` + `show` + `voices` + `rm`. Name-based reuse via
 > `@Name` prompt mentions is **shipped** (v0.40.0, [#344](https://github.com/ffroliva/gflow-cli/issues/344))
-> for both `image` and `video` paths — see [REFERENCE_STRATEGIES](https://github.com/ffroliva/gflow-cli/blob/develop/docs/REFERENCE_STRATEGIES.md). An explicit
-> `--character <id>` **flag** on `gflow video` (a separate, repeatable-ref delivery mechanism) remains
+> for both `image` and `video` paths — see [REFERENCE_STRATEGIES](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/REFERENCE_STRATEGIES.md). An explicit
+> `--character <id>` **flag** on `supra video` (a separate, repeatable-ref delivery mechanism) remains
 > **not yet implemented** — see [Backlog](#14-backlog-not-yet-implemented).
 
 > **Status (2026-06-02, LIVE-VERIFIED):** the create saga + character-editor UI generation are **shipped**
@@ -32,35 +32,35 @@ reference images (e.g. face + full-body), an optional **voice**, and an optional
 character exists, it can be **reused** across generations in the same project so the same subject appears
 consistently from shot to shot. This is the feature requested in #145.
 
-`gflow` exposes this as a first-class command group, `gflow character`, plus a `--character` reuse flag on
+`supra` exposes this as a first-class command group, `supra character`, plus a `--character` reuse flag on
 generation commands.
 
-A character can also be built from **local images** with `gflow character create --image FILE`
-(see [USAGE § `gflow character create`](USAGE.md#gflow-character-create); §8 lists the CLI surface). The rest of this section describes the
+A character can also be built from **local images** with `supra character create --image FILE`
+(see [USAGE § `supra character create`](USAGE.md#supra-character-create); §8 lists the CLI surface). The rest of this section describes the
 generated path (`--face-prompt`).
 
 ### 1.1 How it works (plain language)
 
-`gflow character create` builds a character in **two credited generation steps**, kept visually consistent by
+`supra character create` builds a character in **two credited generation steps**, kept visually consistent by
 seeding the second step with the first:
 
-1. **Face (slot 0).** gflow submits your `--face-prompt` and Flow generates the **face** image. This becomes
+1. **Face (slot 0).** supra submits your `--face-prompt` and Flow generates the **face** image. This becomes
    the character's first reference image.
-2. **Body (slot 1).** gflow activates the editor's Create-Body mode, which **auto-attaches the just-generated
-   face image as the reference seed**. gflow then submits its **own self-contained
+2. **Body (slot 1).** supra activates the editor's Create-Body mode, which **auto-attaches the just-generated
+   face image as the reference seed**. supra then submits its **own self-contained
    front/side/back triptych prompt** (it wraps your `--body-prompt` body/outfit description). Because the face
    is attached as the seed, a **single credited generation** produces all three body angles — front, side, and
    back — that match the face.
 
    The character editor is a **two-mode surface** ("Portrait" / "Create Body"). Current Flow reuses one Slate
-   editor across both modes, so gflow anchors Create Body by the locale-independent `accessibility_new` icon
+   editor across both modes, so supra anchors Create Body by the locale-independent `accessibility_new` icon
    beside the portrait-image button and requires a new generated-face reference chip to mount before using the
    shared box. Older cohorts that mount a second prompt box remain supported through a Slate-count-rise gate. In
-   both cases gflow verifies the selected
+   both cases supra verifies the selected
    body box still owns focus **before clearing or typing**. If the structural mode signal or focus check fails,
    the body step aborts before any autosaved prompt edit; post-type isolation failures abort before the credited
    submit. This guards the race that corrupted a stored portrait prompt live on 2026-07-25/0.43.0. Re-run
-   `gflow character create` to retry; the saga reuses the entity and completed face slot (§4).
+   `supra character create` to retry; the saga reuses the entity and completed face slot (§4).
 
 The result: two generations (face + body-triptych), the body kept on-model by the face seed. Everything else —
 naming the character, setting the voice/personality, and saving — is free metadata (REST), not generation. See
@@ -120,7 +120,7 @@ passive-capture); the structural calls are direct REST.
 
 ```mermaid
 sequenceDiagram
-  participant CLI as gflow character create
+  participant CLI as supra character create
   participant SAGA as character_create saga
   participant REC as recorder (SQLite)
   participant BFF as labs.google (tRPC)
@@ -156,7 +156,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-  participant CLI as gflow
+  participant CLI as supra
   participant GEN as Flow gen (reCAPTCHA)
   participant API as aisandbox-pa
   CLI->>GEN: video:batchAsyncGenerateVideoReferenceImages\n requests[].referenceEntities:[{entityId}]
@@ -192,7 +192,7 @@ sequenceDiagram
   plus `useNewMedia:true`. **`entityContext` is what binds the generation to the character** — the server then
   stamps the new workflow's `parentEntityId` and auto-links it into the entity's `imageReferences[slot]`.
   > **Wire-vs-CLI caveat:** `imageModelName` (`"NARWHAL"`) and `imageAspectRatio` are Flow's internal
-  > `batchGenerateImages` endpoint fields (recon), **NOT the gflow CLI surface** — `gflow character create`
+  > `batchGenerateImages` endpoint fields (recon), **NOT the supra CLI surface** — `supra character create`
   > exposes only `--model nano2|nanopro` and has **no aspect-ratio control**.
 
   `imageReferenceIndex`: **0 = face, 1 = body**, etc. `imageInputs`: empty for a fresh slot; `REFERENCE`
@@ -214,14 +214,14 @@ sequenceDiagram
   — mediaId/workflowId — to the saga; structural by construction).
 
 > ⚠️ **This request must be issued by Flow's own page JS — not by us.** Two spikes (2026-06-02) fixed the
-> bounds: (1) gflow's `generate_image` clicks "new project" + omits `entityContext` → workflow lands in the
+> bounds: (1) supra's `generate_image` clicks "new project" + omits `entityContext` → workflow lands in the
 > wrong project (`flowWorkflows` PATCH 404'd); (2) a self-assembled direct POST with our own minted reCAPTCHA
 > token → **HTTP 403** (the reCAPTCHA wall — [[rest-path-capability-matrix]]; body shape matched the real HAR,
 > only the token differed). **Scope note (2026-08-31): this 403 is specific to `batchGenerateImages`, not to
 > generation in general** — see §"the wall is route-specific" below. **Decision (§11): drive generation
 > through the character editor UI** (existing
 > project → Personagens → new character → generate) so Flow's JS sets `entityContext` + passes the WAF, and
-> gflow passive-captures `media[]`/`workflows[]`. The structural ops below stay direct-REST.
+> supra passive-captures `media[]`/`workflows[]`. The structural ops below stay direct-REST.
 
 ### 6.3 `PATCH flowWorkflows/{workflowId}`
 - **In** `{ "workflow": { "name", "projectId", "metadata": { "primaryMediaId" } }, "updateMask": "metadata.primaryMediaId" }`
@@ -242,7 +242,7 @@ sequenceDiagram
 ### 6.5 `flow.projectInitialData` and `Zzl0ze` (list/show)
 - **Out (`labs.google` `flow.projectInitialData`):** `result.data.json.projectContents.entities[]`, each:
   `{ projectId, entityId, entityInfo{ entityType:"CHARACTER", displayName, characterInfo{ imageReferences, audioReferences, personalityNotes } }, thumbnailMediaId, thumbnailDimensions, createTime, updateTime }`
-- **Out (`flow.google.com` `batchexecute` `Zzl0ze`, #875 / #987):** 8-slot positional array where slot `[1]` is workflows (`[workflow_id, _, _, [filename, …, media_id, …], project, entity_id?]`), slot `[2]` is media (`[media_id, project, workflow_id, …, <download links>…]`), slot `[3]` is the live voice catalog (`[id, kind, "Name", [id, …, [[Name, description, …]]]]`), and slot `[5]` is characters (`[project, entity_id, _, [1, name, [images, voices, personality]], thumbnail_media_id, [w, h], created, updated]`). `images` is `[[workflow_id], …]` (slot 0 portrait, 1 body), `voices` is `[[null, "<wire id>"]]` or null (mapped back to the canonical `VOICES` name, e.g. `"aoede"` → `"Aoede"`, with unknown wire ids kept verbatim), and only rows with `info[0] == 1` and matching `project` are returned as `Character` DTOs (without storing signed URLs). Under `GFLOW_CLI_FLOW_HOST=auto`, `list_characters` falls back to `Zzl0ze` when `flow.projectInitialData` answers HTTP 401/404.
+- **Out (`flow.google.com` `batchexecute` `Zzl0ze`, #875 / #987):** 8-slot positional array where slot `[1]` is workflows (`[workflow_id, _, _, [filename, …, media_id, …], project, entity_id?]`), slot `[2]` is media (`[media_id, project, workflow_id, …, <download links>…]`), slot `[3]` is the live voice catalog (`[id, kind, "Name", [id, …, [[Name, description, …]]]]`), and slot `[5]` is characters (`[project, entity_id, _, [1, name, [images, voices, personality]], thumbnail_media_id, [w, h], created, updated]`). `images` is `[[workflow_id], …]` (slot 0 portrait, 1 body), `voices` is `[[null, "<wire id>"]]` or null (mapped back to the canonical `VOICES` name, e.g. `"aoede"` → `"Aoede"`, with unknown wire ids kept verbatim), and only rows with `info[0] == 1` and matching `project` are returned as `Character` DTOs (without storing signed URLs). Under `SUPRA_CLI_FLOW_HOST=auto`, `list_characters` falls back to `Zzl0ze` when `flow.projectInitialData` answers HTTP 401/404.
 
 ### 6.6 `video:batchAsyncGenerateVideoReferenceImages` (reuse)
 - **In** (per request item):
@@ -263,12 +263,12 @@ sequenceDiagram
 ## 7. Voices
 
 A preset library of **30 Gemini-TTS voices** is offered in the UI (`api/character.py::VOICES`).
-`gflow character voices [--json]` lists them — each with a short descriptor and a preview **sample URL**
+`supra character voices [--json]` lists them — each with a short descriptor and a preview **sample URL**
 following the pattern `https://gstatic.com/aitestkitchen/voices/samples/{Name}.wav`.
 
 The canonical voice id is the **Capitalized UI display name** (e.g. `Charon`, `Sulafat`, `Gacrux`) — the same
 token that drives the sample URL, so a canonical id round-trips to a playable sample.
-`gflow character create --voice <Name>` validates the value **case-insensitively** (so `charon` and `Charon`
+`supra character create --voice <Name>` validates the value **case-insensitively** (so `charon` and `Charon`
 both normalize to the canonical `Charon`) and sets `audioReferences[].presetVoiceId` via the entity PATCH.
 
 > **Wire-case: Capitalized round-trips — VERIFIED 2026-09-07.** A live e2e
@@ -278,7 +278,7 @@ both normalize to the canonical `Charon`) and sets `audioReferences[].presetVoic
 > unchanged, so `CHARACTER_RECON.md`'s older note that "the preset id is the lowercased name"
 > does **not** describe what the wire does today.
 >
-> **Still untested:** whether a *lowercase* id is also accepted (gflow never sends one — it
+> **Still untested:** whether a *lowercase* id is also accepted (supra never sends one — it
 > normalizes to Capitalized before the PATCH), and — separately and more importantly —
 > whether a bound voice is actually **applied to generated video audio**. Attachment to the
 > entity is proven; application at render time is not.
@@ -298,32 +298,32 @@ both normalize to the canonical `Charon`) and sets `audioReferences[].presetVoic
 
 The `create` / `list` / `show` / `voices` commands below are **shipped and
 live-verified in v0.12.0** (the user-facing reference lives in
-[USAGE § `gflow character`](USAGE.md#gflow-character)). Name-based reuse via
+[USAGE § `supra character`](USAGE.md#supra-character)). Name-based reuse via
 `@Name` prompt mentions is **shipped** (v0.40.0, #344) on both the image and
-video paths. An explicit `--character <id>` **flag** on `gflow video`
-remains **backlog** (row marked *not yet implemented*). `gflow character rm`
+video paths. An explicit `--character <id>` **flag** on `supra video`
+remains **backlog** (row marked *not yet implemented*). `supra character rm`
 is **shipped** (see the table below).
 
 | Command | Maps to |
 |---|---|
-| `gflow character create --project <id> --name <name> --face-prompt … [--body-prompt …] [--voice <Name>] [--personality …] [--model nano2\|nanopro] [--profile …] [--locale en-US] [--json]` *(SHIPPED v0.12.0 — shipped option names; characters have NO aspect-ratio control)* | On flow.google.com ([#1587](https://github.com/ffroliva/gflow-cli/issues/1587)): the character editor's draft page — the typed prompt and the generate click create the entity (`C4BZMd`) and generate the face (`ogiZ0b`, Flow's default model) → name and personality (`rzMKMb`) → optional body generation into slot 1 (`ogiZ0b`) → voice picker; image quota, no credits, no resume saga; `--model nanopro`, `--format-prompt` and `--locale` exit 36 before anything is created. MCP: `gflow_character_create` with `face_prompt`. With `GFLOW_CLI_FLOW_HOST=labs.google`: createEntity → gen face (slot 0) → commit_workflow → optional gen body (slot 1) → commit_workflow → patch_entity, via the persist-before-spend saga (§4). `--body-prompt` is a **body/outfit DESCRIPTION** — gflow wraps it in a self-contained **front/side/back triptych** instruction and seeds it with the generated face (auto-attached as the body-mode reference), so one body generation yields all three angles. Generated images are **downloaded** to storage; the result reports each slot's local path. |
-| `gflow character create --project <id> --name <name> --image FILE [--body-image FILE] [--voice <Name>] [--personality …] [--profile …] [--json]` *(flow.google.com, #639, #987)* | the character editor, no generation: the portrait upload from the draft page creates the entity (`batchexecute` `C4BZMd`, upload `maseQ` bound to slot 0) → name and personality (`rzMKMb`, each confirmed from its echo) → optional body upload into slot 1 → voice picker. A lost reply is settled by a project re-read (`Zzl0ze`), never by a blind retry that could make a second character; a failure after the portrait upload names the entity id when it is known, otherwise says a character may exist, is marked not retryable, and deletes nothing. `--face-prompt` and `--image` are mutually exclusive; generation-only flags are refused with `--image`. MCP: `gflow_character_create`. |
-| `gflow character list --project <id> [--json]` *(SHIPPED v0.12.0)* | `projectInitialData` on `labs.google`, or `batchexecute` `Zzl0ze` on `flow.google.com` (#875, #987) → `entities[CHARACTER]` |
-| `gflow character show --project <id> (--id <entityId> \| --name <displayName>) [--json]` *(SHIPPED v0.12.0)* | `projectInitialData` or `Zzl0ze` (single); name collision → exit 11 with disambiguation hint |
-| `gflow character voices [--json]` *(SHIPPED v0.12.0)* | list the 30 preset voices (name / description / sample-url); language-agnostic discovery, mirrors `gflow models --json` |
-| `gflow video … --character <id>` *(repeatable → multi-ref, explicit flag)* | **not yet implemented** (Phase 3) — `referenceEntities` on `video:batchAsyncGenerateVideoReferenceImages` |
-| `gflow character rm` (`--id`/`--name`) | On `flow.google.com`, moves the character to the project's Trash. Restore it from Trash in Flow. On `labs.google`, deletes the character through `flow:batchDeleteAssets`. Neither action spends credits. |
-| `gflow image … --character <id>` *(explicit flag)* | id-based reuse **shipped** as `gflow image t2i/i2i --reference-entity <id>` (wire captured 2026-06-08, `api/image.py`) |
-| `@Name` in a t2i/i2i/video prompt | name-based mention resolution **shipped v0.40.0 (#344)** — resolves to the staged character entity, works on both image and video paths (on flow.google.com, video `@Name` works on `r2v` alongside a `--ref` or `--reference-entity`; other video modes on that host refuse character references before submit, exit 36); see [REFERENCE_STRATEGIES](https://github.com/ffroliva/gflow-cli/blob/develop/docs/REFERENCE_STRATEGIES.md) |
+| `supra character create --project <id> --name <name> --face-prompt … [--body-prompt …] [--voice <Name>] [--personality …] [--model nano2\|nanopro] [--profile …] [--locale en-US] [--json]` *(SHIPPED v0.12.0 — shipped option names; characters have NO aspect-ratio control)* | On flow.google.com ([#1587](https://github.com/ffroliva/gflow-cli/issues/1587)): the character editor's draft page — the typed prompt and the generate click create the entity (`C4BZMd`) and generate the face (`ogiZ0b`, Flow's default model) → name and personality (`rzMKMb`) → optional body generation into slot 1 (`ogiZ0b`) → voice picker; image quota, no credits, no resume saga; `--model nanopro`, `--format-prompt` and `--locale` exit 36 before anything is created. MCP: `supra_character_create` with `face_prompt`. With `SUPRA_CLI_FLOW_HOST=labs.google`: createEntity → gen face (slot 0) → commit_workflow → optional gen body (slot 1) → commit_workflow → patch_entity, via the persist-before-spend saga (§4). `--body-prompt` is a **body/outfit DESCRIPTION** — supra wraps it in a self-contained **front/side/back triptych** instruction and seeds it with the generated face (auto-attached as the body-mode reference), so one body generation yields all three angles. Generated images are **downloaded** to storage; the result reports each slot's local path. |
+| `supra character create --project <id> --name <name> --image FILE [--body-image FILE] [--voice <Name>] [--personality …] [--profile …] [--json]` *(flow.google.com, #639, #987)* | the character editor, no generation: the portrait upload from the draft page creates the entity (`batchexecute` `C4BZMd`, upload `maseQ` bound to slot 0) → name and personality (`rzMKMb`, each confirmed from its echo) → optional body upload into slot 1 → voice picker. A lost reply is settled by a project re-read (`Zzl0ze`), never by a blind retry that could make a second character; a failure after the portrait upload names the entity id when it is known, otherwise says a character may exist, is marked not retryable, and deletes nothing. `--face-prompt` and `--image` are mutually exclusive; generation-only flags are refused with `--image`. MCP: `supra_character_create`. |
+| `supra character list --project <id> [--json]` *(SHIPPED v0.12.0)* | `projectInitialData` on `labs.google`, or `batchexecute` `Zzl0ze` on `flow.google.com` (#875, #987) → `entities[CHARACTER]` |
+| `supra character show --project <id> (--id <entityId> \| --name <displayName>) [--json]` *(SHIPPED v0.12.0)* | `projectInitialData` or `Zzl0ze` (single); name collision → exit 11 with disambiguation hint |
+| `supra character voices [--json]` *(SHIPPED v0.12.0)* | list the 30 preset voices (name / description / sample-url); language-agnostic discovery, mirrors `supra models --json` |
+| `supra video … --character <id>` *(repeatable → multi-ref, explicit flag)* | **not yet implemented** (Phase 3) — `referenceEntities` on `video:batchAsyncGenerateVideoReferenceImages` |
+| `supra character rm` (`--id`/`--name`) | On `flow.google.com`, moves the character to the project's Trash. Restore it from Trash in Flow. On `labs.google`, deletes the character through `flow:batchDeleteAssets`. Neither action spends credits. |
+| `supra image … --character <id>` *(explicit flag)* | id-based reuse **shipped** as `supra image t2i/i2i --reference-entity <id>` (wire captured 2026-06-08, `api/image.py`) |
+| `@Name` in a t2i/i2i/video prompt | name-based mention resolution **shipped v0.40.0 (#344)** — resolves to the staged character entity, works on both image and video paths (on flow.google.com, video `@Name` works on `r2v` alongside a `--ref` or `--reference-entity`; other video modes on that host refuse character references before submit, exit 36); see [REFERENCE_STRATEGIES](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/REFERENCE_STRATEGIES.md) |
 
 All commands take **`--project <id>` (required)** — every endpoint (`createEntity`, `projectInitialData`,
-reuse) is project-scoped; mirrors `gflow scene` / `gflow data` ergonomics. Use `--id`/`--name` flags, never a
+reuse) is project-scoped; mirrors `supra scene` / `supra data` ergonomics. Use `--id`/`--name` flags, never a
 positional `<id|name>`. Exit codes are **reused** (not-found → 11 `ConfigurationError`; reuse poll-timeout →
 9 `TransportTimeoutError`, with the `entityId` surfaced in the hint so the paid image isn't re-spent).
 
 On an account served flow.google.com, `CharacterNotFoundError` (exit 11) means
 the project has no active character matching the supplied ID or name. Run
-`gflow character list --project <id>` to check the available characters. If
+`supra character list --project <id>` to check the available characters. If
 you removed the character, look in the project's Trash.
 
 Model aliases resolve via the existing picker (`nano-banana-2 → NARWHAL`, `omni-flash/r2v → abra_r2v_10s`);
@@ -332,7 +332,7 @@ never hard-code wire names in user-facing help — see [[cli-model-aliases-verif
 ## 9. Design constraints (first-class)
 
 - **Language-agnostic.** No localized UI text in any code path. The structural calls are REST (language
-  independent by construction). The single browser-bound step (image/video generation) reuses gflow's
+  independent by construction). The single browser-bound step (image/video generation) reuses supra's
   existing reCAPTCHA transport and **must** select via Material-Symbol ligatures / structural roles, never
   localized strings — Flow renders in the Chrome profile language ([[flow-locale-leak-icon-ligatures]]).
 - **Real-browser auth.** Generation requires a Chrome-strategy profile ([[real-browser-auth-mandatory]]).
@@ -340,7 +340,7 @@ never hard-code wire names in user-facing help — see [[cli-model-aliases-verif
   `entityId` + workflow rows before the credited gen) and verify per the verification ledger. Structural REST
   ops are free and idempotent-ish (PATCH with updateMask).
 - **Privacy / redaction (VERIFIED).** `personalityNotes` is free-text PII → routed through the recorder's
-  `prompt_fields(..., mode=prompt_mode)` so redacted mode (`GFLOW_CLI_HISTORY_PROMPTS=redacted`) **hashes** it
+  `prompt_fields(..., mode=prompt_mode)` so redacted mode (`SUPRA_CLI_HISTORY_PROMPTS=redacted`) **hashes** it
   exactly like a prompt (`data/_recording_character.py` + `data/redaction.py`). The signed `fifeUrl` is **never persisted**
   — `client.generate_character_image` returns only ids (mediaId/workflowId) to the saga, so no `signature=`/
   `Expires=` URL can reach a DB row (structural guarantee, not just a strip). Reuse `_post_json`'s redaction
@@ -348,12 +348,12 @@ never hard-code wire names in user-facing help — see [[cli-model-aliases-verif
 - **Data layer.** Persist `entityId`, `workflowId`s, `primaryMediaId`s, voice, personality so a character is
   recoverable and reusable across sessions (mirrors the scene persistence + migration pattern).
 - **Docs are first-class.** This document is the living spec; update it in the same PR as any behavioural
-  change. Indexed in [`docs/INDEX.md`](https://github.com/ffroliva/gflow-cli/blob/develop/docs/INDEX.md).
+  change. Indexed in [`docs/INDEX.md`](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/INDEX.md).
 
 ## 10. Open items
 
 See [§14 Backlog — not yet implemented](#14-backlog-not-yet-implemented) for the consolidated list. In
-short: an explicit `--character <id>` flag on `gflow video` reuse (Phase 3; `@Name` prompt mentions
+short: an explicit `--character <id>` flag on `supra video` reuse (Phase 3; `@Name` prompt mentions
 already ship this on both image and video, see #344), live voice
 listing + `presetVoiceId` wire-case confirmation, custom-voice creation, `nanopro` picker live confirmation,
 and extra body angles. The optional creation-agent (`flowCreationAgent/sessions`,
@@ -362,7 +362,7 @@ convenience later.
 
 ## 11. Design decisions (post-predict)
 
-`/gflow:predict` verdict **CAUTION (6/10)** — feasible, no STOP; mitigations folded in here.
+`/supra:predict` verdict **CAUTION (6/10)** — feasible, no STOP; mitigations folded in here.
 
 - **Greenfield, not stacked on PR #123.** #123 is CONFLICTING and likeness-specific (`use_avatar`,
   `referenceLikenesses`, Avatar-tab clicks). Retargeting it costs more than building fresh off `develop`.
@@ -389,7 +389,7 @@ convenience later.
   `generate_image` reuse assumption** — it created a new project and the `flowWorkflows` PATCH 404'd. Root
   cause + fix captured in §6.2 (`entityContext` + existing-project gen). Orphans from the run: empty entity
   `fbad10fb…` in project `96e81f06…` + throwaway project `108069e2…` (1 image) — delete when convenient.
-- **~~Transport decision = Option A (direct REST gen)~~ — SUPERSEDED by Option B below. Kept for provenance only; do NOT implement (the 403 spike disproved it — the `generate_character_image`/`_build_character_batch_body` direct-POST design in this bullet is dead).** gflow already owns every
+- **~~Transport decision = Option A (direct REST gen)~~ — SUPERSEDED by Option B below. Kept for provenance only; do NOT implement (the 403 spike disproved it — the `generate_character_image`/`_build_character_batch_body` direct-POST design in this bullet is dead).** supra already owns every
   primitive decoupled from new-project navigation: `_mint_recaptcha_token` (project-agnostic — mints
   `grecaptcha.enterprise.execute` on any loaded Flow page), `_post_json` (aisandbox Bearer + 401-refresh),
   `routes.batch_generate_images_url(existing_projectId)`; `experimental/bearer.py` already proves the direct
@@ -430,17 +430,17 @@ convenience later.
 > Two of three generative routes accept a `TokenMinter` token. Treat the wall as a **per-route measurement**,
 > never an inherited assumption — and re-measure before citing it. The `batchGenerateImages` 403 has not been
 > re-tested since 2026-06-02 and may itself be stale.
-> Evidence: [superpowers/spikes/2026-08-31-veo-extend-route-recon.md](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-08-31-veo-extend-route-recon.md).
+> Evidence: [superpowers/spikes/2026-08-31-veo-extend-route-recon.md](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-08-31-veo-extend-route-recon.md).
 - **✅ Decision = Option B (UI-driven generation; structural ops stay REST).** Generation (character image
   create AND video reuse) **must** ride Flow's native UI so Flow's JS issues the WAF-valid request, which
-  gflow passive-captures — identical mechanism to the existing `generate_image`/`generate_video`. Revised
+  supra passive-captures — identical mechanism to the existing `generate_image`/`generate_video`. Revised
   transport map:
   - **Structural (direct REST):** `flow.createEntity` ✅, `PATCH flowWorkflows` ✅, `PATCH flow/entities` ✅,
     `projectInitialData` ✅ (all proven / non-generative — no reCAPTCHA).
   - **Generative (UI automation, passive-capture):** character image gen must be driven **in the character
     editor of the existing project** (navigate to project → Personagens → new character → set prompt →
-    generate) so Flow's JS sets `entityContext` and passes the WAF; gflow captures `media[]`/`workflows[]`
-    from the response. Reuse gflow's prompt-submit + response-capture machinery (`ui_automation.py`), but in
+    generate) so Flow's JS sets `entityContext` and passes the WAF; supra captures `media[]`/`workflows[]`
+    from the response. Reuse supra's prompt-submit + response-capture machinery (`ui_automation.py`), but in
     the character-editor context (NOT the new-project flow). Video `--character` reuse = resource picker
     (search resources → Personagens → *include-in-prompt* context-menu action; captions are localized,
     selectors locale-free since issue #170) → generate; mirrors #123 `_attach_likeness`.
@@ -474,7 +474,7 @@ Built by `routes.character_editor_url(locale, projectId, entityId)`. The **`/fx/
 without it Flow 404s (caught by spike T-A; the fix sourced the URL from `LABS_FX_BASE`). Navigating to this
 URL (not the new-project flow) is what makes Flow's JS set `entityContext` on the generation. Name / voice /
 personality are REST `PATCH flow/entities`. The only *new* generation selectors are the prompt/submit (already
-owned by gflow) and the body-mode activation/settle signals.
+owned by supra) and the body-mode activation/settle signals.
 
 | Purpose | Selector | Conf. |
 |---|---|---|
@@ -497,16 +497,16 @@ positional/structural anchor to confirm under a live non-EN locale. Body mode no
 `.nth(1)` selector; its mode and settle icons are locale-independent. Slot 0's `"Imagem do personagem N"`
 aria-label is **localized** — used as a note, never as a load-bearing selector.
 
-Shared chrome already automated by gflow (reuse as-is): `add_2` (+/Criar add-media → opens picker),
+Shared chrome already automated by supra (reuse as-is): `add_2` (+/Criar add-media → opens picker),
 `arrow_forward` (submit), the Slate prompt box, model dropdown, `check`/Concluir.
 
 ## 13. Definition of Done — full e2e scenario coverage
 
-**`gflow character` is not done until a full e2e suite covers every scenario below.** Unit tests (TDD,
+**`supra character` is not done until a full e2e suite covers every scenario below.** Unit tests (TDD,
 mocked transports) and the spike are necessary but not sufficient — live e2e is the only thing that has
 caught synthetic-fixture bugs here (the scene read-back `{}` bug survived 753 unit tests). Built on the e2e
-cost-stratification framework (markers + `GFLOW_CLI_E2E_RUN_*` opt-ins; credit-spending tests parameterized).
-The `/gflow:plan` exit criteria must list each scenario as a named, covered test.
+cost-stratification framework (markers + `SUPRA_CLI_E2E_RUN_*` opt-ins; credit-spending tests parameterized).
+The `/supra:plan` exit criteria must list each scenario as a named, covered test.
 
 | Area | Scenarios that must be covered |
 |---|---|
@@ -515,7 +515,7 @@ The `/gflow:plan` exit criteria must list each scenario as a named, covered test
 | **show** | by `--id`; by `--name`; **name collision** → exit 11 + disambiguation; not-found → exit 11; `--json` |
 | **voices** | `voices`; `voices --json`; `--voice` validated against this set (language-agnostic, no localized strings) |
 | **video `--character`** | single character; **multiple `--character`** (multi-ref); character + `--ref` asset image; async submit→poll success; **poll timeout → exit 9 with `entityId` in hint** (so the paid asset isn't re-spent); invalid character id → exit 11 |
-| **data layer** | persist `entityId`/`workflowId`s/`primaryMediaId`/voice/personality; recovery after crash; **redaction**: `personalityNotes` redacted under `GFLOW_CLI_HISTORY_PROMPTS=redacted`; **no signed `fifeUrl`/`signature=` in any DB row** |
+| **data layer** | persist `entityId`/`workflowId`s/`primaryMediaId`/voice/personality; recovery after crash; **redaction**: `personalityNotes` redacted under `SUPRA_CLI_HISTORY_PROMPTS=redacted`; **no signed `fifeUrl`/`signature=` in any DB row** |
 | **cross-platform / i18n** | non-EN Flow locale (ligature/structural selectors only); accented `--personality`/`--face-prompt` round-trip (PYTHONUTF8); Windows/macOS/Linux paths |
 | **observability** | each saga step emits a structlog event; `entityId` surfaced on every failure for recovery |
 
@@ -546,9 +546,9 @@ body-mode icon/reference settle signals + picker-include structural selectors un
 
 ## 13.1 Known issues
 
-> **Editor shows "Untitled Character":** gflow sets the character name via `entityInfo.displayName`
-> (REST PATCH), which is correct in the API and in `gflow character show` / `list`. Flow's character *editor*
-> view has a separate title widget that gflow does not populate, so the editor may cosmetically display
+> **Editor shows "Untitled Character":** supra sets the character name via `entityInfo.displayName`
+> (REST PATCH), which is correct in the API and in `supra character show` / `list`. Flow's character *editor*
+> view has a separate title widget that supra does not populate, so the editor may cosmetically display
 > "Untitled Character". **Display-only** — the entity name is correct everywhere else.
 
 ## 14. Backlog — not yet implemented
@@ -561,24 +561,24 @@ The following are explicitly **out of the shipped scope** and tracked for future
   wire-case of `presetVoiceId`** — a prior live run sent lowercase `"charon"` and Flow persisted it, but the
   canonical UI form is Capitalized `"Charon"`; it is unverified which form Flow actually *applies* the voice
   from.
-- **Voice creation** ("Criar nova voz" in the UI). A future `gflow character voice create`-style command to
+- **Voice creation** ("Criar nova voz" in the UI). A future `supra character voice create`-style command to
   mint a custom voice rather than only selecting a preset.
 - **Model-picker live confirmation.** `--model nanopro` is wired **best-effort / non-fatal** (a picker miss
   warns and continues rather than failing); an explicit live run is needed to confirm `nanopro` is actually
   selected in the character editor.
-- **`gflow video --character <id>` (explicit flag, Phase 3).** Reuse a character in a video generation via
+- **`supra video --character <id>` (explicit flag, Phase 3).** Reuse a character in a video generation via
   an explicit repeatable `--character <id>` flag, as a `referenceEntities` alternative to `@Name` prompt
   mentions (which already work on the video path, shipped v0.40.0/#344). Wire protocol is captured (§5,
   §6.6) but the flag-based command is **not yet built**.
 - **Extra body angles beyond the built-in triptych.** The shipped body slot generates a single front/side/back
   triptych. Generating additional angles/poses (e.g. re-feeding the front view as a reference seed for a new
   slot) is a future enhancement.
-- ~~**`gflow image --character` (name-based).**~~ **Shipped v0.40.0 (#344)** as `@Name` prompt mentions
+- ~~**`supra image --character` (name-based).**~~ **Shipped v0.40.0 (#344)** as `@Name` prompt mentions
   (`services/mentions.py`), on both image and video paths for character references. The image-path wire
-  shape (`gflow image t2i/i2i --reference-entity <id>`) shipped earlier (live capture 2026-06-08,
+  shape (`supra image t2i/i2i --reference-entity <id>`) shipped earlier (live capture 2026-06-08,
   `api/image.py`; asserted by `_assert_image_entities_attached`). See
-  [REFERENCE_STRATEGIES](https://github.com/ffroliva/gflow-cli/blob/develop/docs/REFERENCE_STRATEGIES.md) for the decision guide across all three mechanisms.
-  (`gflow character rm` is now shipped, #150.)
+  [REFERENCE_STRATEGIES](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/REFERENCE_STRATEGIES.md) for the decision guide across all three mechanisms.
+  (`supra character rm` is now shipped, #150.)
 - **Set the Flow editor title field** so the editor isn't "Untitled Character" (see [§13.1 Known issues](#131-known-issues)).
   Investigate either the UI title box (with a Ctrl+A merge-bug workaround) or finding the dedicated title
   field/endpoint that the editor widget reads from, distinct from `entityInfo.displayName`.

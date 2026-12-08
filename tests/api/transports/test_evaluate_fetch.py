@@ -21,9 +21,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest, ImageRef, Model
-from gflow_cli.api.transports.experimental.evaluate_fetch import EvaluateFetchTransport
-from gflow_cli.errors import AuthExpiredError, TransportTimeoutError, WafRejectionError
+from supra.api.image import Aspect, GenerateImageRequest, ImageRef, Model
+from supra.api.transports.experimental.evaluate_fetch import EvaluateFetchTransport
+from supra.errors import AuthExpiredError, TransportTimeoutError, WafRejectionError
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -87,7 +87,7 @@ def _make_fake_playwright(fake_ctx: MagicMock) -> MagicMock:
 
 def _record_lease_events(monkeypatch: pytest.MonkeyPatch, events: list[str]) -> None:
     """Patch ProfileLease.acquire/release to append to ``events`` — no real locks."""
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
     def acq(self: ProfileLease) -> ProfileLease:
         events.append("acquire")
@@ -326,7 +326,7 @@ async def test_generate_images_30s_timeout_raises_transport_timeout() -> None:
     transport._setup_done = True  # type: ignore[attr-defined]
 
     # Patch PER_CALL_TIMEOUT_S to a tiny value so the test is fast
-    with patch("gflow_cli.api.transports.experimental.evaluate_fetch.PER_CALL_TIMEOUT_S", 0.05):
+    with patch("supra.api.transports.experimental.evaluate_fetch.PER_CALL_TIMEOUT_S", 0.05):
         with pytest.raises(TransportTimeoutError):
             await transport.generate_images(project_id="proj", request=_req())
 
@@ -437,7 +437,7 @@ async def test_generate_images_seed_is_deterministic_for_same_ref() -> None:
     transport._setup_done = True  # type: ignore[attr-defined]
 
     with patch(
-        "gflow_cli.api.transports.experimental.evaluate_fetch._build_batch_generate_images_body",
+        "supra.api.transports.experimental.evaluate_fetch._build_batch_generate_images_body",
         side_effect=_capture_seed,
     ):
         try:

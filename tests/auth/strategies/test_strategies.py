@@ -7,11 +7,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli.auth.internal_chromium import UNVERIFIED_HINT, UNVERIFIED_MESSAGE
-from gflow_cli.auth.real_chrome import GEMINI_URL
-from gflow_cli.auth.strategies import InternalChromiumStrategy, RealChromeStrategy
-from gflow_cli.auth.verification import FlowSessionOutcome, FlowSessionStatus
-from gflow_cli.errors import (
+from supra.auth.internal_chromium import UNVERIFIED_HINT, UNVERIFIED_MESSAGE
+from supra.auth.real_chrome import GEMINI_URL
+from supra.auth.strategies import InternalChromiumStrategy, RealChromeStrategy
+from supra.auth.verification import FlowSessionOutcome, FlowSessionStatus
+from supra.errors import (
     AuthBrowserRejectedError,
     AuthLoginTimeoutError,
     AuthMissingError,
@@ -46,14 +46,14 @@ def _force_subprocess_path() -> Any:
     tests would launch a real Chrome on any machine that has one.
     """
     return patch(
-        "gflow_cli.auth.real_chrome.is_playwright_chrome_channel_available",
+        "supra.auth.real_chrome.is_playwright_chrome_channel_available",
         return_value=False,
     )
 
 
 def _record_lease_events(monkeypatch: pytest.MonkeyPatch, events: list[str]) -> None:
     """Patch ProfileLease.acquire/release to append to ``events`` — no real locks."""
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
     def acq(self: ProfileLease) -> ProfileLease:
         events.append("acquire")
@@ -76,9 +76,9 @@ class TestRealChromeStrategy:
     async def test_real_chrome_launch_flags(self, tmp_path: Path) -> None:
         """Verify Chrome launches WITHOUT --remote-debugging-port or --enable-automation."""
         strategy = RealChromeStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        profile_dir = gflow_home / "profile_default"
-        gflow_home.mkdir()
+        supra_home = tmp_path / "supra_home"
+        profile_dir = supra_home / "profile_default"
+        supra_home.mkdir()
 
         mock_proc = _build_mock_proc()
         mock_create = AsyncMock(return_value=mock_proc)
@@ -86,16 +86,16 @@ class TestRealChromeStrategy:
         verified = _status(FlowSessionOutcome.AUTHENTICATED, "test@example.com")
 
         with (
-            patch("gflow_cli.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
             _force_subprocess_path(),
-            patch("gflow_cli.auth.real_chrome.find_chrome_executable", return_value=fake_chrome),
-            patch("gflow_cli.auth.real_chrome.asyncio.create_subprocess_exec", mock_create),
+            patch("supra.auth.real_chrome.find_chrome_executable", return_value=fake_chrome),
+            patch("supra.auth.real_chrome.asyncio.create_subprocess_exec", mock_create),
             patch(
-                "gflow_cli.auth.real_chrome.verify_flow_profile",
+                "supra.auth.real_chrome.verify_flow_profile",
                 AsyncMock(return_value=verified),
             ),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             await strategy.login(profile_dir, headless=False)
 
         args_list = mock_create.call_args.args
@@ -110,39 +110,39 @@ class TestRealChromeStrategy:
 
     @pytest.mark.asyncio
     async def test_real_chrome_success_writes_marker(self, tmp_path: Path) -> None:
-        """On an authenticated Flow session, login writes the .gflow_browser_strategy marker."""
+        """On an authenticated Flow session, login writes the .supra_browser_strategy marker."""
         strategy = RealChromeStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        profile_dir = gflow_home / "profile_default"
-        gflow_home.mkdir()
+        supra_home = tmp_path / "supra_home"
+        profile_dir = supra_home / "profile_default"
+        supra_home.mkdir()
 
         mock_proc = _build_mock_proc()
         verified = _status(FlowSessionOutcome.AUTHENTICATED, "test@example.com")
 
         with (
-            patch("gflow_cli.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
             _force_subprocess_path(),
             patch(
-                "gflow_cli.auth.real_chrome.find_chrome_executable",
+                "supra.auth.real_chrome.find_chrome_executable",
                 return_value=r"C:\fake\chrome.exe",
             ),
             patch(
-                "gflow_cli.auth.real_chrome.asyncio.create_subprocess_exec",
+                "supra.auth.real_chrome.asyncio.create_subprocess_exec",
                 AsyncMock(return_value=mock_proc),
             ),
             patch(
-                "gflow_cli.auth.real_chrome.verify_flow_profile",
+                "supra.auth.real_chrome.verify_flow_profile",
                 AsyncMock(return_value=verified),
             ),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             await strategy.login(profile_dir, headless=False)
 
-        marker = profile_dir / ".gflow_browser_strategy"
+        marker = profile_dir / ".supra_browser_strategy"
         assert marker.exists()
         assert marker.read_text(encoding="utf-8") == "chrome"
-        account_file = profile_dir / ".gflow_account"
-        assert account_file.exists(), ".gflow_account must be written on successful login"
+        account_file = profile_dir / ".supra_account"
+        assert account_file.exists(), ".supra_account must be written on successful login"
         assert account_file.read_text(encoding="utf-8") == "test@example.com"
 
     @pytest.mark.asyncio
@@ -154,9 +154,9 @@ class TestRealChromeStrategy:
         on the same profile — a nested lease would be a same-process
         double-acquire) (D3)."""
         strategy = RealChromeStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        profile_dir = gflow_home / "profile_default"
-        gflow_home.mkdir()
+        supra_home = tmp_path / "supra_home"
+        profile_dir = supra_home / "profile_default"
+        supra_home.mkdir()
 
         events: list[str] = []
         _record_lease_events(monkeypatch, events)
@@ -166,19 +166,19 @@ class TestRealChromeStrategy:
             return _status(FlowSessionOutcome.AUTHENTICATED, "test@example.com")
 
         with (
-            patch("gflow_cli.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
             _force_subprocess_path(),
             patch(
-                "gflow_cli.auth.real_chrome.find_chrome_executable",
+                "supra.auth.real_chrome.find_chrome_executable",
                 return_value=r"C:\fake\chrome.exe",
             ),
             patch(
-                "gflow_cli.auth.real_chrome.asyncio.create_subprocess_exec",
+                "supra.auth.real_chrome.asyncio.create_subprocess_exec",
                 AsyncMock(return_value=_build_mock_proc()),
             ),
-            patch("gflow_cli.auth.real_chrome.verify_flow_profile", _verify),
+            patch("supra.auth.real_chrome.verify_flow_profile", _verify),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             await strategy.login(profile_dir, headless=False)
 
         # Lease acquired then released around Chrome, THEN verification runs.
@@ -199,35 +199,35 @@ class TestRealChromeStrategy:
     ) -> None:
         """A non-authenticated outcome fails the login with AuthMissingError."""
         strategy = RealChromeStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        profile_dir = gflow_home / "profile_default"
-        gflow_home.mkdir()
+        supra_home = tmp_path / "supra_home"
+        profile_dir = supra_home / "profile_default"
+        supra_home.mkdir()
 
         mock_proc = _build_mock_proc()
 
         with (
-            patch("gflow_cli.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
             _force_subprocess_path(),
             patch(
-                "gflow_cli.auth.real_chrome.find_chrome_executable",
+                "supra.auth.real_chrome.find_chrome_executable",
                 return_value=r"C:\fake\chrome.exe",
             ),
             patch(
-                "gflow_cli.auth.real_chrome.asyncio.create_subprocess_exec",
+                "supra.auth.real_chrome.asyncio.create_subprocess_exec",
                 AsyncMock(return_value=mock_proc),
             ),
             patch(
-                "gflow_cli.auth.real_chrome.verify_flow_profile",
+                "supra.auth.real_chrome.verify_flow_profile",
                 AsyncMock(return_value=_status(outcome)),
             ),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             with pytest.raises(AuthMissingError) as exc_info:
                 await strategy.login(profile_dir, headless=False)
 
         assert exc_info.value.detail == UNVERIFIED_MESSAGE[outcome]
         assert exc_info.value.remediation_hint == UNVERIFIED_HINT[outcome]
-        assert not (profile_dir / ".gflow_browser_strategy").exists()
+        assert not (profile_dir / ".supra_browser_strategy").exists()
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -246,31 +246,31 @@ class TestRealChromeStrategy:
         the bundled Chromium (ProfileEngineDowngradeError), so the marker stays and the
         login still fails with the local cause."""
         strategy = RealChromeStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        profile_dir = gflow_home / "profile_default"
-        gflow_home.mkdir()
+        supra_home = tmp_path / "supra_home"
+        profile_dir = supra_home / "profile_default"
+        supra_home.mkdir()
 
         with (
-            patch("gflow_cli.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
             _force_subprocess_path(),
             patch(
-                "gflow_cli.auth.real_chrome.find_chrome_executable",
+                "supra.auth.real_chrome.find_chrome_executable",
                 return_value=r"C:\fake\chrome.exe",
             ),
             patch(
-                "gflow_cli.auth.real_chrome.asyncio.create_subprocess_exec",
+                "supra.auth.real_chrome.asyncio.create_subprocess_exec",
                 AsyncMock(return_value=_build_mock_proc()),
             ),
-            patch("gflow_cli.auth.real_chrome.verify_flow_profile", probe),
+            patch("supra.auth.real_chrome.verify_flow_profile", probe),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             with pytest.raises((AuthMissingError, ProfileLockedError)) as exc_info:
                 await strategy.login(profile_dir, headless=False)
 
         if isinstance(exc_info.value, AuthMissingError):
             outcome = FlowSessionOutcome.PROFILE_UNAVAILABLE
             assert exc_info.value.remediation_hint == UNVERIFIED_HINT[outcome]
-        assert (profile_dir / ".gflow_browser_strategy").read_text(encoding="utf-8") == "chrome"
+        assert (profile_dir / ".supra_browser_strategy").read_text(encoding="utf-8") == "chrome"
 
     @pytest.mark.asyncio
     async def test_real_chrome_preserves_preexisting_marker_on_transient_failure(
@@ -281,32 +281,32 @@ class TestRealChromeStrategy:
         otherwise channel_for_profile stops returning 'chrome' and FlowApiClient
         downgrades to bundled Chromium on a real-Chrome profile."""
         strategy = RealChromeStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        profile_dir = gflow_home / "profile_default"
+        supra_home = tmp_path / "supra_home"
+        profile_dir = supra_home / "profile_default"
         profile_dir.mkdir(parents=True)
         # Profile was verified-chrome on a previous successful login.
-        marker = profile_dir / ".gflow_browser_strategy"
+        marker = profile_dir / ".supra_browser_strategy"
         marker.write_text("chrome", encoding="utf-8")
 
         mock_proc = _build_mock_proc()
 
         with (
-            patch("gflow_cli.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
             _force_subprocess_path(),
             patch(
-                "gflow_cli.auth.real_chrome.find_chrome_executable",
+                "supra.auth.real_chrome.find_chrome_executable",
                 return_value=r"C:\fake\chrome.exe",
             ),
             patch(
-                "gflow_cli.auth.real_chrome.asyncio.create_subprocess_exec",
+                "supra.auth.real_chrome.asyncio.create_subprocess_exec",
                 AsyncMock(return_value=mock_proc),
             ),
             patch(
-                "gflow_cli.auth.real_chrome.verify_flow_profile",
+                "supra.auth.real_chrome.verify_flow_profile",
                 AsyncMock(return_value=_status(FlowSessionOutcome.VERIFICATION_ERROR)),
             ),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             with pytest.raises(AuthMissingError):
                 await strategy.login(profile_dir, headless=False)
 
@@ -324,28 +324,28 @@ class TestRealChromeStrategy:
         as a user report weeks later.
         """
         strategy = RealChromeStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        profile_dir = gflow_home / "profile_default"
-        gflow_home.mkdir()
+        supra_home = tmp_path / "supra_home"
+        profile_dir = supra_home / "profile_default"
+        supra_home.mkdir()
 
         with (
-            patch("gflow_cli.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
             _force_subprocess_path(),
             patch(
-                "gflow_cli.auth.real_chrome.find_chrome_executable",
+                "supra.auth.real_chrome.find_chrome_executable",
                 return_value=r"C:\fake\chrome.exe",
             ),
             patch(
-                "gflow_cli.auth.real_chrome.asyncio.create_subprocess_exec",
+                "supra.auth.real_chrome.asyncio.create_subprocess_exec",
                 AsyncMock(return_value=_build_mock_proc()),
             ),
             patch(
-                "gflow_cli.auth.real_chrome.verify_flow_profile",
+                "supra.auth.real_chrome.verify_flow_profile",
                 AsyncMock(return_value=_status(FlowSessionOutcome.VERIFICATION_ERROR)),
             ),
             capture_logs() as logs,
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             with pytest.raises(AuthMissingError):
                 await strategy.login(profile_dir, headless=False)
 
@@ -360,29 +360,29 @@ class TestRealChromeStrategy:
     async def test_real_chrome_no_rollback_event_when_marker_survives(self, tmp_path: Path) -> None:
         """No rollback happened, so no rollback event — the signal must stay rare."""
         strategy = RealChromeStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        profile_dir = gflow_home / "profile_default"
+        supra_home = tmp_path / "supra_home"
+        profile_dir = supra_home / "profile_default"
         profile_dir.mkdir(parents=True)
-        (profile_dir / ".gflow_browser_strategy").write_text("chrome", encoding="utf-8")
+        (profile_dir / ".supra_browser_strategy").write_text("chrome", encoding="utf-8")
 
         with (
-            patch("gflow_cli.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
             _force_subprocess_path(),
             patch(
-                "gflow_cli.auth.real_chrome.find_chrome_executable",
+                "supra.auth.real_chrome.find_chrome_executable",
                 return_value=r"C:\fake\chrome.exe",
             ),
             patch(
-                "gflow_cli.auth.real_chrome.asyncio.create_subprocess_exec",
+                "supra.auth.real_chrome.asyncio.create_subprocess_exec",
                 AsyncMock(return_value=_build_mock_proc()),
             ),
             patch(
-                "gflow_cli.auth.real_chrome.verify_flow_profile",
+                "supra.auth.real_chrome.verify_flow_profile",
                 AsyncMock(return_value=_status(FlowSessionOutcome.VERIFICATION_ERROR)),
             ),
             capture_logs() as logs,
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             with pytest.raises(AuthMissingError):
                 await strategy.login(profile_dir, headless=False)
 
@@ -390,19 +390,19 @@ class TestRealChromeStrategy:
 
     @pytest.mark.asyncio
     async def test_real_chrome_privacy_guard(self, tmp_path: Path) -> None:
-        """Verify SecurityError when profile_dir is outside GFLOW_CLI_HOME."""
+        """Verify SecurityError when profile_dir is outside SUPRA_CLI_HOME."""
         strategy = RealChromeStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        gflow_home.mkdir()
+        supra_home = tmp_path / "supra_home"
+        supra_home.mkdir()
         outside_dir = tmp_path / "system_chrome_profile"
         outside_dir.mkdir()
 
-        with patch("gflow_cli.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings:
-            mock_settings.return_value.home = gflow_home
+        with patch("supra.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings:
+            mock_settings.return_value.home = supra_home
             with pytest.raises(SecurityError) as excinfo:
                 await strategy.login(outside_dir, headless=False)
 
-        assert "outside of GFLOW_CLI_HOME" in str(excinfo.value)
+        assert "outside of SUPRA_CLI_HOME" in str(excinfo.value)
 
     @pytest.mark.asyncio
     async def test_real_chrome_timeout_raises(self, tmp_path: Path) -> None:
@@ -412,9 +412,9 @@ class TestRealChromeStrategy:
         case where the user never closes Chrome within timeout_seconds.
         """
         strategy = RealChromeStrategy(timeout_seconds=0)
-        gflow_home = tmp_path / "gflow_home"
-        profile_dir = gflow_home / "profile_default"
-        gflow_home.mkdir()
+        supra_home = tmp_path / "supra_home"
+        profile_dir = supra_home / "profile_default"
+        supra_home.mkdir()
 
         mock_proc = _build_mock_proc()
 
@@ -427,19 +427,19 @@ class TestRealChromeStrategy:
             raise TimeoutError
 
         with (
-            patch("gflow_cli.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.real_chrome.get_settings", **NO_PROXY) as mock_settings,
             _force_subprocess_path(),
             patch(
-                "gflow_cli.auth.real_chrome.find_chrome_executable",
+                "supra.auth.real_chrome.find_chrome_executable",
                 return_value=r"C:\fake\chrome.exe",
             ),
             patch(
-                "gflow_cli.auth.real_chrome.asyncio.create_subprocess_exec",
+                "supra.auth.real_chrome.asyncio.create_subprocess_exec",
                 AsyncMock(return_value=mock_proc),
             ),
-            patch("gflow_cli.auth.real_chrome.asyncio.wait_for", side_effect=_raise_timeout),
+            patch("supra.auth.real_chrome.asyncio.wait_for", side_effect=_raise_timeout),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             with pytest.raises(AuthLoginTimeoutError) as excinfo:
                 await strategy.login(profile_dir, headless=False)
 
@@ -457,9 +457,9 @@ class TestInternalChromiumStrategy:
     async def test_internal_chromium_standard_behavior(self, tmp_path: Path) -> None:
         """Internal Chromium detects success via the /api/auth/session probe."""
         strategy = InternalChromiumStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        gflow_home.mkdir()
-        profile_dir = gflow_home / "profile_internal"
+        supra_home = tmp_path / "supra_home"
+        supra_home.mkdir()
+        profile_dir = supra_home / "profile_internal"
 
         mock_resp = MagicMock(name="resp")
         mock_resp.status = 200
@@ -494,17 +494,17 @@ class TestInternalChromiumStrategy:
         mock_ap = MagicMock(name="async_playwright", return_value=mock_cm)
 
         with (
-            patch("gflow_cli.auth.internal_chromium.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.internal_chromium.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
             patch(
-                "gflow_cli.auth.internal_chromium.verify_flow_profile",
+                "supra.auth.internal_chromium.verify_flow_profile",
                 AsyncMock(
                     return_value=_status(FlowSessionOutcome.AUTHENTICATED, "test@example.com")
                 ),
             ),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             await strategy.login(profile_dir, headless=False)
 
         _, kwargs = mock_launch_pctx.call_args
@@ -528,8 +528,8 @@ class TestInternalChromiumStrategy:
         # Load-bearing beyond auth: macOS keychain prompt on the profile (#222).
         assert "--password-store=basic" in launch_args
         mock_page.request.get.assert_awaited()
-        account_file = profile_dir / ".gflow_account"
-        assert account_file.exists(), ".gflow_account must be written on successful login"
+        account_file = profile_dir / ".supra_account"
+        assert account_file.exists(), ".supra_account must be written on successful login"
         assert account_file.read_text(encoding="utf-8") == "test@example.com"
 
     @pytest.mark.asyncio
@@ -539,9 +539,9 @@ class TestInternalChromiumStrategy:
         """Internal Chromium login owns the profile: acquire before launch,
         release after the login context closes (D3)."""
         strategy = InternalChromiumStrategy()
-        gflow_home = tmp_path / "gflow_home"
-        gflow_home.mkdir()
-        profile_dir = gflow_home / "profile_internal"
+        supra_home = tmp_path / "supra_home"
+        supra_home.mkdir()
+        profile_dir = supra_home / "profile_internal"
 
         events: list[str] = []
         _record_lease_events(monkeypatch, events)
@@ -579,17 +579,17 @@ class TestInternalChromiumStrategy:
         mock_ap = MagicMock(name="async_playwright", return_value=mock_cm)
 
         with (
-            patch("gflow_cli.auth.internal_chromium.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.internal_chromium.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
             patch(
-                "gflow_cli.auth.internal_chromium.verify_flow_profile",
+                "supra.auth.internal_chromium.verify_flow_profile",
                 AsyncMock(
                     return_value=_status(FlowSessionOutcome.AUTHENTICATED, "test@example.com")
                 ),
             ),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             await strategy.login(profile_dir, headless=False)
 
         assert events == ["acquire", "launch", "release"]
@@ -598,9 +598,9 @@ class TestInternalChromiumStrategy:
     async def test_internal_chromium_timeout_raises(self, tmp_path: Path) -> None:
         """AuthLoginTimeoutError is raised when the session never authenticates."""
         strategy = InternalChromiumStrategy(timeout_seconds=0)
-        gflow_home = tmp_path / "gflow_home"
-        gflow_home.mkdir()
-        profile_dir = gflow_home / "profile_internal"
+        supra_home = tmp_path / "supra_home"
+        supra_home.mkdir()
+        profile_dir = supra_home / "profile_internal"
 
         mock_resp = MagicMock(name="resp")
         mock_resp.status = 200
@@ -634,11 +634,11 @@ class TestInternalChromiumStrategy:
         mock_ap = MagicMock(name="async_playwright", return_value=mock_cm)
 
         with (
-            patch("gflow_cli.auth.internal_chromium.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.internal_chromium.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             with pytest.raises(AuthLoginTimeoutError) as excinfo:
                 await strategy.login(profile_dir, headless=False)
 
@@ -652,9 +652,9 @@ class TestInternalChromiumStrategy:
     ) -> None:
         """Google's rejected-browser page should fail fast with Chrome guidance."""
         strategy = InternalChromiumStrategy(timeout_seconds=600)
-        gflow_home = tmp_path / "gflow_home"
-        gflow_home.mkdir()
-        profile_dir = gflow_home / "profile_internal"
+        supra_home = tmp_path / "supra_home"
+        supra_home.mkdir()
+        profile_dir = supra_home / "profile_internal"
 
         mock_success_loc = MagicMock()
         mock_success_loc.is_visible = AsyncMock(return_value=False)
@@ -683,15 +683,15 @@ class TestInternalChromiumStrategy:
         mock_ap = MagicMock(name="async_playwright", return_value=mock_cm)
 
         with (
-            patch("gflow_cli.auth.internal_chromium.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.internal_chromium.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             with pytest.raises(AuthBrowserRejectedError) as excinfo:
                 await strategy.login(profile_dir, headless=False)
 
-        # This used to assert the hint said "--browser chrome" / "GFLOW_CLI_AUTH_BROWSER=chrome",
+        # This used to assert the hint said "--browser chrome" / "SUPRA_CLI_AUTH_BROWSER=chrome",
         # i.e. "you picked the wrong binary, pick Chrome". The 2026-09-08 spike disproved
         # that: bundled Chromium signed in fine WITH the anti-automation flags, and real
         # Chrome was rejected WITHOUT them. Pinning the old advice would have kept a
@@ -700,7 +700,7 @@ class TestInternalChromiumStrategy:
         hint = excinfo.value.remediation_hint
         assert hint is not None
         assert "navigator.webdriver" in hint
-        assert "gflow auth login" in hint
+        assert "supra auth login" in hint
         mock_ctx.close.assert_called_once()
 
 
@@ -736,18 +736,18 @@ class TestInternalChromiumLabsGone:
         return MagicMock(name="async_playwright", return_value=cm), ctx
 
     async def _login(self, tmp_path: Path, verdict: FlowSessionStatus) -> tuple[Path, AsyncMock]:
-        gflow_home = tmp_path / "gflow_home"
-        gflow_home.mkdir()
-        profile_dir = gflow_home / "profile_internal"
+        supra_home = tmp_path / "supra_home"
+        supra_home.mkdir()
+        profile_dir = supra_home / "profile_internal"
         mock_ap, _ = self._playwright()
         verify = AsyncMock(return_value=verdict)
         with (
-            patch("gflow_cli.auth.internal_chromium.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
-            patch("gflow_cli.auth.internal_chromium.verify_flow_profile", verify, create=True),
+            patch("supra.auth.internal_chromium.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.internal_chromium.verify_flow_profile", verify, create=True),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             # 1 s, not 600: before the fix this spins on real time until the deadline.
             await InternalChromiumStrategy(timeout_seconds=1).login(profile_dir, headless=False)
         return profile_dir, verify
@@ -764,9 +764,9 @@ class TestInternalChromiumLabsGone:
         profile_dir, verify = await self._login(tmp_path, verdict)
 
         verify.assert_awaited_once_with(profile_dir, source="internal")
-        assert (profile_dir / ".gflow_account").read_text(encoding="utf-8") == "test@example.com"
+        assert (profile_dir / ".supra_account").read_text(encoding="utf-8") == "test@example.com"
         # Bundled Chromium is not a chrome-strategy profile; never claim it is.
-        assert not (profile_dir / ".gflow_browser_strategy").exists()
+        assert not (profile_dir / ".supra_browser_strategy").exists()
 
     @pytest.mark.asyncio
     async def test_unverified_disk_raises_auth_missing(self, tmp_path: Path) -> None:
@@ -775,7 +775,7 @@ class TestInternalChromiumLabsGone:
             await self._login(tmp_path, verdict)
 
         assert UNVERIFIED_MESSAGE[FlowSessionOutcome.GOOGLE_SESSION_ONLY] in str(excinfo.value)
-        assert not (tmp_path / "gflow_home" / "profile_internal" / ".gflow_account").exists()
+        assert not (tmp_path / "supra_home" / "profile_internal" / ".supra_account").exists()
 
 
 class TestRaiseOnCloseDefault:
@@ -786,14 +786,14 @@ class TestRaiseOnCloseDefault:
     caller WITHOUT that oracle must keep the default, so a browser closed before the
     Flow sign-in completes raises. Nothing pinned that default —
     flipping it to False left the whole auth suite green while silently turning a failed
-    login into a reported success with no `.gflow_account` written.
+    login into a reported success with no `.supra_account` written.
     """
 
     @pytest.mark.asyncio
     async def test_closed_before_auth_raises_by_default(self) -> None:
         from playwright.async_api import Error as PlaywrightError
 
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         page = MagicMock(name="page")
         page.url = "https://labs.google/fx/tools/flow"
@@ -813,7 +813,7 @@ class TestRaiseOnCloseDefault:
     async def test_closed_before_auth_returns_none_when_opted_out(self) -> None:
         from playwright.async_api import Error as PlaywrightError
 
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         page = MagicMock(name="page")
         page.url = "https://labs.google/fx/tools/flow"
@@ -842,7 +842,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
 
     @pytest.mark.asyncio
     async def test_no_session_request_while_on_google(self) -> None:
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         page = MagicMock(name="page")
         # Mid-handshake on Google's host, not Flow's.
@@ -853,7 +853,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
         ctx = MagicMock(name="ctx")
         ctx.cookies = AsyncMock(return_value=[])
 
-        with patch("gflow_cli.auth.internal_chromium.asyncio.sleep", AsyncMock()):
+        with patch("supra.auth.internal_chromium.asyncio.sleep", AsyncMock()):
             # timeout_seconds=0 would skip the loop entirely; give it a real budget and
             # let the patched sleep spin it, then assert on what it did NOT do.
             with pytest.raises(AuthLoginTimeoutError):
@@ -864,7 +864,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
 
     @pytest.mark.asyncio
     async def test_session_request_resumes_once_back_on_flow(self) -> None:
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         resp = MagicMock(name="resp")
         resp.status = 200
@@ -880,7 +880,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
         ctx = MagicMock(name="ctx")
         ctx.cookies = AsyncMock(return_value=[{"name": "SAPISID", "value": "x"}])
 
-        with patch("gflow_cli.auth.internal_chromium.asyncio.sleep", AsyncMock()):
+        with patch("supra.auth.internal_chromium.asyncio.sleep", AsyncMock()):
             session = await poll_session_until_authenticated(ctx, page, 5, "chrome")
 
         assert session is not None
@@ -906,7 +906,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
     )
     def test_session_probe_is_gated_on_route_not_just_host(self, url: str, safe: bool) -> None:
         """The probe gate must exclude NextAuth's own auth routes, not only Google's host."""
-        from gflow_cli.auth.internal_chromium import _is_safe_to_probe_session
+        from supra.auth.internal_chromium import _is_safe_to_probe_session
 
         page = MagicMock(name="page")
         page.url = url
@@ -914,7 +914,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
 
     def test_session_probe_rejects_a_bare_mock_url(self) -> None:
         """A bare MagicMock attribute is truthy — it must not read as a Flow host."""
-        from gflow_cli.auth.internal_chromium import _is_safe_to_probe_session
+        from supra.auth.internal_chromium import _is_safe_to_probe_session
 
         assert _is_safe_to_probe_session(MagicMock(name="page")) is False
 
@@ -928,7 +928,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
         deadline with the session endpoint touched 0 times — a user who abandoned a
         2FA challenge after 30 s would wait the whole 600 s for exit 12.
         """
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         page = MagicMock(name="page")
         # Abandoned mid-challenge: still on Google's host, window gone.
@@ -944,7 +944,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
         # fails in seconds or hangs for the full production timeout. Verified by
         # neutering the check: the run spins to the deadline, so 600 here would be
         # a ten-minute hang instead of a red test.
-        with patch("gflow_cli.auth.internal_chromium.asyncio.sleep", AsyncMock()):
+        with patch("supra.auth.internal_chromium.asyncio.sleep", AsyncMock()):
             assert (
                 await poll_session_until_authenticated(ctx, page, 5, "chrome", raise_on_close=False)
                 is None
@@ -962,7 +962,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
         and never come back, reproducing the 600 s timeout this guard exists to fix —
         on every account the maintainer actually owns.
         """
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         resp = MagicMock(name="resp")
         resp.status = 200
@@ -978,7 +978,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
         ctx = MagicMock(name="ctx")
         ctx.cookies = AsyncMock(return_value=[{"name": "SAPISID", "value": "x"}])
 
-        with patch("gflow_cli.auth.internal_chromium.asyncio.sleep", AsyncMock()):
+        with patch("supra.auth.internal_chromium.asyncio.sleep", AsyncMock()):
             session = await poll_session_until_authenticated(ctx, page, 5, "chrome")
 
         assert session is not None
@@ -989,7 +989,7 @@ class TestSessionPollStaysOffTheOAuthHandshake:
 class TestMigratedHostStopSignal:
     """#849 — the labs oracle never answers for an account served flow.google.com,
     so without a second stop signal the login window is held open to the deadline
-    while the banner promises gflow will close it.
+    while the banner promises supra will close it.
 
     The signal is deliberately NOT an authentication decision: it ends a wait, and
     `verify_flow_profile` still asks a server about what landed on disk. Which is
@@ -1019,14 +1019,14 @@ class TestMigratedHostStopSignal:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("status", [200, 410])
     async def test_stops_waiting_when_the_migrated_pair_is_present(self, status: int) -> None:
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
-        from gflow_cli.auth.verification import FlowSessionOutcome
+        from supra.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.verification import FlowSessionOutcome
 
         page = self._page(status=status)
         ctx = MagicMock(name="ctx")
         ctx.cookies = AsyncMock(return_value=self.MIGRATED_JAR)
 
-        with patch("gflow_cli.auth.internal_chromium.asyncio.sleep", AsyncMock()):
+        with patch("supra.auth.internal_chromium.asyncio.sleep", AsyncMock()):
             session = await poll_session_until_authenticated(
                 ctx, page, 600, "chrome", raise_on_close=False
             )
@@ -1040,14 +1040,14 @@ class TestMigratedHostStopSignal:
     async def test_google_sso_cookie_alone_is_not_the_signal(self) -> None:
         """Signed in to Google is not signed in to Flow — it is the state the poll
         exists to wait through, and the one every non-migrated login passes through."""
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         page = self._page()
         ctx = MagicMock(name="ctx")
         ctx.cookies = AsyncMock(return_value=[{"name": "SAPISID", "domain": ".google.com"}])
 
         with (
-            patch("gflow_cli.auth.internal_chromium.asyncio.sleep", AsyncMock()),
+            patch("supra.auth.internal_chromium.asyncio.sleep", AsyncMock()),
             pytest.raises(AuthLoginTimeoutError),
         ):
             await poll_session_until_authenticated(ctx, page, 1, "chrome", raise_on_close=False)
@@ -1057,14 +1057,14 @@ class TestMigratedHostStopSignal:
         """A caller that never runs `verify_flow_profile` must not stop on a signal
         that proves nothing: it would hold an unverified profile and call the login
         a success."""
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         page = self._page()
         ctx = MagicMock(name="ctx")
         ctx.cookies = AsyncMock(return_value=self.MIGRATED_JAR)
 
         with (
-            patch("gflow_cli.auth.internal_chromium.asyncio.sleep", AsyncMock()),
+            patch("supra.auth.internal_chromium.asyncio.sleep", AsyncMock()),
             pytest.raises(AuthLoginTimeoutError),
         ):
             await poll_session_until_authenticated(ctx, page, 1, "internal")
@@ -1074,14 +1074,14 @@ class TestMigratedHostStopSignal:
         """The cookie pair can be stale — a previous session's — while the user is
         typing their password on accounts.google.com. `_is_safe_to_probe_session`
         short-circuits the loop there, so the signal is never even reached."""
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         page = self._page(url="https://accounts.google.com/v3/signin/identifier")
         ctx = MagicMock(name="ctx")
         ctx.cookies = AsyncMock(return_value=self.MIGRATED_JAR)
 
         with (
-            patch("gflow_cli.auth.internal_chromium.asyncio.sleep", AsyncMock()),
+            patch("supra.auth.internal_chromium.asyncio.sleep", AsyncMock()),
             pytest.raises(AuthLoginTimeoutError),
         ):
             await poll_session_until_authenticated(ctx, page, 1, "chrome", raise_on_close=False)
@@ -1137,12 +1137,12 @@ class TestPendingIdentityRecheck:
         """The 2026-09-23 denon82 run: valid session, page on `/about`, window closed.
         Returning None would hand the decision to `verify_flow_profile`, which reads
         the same healthy cookies and prints `[OK]` — the bug, one layer down."""
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
-        from gflow_cli.errors import IdentityRecheckPendingError
+        from supra.auth.internal_chromium import poll_session_until_authenticated
+        from supra.errors import IdentityRecheckPendingError
 
         page = self._page([self.ABOUT], closed_after=1)
         with (
-            patch("gflow_cli.auth.internal_chromium.asyncio.sleep", AsyncMock()),
+            patch("supra.auth.internal_chromium.asyncio.sleep", AsyncMock()),
             pytest.raises(IdentityRecheckPendingError) as excinfo,
         ):
             await poll_session_until_authenticated(
@@ -1155,12 +1155,12 @@ class TestPendingIdentityRecheck:
 
     @pytest.mark.asyncio
     async def test_timeout_on_about_names_the_recheck(self) -> None:
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
-        from gflow_cli.errors import IdentityRecheckPendingError
+        from supra.auth.internal_chromium import poll_session_until_authenticated
+        from supra.errors import IdentityRecheckPendingError
 
         page = self._page([self.ABOUT])
         with (
-            patch("gflow_cli.auth.internal_chromium.asyncio.sleep", AsyncMock()),
+            patch("supra.auth.internal_chromium.asyncio.sleep", AsyncMock()),
             pytest.raises(IdentityRecheckPendingError),
         ):
             await poll_session_until_authenticated(
@@ -1171,8 +1171,8 @@ class TestPendingIdentityRecheck:
     async def test_hop_after_the_probe_is_still_seen(self) -> None:
         """The race that produced #902: the probe answers while the page is still on
         the app URL, and Flow's client-side hop to `/about` lands afterwards."""
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
-        from gflow_cli.errors import IdentityRecheckPendingError
+        from supra.auth.internal_chromium import poll_session_until_authenticated
+        from supra.errors import IdentityRecheckPendingError
 
         page = self._page(["https://flow.google.com/fx/tools/flow"], closed_after=2)
 
@@ -1182,7 +1182,7 @@ class TestPendingIdentityRecheck:
             page.url = self.ABOUT
 
         with (
-            patch("gflow_cli.auth.internal_chromium.asyncio.sleep", _sleep),
+            patch("supra.auth.internal_chromium.asyncio.sleep", _sleep),
             pytest.raises(IdentityRecheckPendingError),
         ):
             await poll_session_until_authenticated(
@@ -1193,7 +1193,7 @@ class TestPendingIdentityRecheck:
     async def test_completing_the_recheck_ends_in_success(self) -> None:
         """Measured: finishing "Confirm it's you" by hand cleared `/about` (0/2 after,
         6/6 before). Once the page reaches the app, the login succeeds as before."""
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         # probe 1 on /about -> user goes to Google -> back on the app.
         page = self._page(
@@ -1211,7 +1211,7 @@ class TestPendingIdentityRecheck:
             if page.url.startswith("https://accounts.google.com"):
                 page.url = self.APP
 
-        with patch("gflow_cli.auth.internal_chromium.asyncio.sleep", _sleep):
+        with patch("supra.auth.internal_chromium.asyncio.sleep", _sleep):
             session = await poll_session_until_authenticated(
                 self._ctx(), page, 600, "chrome", raise_on_close=False
             )
@@ -1223,11 +1223,11 @@ class TestPendingIdentityRecheck:
     async def test_labs_landing_is_not_watched(self) -> None:
         """`/about` was measured on flow.google.com only (`flow_landing_kind` scopes
         "public" to it), so a labs-served login keeps today's instant close."""
-        from gflow_cli.auth.internal_chromium import poll_session_until_authenticated
+        from supra.auth.internal_chromium import poll_session_until_authenticated
 
         page = self._page(["https://labs.google/fx/tools/flow"])
         sleep = AsyncMock()
-        with patch("gflow_cli.auth.internal_chromium.asyncio.sleep", sleep):
+        with patch("supra.auth.internal_chromium.asyncio.sleep", sleep):
             session = await poll_session_until_authenticated(self._ctx(), page, 600, "chrome")
 
         assert session is not None

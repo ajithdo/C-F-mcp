@@ -2,7 +2,7 @@
 
 $0: one project page load (read-only), then plain HTTP reads. Nothing is submitted.
 
-Part A (browser, through gflow's own transport): load a project and capture the exact
+Part A (browser, through supra's own transport): load a project and capture the exact
 `HTrJv` request the page sends — its `f.req` arguments and `source-path` — and the reply's
 shape (family count, retirement dates).
 
@@ -15,7 +15,7 @@ Pre-registered readings:
 
 | Outcome | Reading |
 |---|---|
-| B returns the same families and dates as A | the catalog is a direct read; a browserless `gflow models` refresh is possible |
+| B returns the same families and dates as A | the catalog is a direct read; a browserless `supra models` refresh is possible |
 | B with captured args works, `[]` does not | direct read works but must send the page's arguments |
 | B returns an RPC error or 401/redirect | not a direct read today (or outside the cookie window: see `direct-read-window-is-psidts-age`); keep it on the browser path |
 
@@ -42,11 +42,11 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 import httpx
 
-from gflow_cli.api import flow_wire as fw
-from gflow_cli.api.transports._mc_common import MIGRATED_PROJECT_URL
-from gflow_cli.api.transports.batchexecute import parse_frames, rpc_errors
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
+from supra.api import flow_wire as fw
+from supra.api.transports._mc_common import MIGRATED_PROJECT_URL
+from supra.api.transports.batchexecute import parse_frames, rpc_errors
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
 
 OUT_ROOT = Path(__file__).parent / "_spike_out"
 RPC = "HTrJv"

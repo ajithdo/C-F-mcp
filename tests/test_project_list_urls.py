@@ -14,24 +14,24 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import profile_store
-from gflow_cli.cli import main
-from gflow_cli.data.models import ProjectRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra import profile_store
+from supra.cli import main
+from supra.data.models import ProjectRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 PID = "2ddc3a33-97db-41a0-a0d3-7f9488b0d5a9"
 
 
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.delenv("GFLOW_CLI_PROFILE", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.delenv("SUPRA_CLI_PROFILE", raising=False)
     reset_settings()
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     reset_settings()
     with DataStore.open(db) as store:
         repo = DataRepository(store)
@@ -42,7 +42,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                 profile_name="denon82",
                 flow_project_id=PID,
                 title="A project",
-                source="gflow-cli",
+                source="supra",
             )
         )
     yield tmp_path
@@ -116,7 +116,7 @@ def test_account_locale_for_is_none_when_the_profile_dir_is_absent(home: Path) -
     assert profile_store.account_locale_for("deleted-profile") is None
 
 
-# --- MCP `gflow_list_projects` carries the same URL (had zero coverage) ------
+# --- MCP `supra_list_projects` carries the same URL (had zero coverage) ------
 
 
 @pytest.mark.parametrize(
@@ -130,11 +130,11 @@ def test_mcp_list_projects_emits_the_url(
     """The MCP listing inherits whatever `project list` does — pin it directly."""
     import asyncio
 
-    from gflow_cli.mcp.tools import gflow_list_projects
+    from supra.mcp.tools import supra_list_projects
 
     profile_store.write_account_locale(_pdir(home), cached)
 
-    payload = asyncio.run(gflow_list_projects(profile="denon82", limit=10))
+    payload = asyncio.run(supra_list_projects(profile="denon82", limit=10))
 
     assert payload["status"] == "ok"
     url = payload["projects"][0]["url"]
@@ -168,8 +168,8 @@ def test_projects_table_survives_a_hostile_id(home: Path, pid: str) -> None:
 
     from rich.console import Console
 
-    from gflow_cli import cli_data
-    from gflow_cli.data.queries import ProjectRow
+    from supra import cli_data
+    from supra.data.queries import ProjectRow
 
     buf = io.StringIO()
     fake = Console(file=buf, force_terminal=True, width=250, legacy_windows=False)
@@ -220,7 +220,7 @@ def test_editor_url_refuses_a_malformed_project_id(pid: str) -> None:
     still green -- defence in depth that nothing pinned. The strict builder feeds
     navigation, so it refuses; the tolerant one feeds listings, so it degrades.
     """
-    from gflow_cli.api import routes
+    from supra.api import routes
 
     with pytest.raises(ValueError, match="Invalid project_id"):
         routes.project_editor_url("pt", pid)
@@ -229,7 +229,7 @@ def test_editor_url_refuses_a_malformed_project_id(pid: str) -> None:
 
 
 def test_editor_url_accepts_a_real_flow_id() -> None:
-    from gflow_cli.api import routes
+    from supra.api import routes
 
     assert routes.project_editor_url("pt", PID) == (
         f"https://labs.google/fx/pt/tools/flow/project/{PID}"

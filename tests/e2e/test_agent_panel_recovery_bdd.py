@@ -3,7 +3,7 @@
 Binds ``tests/features/agent_panel_recovery.feature``. Its ``@e2e @e2e_auth`` tags become
 pytest markers, see ``docs/E2E_TESTING.md`` § BDD-bound e2e.
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
         uv run pytest -m e2e_auth tests/e2e/test_agent_panel_recovery_bdd.py -v
 
 **Why an e2e.** The defect is what Flow renders: which toggle it uses, whether that toggle
@@ -31,18 +31,18 @@ from typing import Any, TypeVar
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports.migrated_composer import MIGRATED_PROJECT_URL, MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import TransportTimeoutError
-from gflow_cli.mcp import tools as mcp_tools
+from supra.api.client import FlowApiClient
+from supra.api.transports.migrated_composer import MIGRATED_PROJECT_URL, MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.video import Aspect, GenerateVideoRequest, Mode
+from supra.config import reset_settings
+from supra.errors import TransportTimeoutError
+from supra.mcp import tools as mcp_tools
 from tests.e2e.test_project_create_e2e import _abort_video_submits
 
 scenarios("../features/agent_panel_recovery.feature")
 
-_PROJECT_ENV = "GFLOW_CLI_E2E_PROJECT"
+_PROJECT_ENV = "SUPRA_CLI_E2E_PROJECT"
 _PROMPT = "a teal origami crane on a wooden table"
 _TRIGGER = ".settings-trigger-button"
 #: Both builds' Agent toggle: the 2026-11-19 chip and the 2026-11-20 switch.
@@ -135,7 +135,7 @@ def world() -> dict[str, Any]:
 
 @pytest.fixture(autouse=True)
 def _restore_classic(e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
     yield
     project = os.environ.get(_PROJECT_ENV, "").strip()
@@ -174,7 +174,7 @@ def _panel_closed(world: dict[str, Any], e2e_profile_dir: Path) -> None:
 # --- When -------------------------------------------------------------------------------
 
 
-@when("gflow prepares the editor")
+@when("supra prepares the editor")
 def _prepare(world: dict[str, Any], e2e_profile_dir: Path) -> None:
     project = world["project"]
 
@@ -210,11 +210,11 @@ def _mcp_video(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     world["captured"] = captured
 
     async def _run() -> dict[str, Any]:
-        return await mcp_tools.gflow_generate_video(
+        return await mcp_tools.supra_generate_video(
             prompt=_PROMPT,
             mode="t2v",
             aspect="16:9",
-            profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
             project=world["project"],
             wait=True,
         )

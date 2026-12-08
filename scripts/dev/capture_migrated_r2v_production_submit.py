@@ -1,4 +1,4 @@
-"""Why did a real `gflow video r2v` submit go out with a **t2v** model key? — $0.
+"""Why did a real `supra video r2v` submit go out with a **t2v** model key? — $0.
 
 Drives the **production** r2v path — `apply_video_settings`, `attach_references`,
 `send_prompt(append=True)` — with the caller's own model and reference files, then blocks
@@ -56,12 +56,12 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     MODEL_KEY,
     MigratedComposer,
     _ligature,
 )
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel  # noqa: E402
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir  # noqa: E402, isort: skip
 

@@ -1,10 +1,10 @@
 import uuid
 
-from gflow_cli.api.scene import Scene, SceneWorkflow, SceneWorkflowMetadata
-from gflow_cli.data.models import OperationKind, SceneClipRecord, SceneRecord
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.api.scene import Scene, SceneWorkflow, SceneWorkflowMetadata
+from supra.data.models import OperationKind, SceneClipRecord, SceneRecord
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 # PromptMode is a Literal["store", "redacted"], not a StrEnum, so there is no
 # PromptMode.HASH member; use the hashing/redacting variant directly.

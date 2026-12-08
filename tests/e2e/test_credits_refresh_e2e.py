@@ -5,7 +5,7 @@ flow, never the claim: that loading Flow headlessly rotates the cookies on disk 
 SAME read (flow.google.com's balance reply since #795) then sees a new session. Only a
 profile that is genuinely stale can show that, and a profile stops being stale the moment
 one renewal succeeds. So each door
-takes its own profile from ``GFLOW_CLI_E2E_STALE_PROFILES`` (comma-separated: the first
+takes its own profile from ``SUPRA_CLI_E2E_STALE_PROFILES`` (comma-separated: the first
 for the MCP twin, the second for the CLI), and a door whose profile turns out fresh
 skips rather than passing on a read that never needed renewing.
 
@@ -24,7 +24,7 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.errors import AuthExpiredError
+from supra.errors import AuthExpiredError
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -32,16 +32,16 @@ pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 def _stale_profile(index: int) -> str:
     names = [
         n.strip()
-        for n in os.environ.get("GFLOW_CLI_E2E_STALE_PROFILES", "").split(",")
+        for n in os.environ.get("SUPRA_CLI_E2E_STALE_PROFILES", "").split(",")
         if n.strip()
     ]
     if len(names) <= index:
-        pytest.skip(f"GFLOW_CLI_E2E_STALE_PROFILES needs at least {index + 1} profile(s)")
+        pytest.skip(f"SUPRA_CLI_E2E_STALE_PROFILES needs at least {index + 1} profile(s)")
     return names[index]
 
 
 def _spy_on_renewals(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     calls: list[Path] = []
     real = credits.renew_profile
@@ -55,7 +55,7 @@ def _spy_on_renewals(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
 
 
 async def _require_stale(profile: str) -> None:
-    from gflow_cli.services import credits
+    from supra.services import credits
 
     try:
         await credits.inspect_profile(profile)
@@ -65,16 +65,16 @@ async def _require_stale(profile: str) -> None:
 
 
 async def test_mcp_get_credits_refresh_renews_a_stale_profile(
-    e2e_profile_dir: Path,  # points GFLOW_CLI_HOME at the real profile store
+    e2e_profile_dir: Path,  # points SUPRA_CLI_HOME at the real profile store
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
     profile = _stale_profile(0)
     await _require_stale(profile)
     renewals = _spy_on_renewals(monkeypatch)
 
-    result: dict[str, Any] = await tools.gflow_get_credits(profile=profile, refresh=True)
+    result: dict[str, Any] = await tools.supra_get_credits(profile=profile, refresh=True)
 
     assert len(renewals) == 1
     assert result.get("status") == "ok", f"refresh did not recover the profile: {result}"
@@ -83,10 +83,10 @@ async def test_mcp_get_credits_refresh_renews_a_stale_profile(
 
 
 async def test_cli_credits_user_refresh_renews_a_stale_profile(
-    e2e_profile_dir: Path,  # points GFLOW_CLI_HOME at the real profile store
+    e2e_profile_dir: Path,  # points SUPRA_CLI_HOME at the real profile store
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     profile = _stale_profile(1)
     await _require_stale(profile)

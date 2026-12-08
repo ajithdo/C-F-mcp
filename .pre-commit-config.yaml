@@ -1,4 +1,4 @@
-# Pre-commit hooks for gflow-cli
+# Pre-commit hooks for supra
 # Install (commit-time hooks): pip install pre-commit && pre-commit install
 # Install (pre-push hook too):  pre-commit install --hook-type pre-push
 # Run manually: pre-commit run --all-files
@@ -11,7 +11,7 @@
 #
 # The hygiene hook is the primary defence against accidental leakage of:
 #   - generated output artefacts (*.jpg, *.jpeg, test_assets/smoke_*/, test_assets/debug_*/)
-#   - CDP lock files (.gflow-cdp.lock) that contain browser session metadata
+#   - CDP lock files (.supra-cdp.lock) that contain browser session metadata
 #   - hardcoded machine-specific paths in scripts/ (C:\Users\<name>\...)
 #
 # Gate enforced on push:

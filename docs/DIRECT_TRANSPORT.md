@@ -13,16 +13,16 @@ starts. Which command opens which kind of browser is listed in
 ## Turning it off
 
 ```bash
-GFLOW_CLI_TRANSPORT=ui_automation gflow image t2i "a paper boat on a pond"
+SUPRA_CLI_TRANSPORT=ui_automation supra image t2i "a paper boat on a pond"
 ```
 
-`GFLOW_CLI_TRANSPORT=ui_automation` (in the environment or `.env`) is the kill switch: every
+`SUPRA_CLI_TRANSPORT=ui_automation` (in the environment or `.env`) is the kill switch: every
 request then drives Flow's UI, headed, as before v0.108.0. `--transport ui_automation` does the
-same for one image command, and `"transport": "ui_automation"` for one `gflow run` config.
+same for one image command, and `"transport": "ui_automation"` for one `supra run` config.
 
-The routing applies to `gflow image t2i` / `i2i` / `generate`, `gflow video t2v` / `i2v` /
-`generate` / `chain`, `gflow video upscale`, `gflow image upscale`, each row of `gflow run`, and the MCP tools
-(in-process and as queued jobs). `gflow image batch` and `gflow movie run` drive Flow's UI.
+The routing applies to `supra image t2i` / `i2i` / `generate`, `supra video t2v` / `i2v` /
+`generate` / `chain`, `supra video upscale`, `supra image upscale`, each row of `supra run`, and the MCP tools
+(in-process and as queued jobs). `supra image batch` and `supra movie run` drive Flow's UI.
 
 ## What it serves
 
@@ -40,10 +40,10 @@ Flow's own submit. Everything else is routed to `ui_automation` before the brows
 | Aspect 1:1, 4:3, 3:4 | yes | captures of Flow's own submit |
 | Count 1 to 4 | yes | live generations: 2, 3 and 4 entries in one request returned 2, 3 and 4 images |
 | One image already in the project, referenced through its catalog record, count 1 to 4 | yes | live ref generations (2, 3 and 4 entries returned 2, 3 and 4 images) |
-| One image from another project of the account, or one gflow never catalogued, by its media id, model `nano2` ([#933](https://github.com/ffroliva/gflow-cli/issues/933)) | yes, and only direct: when the direct route cannot start, the run stops naming the cause (exit 11) instead of falling back to the composer, whose picker cannot select it | live generations from an image of another project; an unknown id answered NOT_FOUND with no image made (exit 32) |
+| One image from another project of the account, or one supra never catalogued, by its media id, model `nano2` ([#933](https://github.com/ffroliva/gflow-cli/issues/933)) | yes, and only direct: when the direct route cannot start, the run stops naming the cause (exit 11) instead of falling back to the composer, whose picker cannot select it | live generations from an image of another project; an unknown id answered NOT_FOUND with no image made (exit 32) |
 | One `--reference-entity` with its `--reference-entity-name`, count 1 to 4 | yes | live generations: 2, 3 and 4 entries returned 2, 3 and 4 images |
 | A local `--ref` file | no | the UI path uploads it, headless when the files are its only reason ([BROWSER_MODES](BROWSER_MODES.md)) |
-| A `gflow run` row with a `"ref"` or a character | no | whether the reference can be sent direct is known only once the referenced image exists in the project, after the route is chosen |
+| A `supra run` row with a `"ref"` or a character | no | whether the reference can be sent direct is known only once the referenced image exists in the project, after the route is chosen |
 | An `@Name` mention of one character, with no other reference | yes | the name is matched (trimmed, case-insensitive) against the project read, then sent as a `--reference-entity` is; no match is `reference-not-found` (exit 32, nothing submitted); several matches go to the UI picker ([#1682](https://github.com/ffroliva/gflow-cli/issues/1682)) |
 | Any other model (`imagen4`) | no | wire name not captured |
 | Several refs, several characters, or a ref plus a character | no | not captured |
@@ -58,11 +58,11 @@ Flow's own submit. Everything else is routed to `ui_automation` before the brows
 | Image-to-video from a **local** start frame, Veo 3.1 Lite (the default i2v model), 9:16, no `--duration` / `--resolution` | yes | the app's captured default frame replayed and accepted; the frame is uploaded with `maseQ` first |
 | A start frame whose JPEG EXIF orientation is a quarter turn | no | the crop box for a rotated image is not measured |
 | An end frame, a start frame already in the project, references, a character, count above 1, or any other model, duration, resolution or aspect | no | not measured |
-| Any video with a credit cap (`--max-credits`, `GFLOW_CLI_MAX_CREDITS`, MCP `max_credits`) | no | the cap is checked against Flow's quote, which only the UI shows |
+| Any video with a credit cap (`--max-credits`, `SUPRA_CLI_MAX_CREDITS`, MCP `max_credits`) | no | the cap is checked against Flow's quote, which only the UI shows |
 | `video upscale` at 1080p, 720p or 270p of a clip with a workflow id and a 16:9 or 9:16 aspect, any model or duration | yes | 1080p and 720p of a clip below 720p send `p0UkFb` (token minted headless); the 720p original (`as29s`) and the 270p GIF (`QZasKb`) are token-free reads ([spike](superpowers/spikes/2026-12-07-direct-video-upscale-scales.md)) |
 | The same at 4K | by decision, not measured | no Ultra account; a credit cap or a refusal before acceptance keeps the download menu |
 | A clip the local catalog lacks, or records without a workflow id or aspect | yes, when the project listing names them | `Zzl0ze` read with no browser gives the current workflow and, at `record[5][6][1][0][4]`, the `p0UkFb` aspect slot (92/92 clips, two accounts, `scripts/dev/spike_upscale_browserless_reads.py`); otherwise, and for 4K (whose existing-export check keys on an unmeasured id), the download menu |
-| The token-free reads (270p GIF, 720p original, an export Flow already holds) | with no browser at all | sent with the profile's saved cookies and `at` when `GFLOW_CLI_WIRE_READS` is on and no proxy is configured; any failure, a throttle (HTTP 429, or Flow's in-band code 8) included, runs the browser path, which decides |
+| The token-free reads (270p GIF, 720p original, an export Flow already holds) | with no browser at all | sent with the profile's saved cookies and `at` when `SUPRA_CLI_WIRE_READS` is on and no proxy is configured; any failure, a throttle (HTTP 429, or Flow's in-band code 8) included, runs the browser path, which decides |
 | A square clip | no | Flow offers no square video (16:9 and 9:16 only, re-measured 2026-12-08), so no such clip can be measured; an unmapped aspect keeps the download menu |
 
 ### Image upscale (`SPrCad`)
@@ -91,8 +91,8 @@ unmeasured 4K; a smaller image is a `WireFormatError`, not resent (#1894).
 
 | Condition | Direct |
 |---|---|
-| A configured proxy (gflow's, the environment's or the OS's) | no: the browser and the request could leave by different routes |
-| An account served on labs.google, or `GFLOW_CLI_FLOW_HOST=labs.google` | no |
+| A configured proxy (supra's, the environment's or the OS's) | no: the browser and the request could leave by different routes |
+| An account served on labs.google, or `SUPRA_CLI_FLOW_HOST=labs.google` | no |
 
 ## Failure behaviour
 
@@ -107,7 +107,7 @@ had left the process when it failed.
 | The new browser process for the retry cannot start | no | `RelaunchFailed` (exit 15), `charged: "no"`, `next_action: "retry"`; its detail names the refusal |
 | The `jwpduf` status poll, or the `as29s` read of the finished clip's URL, after the submit was accepted, answers with an error frame carrying `PUBLIC_ERROR_UNUSUAL_ACTIVITY` | maybe | the run stops at once: `WafRejectionError` (exit 10), `charged: "maybe"`, `retryable: false`, `next_action: "reconcile"`; it is not resent ([#1569](https://github.com/ffroliva/gflow-cli/issues/1569), [#1597](https://github.com/ffroliva/gflow-cli/issues/1597)) |
 | A redirect, HTTP 401 or HTTP 403 after the request was sent | maybe | the run stops; it is not resent |
-| A timeout, a dropped connection, any other HTTP status, or any other failure while polling or downloading | maybe | the run stops with `next_action: "reconcile"`; gflow does **not** resend, because Flow may have made the media |
+| A timeout, a dropped connection, any other HTTP status, or any other failure while polling or downloading | maybe | the run stops with `next_action: "reconcile"`; supra does **not** resend, because Flow may have made the media |
 | Flow refuses the prompt | no | the same refusal error as the UI path |
 | The reply holds fewer images than requested | yes | the returned images are saved and the run succeeds with a `client.images_missing` warning, as when the UI path reads Flow's reply ([USAGE](USAGE.md#json-output---json)) |
 | A planned direct video meets a balance of 0 | no | exit 37 before any browser starts |
@@ -116,8 +116,8 @@ Every rejected submit reply drops the cached session token, so a stale one canno
 long-running MCP server or worker; a refusal of the `jwpduf` poll or the `as29s` read after an
 accepted submit does not drop it. A reCAPTCHA mint is retried for up to 10 seconds while the
 page loads its reCAPTCHA script, because a mint spends nothing. The armed page is reused for the
-life of one command, or of one MCP tool call or worker job (a long-running `gflow serve` or
-`gflow mcp run` opens a new browser session per job); a page idle for more than 600 s re-arms
+life of one command, or of one MCP tool call or worker job (a long-running `supra serve` or
+`supra mcp run` opens a new browser session per job); a page idle for more than 600 s re-arms
 before it mints, and a page Flow refused is discarded. At most 4 direct submits are in flight per
 command or job, and submits refused together share one relaunch.
 
@@ -131,7 +131,7 @@ command or job, and submits refused together share one relaunch.
   (scale, bytes, timing), `direct.indeterminate` (a
   failure after the send), `direct.fallback_to_ui` (reason), `direct.start_rate_high` (more than
   8 submits started within 120 s on one profile), `mint.rearmed` and `mint.retried`. Set
-  `GFLOW_CLI_LOG_LEVEL=INFO` to see them. Tokens, cookies, prompts and signed URLs are never
+  `SUPRA_CLI_LOG_LEVEL=INFO` to see them. Tokens, cookies, prompts and signed URLs are never
   logged.
 
 ## Refusals observed

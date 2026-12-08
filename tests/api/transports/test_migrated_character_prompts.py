@@ -13,12 +13,12 @@ from typing import Any
 import pytest
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.transports import migrated_character as mc
-from gflow_cli.api.transports.batchexecute import RpcError
-from gflow_cli.errors import (
+from supra.api.transports import migrated_character as mc
+from supra.api.transports.batchexecute import RpcError
+from supra.errors import (
     ConfigurationError,
     ContentPolicyError,
-    GFlowError,
+    SupraError,
     UiSelectorDriftError,
     WireFormatError,
 )
@@ -413,7 +413,7 @@ class TestReviewRound:
 
         monkeypatch.setattr(mc, "_character_ids", ids)
         monkeypatch.setattr(mc, "_rpc_replies", _replies({}, sent=("C4BZMd",)))
-        with pytest.raises(GFlowError) as exc:
+        with pytest.raises(SupraError) as exc:
             await _create(_Page())
         assert exc.value.retryable is False
         assert exc.value.next_action == "reconcile"
@@ -424,7 +424,7 @@ class TestReviewRound:
         monkeypatch.setattr(
             mc, "_rpc_replies", _replies({"C4BZMd": [["garbage"]]}, sent=("C4BZMd",))
         )
-        with pytest.raises(GFlowError) as exc:
+        with pytest.raises(SupraError) as exc:
             await _create(_Page())
         assert exc.value.retryable is False
         assert exc.value.next_action == "reconcile"
@@ -492,4 +492,4 @@ class TestReviewRound:
     async def test_the_labs_refusal_names_the_pin(self) -> None:
         with pytest.raises(ConfigurationError) as exc:
             await _create(_Page(url="https://labs.google/fx/tools/flow/project/x"))
-        assert "GFLOW_CLI_FLOW_HOST=labs.google" in (exc.value.remediation_hint or "")
+        assert "SUPRA_CLI_FLOW_HOST=labs.google" in (exc.value.remediation_hint or "")

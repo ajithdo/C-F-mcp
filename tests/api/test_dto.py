@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.dto import AssetInfo, ProjectInfo
+from supra.api.dto import AssetInfo, ProjectInfo
 
 CAPTURED = Path(__file__).parent.parent.parent / "samples" / "captured"
 
@@ -61,7 +61,7 @@ class TestAssetInfo:
 
 
 def test_batch_submission_result_is_frozen() -> None:
-    from gflow_cli.api.dto import BatchSubmissionResult, GeneratedImage
+    from supra.api.dto import BatchSubmissionResult, GeneratedImage
 
     img = GeneratedImage(
         media_name="m1",
@@ -94,10 +94,10 @@ def test_batch_submission_result_is_frozen() -> None:
 
 
 def test_batch_submission_result_fail_status() -> None:
-    from gflow_cli.api.dto import BatchSubmissionResult
-    from gflow_cli.errors import GFlowError
+    from supra.api.dto import BatchSubmissionResult
+    from supra.errors import SupraError
 
-    err = GFlowError(detail="boom", route="x")
+    err = SupraError(detail="boom", route="x")
     result = BatchSubmissionResult(
         status="fail",
         project_id="proj-1",

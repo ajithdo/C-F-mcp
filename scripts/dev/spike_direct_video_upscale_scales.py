@@ -1,4 +1,4 @@
-"""Spike: can every ``gflow video upscale`` scale go over direct HTTP? (#1554)
+"""Spike: can every ``supra video upscale`` scale go over direct HTTP? (#1554)
 
 Question
 --------
@@ -9,7 +9,7 @@ through the menu, and does a direct replay of that request work?
 
 Phases
 ------
-``--phase a`` drives the download menu through gflow's own transport
+``--phase a`` drives the download menu through supra's own transport
 (``migrated_video_upscale.upscale_video_migrated``) with a recorder on the page: every POST
 (rpcid, ``f.req`` with long strings elided), every batchexecute reply (skeleton), every other
 response that carries media (host + path, never the query), the reCAPTCHA actions minted,
@@ -106,8 +106,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import httpx  # noqa: E402
 
-from gflow_cli.api.transports.batchexecute import parse_frames  # noqa: E402
-from gflow_cli.api.transports.migrated_video_upscale import (  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames  # noqa: E402
+from supra.api.transports.migrated_video_upscale import (  # noqa: E402
     mp4_track_dimensions,
     upscale_video_migrated,
 )
@@ -346,7 +346,7 @@ async def phase_a(
             await rec.drain()
         with contextlib.suppress(Exception):
             outcome["menu_items"] = await _menu_items(page)
-        actions = await page.evaluate("() => window.__gflowActions || null")
+        actions = await page.evaluate("() => window.__supraActions || null")
         _log(
             f"a_{name}",
             clip=arm,
@@ -715,7 +715,7 @@ async def main() -> None:
     global _OUT  # noqa: PLW0603 - spike-wide evidence sink
     _OUT = default_out_path(f"spike_upscale_scales_{args.phase}", ".jsonl")
     step("OUTPUT", str(_OUT))
-    os.environ["GFLOW_CLI_TRANSPORT"] = "ui_automation"
+    os.environ["SUPRA_CLI_TRANSPORT"] = "ui_automation"
     only = set(filter(None, args.only.split(",")))
     arms = [a for a in (_A_ARMS if args.phase == "a" else _B_ARMS) if not only or a["name"] in only]
     async with build_client(profile_dir) as client:

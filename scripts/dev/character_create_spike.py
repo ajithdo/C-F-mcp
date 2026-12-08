@@ -2,10 +2,10 @@
 r"""Validation spike — Flow Character create -> persist loop (READ-ONLY repo spike).
 
 Validates the reverse-engineered Flow **Character** wire protocol end-to-end on a
-LIVE Flow account by reusing gflow's existing FlowApiClient primitives. This is a
+LIVE Flow account by reusing supra's existing FlowApiClient primitives. This is a
 throwaway diagnostic script under ``scripts/dev/`` (NOT shipped, NOT imported by
 the package, NO data-layer writes). It exists to de-risk the production
-implementation of ``gflow character create`` (issue #145) before any feature code
+implementation of ``supra character create`` (issue #145) before any feature code
 is written — see ``docs/CHARACTER.md`` / ``docs/CHARACTER_RECON.md`` for the full
 protocol and ``docs/CHARACTER.md`` § 11 ("Validation gate") for why this spike runs.
 
@@ -16,7 +16,7 @@ What it exercises (one full create -> persist -> read-back loop):
   1. Generate ONE face image via the EXISTING image-generation path
         (client.generate_image -> flowMedia:batchGenerateImages, tool="PINHOLE",
          imageModelName="NARWHAL", structuredPrompt.parts[].text, NO imageInputs).
-        reCAPTCHA + Bearer are handled by gflow's transport. Returns a GeneratedImage
+        reCAPTCHA + Bearer are handled by supra's transport. Returns a GeneratedImage
         carrying both .workflow_id and .media_name (the mediaId).  <-- COSTS ~1 CREDIT
   2. PATCH https://aisandbox-pa.googleapis.com/v1/flowWorkflows/{workflowId}
         {"workflow":{...,"metadata":{"primaryMediaId":mediaId}},"updateMask":"metadata.primaryMediaId"}
@@ -40,17 +40,17 @@ Credit safety:
 Run command (from the worktree root, using the worktree venv):
 
     # PowerShell
-    $env:GFLOW_SPIKE_PROJECT_ID = "<an existing Flow project UUID on denon82>"
+    $env:SUPRA_SPIKE_PROJECT_ID = "<an existing Flow project UUID on denon82>"
     .venv\Scripts\python.exe scripts\dev\character_create_spike.py --profile denon82
 
     # bash
-    GFLOW_SPIKE_PROJECT_ID=<project-uuid> \
+    SUPRA_SPIKE_PROJECT_ID=<project-uuid> \
       .venv/Scripts/python.exe scripts/dev/character_create_spike.py --profile denon82
 
 Required environment / args:
-  - profile: ``denon82`` (Chrome-strategy profile; --profile flag or GFLOW_CLI_PROFILE).
+  - profile: ``denon82`` (Chrome-strategy profile; --profile flag or SUPRA_CLI_PROFILE).
     Real-browser auth is mandatory for the credited image step ([[real-browser-auth-mandatory]]).
-  - GFLOW_SPIKE_PROJECT_ID (or --project): an EXISTING Flow project UUID on that
+  - SUPRA_SPIKE_PROJECT_ID (or --project): an EXISTING Flow project UUID on that
     account to mint the character into.
 
 Cost: ~1 credit (the single face image). Everything else is free REST.
@@ -71,17 +71,17 @@ from urllib.parse import quote
 import structlog
 
 # Resolve the worktree's ``src`` onto sys.path so the spike runs against THIS
-# worktree's gflow_cli, mirroring how scripts/dev/*.py compute ROOT.
+# worktree's supra, mirroring how scripts/dev/*.py compute ROOT.
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
 if SRC.exists() and str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from gflow_cli import auth as auth_mod  # noqa: E402
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model  # noqa: E402
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra import auth as auth_mod  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest, Model  # noqa: E402
+from supra.api.submit_policy import BrowserVisibility
 
 logger = structlog.get_logger("character_create_spike")
 
@@ -298,13 +298,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Flow Character create->persist validation spike.")
     parser.add_argument(
         "--profile",
-        default=os.environ.get("GFLOW_CLI_PROFILE", "denon82"),
-        help="Profile name (Chrome-strategy). Default: denon82 / GFLOW_CLI_PROFILE.",
+        default=os.environ.get("SUPRA_CLI_PROFILE", "denon82"),
+        help="Profile name (Chrome-strategy). Default: denon82 / SUPRA_CLI_PROFILE.",
     )
     parser.add_argument(
         "--project",
-        default=os.environ.get("GFLOW_SPIKE_PROJECT_ID"),
-        help="Existing Flow project UUID. Default: $GFLOW_SPIKE_PROJECT_ID.",
+        default=os.environ.get("SUPRA_SPIKE_PROJECT_ID"),
+        help="Existing Flow project UUID. Default: $SUPRA_SPIKE_PROJECT_ID.",
     )
     parser.add_argument(
         "--headless",
@@ -316,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
     project_id = args.project
     if not project_id:
         print(
-            "[spike] ERROR: no project id. Set GFLOW_SPIKE_PROJECT_ID or pass --project <uuid>.",
+            "[spike] ERROR: no project id. Set SUPRA_SPIKE_PROJECT_ID or pass --project <uuid>.",
             file=sys.stderr,
         )
         return 2
@@ -325,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
     if not profile_dir.exists():
         print(
             f"[spike] ERROR: no session for profile '{args.profile}'. "
-            "Run `gflow auth login --profile denon82` first.",
+            "Run `supra auth login --profile denon82` first.",
             file=sys.stderr,
         )
         return 2

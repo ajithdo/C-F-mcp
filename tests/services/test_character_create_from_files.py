@@ -6,11 +6,11 @@ import json
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
-from gflow_cli.api.transports.migrated_character import CreatedCharacter
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.services.character_create import character_create_from_files
+from supra.api.transports.migrated_character import CreatedCharacter
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.services.character_create import character_create_from_files
 
 _CREATED = CreatedCharacter(
     entity_id="entity-1", workflow_ids=("wf-0", "wf-1"), media_ids=("m-0", "m-1")
@@ -20,7 +20,7 @@ _CREATED = CreatedCharacter(
 async def test_the_operation_is_recorded_with_which_character_it_made(tmp_path: Path) -> None:
     client = MagicMock()
     client.create_character_from_files = AsyncMock(return_value=_CREATED)
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
 
         result = await character_create_from_files(
@@ -57,7 +57,7 @@ async def test_a_catalog_failure_after_the_create_still_returns_the_character(
     """The character exists in Flow once the transport returns. A local write failing then
     must warn and continue (the exit-16 contract), never hide the new id and invite a
     duplicating re-run."""
-    from gflow_cli.errors import DataStoreError
+    from supra.errors import DataStoreError
 
     client = MagicMock()
     client.create_character_from_files = AsyncMock(return_value=_CREATED)
@@ -84,7 +84,7 @@ async def test_a_row_the_catalog_could_not_complete_is_not_left_for_a_resume(
 ) -> None:
     """A STARTED row would be resumed by the next prompt-generated create of the same name,
     which spends credits on an entity this run already finished. It is marked failed."""
-    from gflow_cli.errors import DataStoreError
+    from supra.errors import DataStoreError
 
     client = MagicMock()
     client.create_character_from_files = AsyncMock(return_value=_CREATED)
@@ -109,7 +109,7 @@ async def test_a_row_the_catalog_could_not_complete_is_not_left_for_a_resume(
 async def test_a_catalog_that_cannot_start_the_row_leaves_nothing_to_mark(
     tmp_path: Path,
 ) -> None:
-    from gflow_cli.errors import DataStoreError
+    from supra.errors import DataStoreError
 
     client = MagicMock()
     client.create_character_from_files = AsyncMock(return_value=_CREATED)
@@ -134,11 +134,11 @@ async def test_a_file_built_row_left_started_is_never_resumed(tmp_path: Path) ->
     """Even if both the completion and the abandonment writes fail, the STARTED row of a
     file-built character is not offered to the prompt saga's resume, which would spend
     credits on a character this run already finished."""
-    from gflow_cli.errors import DataStoreError
+    from supra.errors import DataStoreError
 
     client = MagicMock()
     client.create_character_from_files = AsyncMock(return_value=_CREATED)
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
         failure = DataStoreError(detail="database is locked")

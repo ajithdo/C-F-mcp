@@ -8,22 +8,22 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.image import Aspect as ImageAspect
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.image import Model as ImageModel
-from gflow_cli.api.video import Aspect as VideoAspect
-from gflow_cli.api.video import GenerateVideoRequest
-from gflow_cli.api.video import Mode as VideoMode
-from gflow_cli.cli_video import video
-from gflow_cli.data.models import OperationKind
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.api.image import Aspect as ImageAspect
+from supra.api.image import GenerateImageRequest
+from supra.api.image import Model as ImageModel
+from supra.api.video import Aspect as VideoAspect
+from supra.api.video import GenerateVideoRequest
+from supra.api.video import Mode as VideoMode
+from supra.cli_video import video
+from supra.data.models import OperationKind
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 
 @pytest.fixture
 def tmp_store(tmp_path: Path) -> DataStore:
-    return DataStore.open(tmp_path / "test_gflow.db")
+    return DataStore.open(tmp_path / "test_supra.db")
 
 
 def test_recorder_persists_entity_metadata_image(tmp_store: DataStore, tmp_path: Path) -> None:
@@ -43,7 +43,7 @@ def test_recorder_persists_entity_metadata_image(tmp_store: DataStore, tmp_path:
         reference_entity_names=("Aria",),
     )
 
-    from gflow_cli.api.dto import GeneratedImage, ProjectInfo
+    from supra.api.dto import GeneratedImage, ProjectInfo
 
     project = ProjectInfo(project_id="proj_1", title="Test Project")
     images = [
@@ -91,7 +91,7 @@ def test_recorder_persists_entity_metadata_video(tmp_store: DataStore, tmp_path:
     profile_dir.mkdir(parents=True, exist_ok=True)
     repo.upsert_profile(profile_name, profile_dir)
 
-    from gflow_cli.data.models import ProjectRecord
+    from supra.data.models import ProjectRecord
 
     repo.upsert_project(
         ProjectRecord(
@@ -111,7 +111,7 @@ def test_recorder_persists_entity_metadata_video(tmp_store: DataStore, tmp_path:
         reference_entity_names=("Draco",),
     )
 
-    from gflow_cli.api.video import VideoResult, VideoStatus
+    from supra.api.video import VideoResult, VideoStatus
 
     result = VideoResult(
         project_id="proj_video_1",

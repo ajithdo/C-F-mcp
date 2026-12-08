@@ -65,14 +65,14 @@ real live count, not a fixture's.
 ### 1b. CLI, end to end
 
 ```
-gflow video t2v ... --model veo-lite-lp   → EXIT 18, nothing submitted
+supra video t2v ... --model veo-lite-lp   → EXIT 18, nothing submitted
 ```
 
 The RFC 9457 detail names all four models Flow offers and states
 `No credits were spent.`
 
 ```
-gflow video t2v ... --model omni-flash    → EXIT 0
+supra video t2v ... --model omni-flash    → EXIT 0
 ```
 
 - `ui_automation_video.model_selected` with `"model": "omni_flash"`

@@ -2,22 +2,22 @@
 
 This script is a minimal, runnable example of how to drive Google Flow's
 image generation surface from Python. It uses the same code path as the
-``gflow image t2i`` CLI command — the production-validated UI-mimicry
+``supra image t2i`` CLI command — the production-validated UI-mimicry
 transport that mirrors the editor flow a human developer uses on a
 Google AI Pro or Ultra subscription.
 
 Requirements
 ------------
-- An active **Google AI Pro or Ultra subscription**. gflow-cli does not
+- An active **Google AI Pro or Ultra subscription**. supra does not
   bypass billing, plan tiers, or usage limits — it consumes them on the
   authenticated profile's behalf.
 - A Playwright Chromium user-data-dir already signed in to Flow. Create
   one once via::
 
-      gflow auth login --profile <your-profile-name>
+      supra auth login --profile <your-profile-name>
 
   Set the profile name via the ``--profile`` flag or the
-  ``GFLOW_EXAMPLE_PROFILE`` environment variable.
+  ``SUPRA_EXAMPLE_PROFILE`` environment variable.
 
 What it does
 ------------
@@ -35,7 +35,7 @@ Usage
 -----
 Default profile name via env var, default prompt::
 
-    GFLOW_EXAMPLE_PROFILE=<your-profile> python examples/single_image_t2i.py
+    SUPRA_EXAMPLE_PROFILE=<your-profile> python examples/single_image_t2i.py
 
 Custom prompt + explicit profile::
 
@@ -43,9 +43,9 @@ Custom prompt + explicit profile::
         --profile <your-profile> \\
         --prompt "a quiet mountain lake at dawn, cinematic photography"
 
-Output is written to ``~/gflow-output/<UTC-timestamp>/image_00.png`` by
+Output is written to ``~/supra-output/<UTC-timestamp>/image_00.png`` by
 default (your home directory, not the current working directory — so running
-the example from inside the gflow-cli repo does not pollute the repo root).
+the example from inside the supra repo does not pollute the repo root).
 Override with ``--output-dir``.
 """
 
@@ -58,10 +58,10 @@ import sys
 import time
 from pathlib import Path
 
-from gflow_cli import profile_store
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra import profile_store
+from supra.api.client import FlowApiClient
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.api.submit_policy import BrowserVisibility
 
 _DEFAULT_PROMPT = "a quiet mountain lake at dawn, cinematic photography"
 
@@ -74,7 +74,7 @@ async def _run(profile_dir: Path, prompt_text: str, output_dir: Path) -> Path:
     async with FlowApiClient(
         profile_dir=profile_dir, visibility=BrowserVisibility.HEADED, transport="ui_automation"
     ) as client:
-        project = await client.create_project(title="gflow-cli example")
+        project = await client.create_project(title="supra example")
         req = GenerateImageRequest(
             prompt=prompt_text,
             aspect=Aspect.PORTRAIT,
@@ -90,11 +90,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--profile",
-        default=os.getenv("GFLOW_EXAMPLE_PROFILE"),
+        default=os.getenv("SUPRA_EXAMPLE_PROFILE"),
         help=(
             "Profile name (must be signed in via "
-            "`gflow auth login --profile <name>`). "
-            "Defaults to $GFLOW_EXAMPLE_PROFILE."
+            "`supra auth login --profile <name>`). "
+            "Defaults to $SUPRA_EXAMPLE_PROFILE."
         ),
     )
     parser.add_argument(
@@ -106,14 +106,14 @@ def main() -> None:
         "--output-dir",
         type=Path,
         default=None,
-        help="Directory to write the PNG. Defaults to ~/gflow-output/<UTC>/.",
+        help="Directory to write the PNG. Defaults to ~/supra-output/<UTC>/.",
     )
     args = parser.parse_args()
 
     if not args.profile:
         print(
-            "error: --profile is required (or set GFLOW_EXAMPLE_PROFILE). "
-            "Run `gflow auth login --profile <name>` first to create one.",
+            "error: --profile is required (or set SUPRA_EXAMPLE_PROFILE). "
+            "Run `supra auth login --profile <name>` first to create one.",
             file=sys.stderr,
         )
         sys.exit(2)
@@ -122,13 +122,13 @@ def main() -> None:
     if not profile_dir.exists():
         print(
             f"error: profile dir does not exist: {profile_dir}. "
-            f"Run `gflow auth login --profile {args.profile}` first.",
+            f"Run `supra auth login --profile {args.profile}` first.",
             file=sys.stderr,
         )
         sys.exit(2)
 
     output_dir = args.output_dir or (
-        Path.home() / "gflow-output" / time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        Path.home() / "supra-output" / time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     )
     saved = asyncio.run(_run(profile_dir, args.prompt, output_dir))
     print(f"\nImage saved: {saved} ({saved.stat().st_size} bytes)")

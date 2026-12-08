@@ -1,7 +1,7 @@
 """Step bindings for image_upscale.feature (issue #171).
 
 Patching strategy mirrors test_image_steps.py: replace
-``gflow_cli.cli_image._run_upscale`` with an async stub that writes a fake file
+``supra.cli_image._run_upscale`` with an async stub that writes a fake file
 (success) or raises a typed error, and stub the catalog lookup +
 profile-resolution shims so the command reaches the seam without touching a real
 browser, DB, or profile store.
@@ -18,9 +18,9 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.cli import main
-from gflow_cli.errors import UpscaleUnavailableError
+from supra import config
+from supra.cli import main
+from supra.errors import UpscaleUnavailableError
 
 scenarios("image_upscale.feature")
 
@@ -37,12 +37,10 @@ def cli_result_holder() -> dict[str, Any]:
 
 @pytest.fixture(autouse=True)
 def _patch_profile_resolution(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr("gflow_cli.cli_image._resolve_profile", lambda profile: "test")
-    monkeypatch.setattr("gflow_cli.cli_image._make_provider_dir", lambda name: tmp_path)
+    monkeypatch.setattr("supra.cli_image._resolve_profile", lambda profile: "test")
+    monkeypatch.setattr("supra.cli_image._make_provider_dir", lambda name: tmp_path)
     # Default: catalog finds nothing (overridden by the "catalog resolves" step).
-    monkeypatch.setattr(
-        "gflow_cli.cli_image._lookup_project_in_catalog", lambda media, profile: None
-    )
+    monkeypatch.setattr("supra.cli_image._lookup_project_in_catalog", lambda media, profile: None)
 
 
 @pytest.fixture(autouse=True)
@@ -71,13 +69,13 @@ def _fake_upscale_writes(tmp_path: Path):
 
 @given("the mocked upscale writes a file")
 def _given_upscale_writes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr("gflow_cli.cli_image._run_upscale", _fake_upscale_writes(tmp_path))
+    monkeypatch.setattr("supra.cli_image._run_upscale", _fake_upscale_writes(tmp_path))
 
 
 @given("the catalog resolves the project")
 def _given_catalog_resolves(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "gflow_cli.cli_image._lookup_project_in_catalog",
+        "supra.cli_image._lookup_project_in_catalog",
         lambda media, profile: "ffb768fb-cf2d-48b7-a135-92978667c37d",
     )
 
@@ -87,14 +85,12 @@ def _given_upscale_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _raise(**_kwargs: Any) -> None:
         raise UpscaleUnavailableError(detail="4K requires Ultra", status=403)
 
-    monkeypatch.setattr("gflow_cli.cli_image._run_upscale", _raise)
+    monkeypatch.setattr("supra.cli_image._run_upscale", _raise)
 
 
 @given("the catalog has no record")
 def _given_catalog_empty(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        "gflow_cli.cli_image._lookup_project_in_catalog", lambda media, profile: None
-    )
+    monkeypatch.setattr("supra.cli_image._lookup_project_in_catalog", lambda media, profile: None)
 
 
 # ---------------------------------------------------------------------------
@@ -104,7 +100,7 @@ def _given_catalog_empty(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @when(parsers.parse('I run "{command}"'))
 def _when_run(command: str, runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
-    args = shlex.split(command)[1:]  # drop the leading "gflow"
+    args = shlex.split(command)[1:]  # drop the leading "supra"
     cli_result_holder["result"] = runner.invoke(main, args, catch_exceptions=False)
 
 

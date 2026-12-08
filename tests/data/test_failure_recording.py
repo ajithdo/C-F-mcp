@@ -7,18 +7,18 @@ from pathlib import Path
 import pytest
 import structlog
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoStarted
-from gflow_cli.data.models import OperationKind, OperationStatus
-from gflow_cli.data.recorder import (
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.api.video import GenerateVideoRequest, Mode, VideoStarted
+from supra.data.models import OperationKind, OperationStatus
+from supra.data.recorder import (
     OperationRecorder,
     _classify_failure,
     record_failed_operation_safe,
 )
-from gflow_cli.data.redaction import ERROR_DETAIL_MAX_CHARS, PromptMode, redact_error_detail
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import (
+from supra.data.redaction import ERROR_DETAIL_MAX_CHARS, PromptMode, redact_error_detail
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import (
     ContentPolicyError,
     DataStoreError,
     MediaDownloadError,
@@ -85,13 +85,13 @@ def test_redact_error_detail_truncates() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_classify_gflow_error_uses_problem_type_slug() -> None:
+def test_classify_supra_error_uses_problem_type_slug() -> None:
     error_type, detail = _classify_failure(WafRejectionError("blocked", status=403), mode="store")
     assert error_type == "waf-rejection"
     assert detail == "blocked"
 
 
-def test_classify_non_gflow_error_hashes_message() -> None:
+def test_classify_non_supra_error_hashes_message() -> None:
     error_type, detail = _classify_failure(RuntimeError("secret123"), mode="store")
     assert error_type == "RuntimeError"
     assert detail is not None
@@ -108,7 +108,7 @@ def test_classify_non_gflow_error_hashes_message() -> None:
 def test_record_failed_operation_inserts_failed_row_with_request_metadata(
     tmp_path: Path,
 ) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = GenerateImageRequest(prompt="a red fox", aspect=Aspect.PORTRAIT, model=Model.NARWHAL)
         recorder.record_failed_operation(
@@ -134,7 +134,7 @@ def test_record_failed_operation_records_entity_provenance(tmp_path: Path) -> No
     """A failed entity-attach must stay attributable (#402): the FAILED row keeps
     the requested entity ids, so a wire-backstop rejection is distinguishable
     from a run that never asked for an entity."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = GenerateImageRequest(
             prompt="the same character",
@@ -158,7 +158,7 @@ def test_record_failed_operation_records_entity_provenance(tmp_path: Path) -> No
 
 
 def test_record_failed_operation_honors_redacted_prompt_mode(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
         req = GenerateImageRequest(prompt="a refused prompt")
         recorder.record_failed_operation(
@@ -177,7 +177,7 @@ def test_record_failed_operation_honors_redacted_prompt_mode(tmp_path: Path) -> 
 
 
 def test_record_failed_operation_scrubs_secret_in_detail(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         recorder.record_failed_operation(
             profile_name="default",
@@ -193,7 +193,7 @@ def test_record_failed_operation_scrubs_secret_in_detail(tmp_path: Path) -> None
 
 
 def test_record_failed_operation_without_request(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         recorder.record_failed_operation(
             profile_name="default",
@@ -225,7 +225,7 @@ def _started_video(recorder: OperationRecorder, tmp_path: Path) -> GenerateVideo
 
 
 def test_record_failed_operation_updates_started_video_row(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = _started_video(recorder, tmp_path)
         recorder.record_failed_operation(
@@ -244,7 +244,7 @@ def test_record_failed_operation_updates_started_video_row(tmp_path: Path) -> No
 
 
 def test_record_failed_operation_inserts_when_no_started_row(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = GenerateVideoRequest(prompt="early failure", mode=Mode.T2V)
         recorder.record_failed_operation(
@@ -261,7 +261,7 @@ def test_record_failed_operation_inserts_when_no_started_row(tmp_path: Path) -> 
 
 
 def test_record_failed_operation_never_downgrades_succeeded_row(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = _started_video(recorder, tmp_path)
         op_row = store.conn.execute("SELECT id FROM operations").fetchone()
@@ -292,7 +292,7 @@ def test_record_failed_operation_safe_swallows_data_store_error(tmp_path: Path) 
         def record_failed_operation(self, **kwargs: object) -> None:  # type: ignore[override]
             raise DataStoreError("db gone")
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = _ExplodingRecorder(DataRepository(store), prompt_mode="store")
         record_failed_operation_safe(
             recorder,
@@ -340,12 +340,12 @@ def test_redact_error_detail_scrubs_uppercase_and_bare_signed_query() -> None:
     assert "expires=999" not in scrubbed
 
 
-def test_all_gflow_error_slugs_unique_and_nonempty() -> None:
+def test_all_supra_error_slugs_unique_and_nonempty() -> None:
     """The error_type vocabulary is derived from problem_type URIs — pin that
     every subclass yields a distinct, non-empty slug so the taxonomy can't
     silently collapse (#341 review)."""
-    import gflow_cli.errors as errors_mod
-    from gflow_cli.errors import GFlowError
+    import supra.errors as errors_mod
+    from supra.errors import SupraError
 
     def _subclasses(cls: type) -> set[type]:
         out: set[type] = set()
@@ -355,7 +355,7 @@ def test_all_gflow_error_slugs_unique_and_nonempty() -> None:
         return out
 
     slugs: dict[str, str] = {}
-    for cls in _subclasses(GFlowError):
+    for cls in _subclasses(SupraError):
         if cls.__module__ != errors_mod.__name__:
             continue
         error_type, _ = _classify_failure(cls("x"), mode="store")
@@ -373,7 +373,7 @@ def test_all_gflow_error_slugs_unique_and_nonempty() -> None:
 
 def test_record_failed_operation_updates_all_started_rows_count_gt_1(tmp_path: Path) -> None:
     """count>1 fires on_started per output; a failure must not strand siblings."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = GenerateVideoRequest(prompt="two outputs", mode=Mode.T2V, count=2)
         for media_id in ("media-a", "media-b"):
@@ -404,9 +404,9 @@ def test_record_completed_video_records_failed_when_not_succeeded(
 ) -> None:
     """A poll that completes with succeeded=False is a FAILED generation (#341
     review) — previously recorded SUCCEEDED and invisible to `data list errors`."""
-    from gflow_cli.api.video import VideoResult, VideoStatus
+    from supra.api.video import VideoResult, VideoStatus
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode=mode)
         req = _started_video(recorder, tmp_path)
         result = VideoResult(
@@ -428,7 +428,7 @@ def test_record_completed_video_records_failed_when_not_succeeded(
         (op,) = _fetch_operations(store)
         assert op["status"] == OperationStatus.FAILED.value
         assert op["error_type"] == "generation-failed"
-        # Flow enum reason codes stay readable in redacted mode for `gflow data list errors`.
+        # Flow enum reason codes stay readable in redacted mode for `supra data list errors`.
         assert op["error_detail"] == "PUBLIC_ERROR_UNSAFE_GENERATION"
 
 
@@ -437,10 +437,10 @@ def test_record_completed_video_hashes_free_text_error_message_in_redacted(
     tmp_path: Path, mode: PromptMode
 ) -> None:
     """When Flow omits failure_reasons, the free-text error_message fallback is hashed."""
-    from gflow_cli.api.video import VideoResult, VideoStatus
+    from supra.api.video import VideoResult, VideoStatus
 
     fallback_msg = "Failed mentioning '@Zephyrine' in prompt"
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode=mode)
         req = _started_video(recorder, tmp_path)
         result = VideoResult(
@@ -484,7 +484,7 @@ def _asset_status(store: DataStore, media_id: str) -> str:
 def test_failed_download_records_the_clip_as_generated(tmp_path: Path) -> None:
     """Flow said DONE and billed; only the transfer died. The asset must say so,
     and the operation must name the download — not the generation — as what failed."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = _started_video(recorder, tmp_path)
         recorder.record_failed_operation(
@@ -503,7 +503,7 @@ def test_failed_download_records_the_clip_as_generated(tmp_path: Path) -> None:
 
 
 def test_failed_generation_leaves_the_clip_pending(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = _started_video(recorder, tmp_path)
         recorder.record_failed_operation(

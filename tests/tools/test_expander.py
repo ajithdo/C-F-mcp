@@ -1,4 +1,4 @@
-"""Unit tests for the provider-agnostic :mod:`gflow_cli.tools.expander`.
+"""Unit tests for the provider-agnostic :mod:`supra.tools.expander`.
 
 The client is exercised through an injected ``transport`` callable so no real
 network traffic is made. The contract under test:
@@ -21,7 +21,7 @@ from typing import Any, cast
 
 import structlog
 
-from gflow_cli.tools.expander import (
+from supra.tools.expander import (
     DEFAULT_BASE_URL,
     ExpansionResult,
     LlmHttpError,
@@ -614,7 +614,7 @@ class TestDefaultTransportRequest:
     @staticmethod
     def _capture_request(monkeypatch: Any, response_body: bytes = b'{"choices":[]}') -> list[Any]:
 
-        from gflow_cli.tools import expander as expander_mod
+        from supra.tools import expander as expander_mod
 
         captured: list[Any] = []
 
@@ -641,7 +641,7 @@ class TestDefaultTransportRequest:
         return captured
 
     def test_bearer_header_sent_when_key_present(self, monkeypatch: Any) -> None:
-        from gflow_cli.tools.expander import _default_transport
+        from supra.tools.expander import _default_transport
 
         captured = self._capture_request(monkeypatch)
         _default_transport("https://gw.example/v1/chat/completions", {"a": 1}, 5.0, "sk-abc")
@@ -651,7 +651,7 @@ class TestDefaultTransportRequest:
 
     def test_authorization_header_omitted_when_keyless(self, monkeypatch: Any) -> None:
         """A local gateway needs no credential — do not send an empty Bearer."""
-        from gflow_cli.tools.expander import _default_transport
+        from supra.tools.expander import _default_transport
 
         captured = self._capture_request(monkeypatch)
         _default_transport("http://127.0.0.1:3001/v1/chat/completions", {"a": 1}, 5.0, None)
@@ -660,7 +660,7 @@ class TestDefaultTransportRequest:
         assert "authorization" not in headers
 
     def test_payload_is_json_encoded(self, monkeypatch: Any) -> None:
-        from gflow_cli.tools.expander import _default_transport
+        from supra.tools.expander import _default_transport
 
         captured = self._capture_request(monkeypatch)
         _default_transport("https://gw.example/v1/chat/completions", {"model": "m"}, 5.0, "k")
@@ -682,7 +682,7 @@ class TestDefaultTransportRequest:
         """
         import urllib.request
 
-        from gflow_cli.tools.expander import _build_opener
+        from supra.tools.expander import _build_opener
 
         handlers: list[Any] = getattr(_build_opener(), "handlers", [])
         redirect_handlers = [
@@ -724,7 +724,7 @@ class TestExpanderFinishReasonTruncation:
     def test_finish_reason_length_with_partial_text_fails_fast(
         self, install_log_capture: structlog.testing.LogCapture
     ) -> None:
-        from gflow_cli.tools.expander import TRUNCATED_OUTPUT
+        from supra.tools.expander import TRUNCATED_OUTPUT
 
         transport = _RecordingTransport(
             returns={
@@ -746,7 +746,7 @@ class TestExpanderFinishReasonTruncation:
     def test_finish_reason_length_with_empty_content_reports_truncation(
         self, install_log_capture: structlog.testing.LogCapture
     ) -> None:
-        from gflow_cli.tools.expander import TRUNCATED_OUTPUT
+        from supra.tools.expander import TRUNCATED_OUTPUT
 
         transport = _RecordingTransport(
             returns={"choices": [{"message": {"content": ""}, "finish_reason": "length"}]}

@@ -10,8 +10,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api import routes
-from gflow_cli.api.client import FlowApiClient
+from supra.api import routes
+from supra.api.client import FlowApiClient
 
 
 def _client_with_mock() -> tuple[FlowApiClient, AsyncMock]:

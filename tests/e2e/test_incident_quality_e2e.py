@@ -11,7 +11,7 @@ collapsed to ``other``, a null command, a leaked identifier) fails CI here even
 though the artifacts still exist.
 
 Zero credits — drives the editor + a contention probe, never a generation.
-Opt in: ``-m e2e`` (or ``-m e2e_auth``) with ``GFLOW_CLI_E2E_PROFILE`` set.
+Opt in: ``-m e2e`` (or ``-m e2e_auth``) with ``SUPRA_CLI_E2E_PROFILE`` set.
 
 The scorer is ``scripts/dev/incident_bundle_quality.py``, also runnable
 standalone on any field bundle a user emails.
@@ -29,9 +29,9 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.config import get_settings
-from gflow_cli.errors import FlowAppError
+from supra.api.client import FlowApiClient
+from supra.config import get_settings
+from supra.errors import FlowAppError
 from tests.e2e._redacted_env import RedactedEnv
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
@@ -57,9 +57,9 @@ def _bundles(root: Path) -> set[Path]:
 async def test_incident_bundle_diagnostic_quality(e2e_profile_dir: Path) -> None:
     settings = get_settings()
     incidents_root = settings.home / "incidents"
-    profile_name = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile_name = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     account = ""
-    account_file = e2e_profile_dir / ".gflow_account"
+    account_file = e2e_profile_dir / ".supra_account"
     if account_file.exists():
         account = account_file.read_text(encoding="utf-8").strip()
     # Known-sensitive strings that must appear in NO bundle JSON.
@@ -83,7 +83,7 @@ async def test_incident_bundle_diagnostic_quality(e2e_profile_dir: Path) -> None
             [
                 sys.executable,
                 "-m",
-                "gflow_cli.cli",
+                "supra.cli",
                 "image",
                 "t2i",
                 "probe",
@@ -94,7 +94,7 @@ async def test_incident_bundle_diagnostic_quality(e2e_profile_dir: Path) -> None
             text=True,
             timeout=120,
             env=RedactedEnv(
-                {**os.environ, "PYTHONUTF8": "1", "GFLOW_CLI_HOME": str(settings.home)}
+                {**os.environ, "PYTHONUTF8": "1", "SUPRA_CLI_HOME": str(settings.home)}
             ),
         )
         assert contender.returncode == 11, f"expected exit 11, got {contender.returncode}"
@@ -164,20 +164,20 @@ async def test_a_failed_generation_bundle_is_not_hollow(e2e_profile_dir: Path) -
     renders, so the composer raises selector drift (exit 23) from its own wait, through
     its own ``finally``. No generation is submitted, so it costs zero credits.
 
-    It used a nonexistent project id until #974 taught gflow to recognise Flow's
+    It used a nonexistent project id until #974 taught supra to recognise Flow's
     project-not-found page: that is now a configuration error (exit 11), which by design
     captures no bundle (canary #559, 2026-10-25).
     """
     settings = get_settings()
     incidents_root = settings.home / "incidents"
-    profile_name = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile_name = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     before = _bundles(incidents_root)
 
-    env = RedactedEnv({**os.environ, "PYTHONUTF8": "1", "GFLOW_CLI_HOME": str(settings.home)})
-    # The real catalog (the autouse isolation points GFLOW_CLI_DB_PATH at a temp db).
-    catalog_env = RedactedEnv({k: v for k, v in env.items() if k != "GFLOW_CLI_DB_PATH"})
+    env = RedactedEnv({**os.environ, "PYTHONUTF8": "1", "SUPRA_CLI_HOME": str(settings.home)})
+    # The real catalog (the autouse isolation points SUPRA_CLI_DB_PATH at a temp db).
+    catalog_env = RedactedEnv({k: v for k, v in env.items() if k != "SUPRA_CLI_DB_PATH"})
     listed = subprocess.run(  # noqa: S603
-        [sys.executable, "-m", "gflow_cli.cli", "project", "list"]
+        [sys.executable, "-m", "supra.cli", "project", "list"]
         + ["--profile", profile_name, "--limit", "1", "--json"],
         capture_output=True,
         text=True,
@@ -192,11 +192,11 @@ async def test_a_failed_generation_bundle_is_not_hollow(e2e_profile_dir: Path) -
     # Renamed in every transports module holding it: #1249 split its readers across the
     # composer's parts, and renaming it on `migrated_composer` alone let generation succeed.
     driver = (
-        "import sys; import gflow_cli.api.transports.migrated_composer; "
-        "[setattr(mod, 'READY_ANCHOR', '.gflow-e2e-no-such-trigger') "
+        "import sys; import supra.api.transports.migrated_composer; "
+        "[setattr(mod, 'READY_ANCHOR', '.supra-e2e-no-such-trigger') "
         "for name, mod in list(sys.modules.items()) "
-        "if name.startswith('gflow_cli.api.transports') and hasattr(mod, 'READY_ANCHOR')]; "
-        "from gflow_cli.cli import main; sys.argv[0] = 'gflow'; main()"
+        "if name.startswith('supra.api.transports') and hasattr(mod, 'READY_ANCHOR')]; "
+        "from supra.cli import main; sys.argv[0] = 'supra'; main()"
     )
     result = subprocess.run(  # noqa: S603
         [sys.executable, "-c", driver, "image", "t2i", "a blue ceramic cup on oak"]

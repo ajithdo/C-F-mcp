@@ -1,19 +1,19 @@
 r"""#948: what shape do the migrated host's video submit / status replies have NOW? (~10 credits)
 
 Three reporters (2026-10-05) say a migrated-host video submit is accepted and billed but
-gflow exits 7 with ``batchexecute <rpc>: no generation record ([uuid, uuid, uuid, 'CAE', …])``.
+supra exits 7 with ``batchexecute <rpc>: no generation record ([uuid, uuid, uuid, 'CAE', …])``.
 Their capture: the submit reply is ``[null, <balance>, [[<media>, null, null, [<title>, <ts>,
 null, null, <workflow>, <UUID>, <ts>], <project>]]]`` and the ``as29s`` record carries
 ``null`` where ``"CAE"`` used to be.
 
-This drives ONE veo-lite t2v through gflow's own client (the production path) and records
+This drives ONE veo-lite t2v through supra's own client (the production path) and records
 the SKELETON of every ``batchexecute`` frame whose rpcid is a submit or status rpc: UUIDs
 become ``<uuid>``, URLs ``<url>``, other strings ``<str>``, ints kept (status / balance /
 size are the question). No prompt text, token or URL leaves the process.
 
 PRE-REGISTERED READING (written before the run):
 
-  * gflow raises WireFormatError AND the submit skeleton has no slot-3 ``"CAE"``
+  * supra raises WireFormatError AND the submit skeleton has no slot-3 ``"CAE"``
     -> #948 reproduces on our account; the reporters' envelope shape is measured.
   * status (jwpduf / as29s) records show ``null`` at slot 3
     -> ``_is_record`` must accept it too (the recover / data download half).
@@ -38,16 +38,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 
-from gflow_cli.api.transports.batchexecute import (  # noqa: E402
+from supra.api.transports.batchexecute import (  # noqa: E402
     _UUID_RE,  # pyright: ignore[reportPrivateUsage]
     _is_record,  # pyright: ignore[reportPrivateUsage]
     _walk_lists,  # pyright: ignore[reportPrivateUsage]
     generation_record,
     parse_frames,
 )
-from gflow_cli.api.transports.migrated_composer import STATUS_RPCS, SUBMIT_RPCS  # noqa: E402
-from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoModel  # noqa: E402
-from gflow_cli.data.redaction import redact_error_detail  # noqa: E402
+from supra.api.transports.migrated_composer import STATUS_RPCS, SUBMIT_RPCS  # noqa: E402
+from supra.api.video import GenerateVideoRequest, Mode, VideoModel  # noqa: E402
+from supra.data.redaction import redact_error_detail  # noqa: E402
 
 _UUID = _UUID_RE
 _KEEP = {"CAE"}

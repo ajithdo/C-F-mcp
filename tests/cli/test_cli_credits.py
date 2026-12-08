@@ -21,8 +21,8 @@ def _one() -> dict[str, object]:
 
 
 def test_credits_user_json(monkeypatch) -> None:
-    from gflow_cli import cli_credits
-    from gflow_cli.cli import main
+    from supra import cli_credits
+    from supra.cli import main
 
     async def fake(profile: str | None, *, refresh: bool = False) -> dict[str, object]:
         assert profile == "demo"
@@ -41,8 +41,8 @@ def test_credits_user_json(monkeypatch) -> None:
 
 
 def test_credits_list_json(monkeypatch) -> None:
-    from gflow_cli import cli_credits
-    from gflow_cli.cli import main
+    from supra import cli_credits
+    from supra.cli import main
 
     payload = {"status": "ok", "profiles": [_one()], "total_credits": 5, "count": 1}
 
@@ -58,8 +58,8 @@ def test_credits_list_json(monkeypatch) -> None:
 
 
 def test_credits_user_renders_human_output(monkeypatch) -> None:
-    from gflow_cli import cli_credits
-    from gflow_cli.cli import main
+    from supra import cli_credits
+    from supra.cli import main
 
     async def fake(profile: str | None, *, refresh: bool = False) -> dict[str, object]:
         assert profile == "demo"
@@ -80,8 +80,8 @@ def test_credits_user_renders_human_output(monkeypatch) -> None:
 
 
 def test_credits_list_renders_human_output(monkeypatch) -> None:
-    from gflow_cli import cli_credits
-    from gflow_cli.cli import main
+    from supra import cli_credits
+    from supra.cli import main
 
     payload = {"status": "ok", "profiles": [_one()], "total_credits": 5, "count": 1}
 
@@ -101,7 +101,7 @@ def test_credits_list_renders_human_output(monkeypatch) -> None:
 
 
 def test_credits_requires_an_explicit_subcommand() -> None:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = CliRunner().invoke(main, ["credits"])
 
@@ -112,7 +112,7 @@ def test_credits_requires_an_explicit_subcommand() -> None:
 
 
 def test_credits_user_rejects_positional_profile() -> None:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = CliRunner().invoke(main, ["credits", "user", "demo"])
 
@@ -121,8 +121,8 @@ def test_credits_user_rejects_positional_profile() -> None:
 
 
 def test_credits_list_refresh_is_passed_to_the_service(monkeypatch) -> None:
-    from gflow_cli import cli_credits
-    from gflow_cli.cli import main
+    from supra import cli_credits
+    from supra.cli import main
 
     seen: list[bool] = []
 
@@ -140,8 +140,8 @@ def test_credits_list_refresh_is_passed_to_the_service(monkeypatch) -> None:
 
 
 def test_credits_user_refresh_is_passed_to_the_service(monkeypatch) -> None:
-    from gflow_cli import cli_credits
-    from gflow_cli.cli import main
+    from supra import cli_credits
+    from supra.cli import main
 
     seen: list[bool] = []
 

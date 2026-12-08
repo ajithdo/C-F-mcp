@@ -11,9 +11,9 @@ from typing import Any
 import pytest
 import structlog
 
-from gflow_cli._cli_helpers import _handle_gflow_error
-from gflow_cli.api.client import _raise_for_non_retryable
-from gflow_cli.errors import (
+from supra._cli_helpers import _handle_supra_error
+from supra.api.client import _raise_for_non_retryable
+from supra.errors import (
     AisandboxAuthError,
     AuthExpiredError,
     ContentPolicyError,
@@ -23,8 +23,8 @@ from gflow_cli.errors import (
     SceneConcatError,
     WireFormatError,
 )
-from gflow_cli.json_output import error_payload
-from gflow_cli.mcp.tools import _format_mcp_error, _gflow_error_dict
+from supra.json_output import error_payload
+from supra.mcp.tools import _format_mcp_error, _supra_error_dict
 
 
 class MockResponse:
@@ -84,7 +84,7 @@ def test_mcp_error_formatting_includes_class_detail_and_remediation() -> None:
     assert "multiple persons" in mcp_msg
     assert "Remediation: Reduce prompt text" in mcp_msg
 
-    mcp_dict = _gflow_error_dict(exc)
+    mcp_dict = _supra_error_dict(exc)
     assert "message" in mcp_dict
     assert "[ContentPolicyError]" in mcp_dict["message"]
 
@@ -112,14 +112,14 @@ def test_cli_rich_error_handler_renders_remediation(capsys: pytest.CaptureFixtur
     """The rich CONSOLE channel renders title, detail and remediation.
 
     Split from the log-event assertion below. These are two channels:
-    ``_handle_gflow_error`` prints the human-facing lines through the rich
+    ``_handle_supra_error`` prints the human-facing lines through the rich
     console (always, unconditionally) AND emits a structured ``error_raised``
     event through structlog (whose destination is process-global config). The
     original single test scraped stdout for both, so the half that read the log
     event passed or failed on test ORDER — the class name appears nowhere in the
     console output.
     """
-    code = _handle_gflow_error(_wire_format_exc(), cli_command="test")
+    code = _handle_supra_error(_wire_format_exc(), cli_command="test")
     captured = capsys.readouterr()
 
     assert code == 7
@@ -136,7 +136,7 @@ def test_cli_error_handler_emits_error_class_event(
     Asserts on the captured event dict rather than scraping rendered stdout, so
     the result cannot depend on how structlog happens to be configured.
     """
-    _handle_gflow_error(_wire_format_exc(), cli_command="test")
+    _handle_supra_error(_wire_format_exc(), cli_command="test")
 
     events = [e for e in install_log_capture.entries if e["event"] == "error_raised"]
     assert events, "expected an error_raised event"

@@ -14,10 +14,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import CreditsInfo
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.errors import AuthExpiredError, FlowAppError, WireFormatError
+from supra.api.client import FlowApiClient
+from supra.api.dto import CreditsInfo
+from supra.api.transports import migrated_composer as mc
+from supra.errors import AuthExpiredError, FlowAppError, WireFormatError
 
 _REPLY = [37, 3, 8, 1, None, 37, [1793000000, 0]]
 
@@ -214,8 +214,8 @@ async def test_an_about_landing_from_credits_names_googles_reverification() -> N
     hint = caught.value.remediation_hint
     # Both measured causes (live `credits list`, 2026-10-22): no Google session at all,
     # and a signed-in account Google holds at /about for re-verification.
-    assert "gflow auth status --profile" in hint
-    assert "gflow auth login --browser chrome --profile" in hint
+    assert "supra auth status --profile" in hint
+    assert "supra auth login --browser chrome --profile" in hint
     assert "Confirm it's you" in hint
     assert "--user-data-dir" in hint
     assert "--password-store=basic" in hint

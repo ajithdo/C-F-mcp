@@ -1,9 +1,9 @@
-"""The 2026-11-19 catalog fixture with gflow's own credit costs in its tracked usage entries.
+"""The 2026-11-19 catalog fixture with supra's own credit costs in its tracked usage entries.
 
 ``tests/fixtures/flow_htrjv_model_families.json`` keeps only each usage entry's key, and
 ``classify_catalog`` reports a listed tracked key with no readable cost as unreadable (#1555).
 Tests of the retirement and mapping comparison load the fixture through here so that its prices
-match gflow's. These cost slots are copied from ``CREDIT_COSTS``, not recorded; price drift is
+match supra's. These cost slots are copied from ``CREDIT_COSTS``, not recorded; price drift is
 tested on the 2026-12-04 recording in ``tests/api/test_model_catalog_credit_costs.py``.
 """
 
@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from gflow_cli.api.model_catalog import CREDIT_COSTS
+from supra.api.model_catalog import CREDIT_COSTS
 
 FIXTURE = Path(__file__).parent / "fixtures" / "flow_htrjv_model_families.json"
 
@@ -29,6 +29,6 @@ def _with_costs(node: Any) -> Any:
 
 
 def recorded_families() -> list[Any]:
-    """The fixture's family entries, each tracked usage entry carrying gflow's cost slot."""
+    """The fixture's family entries, each tracked usage entry carrying supra's cost slot."""
     families: list[Any] = json.loads(FIXTURE.read_text(encoding="utf-8"))["families"]
     return _with_costs(families)

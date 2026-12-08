@@ -20,18 +20,18 @@ import pytest
 from click.testing import CliRunner
 from structlog.testing import capture_logs
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.cli_video import video
+from supra.api.dto import ProjectInfo
+from supra.cli_video import video
 
 
 @pytest.fixture
 def db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     path = tmp_path / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(path))
     # The real timeout is 5 s; the shape of the failure does not depend on its length.
-    monkeypatch.setattr("gflow_cli.data.store.BUSY_TIMEOUT_MS", 100)
+    monkeypatch.setattr("supra.data.store.BUSY_TIMEOUT_MS", 100)
     reset_settings()
     yield path
     reset_settings()
@@ -40,8 +40,8 @@ def db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 def test_a_locked_catalog_after_success_is_a_warning_not_a_failed_run(
     tmp_path: Path, db: Path
 ) -> None:
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.video import VideoResult, VideoStarted, VideoStatus
+    from supra.api.client import FlowApiClient
+    from supra.api.video import VideoResult, VideoStarted, VideoStatus
 
     saved = tmp_path / "clip.mp4"
     saved.write_bytes(b"\x00\x00\x00\x18ftypmp42")
@@ -59,17 +59,17 @@ def test_a_locked_catalog_after_success_is_a_warning_not_a_failed_run(
         )
         if inspect.isawaitable(started):
             await started
-        # Another gflow process starts writing just as this clip comes back.
+        # Another supra process starts writing just as this clip comes back.
         blocker = sqlite3.connect(db, isolation_level=None)
         blocker.execute("BEGIN IMMEDIATE")
         blockers.append(blocker)
         return result
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
-        patch("gflow_cli.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
+        patch("supra.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
     ):
         client = MagicMock(spec=FlowApiClient)
         client.create_project = AsyncMock(return_value=ProjectInfo(project_id="p1", title="t"))

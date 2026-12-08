@@ -2,7 +2,7 @@ Feature: Agentic UI Detection and Exit
 
   Scenario: Forced Agentic UI raises FlowAgentUiError
     Given the page DOM shows forced Agentic UI
-    When I run "gflow video t2v a futuristic city"
+    When I run "supra video t2v a futuristic city"
     Then the exit code is 25
     And the output contains "Google Flow Agentic UI detected"
 
@@ -40,7 +40,7 @@ Feature: Agentic UI Detection and Exit
     Then the REST PATCH request is dispatched with projectBrief cards
 
   Scenario: T2I CLI rejects instructions with multiple prompts
-    When I run "gflow image t2i first second -i 'do X'"
+    When I run "supra image t2i first second -i 'do X'"
     Then the exit code is 2
     And the output contains "--instruction is single-prompt only"
 

@@ -1,17 +1,17 @@
-"""After a lost video submit reply, where can gflow still find the clip? (#1112) — PAID.
+"""After a lost video submit reply, where can supra still find the clip? (#1112) — PAID.
 
 Cost: ONE video generation (~12 Veo credits on abra_r2v_8s), plus one ref upload.
 
 About 1 in 7 flow.google.com video submits lose the ``MZZa6b`` reply body to Chrome's
 DevTools buffer (``Network.getResponseBody: No data found``); Flow still makes and bills
-the clip, and gflow exits 9. The loss cannot be triggered on demand, so this probe
-ABLATES it: ``Response.text`` raises for the video submit reply (gflow sees exactly what
+the clip, and supra exits 9. The loss cannot be triggered on demand, so this probe
+ABLATES it: ``Response.text`` raises for the video submit reply (supra sees exactly what
 a real loss looks like), while the probe keeps the real body aside as ground truth.
 
 It then measures BOTH recovery sides in the same run:
 
 * **status side** — the generating page's own ``jwpduf``/``as29s`` polls, read on that
-  page after gflow gave up: do they keep arriving, are their bodies readable, and does a
+  page after supra gave up: do they keep arriving, are their bodies readable, and does a
   record name our clip (new since the baseline, carrying our uploaded ref media id)?
 * **listing side** — a second tab on the same context reloads the project every 20 s and
   reads ``Zzl0ze``: when does the new record appear, and when is it terminal?
@@ -31,7 +31,7 @@ Pre-registered readings (written 2026-10-27, before the run):
 | polls stop / unreadable / never name it | record appears, reaches terminal | ship listing |
 | neither identifies it | — | keep exit 9; recovery needs another source |
 | matched id != ground truth | — | the matching rule is wrong; fix it before anything ships |
-| gflow did not exit 9 | — | the ablation did not engage; the run settles nothing |
+| supra did not exit 9 | — | the ablation did not engage; the run settles nothing |
 
 **t2v arm (#1141, readings written 2026-11-04, before the run).** The same command with
 ``video t2v "<unique prompt>" --project <uuid> --model veo-lite`` costs one lite clip. No
@@ -63,9 +63,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from playwright.async_api import Error as PlaywrightError  # noqa: E402
 from playwright.async_api import Response  # noqa: E402
 
-from gflow_cli.api.transports import migrated_composer as mc  # noqa: E402
-from gflow_cli.api.transports.batchexecute import _at, _is_record, parse_frames  # noqa: E402
-from gflow_cli.api.transports.migrated_recover import recover_clip  # noqa: E402
+from supra.api.transports import migrated_composer as mc  # noqa: E402
+from supra.api.transports.batchexecute import _at, _is_record, parse_frames  # noqa: E402
+from supra.api.transports.migrated_recover import recover_clip  # noqa: E402
 
 from _spike_common import default_out_path  # noqa: E402, isort: skip
 
@@ -124,7 +124,7 @@ async def _lossy_text(self: Response) -> str:
 
 
 async def _probe(page: Any) -> None:
-    """Status side on the generating page; runs alongside gflow's own listener."""
+    """Status side on the generating page; runs alongside supra's own listener."""
     client_uuids: set[str] = set()
 
     async def on_response(resp: Response) -> None:
@@ -192,7 +192,7 @@ _orig_run_video = mc.run_video
 
 async def _run_video(page: Any, request: Any, *, project_id: str | None, **kw: Any) -> Any:
     assert project_id, "pass --project so the listing has a project to read"
-    # The baseline tab is closed before gflow runs: an open second tab steals the focus
+    # The baseline tab is closed before supra runs: an open second tab steals the focus
     # the composer's upload chooser needs (first run: "no file chooser within 8s").
     page2 = await page.context.new_page()
     base = {r["media_id"] for r in await _listing(page2, project_id)}
@@ -205,8 +205,8 @@ async def _run_video(page: Any, request: Any, *, project_id: str | None, **kw: A
     try:
         return await _orig_run_video(page, request, project_id=project_id, **kw)
     except Exception as exc:
-        ev("gflow_raised", error=type(exc).__name__, detail=str(exc)[:200])
-        report["gflow_error"] = type(exc).__name__
+        ev("supra_raised", error=type(exc).__name__, detail=str(exc)[:200])
+        report["supra_error"] = type(exc).__name__
         # Decide on the REQUEST, never the reply: a real DevTools loss blinds this probe's
         # own read too (run 3: `body_unreadable MZZa6b`), so "no truth" is not "no submit".
         if not any(e["kind"] == "submit_sent" for e in report["events"]):
@@ -257,11 +257,11 @@ def _status_terminal(base: set[str]) -> bool:
 mc.run_video = _run_video  # type: ignore[assignment]
 
 if __name__ == "__main__":
-    from gflow_cli.cli import main as gflow_main
+    from supra.cli import main as supra_main
 
     try:
-        gflow_main(args=sys.argv[sys.argv.index("--") + 1 :], standalone_mode=False)
-        report["outcome"] = "gflow returned normally — ablation did not engage"
+        supra_main(args=sys.argv[sys.argv.index("--") + 1 :], standalone_mode=False)
+        report["outcome"] = "supra returned normally — ablation did not engage"
     except BaseException as exc:  # noqa: BLE001
         report["outcome"] = f"{type(exc).__name__}: {str(exc)[:200]}"
     path = default_out_path("lost_submit_recovery")

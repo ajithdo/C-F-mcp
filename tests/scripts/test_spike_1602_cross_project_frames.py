@@ -69,7 +69,7 @@ _SOURCE = "c55c37ec-4550-4b50-a24b-023730f0f86e"
 
 def _i2v(media_id: str, key: str = "veo_3_1_i2v_lite", prompt: str = "a slow push-in") -> str:
     """A real ``eb1hJf`` body, built the way the direct transport builds it."""
-    from gflow_cli.api.transports.frame_builder import build_i2v_body
+    from supra.api.transports.frame_builder import build_i2v_body
 
     return build_i2v_body(
         prompt=prompt,

@@ -9,7 +9,7 @@ import click
 import pytest
 from click.testing import CliRunner as _CliRunner
 
-from gflow_cli._cli_helpers import (
+from supra._cli_helpers import (
     output_format_option,
 )
 
@@ -148,14 +148,14 @@ def test_output_format_allow_id_false() -> None:
 def test_data_list_explicit_table_in_runner(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.cli import main
-    from gflow_cli.config import reset_settings
-    from gflow_cli.data.models import ProjectRecord
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    from supra.cli import main
+    from supra.config import reset_settings
+    from supra.data.models import ProjectRecord
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     reset_settings()
     with DataStore.open(db) as store:
         repo = DataRepository(store)
@@ -166,7 +166,7 @@ def test_data_list_explicit_table_in_runner(
                 profile_name="p1",
                 flow_project_id="proj-explicit",
                 title="My Title",
-                source="gflow-cli",
+                source="supra",
             )
         )
 
@@ -178,7 +178,7 @@ def test_data_list_explicit_table_in_runner(
 
 
 def test_output_format_type_to_info_dict() -> None:
-    from gflow_cli._cli_helpers import OutputFormatType
+    from supra._cli_helpers import OutputFormatType
 
     t_all = OutputFormatType(allow_id=True)
     assert list(t_all.to_info_dict()["choices"]) == ["id", "json", "table"]
@@ -188,8 +188,8 @@ def test_output_format_type_to_info_dict() -> None:
 
 
 def test_command_tree_reflects_output_format_choices() -> None:
-    from gflow_cli._cli_helpers import command_tree
-    from gflow_cli.cli import main
+    from supra._cli_helpers import command_tree
+    from supra.cli import main
 
     tree = command_tree(main)
     # Find image t2i in tree

@@ -20,11 +20,11 @@ import sys
 from time import perf_counter
 from typing import Any
 
-sys.path.insert(0, r"C:\development\github\gflow-cli\src")
-sys.path.insert(0, r"C:\development\github\gflow-cli\scripts\dev")
+sys.path.insert(0, r"C:\development\github\supra\src")
+sys.path.insert(0, r"C:\development\github\supra\scripts\dev")
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.routes import locale_segment_from_lang_attr  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.routes import locale_segment_from_lang_attr  # noqa: E402
 
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402, isort: skip
 

@@ -8,7 +8,7 @@ request via ``page.route`` before it leaves Chromium, asserting zero ``maseQ`` u
 and verifying the intercepted submit body with ``_i2v_body_problem`` /
 ``_interpolation_body_problem``.
 
-Requires ``GFLOW_CLI_E2E_PROFILE`` and ``GFLOW_CLI_E2E_PROJECT`` (a project whose local
+Requires ``SUPRA_CLI_E2E_PROFILE`` and ``SUPRA_CLI_E2E_PROJECT`` (a project whose local
 catalog already holds at least two captioned images).
 """
 
@@ -26,9 +26,9 @@ import pytest
 from playwright.async_api import Route
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports import migrated_existing_frames as mef
-from gflow_cli.api.transports._mc_common import (
+from supra.api.client import FlowApiClient
+from supra.api.transports import migrated_existing_frames as mef
+from supra.api.transports._mc_common import (
     BATCHEXECUTE_GLOB,
     INTERPOLATION_SUBMIT_RPC,
     SUBMIT_RPCS,
@@ -41,12 +41,12 @@ from gflow_cli.api.transports._mc_common import (
     request_body,
     url_rpcid,
 )
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
-from gflow_cli.config import Settings
-from gflow_cli.data.queries import list_images
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+from supra.config import Settings
+from supra.data.queries import list_images
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 scenarios("../features/migrated_i2v_uuid_frames.feature")
 
@@ -56,8 +56,8 @@ def _find_two_captioned_images(
 ) -> list[tuple[str, str]]:
     """Return two ``(flow_media_id, display_name)`` pairs catalogued in ``project_id``."""
     # Read-only lookup against the real profile's catalog (tests/conftest.py redirects
-    # GFLOW_CLI_DB_PATH to an empty tmp dir for test isolation).
-    db_path = profile_dir.parent / "gflow.db"
+    # SUPRA_CLI_DB_PATH to an empty tmp dir for test isolation).
+    db_path = profile_dir.parent / "supra.db"
     if not db_path.is_file():
         return []
     found: list[tuple[str, str]] = []
@@ -110,10 +110,10 @@ def _probe_png(directory: Path, name: str) -> Path:
 
 @given("an existing migrated Flow project with two catalogued images", target_fixture="world")
 def _project_assets(e2e_profile_dir: Path, tmp_path: Path) -> dict[str, Any]:
-    profile_name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
-    project_id = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    profile_name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
+    project_id = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project_id:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing migrated Flow project")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing migrated Flow project")
     assets = _find_two_captioned_images(e2e_profile_dir, profile_name, project_id)
     if len(assets) < 2:
         pytest.skip(

@@ -1,8 +1,8 @@
-"""`gflow doctor` compares Flow's live model catalog with gflow's mapping (#1550).
+"""`supra doctor` compares Flow's live model catalog with supra's mapping (#1550).
 
 The comparison itself is ``api.model_catalog.classify_catalog`` (tests/api/test_model_catalog.py);
 the read is ``flow_wire.read_model_catalog`` (tests/api/test_flow_wire.py). Here the read is
-stubbed, so only the finding is under test: a family or key gflow relies on removed early is a
+stubbed, so only the finding is under test: a family or key supra relies on removed early is a
 warning (exit 33); an added one, a scheduled retirement or an ignored family's change is info;
 and every state in which nothing could be compared is info, sent under the direct read's own
 rules.
@@ -16,12 +16,12 @@ from typing import Any
 
 import pytest
 
-from gflow_cli import profile_store
-from gflow_cli.api import flow_wire
-from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
-from gflow_cli.config import get_settings
-from gflow_cli.errors import RateLimitError, SecurityError
-from gflow_cli.services import doctor
+from supra import profile_store
+from supra.api import flow_wire
+from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
+from supra.config import get_settings
+from supra.errors import RateLimitError, SecurityError
+from supra.services import doctor
 from tests._catalog_costs import recorded_families
 
 _CHECK = "models.catalog_drift"
@@ -76,8 +76,8 @@ def test_a_family_flow_added_is_info_not_a_warning(read: _Read) -> None:
 
     assert finding.severity == "info"
     assert not finding.summary.startswith("skipped")
-    assert "added family veo_4 (Veo 4): not mapped in gflow" in finding.summary
-    assert "gflow update" in finding.remediation
+    assert "added family veo_4 (Veo 4): not mapped in supra" in finding.summary
+    assert "supra update" in finding.remediation
 
 
 def _lite_costs(slots: list[Any]) -> list[Any]:
@@ -87,7 +87,7 @@ def _lite_costs(slots: list[Any]) -> list[Any]:
 
 
 def test_a_credit_price_change_is_info_naming_it(read: _Read) -> None:
-    """#1555: gflow caps by Flow's own quote, so a price change informs and never warns."""
+    """#1555: supra caps by Flow's own quote, so a price change informs and never warns."""
     read.payload = [_lite_costs([[1, [[None, 12]]], [2, [[None, 10]]], [3, [[None, 5]]]])]
 
     [finding] = doctor.check_model_catalog(_on())  # type: ignore[arg-type]
@@ -97,11 +97,11 @@ def test_a_credit_price_change_is_info_naming_it(read: _Read) -> None:
         "Flow's credit prices changed (credit cost of veo_3_1_t2v_lite (tier 1) changed "
         "10 -> 12); --max-credits still caps by Flow's quote"
     )
-    assert "gflow update" not in finding.remediation
+    assert "supra update" not in finding.remediation
 
 
 def test_an_unreadable_credit_price_is_not_called_a_price_change(read: _Read) -> None:
-    """#1555: a cost gflow could not read is a catalog shape change: point at gflow update."""
+    """#1555: a cost supra could not read is a catalog shape change: point at supra update."""
     read.payload = [_lite_costs([[1, [[None, 10]]], [2, [[None, 10]]]])]
 
     [finding] = doctor.check_model_catalog(_on())  # type: ignore[arg-type]
@@ -109,7 +109,7 @@ def test_an_unreadable_credit_price_is_not_called_a_price_change(read: _Read) ->
     assert finding.severity == "info"
     assert "credit cost of veo_3_1_t2v_lite (tier 3) unreadable" in finding.summary
     assert "Flow's credit prices changed" not in finding.summary
-    assert "gflow update" in finding.remediation
+    assert "supra update" in finding.remediation
 
 
 def test_a_price_change_beside_a_removed_family_keeps_the_warning(read: _Read) -> None:
@@ -129,7 +129,7 @@ def test_a_price_change_beside_a_removed_family_keeps_the_warning(read: _Read) -
     assert "removed family nano_banana_pro" in finding.summary
     assert "credit cost of veo_3_1_t2v_lite (tier 1) changed 10 -> 12" in finding.summary
     assert "Flow's credit prices changed" not in finding.summary
-    assert "gflow update" in finding.remediation
+    assert "supra update" in finding.remediation
 
 
 def test_a_family_flow_removed_is_a_warning(read: _Read) -> None:
@@ -191,7 +191,7 @@ def test_wire_reads_off_skip_the_check_and_send_nothing(read: _Read) -> None:
 
     assert finding.severity == "info"
     assert finding.summary.startswith("skipped")
-    assert "GFLOW_CLI_WIRE_READS" in finding.summary
+    assert "SUPRA_CLI_WIRE_READS" in finding.summary
     assert read.seen == []
 
 
@@ -251,7 +251,7 @@ def test_an_unexpected_read_error_is_info_not_fail(
 
 def test_a_security_error_is_not_swallowed(monkeypatch: pytest.MonkeyPatch) -> None:
     async def raises(_profile_dir: Path) -> object:
-        raise SecurityError("profile outside GFLOW_CLI_HOME")
+        raise SecurityError("profile outside SUPRA_CLI_HOME")
 
     monkeypatch.setattr(flow_wire, "read_model_catalog", raises)
     monkeypatch.setattr(profile_store, "resolve_profile", lambda _flag: "denon")
@@ -261,7 +261,7 @@ def test_a_security_error_is_not_swallowed(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_the_suite_default_skips_with_no_stub() -> None:
-    """tests/conftest.py sets GFLOW_CLI_WIRE_READS=0: nothing is sent."""
+    """tests/conftest.py sets SUPRA_CLI_WIRE_READS=0: nothing is sent."""
     [finding] = doctor.check_model_catalog(get_settings())
 
     assert (finding.severity, finding.summary.startswith("skipped")) == ("info", True)
@@ -295,11 +295,11 @@ def test_no_default_profile_is_info(monkeypatch: pytest.MonkeyPatch) -> None:
 
     [finding] = doctor.check_model_catalog(_on())  # type: ignore[arg-type]
 
-    assert (finding.severity, "gflow auth login" in finding.remediation) == ("info", True)
+    assert (finding.severity, "supra auth login" in finding.remediation) == ("info", True)
 
 
 def test_successful_catalog_check_updates_local_snapshot(read: _Read) -> None:
-    from gflow_cli.services import model_catalog as svc
+    from supra.services import model_catalog as svc
 
     pdir = get_settings().profile_subdir("denon")
     pdir.mkdir(parents=True, exist_ok=True)

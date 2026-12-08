@@ -14,8 +14,8 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 from structlog.testing import capture_logs
 
-from gflow_cli.api.video import VideoModel
-from gflow_cli.cli_models import build_catalog
+from supra.api.video import VideoModel
+from supra.cli_models import build_catalog
 from tests._catalog_costs import recorded_families
 
 scenarios("model_retirement.feature")
@@ -60,7 +60,7 @@ def _today(world: dict[str, Any], day: str) -> None:
 
 @when(parsers.parse("a generation request selects {label}"))
 def _select(world: dict[str, Any], label: str) -> None:
-    from gflow_cli.api.model_catalog import warn_if_retiring
+    from supra.api.model_catalog import warn_if_retiring
 
     world["error"] = None
     with capture_logs() as logs:
@@ -94,38 +94,38 @@ def _not_warned(world: dict[str, Any]) -> None:
 
 @given("the recorded HTrJv catalog")
 def _recorded(world: dict[str, Any]) -> None:
-    from gflow_cli.api.model_catalog import parse_htrjv_families
+    from supra.api.model_catalog import parse_htrjv_families
 
     payload = recorded_families()
     world["families"] = {family.key: family for family in parse_htrjv_families(payload)}
 
 
-@then("every gflow video model maps to a family key present in it")
+@then("every supra video model maps to a family key present in it")
 def _mapped(world: dict[str, Any]) -> None:
-    from gflow_cli.api.model_catalog import FAMILY_KEY
+    from supra.api.model_catalog import FAMILY_KEY
 
     for model in VideoModel:
         assert FAMILY_KEY[model] in world["families"], model
 
 
-@then("each family's retirement date equals gflow's retires_on")
+@then("each family's retirement date equals supra's retires_on")
 def _dates_agree(world: dict[str, Any]) -> None:
-    from gflow_cli.api.model_catalog import FAMILY_KEY, retires_on
+    from supra.api.model_catalog import FAMILY_KEY, retires_on
 
     for model in VideoModel:
         assert world["families"][FAMILY_KEY[model]].retires_on == retires_on(model), model
 
 
-@then("the catalog shows no drift from gflow's model mapping")
+@then("the catalog shows no drift from supra's model mapping")
 def _no_drift(world: dict[str, Any]) -> None:
-    from gflow_cli.api.model_catalog import classify_catalog
+    from supra.api.model_catalog import classify_catalog
 
     assert classify_catalog(list(world["families"].values()), today=_RECORDED) == []
 
 
 @given(parsers.parse('the recorded HTrJv catalog with a new family "{key}"'))
 def _recorded_plus(world: dict[str, Any], key: str) -> None:
-    from gflow_cli.api.model_catalog import ModelFamily
+    from supra.api.model_catalog import ModelFamily
 
     _recorded(world)
     world["families"][key] = ModelFamily(key=key, display_name=key, enabled=True, retires_on=None)
@@ -133,7 +133,7 @@ def _recorded_plus(world: dict[str, Any], key: str) -> None:
 
 @then(parsers.parse('the catalog drift names "{line}"'))
 def _drift_names(world: dict[str, Any], line: str) -> None:
-    from gflow_cli.api.model_catalog import classify_catalog
+    from supra.api.model_catalog import classify_catalog
 
     diffs = classify_catalog(list(world["families"].values()), today=_RECORDED)
     assert any(d.line.startswith(line) for d in diffs)

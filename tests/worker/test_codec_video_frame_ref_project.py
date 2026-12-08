@@ -8,7 +8,7 @@ and ``end_image_ref_flow_project_id`` (see ``mcp.tools._resolve_payload_refs``);
 
 from __future__ import annotations
 
-from gflow_cli.worker.codec import build_video_request
+from supra.worker.codec import build_video_request
 
 _START_UUID = "11111111-1111-4111-8111-111111111111"
 _END_UUID = "22222222-2222-4222-8222-222222222222"

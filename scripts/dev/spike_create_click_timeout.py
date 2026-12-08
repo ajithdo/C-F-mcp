@@ -31,7 +31,7 @@ from typing import Any
 
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.transports._mc_common import rpc_reply
+from supra.api.transports._mc_common import rpc_reply
 
 
 class _Page:

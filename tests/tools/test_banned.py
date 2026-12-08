@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from gflow_cli.tools.banned import BANNED_KEYWORDS, strip_banned_keywords
+from supra.tools.banned import BANNED_KEYWORDS, strip_banned_keywords
 
 
 def test_banned_list_is_verbatim() -> None:

@@ -24,8 +24,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.transports.ui_automation_video import COMPOSER_AGENT_TOGGLE_SELECTOR
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports.ui_automation_video import COMPOSER_AGENT_TOGGLE_SELECTOR
 
 _DUMP_BUTTONS_JS = """() => Array.from(document.querySelectorAll('button')).map(b => ({
   text: (b.innerText || '').trim().slice(0, 40),
@@ -50,7 +50,7 @@ _SIGNALS_JS = """() => {
 
 
 def _resolve_profile_dir(profile: str) -> Path:
-    base = Path.home() / "AppData" / "Local" / "ffroliva" / "gflow-cli" / f"profile_{profile}"
+    base = Path.home() / "AppData" / "Local" / "ffroliva" / "supra" / f"profile_{profile}"
     if not base.exists():
         msg = f"profile dir not found: {base}"
         raise SystemExit(msg)

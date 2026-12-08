@@ -38,7 +38,7 @@ from urllib.parse import quote, unquote, urlsplit
 _REPO = Path(__file__).resolve().parents[2]
 _DOCS = _REPO / "docs"
 _WEB = _REPO / "website" / "docs"
-_GITHUB_REPO = "https://github.com/ffroliva/gflow-cli"
+_GITHUB_REPO = "https://github.com/ajithdo/C-F-mcp"
 
 # Pages authored directly for the site (nav landing/onboarding) — NOT mirrors of
 # canonical, so never regenerated or diffed. `index.md` has a canonical namesake
@@ -72,35 +72,7 @@ TOKEN_SUBS: tuple[tuple[re.Pattern[str], str], ...] = (
 # BEFORE the token pass. Used where a token swap would be wrong — e.g. the
 # maintainer's email in SECURITY's reporting table becomes actionable GitHub
 # private-reporting steps, not a placeholder address.
-FILE_OVERRIDES: dict[str, tuple[tuple[str, str], ...]] = {
-    # The privacy notice must name its controller; the site names the public handle, not
-    # the private name the token pass would otherwise mangle into "your.name Oliva".
-    "TELEMETRY.md": (
-        (
-            "The data controller is the gflow-cli maintainer (Flavio Oliva);",
-            "The data controller is the gflow-cli maintainer (GitHub: ffroliva);",
-        ),
-    ),
-    "SECURITY.md": (
-        (
-            "| **Security vulnerability** (RCE, auth bypass, secret leak in logs/output) | "
-            "Email <ffroliva@gmail.com> with `gflow-cli SECURITY` in the subject. **Do not** "
-            "open a public GitHub issue. PGP key available on request. |",
-            "| **Security vulnerability** (RCE, auth bypass, secret leak in logs/output) | "
-            "Report privately via GitHub's [private vulnerability reporting]"
-            "(https://github.com/ffroliva/gflow-cli/security/advisories/new) form. **Do not** "
-            "open a public GitHub issue. |",
-        ),
-        (
-            "| **Suspected supply-chain compromise** | Email + open a private GitHub "
-            "Security Advisory at "
-            "<https://github.com/ffroliva/gflow-cli/security/advisories/new>. |",
-            "| **Suspected supply-chain compromise** | Open a private GitHub "
-            "Security Advisory at "
-            "<https://github.com/ffroliva/gflow-cli/security/advisories/new>. |",
-        ),
-    ),
-}
+FILE_OVERRIDES: dict[str, tuple[tuple[str, str], ...]] = {}
 
 # Each mirrored page's meta description, written into its front matter (Material reads
 # `page.meta.description`). Without one every page falls back to `site_description`, and search
@@ -109,115 +81,115 @@ FILE_OVERRIDES: dict[str, tuple[tuple[str, str], ...]] = {
 DESCRIPTION_LENGTH = range(120, 161)
 DESCRIPTIONS: dict[str, str] = {
     "ACCOUNT_SAFETY.md": (
-        "How gflow-cli limits account risk when it automates Google Flow: human-like pacing, "
+        "How supra limits account risk when it automates Google Flow: human-like pacing, "
         "loud failures instead of retries, and honest reports when Google blocks."
     ),
     "ARCHITECTURE.md": (
-        "How gflow-cli is organised: a modular monolith with CLI and MCP interfaces, transports "
+        "How supra is organised: a modular monolith with CLI and MCP interfaces, transports "
         "for Google Flow, a local catalog, and the rules between modules."
     ),
     "AUTHENTICATION.md": (
-        "How gflow-cli signs in to Google Flow: one browser login, a reusable profile, headless "
+        "How supra signs in to Google Flow: one browser login, a reusable profile, headless "
         "renewal, several accounts, and how to revoke a saved session."
     ),
     "BROWSER_MODES.md": (
-        "When gflow-cli opens a browser: headless to mint reCAPTCHA tokens or drive measured Flow "
+        "When supra opens a browser: headless to mint reCAPTCHA tokens or drive measured Flow "
         "surfaces, a visible window for the rest, and the mode of each command."
     ),
     "AVATAR_VIDEO_RECIPE.md": (
-        "A gflow-cli recipe for a talking-avatar video: one Google Flow character speaking across "
+        "A supra recipe for a talking-avatar video: one Google Flow character speaking across "
         "three camera angles, joined into one cut, with prompts and a script."
     ),
     "CAPABILITIES.md": (
-        "What gflow-cli can and cannot drive on Google Flow, declared by gflow capabilities so "
+        "What supra can and cannot drive on Google Flow, declared by supra capabilities so "
         "agents and pipelines can plan instead of learning by failing."
     ),
     "CHARACTER.md": (
-        "Reusable Google Flow Characters with gflow-cli: create a face and voice once, attach it "
+        "Reusable Google Flow Characters with supra: create a face and voice once, attach it "
         "to Veo video and images, and keep the same actor across scenes."
     ),
     "CONFIGURATION.md": (
-        "Every gflow-cli setting: CLI flags, GFLOW_CLI_ environment variables and .env files, "
-        "their precedence and defaults, and how gflow config reads and writes them."
+        "Every supra setting: CLI flags, SUPRA_CLI_ environment variables and .env files, "
+        "their precedence and defaults, and how supra config reads and writes them."
     ),
     "DATA_LAYER.md": (
-        "The gflow-cli local SQLite catalog: what it records for every image, batch and video, "
+        "The supra local SQLite catalog: what it records for every image, batch and video, "
         "how to query it, and how to sync it with your Google Flow projects."
     ),
     "DEBUGGING.md": (
-        "Where to look when gflow-cli breaks: HTTP-layer logs, automatic incident bundles, gflow "
+        "Where to look when supra breaks: HTTP-layer logs, automatic incident bundles, supra "
         "feedback, and the tools for inspecting Google Flow's live interface."
     ),
     "DEVELOPMENT.md": (
-        "The gflow-cli development process for contributors: branching model, pull request "
+        "The supra development process for contributors: branching model, pull request "
         "protocol, quality and end-to-end gates, and the release pipeline."
     ),
     "E2E_TESTING.md": (
-        "How gflow-cli tests against the live Google Flow API: the layered strategy, the cost of "
+        "How supra tests against the live Google Flow API: the layered strategy, the cost of "
         "each end-to-end marker, how to run each layer and how to add tests."
     ),
     "ERRORS.md": (
-        "The gflow-cli error reference: RFC 9457 Problem Details from the CLI and MCP server, "
+        "The supra error reference: RFC 9457 Problem Details from the CLI and MCP server, "
         "stable exit codes per error class, and the recovery step for each."
     ),
     "EXTERNAL_STORAGE.md": (
-        "Write gflow-cli images and videos straight to Google Cloud Storage, Amazon S3 or an "
-        "S3-compatible bucket such as MinIO by setting GFLOW_CLI_STORAGE_URI."
+        "Write supra images and videos straight to Google Cloud Storage, Amazon S3 or an "
+        "S3-compatible bucket such as MinIO by setting SUPRA_CLI_STORAGE_URI."
     ),
     "FILM_IMAGE_RECIPE.md": (
-        "A recipe for film character and prop sheets with gflow-cli: generate the first image "
+        "A recipe for film character and prop sheets with supra: generate the first image "
         "with image t2i, then carry its look into the next ones with image i2i."
     ),
     "INSTRUCTIONS.md": (
-        "Persistent Agent-Mode instruction cards in gflow-cli: the --instruction flag, the gflow "
+        "Persistent Agent-Mode instruction cards in supra: the --instruction flag, the supra "
         "instructions commands, movie.toml blocks and the matching MCP tools."
     ),
     "KNOWN_ISSUES.md": (
-        "Known gflow-cli issues: behaviour that is broken, surprising or limited by design when "
+        "Known supra issues: behaviour that is broken, surprising or limited by design when "
         "driving Google Flow, each with its workaround and tracking issue."
     ),
     "MCP.md": (
-        "The gflow-cli MCP server connects Claude Code, Cursor, Codex and VS Code to Google Flow "
+        "The supra MCP server connects Claude Code, Cursor, Codex and VS Code to Google Flow "
         "for Veo video and Nano Banana images: tools, transports and security."
     ),
     "MEDIA_LIBRARY.md": (
-        "How Google Flow stores, names and lists project media, and the pitfalls gflow-cli found "
+        "How Google Flow stores, names and lists project media, and the pitfalls supra found "
         "while driving it, reverse-engineered from live observation."
     ),
     "MOVIE.md": (
-        "gflow movie turns one TOML manifest into a sequence of Veo clips that reuse the same "
+        "supra movie turns one TOML manifest into a sequence of Veo clips that reuse the same "
         "characters in every scene, on a best-effort basis. The manifest reference."
     ),
     "OVERVIEW.md": (
-        "A one-page brief for agents using gflow-cli: the CLI and MCP surfaces, JSON envelopes, "
+        "A one-page brief for agents using supra: the CLI and MCP surfaces, JSON envelopes, "
         "exit codes, and what to read when a Google Flow call fails."
     ),
     "PROMPT_EXPANSION.md": (
-        "The creative-director tool in gflow-cli rewrites a terse prompt into a vivid one with "
+        "The creative-director tool in supra rewrites a terse prompt into a vivid one with "
         "Google's five-component formula, through any OpenAI-compatible model."
     ),
     "SECURITY.md": (
-        "gflow-cli security: the threat model for a local CLI that holds Google session cookies, "
+        "supra security: the threat model for a local CLI that holds Google session cookies, "
         "how secrets are stored and redacted, and how to report a vulnerability."
     ),
     "SPONSORS.md": (
-        "Sponsor gflow-cli, the open-source MCP server and CLI for Google Flow kept working by "
+        "Sponsor supra, the open-source MCP server and CLI for Google Flow kept working by "
         "one maintainer, and see who funds its upkeep and live testing."
     ),
     "TELEMETRY.md": (
-        "What gflow-cli telemetry collects: local command counters and one weekly report with no "
+        "What supra telemetry collects: local command counters and one weekly report with no "
         "install or account identifier, and how to turn uploads off."
     ),
     "TOOLS.md": (
-        "gflow-cli tools: TOML-defined prompt transforms, the CLI analogue of Google Flow's Tools "
-        "menu, run with gflow tools or --tool on a generation command."
+        "supra tools: TOML-defined prompt transforms, the CLI analogue of Google Flow's Tools "
+        "menu, run with supra tools or --tool on a generation command."
     ),
     "USAGE.md": (
-        "The gflow-cli command reference: every command and option for auth, image, video, "
+        "The supra command reference: every command and option for auth, image, video, "
         "character, movie, data, MCP and serve, with examples and exit codes."
     ),
     "USER_GUIDE.md": (
-        "Task-oriented gflow-cli walkthroughs: sign in, then generate Veo video and Nano "
+        "Task-oriented supra walkthroughs: sign in, then generate Veo video and Nano "
         "Banana images on Google Flow from the terminal, in batches or with characters."
     ),
 }

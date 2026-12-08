@@ -34,8 +34,8 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import gflow_cli.api.transports.migrated_composer as mc  # noqa: E402
-from gflow_cli.api.image import Aspect, GenerateImageRequest  # noqa: E402
+import supra.api.transports.migrated_composer as mc  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir  # noqa: E402, isort: skip
 

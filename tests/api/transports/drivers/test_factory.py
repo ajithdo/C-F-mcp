@@ -18,10 +18,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports.drivers.agentic import AgenticFlowUiDriver
-from gflow_cli.api.transports.drivers.base import FlowUiDriver
-from gflow_cli.api.transports.drivers.classic import ClassicFlowUiDriver
-from gflow_cli.api.transports.drivers.factory import (
+from supra.api.transports.drivers.agentic import AgenticFlowUiDriver
+from supra.api.transports.drivers.base import FlowUiDriver
+from supra.api.transports.drivers.classic import ClassicFlowUiDriver
+from supra.api.transports.drivers.factory import (
     _CLASSIC_CROP_SELECTORS,
     AGENTIC_INDICATOR_SELECTORS,
     detect_ui_mode,

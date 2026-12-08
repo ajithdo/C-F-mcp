@@ -18,7 +18,7 @@ On an account whose download menu does not offer 1080p, Flow refuses every ``p0U
 unusual activity; the refusal tests assert that the final error points to the clip's download
 options (#1573), and skip on an account Flow accepts.
 
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \\
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \\
         tests/e2e/test_direct_upscale_scales_e2e.py -v
 """
 
@@ -34,12 +34,12 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from gflow_cli.api.transports.migrated_video_upscale import mp4_track_dimensions
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.models import AssetKind, AssetRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.mcp import tools as mcp_tools
+from supra.api.transports.migrated_video_upscale import mp4_track_dimensions
+from supra.config import get_settings, reset_settings
+from supra.data.models import AssetKind, AssetRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.mcp import tools as mcp_tools
 from tests.e2e._visibility import OUTER_VISIBILITY
 
 if TYPE_CHECKING:
@@ -67,12 +67,12 @@ def _real_rows(
     env: RedactedEnv, monkeypatch: pytest.MonkeyPatch, where: str
 ) -> list[tuple[Any, ...]]:
     """Recent catalogued clips with a workflow id and a measured aspect, newest first."""
-    profile = env["GFLOW_CLI_PROFILE"]
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
-    if home := env.get("GFLOW_CLI_HOME"):
-        monkeypatch.setenv("GFLOW_CLI_HOME", home)
+    profile = env["SUPRA_CLI_PROFILE"]
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
+    if home := env.get("SUPRA_CLI_HOME"):
+        monkeypatch.setenv("SUPRA_CLI_HOME", home)
     else:
-        monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
     reset_settings()
     with sqlite3.connect(get_settings().resolved_db_path()) as conn:
         rows = conn.execute(
@@ -92,13 +92,13 @@ def _real_rows(
 def _seed(env: RedactedEnv, row: tuple[Any, ...]) -> None:
     """Copy one real catalog row into the test's own catalog: the row the route reads."""
     media_id, project_id, workflow_id, model, aspect, duration = row
-    with DataStore.open(Path(env["GFLOW_CLI_DB_PATH"])) as store:
+    with DataStore.open(Path(env["SUPRA_CLI_DB_PATH"])) as store:
         repo = DataRepository(store)
-        repo.upsert_profile(env["GFLOW_CLI_PROFILE"], Path(env["GFLOW_CLI_PROFILE"]))
+        repo.upsert_profile(env["SUPRA_CLI_PROFILE"], Path(env["SUPRA_CLI_PROFILE"]))
         repo.upsert_asset(
             AssetRecord(
                 id=f"e2e-{media_id}",
-                profile_name=env["GFLOW_CLI_PROFILE"],
+                profile_name=env["SUPRA_CLI_PROFILE"],
                 flow_project_id=None,  # a projects row is not needed for the route
                 flow_media_id=media_id,
                 flow_workflow_id=workflow_id,
@@ -116,17 +116,17 @@ def _seed(env: RedactedEnv, row: tuple[Any, ...]) -> None:
         )
 
 
-def _gflow(env: RedactedEnv, *args: str) -> subprocess.CompletedProcess[str]:
+def _supra(env: RedactedEnv, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         check=False,
         env=env
         | {
-            "GFLOW_CLI_TRANSPORT": "direct_http",
-            "GFLOW_CLI_BROWSER_VISIBILITY": OUTER_VISIBILITY,
-            "GFLOW_CLI_LOG_LEVEL": "INFO",
+            "SUPRA_CLI_TRANSPORT": "direct_http",
+            "SUPRA_CLI_BROWSER_VISIBILITY": OUTER_VISIBILITY,
+            "SUPRA_CLI_LOG_LEVEL": "INFO",
         },
     )
 
@@ -142,8 +142,8 @@ def _reason(proc: subprocess.CompletedProcess[str]) -> str:
 
 
 def _balance(env: RedactedEnv) -> int:
-    proc = _gflow(env, "credits", "user", "--json")
-    assert proc.returncode == 0, f"gflow credits failed (exit {proc.returncode})"
+    proc = _supra(env, "credits", "user", "--json")
+    assert proc.returncode == 0, f"supra credits failed (exit {proc.returncode})"
     return int(json.loads(proc.stdout)["credits"])
 
 
@@ -169,7 +169,7 @@ def test_cli_upscale_goes_direct(
         media_id, project_id = row[0], row[1]
         _seed(e2e_env, row)
         out_dir = tmp_path / media_id
-        proc = _gflow(
+        proc = _supra(
             e2e_env,
             *("video", "upscale", media_id, "--scale", scale, "--json"),
             *("--project", project_id, "--out", str(out_dir)),
@@ -191,7 +191,7 @@ def test_cli_upscale_goes_direct(
 def mcp_env(
     e2e_env: RedactedEnv, e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> RedactedEnv:
-    del e2e_profile_dir  # selects the real authenticated gflow home
+    del e2e_profile_dir  # selects the real authenticated supra home
     return e2e_env
 
 
@@ -202,21 +202,21 @@ def test_mcp_upscale_goes_direct(
     scale, where, short_side = _CASES[case]
     rows = _real_rows(mcp_env, monkeypatch, where)
     before = _balance(mcp_env)
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR"):
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR"):
         monkeypatch.setenv(key, mcp_env[key])
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "direct_http")
-    monkeypatch.delenv("GFLOW_CLI_BROWSER_VISIBILITY", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_MAX_CREDITS", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "direct_http")
+    monkeypatch.delenv("SUPRA_CLI_BROWSER_VISIBILITY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_MAX_CREDITS", raising=False)
     reset_settings()
     failures: list[str] = []
     for row in rows:
         _seed(mcp_env, row)
         result = asyncio.run(
-            mcp_tools.gflow_upscale_video(
+            mcp_tools.supra_upscale_video(
                 media_id=row[0],
                 scale=scale,
                 project=row[1],
-                profile=mcp_env["GFLOW_CLI_PROFILE"],
+                profile=mcp_env["SUPRA_CLI_PROFILE"],
                 browser_visibility=OUTER_VISIBILITY,
             )
         )
@@ -256,7 +256,7 @@ def test_cli_refused_upscale_points_to_the_download_options(
     exported: list[str] = []
     for media_id, project_id, *rest in rows:
         _seed(e2e_env, (media_id, project_id, *rest))
-        proc = _gflow(
+        proc = _supra(
             e2e_env,
             *("video", "upscale", media_id, "--scale", "1080p", "--json"),
             *("--project", project_id, "--out", str(tmp_path / media_id)),
@@ -279,19 +279,19 @@ def test_mcp_refused_upscale_points_to_the_download_options(
 ) -> None:
     rows = _real_rows(mcp_env, monkeypatch, _OMNI)
     before = _balance(mcp_env)
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR"):
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR"):
         monkeypatch.setenv(key, mcp_env[key])
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "direct_http")
-    monkeypatch.delenv("GFLOW_CLI_BROWSER_VISIBILITY", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "direct_http")
+    monkeypatch.delenv("SUPRA_CLI_BROWSER_VISIBILITY", raising=False)
     reset_settings()
     for row in rows:
         _seed(mcp_env, row)
         result = asyncio.run(
-            mcp_tools.gflow_upscale_video(
+            mcp_tools.supra_upscale_video(
                 media_id=row[0],
                 scale="1080p",
                 project=row[1],
-                profile=mcp_env["GFLOW_CLI_PROFILE"],
+                profile=mcp_env["SUPRA_CLI_PROFILE"],
                 browser_visibility=OUTER_VISIBILITY,
             )
         )

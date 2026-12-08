@@ -14,13 +14,13 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from gflow_cli.api.transports import ui_automation as mod
-from gflow_cli.api.transports.drivers.classic import ClassicFlowUiDriver
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.transports import ui_automation as mod
+from supra.api.transports.drivers.classic import ClassicFlowUiDriver
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports.ui_automation_video import (
     MODE_SWITCH_TRIGGER_SELECTORS,
 )
-from gflow_cli.errors import UiSelectorDriftError
+from supra.errors import UiSelectorDriftError
 from tests.fakes import AwaitableMock as MagicMock
 
 
@@ -158,7 +158,7 @@ class TestModeSwitchCallSite:
 
     @pytest.mark.asyncio
     async def test_generate_images_switches_to_image_mode_before_send_prompt(self) -> None:
-        from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
+        from supra.api.image import Aspect, GenerateImageRequest, Model
 
         t, order = self._build_transport_with_recorder()
         req = GenerateImageRequest(
@@ -203,8 +203,8 @@ class TestModeSwitchCallSite:
     async def test_generate_images_batch_switches_to_image_mode_once_before_any_prompt(
         self,
     ) -> None:
-        from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-        from gflow_cli.errors import BatchPartialError
+        from supra.api.image import Aspect, GenerateImageRequest, Model
+        from supra.errors import BatchPartialError
 
         t, order = self._build_transport_with_recorder()
         prompts: list[GenerateImageRequest] = [

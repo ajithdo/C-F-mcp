@@ -2,7 +2,7 @@
 
 This script is a runnable example of how to compose Google Flow's image
 and video surfaces into a 3-step creative chain from Python, using the
-same ``FlowApiClient`` the ``gflow`` CLI uses internally. The whole chain
+same ``FlowApiClient`` the ``supra`` CLI uses internally. The whole chain
 runs inside ONE ``async with FlowApiClient(...)`` block, so it shares
 one Chromium profile, one Flow project, and one browser window from
 start to finish.
@@ -23,20 +23,20 @@ want a different subject.
 
 Requirements
 ------------
-- An active **Google AI Pro or Ultra subscription**. gflow-cli does not
+- An active **Google AI Pro or Ultra subscription**. supra does not
   bypass billing, plan tiers, or usage limits — each phase consumes the
   same credits as the equivalent click in the Flow editor.
 - A Playwright Chromium user-data-dir already signed in to Flow. Create
   one once via::
 
-      gflow auth login --profile <your-profile-name>
+      supra auth login --profile <your-profile-name>
 
   Set the profile name via the ``--profile`` flag or the
-  ``GFLOW_EXAMPLE_PROFILE`` environment variable.
+  ``SUPRA_EXAMPLE_PROFILE`` environment variable.
 
 Why drive ``FlowApiClient`` directly?
 -------------------------------------
-The ``gflow`` CLI shells one project per command. Driving
+The ``supra`` CLI shells one project per command. Driving
 ``FlowApiClient`` lets you keep the same Flow project across phases so
 the ref-image ↔ start-frame ↔ end-frame relationships are visible in
 one place in the editor — and it avoids re-opening Chromium between
@@ -49,7 +49,7 @@ The three in-process gotchas this example codifies
    CLI strings (``"9:16"``, ``"nano-pro"``, ``"omni-flash"``), use
    ``Aspect.from_cli(...)`` — the same translation the CLI does.
 2. ``client.download_image(image, target)`` **returns the actual saved
-   path**. ``gflow_cli.paths.correct_image_extension()`` sniffs magic
+   path**. ``supra.paths.correct_image_extension()`` sniffs magic
    bytes and renames the file post-write if Flow served (say) a JPEG
    against your ``.png`` target. The i2i ``ref_paths`` attach and the
    i2v ``start_image`` / ``end_image`` must use the **real** returned
@@ -63,7 +63,7 @@ Usage
 -----
 Defaults via env var::
 
-    GFLOW_EXAMPLE_PROFILE=<your-profile> python examples/workflow_chain.py
+    SUPRA_EXAMPLE_PROFILE=<your-profile> python examples/workflow_chain.py
 
 Custom subject — override any of the three prompts independently::
 
@@ -73,7 +73,7 @@ Custom subject — override any of the three prompts independently::
         --prompt-i2i  "same lake, now bathed in golden midday light" \\
         --prompt-motion "slow cinematic push-in across the lake at sunrise"
 
-Output is written to ``~/gflow-output/<UTC-timestamp>/`` by default —
+Output is written to ``~/supra-output/<UTC-timestamp>/`` by default —
 three files: ``01-t2i.png``, ``02-i2i.png``, ``03-video.mp4`` (extensions
 may differ; the script prints the actual saved paths).
 """
@@ -88,13 +88,13 @@ import sys
 import time
 from pathlib import Path
 
-from gflow_cli import profile_store
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import Aspect as ImageAspect
-from gflow_cli.api.image import GenerateImageRequest, Model
-from gflow_cli.api.video import Aspect as VideoAspect
-from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoModel
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra import profile_store
+from supra.api.client import FlowApiClient
+from supra.api.image import Aspect as ImageAspect
+from supra.api.image import GenerateImageRequest, Model
+from supra.api.video import Aspect as VideoAspect
+from supra.api.video import GenerateVideoRequest, Mode, VideoModel
+from supra.api.submit_policy import BrowserVisibility
 
 # Default subject — a minimalist stickman waking at dawn. The motion
 # prompt explicitly anchors the 2D ink line-art style so Veo's
@@ -160,7 +160,7 @@ async def _run_chain(
         transport="ui_automation",
         out_dir=output_dir,
     ) as client:
-        project = await client.create_project(title="gflow-cli workflow chain")
+        project = await client.create_project(title="supra workflow chain")
 
         # --- Phase 1: t2i — initial frame from prompt only.
         print("[chain] phase 1 (t2i) ...", flush=True)
@@ -221,11 +221,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--profile",
-        default=os.getenv("GFLOW_EXAMPLE_PROFILE"),
+        default=os.getenv("SUPRA_EXAMPLE_PROFILE"),
         help=(
             "Profile name (must be signed in via "
-            "`gflow auth login --profile <name>`). "
-            "Defaults to $GFLOW_EXAMPLE_PROFILE."
+            "`supra auth login --profile <name>`). "
+            "Defaults to $SUPRA_EXAMPLE_PROFILE."
         ),
     )
     parser.add_argument(
@@ -263,7 +263,7 @@ def main() -> None:
         help=(
             "Video model alias for i2v (default veo-lite). NOTE: omni-flash does "
             "NOT support i2v interpolation — it silently drops the start/end "
-            "frames and produces a text-only video (gflow-cli issue #125) — so "
+            "frames and produces a text-only video (supra issue #125) — so "
             "use a veo-3.1 model here (veo-lite / veo-fast / veo-quality)."
         ),
     )
@@ -271,14 +271,14 @@ def main() -> None:
         "--output-dir",
         type=Path,
         default=None,
-        help="Directory for outputs. Defaults to ~/gflow-output/<UTC>/.",
+        help="Directory for outputs. Defaults to ~/supra-output/<UTC>/.",
     )
     args = parser.parse_args()
 
     if not args.profile:
         print(
-            "error: --profile is required (or set GFLOW_EXAMPLE_PROFILE). "
-            "Run `gflow auth login --profile <name>` first to create one.",
+            "error: --profile is required (or set SUPRA_EXAMPLE_PROFILE). "
+            "Run `supra auth login --profile <name>` first to create one.",
             file=sys.stderr,
         )
         sys.exit(2)
@@ -287,13 +287,13 @@ def main() -> None:
     if not profile_dir.exists():
         print(
             f"error: profile dir does not exist: {profile_dir}. "
-            f"Run `gflow auth login --profile {args.profile}` first.",
+            f"Run `supra auth login --profile {args.profile}` first.",
             file=sys.stderr,
         )
         sys.exit(2)
 
     output_dir = args.output_dir or (
-        Path.home() / "gflow-output" / time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        Path.home() / "supra-output" / time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     )
 
     t2i, i2i, video = asyncio.run(

@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.credit_cap import resolve_max_credits
-from gflow_cli.cli_gen import video_gen
-from gflow_cli.cli_video import video
+from supra.api.credit_cap import resolve_max_credits
+from supra.cli_gen import video_gen
+from supra.cli_video import video
 
 
 @pytest.mark.parametrize("name", ["t2v", "i2v", "r2v", "chain", "extend"])
@@ -24,7 +24,7 @@ def test_video_generate_bridge_exposes_max_credits() -> None:
 
 
 def test_max_credits_cli_value_overrides_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_MAX_CREDITS", "6")
+    monkeypatch.setenv("SUPRA_CLI_MAX_CREDITS", "6")
     assert resolve_max_credits(10, 6) == 10
     assert resolve_max_credits(None, 6) == 6
     assert resolve_max_credits(None, None) is None
@@ -36,7 +36,7 @@ def test_negative_max_credits_is_click_usage_error() -> None:
 
 
 def test_chain_dry_run_shows_max_credits(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from gflow_cli import cli_video
+    from supra import cli_video
 
     monkeypatch.setattr(cli_video, "_resolve_profile", lambda _profile: "test")
     monkeypatch.setattr(cli_video, "_make_provider_dir", lambda _profile: tmp_path)
@@ -68,7 +68,7 @@ def test_extend_dry_run_shows_max_credits() -> None:
 def test_chain_and_extend_dry_run_json_match_develop_output(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli import cli_video
+    from supra import cli_video
 
     monkeypatch.setattr(cli_video, "_resolve_profile", lambda _profile: "test")
     monkeypatch.setattr(cli_video, "_make_provider_dir", lambda _profile: tmp_path)
@@ -97,19 +97,19 @@ def test_chain_and_extend_dry_run_json_match_develop_output(
 
 
 def test_no_max_credits_ignores_environment_default(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli import cli_video
+    from supra import cli_video
 
     captured: dict[str, object] = {}
 
     async def capture(*_args: object, **kwargs: object) -> None:
         captured.update(kwargs)
 
-    monkeypatch.setenv("GFLOW_CLI_MAX_CREDITS", "6")
+    monkeypatch.setenv("SUPRA_CLI_MAX_CREDITS", "6")
     monkeypatch.setattr(cli_video, "_run_t2v", capture)
     monkeypatch.setattr(cli_video, "_resolve_profile", lambda _profile: "test")
     monkeypatch.setattr(cli_video, "_make_provider_dir", lambda _profile: Path("."))
     result = CliRunner().invoke(
-        video, ["t2v", "cat", "--no-max-credits"], env={"GFLOW_CLI_MAX_CREDITS": "6"}
+        video, ["t2v", "cat", "--no-max-credits"], env={"SUPRA_CLI_MAX_CREDITS": "6"}
     )
     assert result.exit_code == 0, result.output
     assert captured["max_credits"] is None
@@ -122,7 +122,7 @@ async def test_video_builders_use_environment_cap(
 ) -> None:
     from types import SimpleNamespace
 
-    from gflow_cli import cli_video
+    from supra import cli_video
 
     captured: dict[str, object] = {}
 
@@ -149,9 +149,9 @@ def test_chain_resume_refuses_an_unresolved_billed_link(
 ) -> None:
     from types import SimpleNamespace
 
-    from gflow_cli import cli_video
-    from gflow_cli.data.chain_repo import ChainLinkRecorder
-    from gflow_cli.errors import FrameExtractionError
+    from supra import cli_video
+    from supra.data.chain_repo import ChainLinkRecorder
+    from supra.errors import FrameExtractionError
 
     probe = MagicMock()
     probe.completed_links.return_value = [SimpleNamespace(local_path=str(tmp_path / "missing.mp4"))]
@@ -166,10 +166,10 @@ def test_chain_resume_refuses_an_unresolved_billed_link(
 def test_migrated_extend_forwards_cap_and_exits_45_when_quote_exceeds_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli import cli_video
-    from gflow_cli.cli import main
-    from gflow_cli.config import Settings
-    from gflow_cli.errors import CreditCapExceededError
+    from supra import cli_video
+    from supra.cli import main
+    from supra.config import Settings
+    from supra.errors import CreditCapExceededError
 
     client = MagicMock()
     client.__aenter__ = AsyncMock(return_value=client)
@@ -203,7 +203,7 @@ def test_migrated_extend_forwards_cap_and_exits_45_when_quote_exceeds_it(
 async def test_t2v_builder_carries_explicit_cap(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli import cli_video
+    from supra import cli_video
 
     captured = {}
 
@@ -226,8 +226,8 @@ async def test_t2v_builder_carries_explicit_cap(
 async def test_extend_cap_refuses_before_scene_creation(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli import cli_video
-    from gflow_cli.errors import CreditCapExceededError
+    from supra import cli_video
+    from supra.errors import CreditCapExceededError
 
     listing = json.loads(
         (

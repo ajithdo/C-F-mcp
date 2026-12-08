@@ -1,8 +1,8 @@
 {
-  "name": "gflow-mcpjam-bridge",
+  "name": "supra-mcpjam-bridge",
   "private": true,
   "type": "module",
-  "description": "Local-only MCP tool-selection eval for gflow-cli: MCPJam MCPClientManager snapshots the real tools, a stub server records calls, Claude Code (claude -p) is the host. Never uses EvalTest/EvalSuite or MCPJam Cloud.",
+  "description": "Local-only MCP tool-selection eval for supra: MCPJam MCPClientManager snapshots the real tools, a stub server records calls, Claude Code (claude -p) is the host. Never uses EvalTest/EvalSuite or MCPJam Cloud.",
   "scripts": {
     "eval": "node run.mjs"
   },

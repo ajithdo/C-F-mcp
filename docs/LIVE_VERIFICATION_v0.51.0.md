@@ -87,6 +87,6 @@ proof above was driven via the CLI without `--duration`.
 - **A completed video generation.** Flow's own generation timed out server-side;
   retrying spends another Veo credit against a condition this release cannot
   influence.
-- **`e2e_scene`** — skipped, requires `GFLOW_CLI_E2E_SCENE_WORKFLOW_ID`
+- **`e2e_scene`** — skipped, requires `SUPRA_CLI_E2E_SCENE_WORKFLOW_ID`
   (a pre-existing workflow to compose into). Recorded as *not run*, not as pass.
 - **`e2e_batch` / `e2e_character`** — not exercised; unchanged by this release.

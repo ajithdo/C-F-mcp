@@ -5,7 +5,7 @@ description: >
   Auto-fix lint and formatting, then report types and tests. Run before every commit.
 ---
 
-# `/gflow:check` — Quality gates
+# `/supra:check` — Quality gates
 
 Run in order. Stop and report if a step fails after the fix pass.
 
@@ -63,7 +63,7 @@ updated or still true:
 ```bash
 # substitute the flag / alias / capability word you changed
 grep -rn --exclude-dir=.git --exclude-dir=__pycache__ --exclude-dir=tmp "<your-symbol>" \
-    src/gflow_cli/mcp/ docs/ website/docs/ README.md KNOWN_ISSUES.md CHANGELOG.md skills/
+    src/supra/mcp/ docs/ website/docs/ README.md KNOWN_ISSUES.md CHANGELOG.md skills/
 ```
 
 Six axes, in blast-radius order. Tick each or state why it does not apply — "I did not touch
@@ -83,7 +83,7 @@ nothing. This has shipped before — a dead `output` param the queue never read 
 a pre-release audit (#495). Verify the key names literally line up end to end:
 
 ```bash
-grep -n "<param>" src/gflow_cli/mcp/tools.py src/gflow_cli/worker/codec.py
+grep -n "<param>" src/supra/mcp/tools.py src/supra/worker/codec.py
 ```
 
 **B. MCP surface truth** — `mcp/tools.py` tool signature **and** every behavioural claim in
@@ -91,7 +91,7 @@ its docstring; `docs/MCP.md` parameter prose. `tests/mcp/test_cli_parity.py`'s
 `CLI_TO_MCP` / `_MCP_EXEMPT` only when adding a NEW leaf.
 
 **C. Agent-facing surfaces** — read by Codex / Cursor / Aider, not just by us, and covered by
-no test at all: `skills/gflow-cli/SKILL.md`, the `AGENTS.md` "Command surface" bullet,
+no test at all: `skills/supra/SKILL.md`, the `AGENTS.md` "Command surface" bullet,
 `README.md`, `docs/INDEX.md`.
 
 **D. Error and exit-code surface** — the class's `_default_remediation` **and** docstring
@@ -100,13 +100,13 @@ deleted, re-derive what the remaining sites are: a remediation string that still
 removed case actively misleads.
 
 ```bash
-grep -rn "raise <ErrorClass>" src/gflow_cli/   # must match what the docs table claims
+grep -rn "raise <ErrorClass>" src/supra/   # must match what the docs table claims
 ```
 
 **E. Declarative / template surfaces** — defaults baked into files users copy:
 `cli_movie.py`'s manifest template, `movie_manifest.py`, `chain_manifest.py`,
-`.env.template` for any env var, and the capability-reporting commands `gflow models` and
-`gflow doctor`.
+`.env.template` for any env var, and the capability-reporting commands `supra models` and
+`supra doctor`.
 
 **F. Docs + published mirror** — `docs/USAGE.md` command section, `website/docs/`
 (regenerate; step 1 catches staleness but never wrongness), `KNOWN_ISSUES.md` claims about
@@ -138,7 +138,7 @@ uv run ruff check src tests
 uv run ruff format --check src tests
 ```
 
-These are byte-for-byte what CI runs (`ci.yml` "Lint" + "Format check"). If `--check` exits non-zero here, step 2's rewrites are **uncommitted** — stage them and re-run. **Never push while this is red:** the test job dies at the format step *before* pytest, which also makes SonarCloud report `new_coverage=0%` (no coverage XML is produced). A green `/gflow:check` that skips this verify is how PR #269 shipped a format failure past an 8-agent council.
+These are byte-for-byte what CI runs (`ci.yml` "Lint" + "Format check"). If `--check` exits non-zero here, step 2's rewrites are **uncommitted** — stage them and re-run. **Never push while this is red:** the test job dies at the format step *before* pytest, which also makes SonarCloud report `new_coverage=0%` (no coverage XML is produced). A green `/supra:check` that skips this verify is how PR #269 shipped a format failure past an 8-agent council.
 
 **4c. Duplication proxy for the SonarCloud gate** (report only — offline approximation)
 
@@ -148,7 +148,7 @@ and then reddens the branch analysis after merge (this killed the develop build 
 v0.48.0 cycle). Approximate the CPD locally, zero new dependencies:
 
 ```bash
-uvx pylint --disable=all --enable=duplicate-code --min-similarity-lines=10 src/gflow_cli
+uvx pylint --disable=all --enable=duplicate-code --min-similarity-lines=10 src/supra
 ```
 
 Any `duplicate-code` finding **inside code you are adding or touching** is a fix-now
@@ -165,7 +165,7 @@ uv run pyright src
 **6. Tests + coverage** (report only — 90% hard floor, **95% target**)
 
 ```bash
-uv run python -m pytest -q --cov=gflow_cli --cov-fail-under=90
+uv run python -m pytest -q --cov=supra --cov-fail-under=90
 ```
 
 ## Output
@@ -180,8 +180,8 @@ uv run python -m pytest -q --cov=gflow_cli --cov-fail-under=90
 ## Pipeline Continuation (Next Step Handoff)
 
 Upon successful completion of all quality gates:
-1. **Local Feature Branch:** Proactively announce: **"Quality gates passed. Next step: Phase 5 Branch Council Review (`/gflow:branch-review`)."**
-2. **Open PR:** Proactively announce: **"Quality gates passed. Next step: Phase 5 PR Council Review (`/gflow:pr-council-review <N>`) or Phase 8 Live Verification (`/gflow:live-verify`)."**
+1. **Local Feature Branch:** Proactively announce: **"Quality gates passed. Next step: Phase 5 Branch Council Review (`/supra:branch-review`)."**
+2. **Open PR:** Proactively announce: **"Quality gates passed. Next step: Phase 5 PR Council Review (`/supra:pr-council-review <N>`) or Phase 8 Live Verification (`/supra:live-verify`)."**
 
 ## Notes
 
@@ -204,4 +204,4 @@ format --check src tests`) is cheap, never OOMs, and must ALWAYS be run repo-wid
 against the exact tree you are about to push — no scoping, no skipping.
 
 Offline-green here is not done-done for a change touching a generation code path (t2i/i2i/
-i2v/t2v/r2v) — see `/gflow:live-verify` Part 2 before claiming that kind of feature complete.
+i2v/t2v/r2v) — see `/supra:live-verify` Part 2 before claiming that kind of feature complete.

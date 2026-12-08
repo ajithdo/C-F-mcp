@@ -1,4 +1,4 @@
-# Live verification — `gflow image batch` jitter matrix
+# Live verification — `supra image batch` jitter matrix
 
 **Status:** Skeleton — sessions not yet recorded.
 **Spec:** `docs/superpowers/specs/2026-05-21-multi-image-prompt-design.md` §8
@@ -8,7 +8,7 @@
 
 ## Why this exists
 
-`gflow image batch --same-project` inserts a 3–7 s random delay between submissions. The rationale is anti-bot-detection (avoid Flow throttling) but it has never been verified empirically. Spec §8 mandates a systematic check before committing to keep or drop the jitter.
+`supra image batch --same-project` inserts a 3–7 s random delay between submissions. The rationale is anti-bot-detection (avoid Flow throttling) but it has never been verified empirically. Spec §8 mandates a systematic check before committing to keep or drop the jitter.
 
 ## Method — the 3 × 2 × 3 matrix
 
@@ -46,7 +46,7 @@ Mid-matrix abort: if R1 first session fails non-listener-miss, the matrix may ab
 | Property | Session 1 | Session 2 |
 |---|---|---|
 | Date / UTC time | 2026-05-22T16:12:27Z | _(pending)_ |
-| `gflow-cli` git rev | `81eb012` | _(pending)_ |
+| `supra` git rev | `81eb012` | _(pending)_ |
 | Python version | 3.13.3 | _(pending)_ |
 | Playwright version | 1.59.0 | _(pending)_ |
 | Chromium build | bundled with Playwright 1.59.0 | _(pending)_ |
@@ -68,9 +68,9 @@ Mid-matrix abort: if R1 first session fails non-listener-miss, the matrix may ab
 
 ### Why retracted
 
-The matrix was designed to compare image generation behaviour with vs without jitter while all prompts ran inside one shared Flow project (`--same-project=1`). Inspection of the user's Flow gallery after both R1 runs (Run 2 at 16:39 local, Run 3 at 16:57 local) shows each prompt landed in its own separate Flow project — not in the shared project the orchestration code created. The shared project (`gflow-cli e2e` at 05:01 PM) was created and then never used.
+The matrix was designed to compare image generation behaviour with vs without jitter while all prompts ran inside one shared Flow project (`--same-project=1`). Inspection of the user's Flow gallery after both R1 runs (Run 2 at 16:39 local, Run 3 at 16:57 local) shows each prompt landed in its own separate Flow project — not in the shared project the orchestration code created. The shared project (`supra e2e` at 05:01 PM) was created and then never used.
 
-Root cause: `src/gflow_cli/api/transports/ui_automation.py::generate_images` accepts a `project_id` argument for Protocol-parity reasons but explicitly discards it (`_ = project_id  # accepted for Protocol parity; UI creates its own project`) and runs the full "gallery → + New project → editor → submit → close" navigation on every call. So the `--same-project=1` mode does not actually exist at the transport layer; every prompt creates a new Flow project regardless of the flag.
+Root cause: `src/supra/api/transports/ui_automation.py::generate_images` accepts a `project_id` argument for Protocol-parity reasons but explicitly discards it (`_ = project_id  # accepted for Protocol parity; UI creates its own project`) and runs the full "gallery → + New project → editor → submit → close" navigation on every call. So the `--same-project=1` mode does not actually exist at the transport layer; every prompt creates a new Flow project regardless of the flag.
 
 Consequences for this matrix:
 - Every cell would have been measuring rapid-fire across *separate* projects, not within one project. There is no shared-project scenario to compare against.
@@ -105,12 +105,12 @@ Copy-Item test_assets/sample_batch.tsv tmp/sample_batch_rep3.tsv
 (Get-Content tmp/sample_batch_rep2.tsv) -replace 'kitten', 'kitten #r2' | Set-Content tmp/sample_batch_rep2.tsv
 (Get-Content tmp/sample_batch_rep3.tsv) -replace 'kitten', 'kitten #r3' | Set-Content tmp/sample_batch_rep3.tsv
 
-$env:GFLOW_CLI_E2E_PROFILE = "ui_automation"
+$env:SUPRA_CLI_E2E_PROFILE = "ui_automation"
 
 # R1 cell, rep 1 (same_project=1, jitter=0)
-$env:GFLOW_CLI_E2E_BATCH_SAME_PROJECT = "1"
-$env:GFLOW_CLI_E2E_BATCH_JITTER = "0"
-$env:GFLOW_CLI_E2E_BATCH_MANIFEST = "tmp/sample_batch_rep1.tsv"
+$env:SUPRA_CLI_E2E_BATCH_SAME_PROJECT = "1"
+$env:SUPRA_CLI_E2E_BATCH_JITTER = "0"
+$env:SUPRA_CLI_E2E_BATCH_MANIFEST = "tmp/sample_batch_rep1.tsv"
 uv run pytest -q tests/e2e/test_image_batch_e2e.py 2>&1 | Tee-Object -FilePath tmp/r1_session1_rep1.log
 # (repeat for rep 2, rep 3, then R2, then R3)
 ```
@@ -118,7 +118,7 @@ uv run pytest -q tests/e2e/test_image_batch_e2e.py 2>&1 | Tee-Object -FilePath t
 After the matrix:
 
 ```powershell
-$env:GFLOW_CLI_E2E_PROFILE = $null
+$env:SUPRA_CLI_E2E_PROFILE = $null
 ```
 
 ## Tested
@@ -156,11 +156,11 @@ _(filled after runs — pytest tmp_path artefacts; not committed; SHA256 prefixe
 **2026-05-22T16:19:25Z — Session 1, R1 rep 1: `AuthExpiredError: HTTP 401`.**
 
 - **Cell config:** `same_project=1`, `jitter=0`, `manifest=tmp/sample_batch_rep1.tsv`, `profile=denon82` (substituted for `ui_automation`).
-- **Symptom:** `gflow_cli.errors.AuthExpiredError: Authentication expired: HTTP 401` raised from `client.create_project` → `_post_json("project.createProject")`. Test failed in 12 s; no credits spent at Flow.
+- **Symptom:** `supra.errors.AuthExpiredError: Authentication expired: HTTP 401` raised from `client.create_project` → `_post_json("project.createProject")`. Test failed in 12 s; no credits spent at Flow.
 - **Classification:** Pre-flight / infrastructure failure, not a jitter-cell verdict. The matrix never reached Flow submission. The §8 abort gate (which assumes the failure is observed under jitter=0 conditions) does not apply because no submission occurred.
 - **Likely cause:** `denon82` profile cookies expired (last interactive use 2026-05-21 16:00 UTC, > 24 h ago); `tests/e2e/test_image_batch_e2e.py` invokes `run_manifest_image_batch(..., transport=None, ...)` so the default transport (API client via stored cookies) is used. Per memory `image-generation-401-next`, the v0.7.0 fix routed image generation through `ui_automation` transport — but the e2e test does not opt into it.
 - **Resolution path (not done in this session):**
-  1. Refresh auth on the chosen profile via `gflow auth login --profile <name>` (interactive Chrome window) **or** swap to a freshly-logged-in profile.
+  1. Refresh auth on the chosen profile via `supra auth login --profile <name>` (interactive Chrome window) **or** swap to a freshly-logged-in profile.
   2. Optionally: verify whether `run_manifest_image_batch`'s default transport is API-client or `ui_automation`. If API-client, consider whether the e2e test should be updated to pass `transport="ui_automation"` to mirror v0.7.0's resolution path. That is a code change, not a matrix-run decision.
   3. Re-run session 1 from R1 rep 1 with refreshed credentials. Session 2 timer (≥ 2 h after session 1 completes) starts at that point, not now.
 - **Verdict impact:** None yet. Matrix incomplete. Per §8 decision rule "Matrix incomplete (< 2 sessions) → default conservative: keep jitter", the conservative default still applies and #5b would be the docs-update KEEP variant if no further runs land.
@@ -208,7 +208,7 @@ verification blocked by [Issue #24](https://github.com/ffroliva/gflow-cli/issues
     and `pytest-793`.
 
 - **Stay-mounted editor session works structurally.** A single Flow project
-  (`gflow-cli e2e`) was created once and reused for all prompts, with the
+  (`supra e2e`) was created once and reused for all prompts, with the
   editor page staying mounted across all submissions. Confirmed visually
   via the user's Flow gallery and via the `image_batch.submission_attempt`
   structlog events sharing one `project_id` per batch.
@@ -297,7 +297,7 @@ were either reaped pytest tmp dirs or non-batch unit-test fixtures
 4-image batch run on this branch is `pytest-836` / `pytest-837` from
 2026-05-23, recorded below.
 
-### Live run 1 — `gflow image t2i` (smoke test, 1 credit)
+### Live run 1 — `supra image t2i` (smoke test, 1 credit)
 
 | Layer | Result | Evidence |
 |---|---|---|

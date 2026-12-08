@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.config import (
+from supra.config import (
     DEFAULT_LLM_BASE_URL,
     BrowserEngine,
     LogFormat,
@@ -28,9 +28,9 @@ def _reset_cache() -> None:
 
 @pytest.fixture
 def clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Strip every GFLOW_CLI_* / legacy FLOW_CLI_* env var AND fence the dotenv sweep.
+    """Strip every SUPRA_CLI_* / legacy FLOW_CLI_* env var AND fence the dotenv sweep.
 
-    Stripping alone removes the autouse tmp GFLOW_CLI_HOME (conftest
+    Stripping alone removes the autouse tmp SUPRA_CLI_HOME (conftest
     `_isolate_settings`), which would send the home-.env lookup to the
     developer's REAL platform home; the CWD entry would read whatever
     directory pytest was launched from. Both are re-fenced into tmp_path so
@@ -38,9 +38,9 @@ def clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     different home/cwd simply set their own afterwards (later patches win).
     """
     for key in list(__import__("os").environ):
-        if key.startswith("GFLOW_CLI_") or key.startswith("FLOW_CLI_"):
+        if key.startswith("SUPRA_CLI_") or key.startswith("FLOW_CLI_"):
             monkeypatch.delenv(key, raising=False)
-    monkeypatch.setattr("gflow_cli.config.paths.default_home", lambda: tmp_path / "clean-home")
+    monkeypatch.setattr("supra.config.paths.default_home", lambda: tmp_path / "clean-home")
     clean_cwd = tmp_path / "clean-cwd"
     clean_cwd.mkdir(exist_ok=True)
     monkeypatch.chdir(clean_cwd)
@@ -49,9 +49,9 @@ def clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 class TestCleanEnvHermeticity:
     """`clean_env` must fence the dotenv sweep, not just strip env vars.
 
-    Stripping removes the autouse tmp GFLOW_CLI_HOME, which would otherwise
+    Stripping removes the autouse tmp SUPRA_CLI_HOME, which would otherwise
     send the home-.env lookup to the developer's REAL platform home — a real
-    home .env (e.g. GFLOW_CLI_AUTH_LOGIN_TIMEOUT=300) then fails the defaults
+    home .env (e.g. SUPRA_CLI_AUTH_LOGIN_TIMEOUT=300) then fails the defaults
     tests on that machine while CI stays green. Same for the CWD entry when
     pytest is launched from a directory containing a .env (the repo root's
     gitignored .env is the documented dev setup).
@@ -60,7 +60,7 @@ class TestCleanEnvHermeticity:
     def test_dotenv_sweep_is_fenced_inside_the_test_tmp_dir(
         self, clean_env: None, tmp_path: Path
     ) -> None:
-        from gflow_cli import config as config_module
+        from supra import config as config_module
 
         home_env_file, _cwd_env_file = config_module._env_files()
         assert str(tmp_path) in home_env_file  # not the real platform home
@@ -81,9 +81,9 @@ class TestDefaults:
     def test_the_removed_timeout_setting_still_loads_and_is_ignored(
         self, clean_env: None, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # #1037: GFLOW_CLI_TIMEOUT_SECONDS reached no wait and was removed. An old .env
+        # #1037: SUPRA_CLI_TIMEOUT_SECONDS reached no wait and was removed. An old .env
         # or env var that still sets it must keep loading (extra="ignore").
-        monkeypatch.setenv("GFLOW_CLI_TIMEOUT_SECONDS", "600")
+        monkeypatch.setenv("SUPRA_CLI_TIMEOUT_SECONDS", "600")
         s = Settings()
         assert not hasattr(s, "timeout_seconds")
 
@@ -92,39 +92,39 @@ class TestDefaults:
 
     def test_home_default_is_a_real_path(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # Don't assume a specific OS layout — just check the real platform default
-        # resolves to *something* under gflow-cli, without reading any `.env` files.
+        # resolves to *something* under supra, without reading any `.env` files.
         for key in list(__import__("os").environ):
-            if key.startswith(("GFLOW_CLI_", "FLOW_CLI_")):
+            if key.startswith(("SUPRA_CLI_", "FLOW_CLI_")):
                 monkeypatch.delenv(key, raising=False)
         h = Settings(_env_file=None).home  # pyright: ignore[reportCallIssue]
         assert isinstance(h, Path)
-        assert "gflow-cli" in str(h).lower()
+        assert "supra" in str(h).lower()
 
-    def test_output_dir_default_includes_gflow_cli(self, clean_env: None) -> None:
+    def test_output_dir_default_includes_supra(self, clean_env: None) -> None:
         out = Settings().output_dir
         assert isinstance(out, Path)
-        assert "gflow-cli" in str(out).lower()
+        assert "supra" in str(out).lower()
 
 
 class TestEnvOverrides:
     def test_home_override(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-        monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+        monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
         assert Settings().home == tmp_path
 
     def test_output_dir_override(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-        monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path / "out"))
+        monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path / "out"))
         assert Settings().output_dir == tmp_path / "out"
 
     def test_provider_override(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_PROVIDER", "official")
+        monkeypatch.setenv("SUPRA_CLI_PROVIDER", "official")
         assert Settings().provider == Provider.OFFICIAL
 
     def test_log_level_override(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_LOG_LEVEL", "DEBUG")
+        monkeypatch.setenv("SUPRA_CLI_LOG_LEVEL", "DEBUG")
         assert Settings().log_level == LogLevel.DEBUG
 
     def test_invalid_provider_raises(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_PROVIDER", "invented")
+        monkeypatch.setenv("SUPRA_CLI_PROVIDER", "invented")
         from pydantic import ValidationError
 
         with pytest.raises(ValidationError):
@@ -133,7 +133,7 @@ class TestEnvOverrides:
     def test_timeout_below_min_raises(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from pydantic import ValidationError
 
-        monkeypatch.setenv("GFLOW_CLI_AUTH_LOGIN_TIMEOUT", "0")
+        monkeypatch.setenv("SUPRA_CLI_AUTH_LOGIN_TIMEOUT", "0")
         with pytest.raises(ValidationError):
             Settings()
 
@@ -142,7 +142,7 @@ class TestEnvOverrides:
         assert Settings().headless is False
 
     def test_headless_override_true(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_HEADLESS", "true")
+        monkeypatch.setenv("SUPRA_CLI_HEADLESS", "true")
         assert Settings().headless is True
 
     def test_browser_visibility_defaults_auto(self, clean_env: None) -> None:
@@ -151,13 +151,13 @@ class TestEnvOverrides:
     def test_headless_alias_maps_true_and_false(
         self, clean_env: None, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setenv("GFLOW_CLI_HEADLESS", "true")
+        monkeypatch.setenv("SUPRA_CLI_HEADLESS", "true")
         s_true = Settings()
         assert s_true.browser_visibility == "headless"
         assert s_true.headless is True
 
         # false was the old .env.template default, so it keeps the auto default (#1371).
-        monkeypatch.setenv("GFLOW_CLI_HEADLESS", "false")
+        monkeypatch.setenv("SUPRA_CLI_HEADLESS", "false")
         s_false = Settings()
         assert s_false.browser_visibility == "auto"
         assert s_false.headless is False
@@ -165,12 +165,12 @@ class TestEnvOverrides:
     def test_explicit_visibility_wins_over_alias(
         self, clean_env: None, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setenv("GFLOW_CLI_HEADLESS", "true")
-        monkeypatch.setenv("GFLOW_CLI_BROWSER_VISIBILITY", "headed")
+        monkeypatch.setenv("SUPRA_CLI_HEADLESS", "true")
+        monkeypatch.setenv("SUPRA_CLI_BROWSER_VISIBILITY", "headed")
         assert Settings().browser_visibility == "headed"
 
-        monkeypatch.setenv("GFLOW_CLI_HEADLESS", "false")
-        monkeypatch.setenv("GFLOW_CLI_BROWSER_VISIBILITY", "headless")
+        monkeypatch.setenv("SUPRA_CLI_HEADLESS", "false")
+        monkeypatch.setenv("SUPRA_CLI_BROWSER_VISIBILITY", "headless")
         assert Settings().browser_visibility == "headless"
 
     def test_init_kwarg_visibility_sets_legacy_headless_field(self, clean_env: None) -> None:
@@ -188,18 +188,18 @@ class TestEnvOverrides:
 
 class TestDerivedPaths:
     def test_profile_subdir(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-        monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+        monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
         s = Settings()
         assert s.profile_subdir("work") == tmp_path / "profile_work"
 
     def test_config_file(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-        monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+        monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
         s = Settings()
         assert s.config_file() == tmp_path / "config.toml"
 
 
 class TestLegacyEnvShim:
-    """`FLOW_CLI_*` → `GFLOW_CLI_*` migration shim (config._migrate_legacy_env).
+    """`FLOW_CLI_*` → `SUPRA_CLI_*` migration shim (config._migrate_legacy_env).
 
     The shim is removed in v0.5.0. Until then it promotes any legacy var to
     the new prefix when the new var isn't set, and emits one
@@ -208,17 +208,17 @@ class TestLegacyEnvShim:
 
     @pytest.fixture(autouse=True)
     def _own_promoted_record(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from gflow_cli import config
+        from supra import config
 
         monkeypatch.setattr(config, "PROMOTED_LEGACY", {})
 
     def test_legacy_var_promoted_when_new_unset(self, monkeypatch: pytest.MonkeyPatch) -> None:
         import warnings
 
-        from gflow_cli.config import _migrate_legacy_env
+        from supra.config import _migrate_legacy_env
 
         monkeypatch.setenv("FLOW_CLI_HOME", "/legacy/path")
-        monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
 
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
@@ -226,32 +226,32 @@ class TestLegacyEnvShim:
 
         import os
 
-        assert os.environ.get("GFLOW_CLI_HOME") == "/legacy/path"
+        assert os.environ.get("SUPRA_CLI_HOME") == "/legacy/path"
         assert any(issubclass(w.category, DeprecationWarning) for w in caught)
         assert any("FLOW_CLI_HOME" in str(w.message) for w in caught)
 
     def test_new_var_wins_when_both_set(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """If both prefixes are set, the new GFLOW_CLI_* var MUST NOT be clobbered."""
-        from gflow_cli.config import _migrate_legacy_env
+        """If both prefixes are set, the new SUPRA_CLI_* var MUST NOT be clobbered."""
+        from supra.config import _migrate_legacy_env
 
         monkeypatch.setenv("FLOW_CLI_HOME", "/legacy/value")
-        monkeypatch.setenv("GFLOW_CLI_HOME", "/explicit/new/value")
+        monkeypatch.setenv("SUPRA_CLI_HOME", "/explicit/new/value")
 
         _migrate_legacy_env()
 
         import os
 
-        assert os.environ["GFLOW_CLI_HOME"] == "/explicit/new/value"
+        assert os.environ["SUPRA_CLI_HOME"] == "/explicit/new/value"
 
     def test_no_warning_when_no_legacy_vars_present(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # Strip both prefixes to give a clean baseline.
         import os
         import warnings
 
-        from gflow_cli.config import _migrate_legacy_env
+        from supra.config import _migrate_legacy_env
 
         for key in list(os.environ):
-            if key.startswith("FLOW_CLI_") or key.startswith("GFLOW_CLI_"):
+            if key.startswith("FLOW_CLI_") or key.startswith("SUPRA_CLI_"):
                 monkeypatch.delenv(key, raising=False)
 
         with warnings.catch_warnings(record=True) as caught:
@@ -262,7 +262,7 @@ class TestLegacyEnvShim:
 
 
 class TestHomeEnvFileFallback:
-    """Issue #240: `.env` must also load from `$GFLOW_CLI_HOME/.env`.
+    """Issue #240: `.env` must also load from `$SUPRA_CLI_HOME/.env`.
 
     docs/CONFIGURATION.md documents a home-`.env` fallback with CWD winning;
     before the fix only the CWD `.env` was ever read.
@@ -280,8 +280,8 @@ class TestHomeEnvFileFallback:
     def home_with_env(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
         home = tmp_path / "home"
         home.mkdir()
-        (home / ".env").write_text("GFLOW_CLI_AUTH_LOGIN_TIMEOUT=123\n", encoding="utf-8")
-        monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+        (home / ".env").write_text("SUPRA_CLI_AUTH_LOGIN_TIMEOUT=123\n", encoding="utf-8")
+        monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
         return home
 
     def test_home_env_file_is_loaded_without_cwd_env(
@@ -292,7 +292,7 @@ class TestHomeEnvFileFallback:
     def test_home_and_cwd_env_files_merge(
         self, clean_env: None, isolated_cwd: Path, home_with_env: Path
     ) -> None:
-        (isolated_cwd / ".env").write_text("GFLOW_CLI_CONCURRENCY=3\n", encoding="utf-8")
+        (isolated_cwd / ".env").write_text("SUPRA_CLI_CONCURRENCY=3\n", encoding="utf-8")
         s = Settings()
         assert s.auth_login_timeout == 123  # from home .env
         assert s.concurrency == 3  # from CWD .env
@@ -300,14 +300,14 @@ class TestHomeEnvFileFallback:
     def test_cwd_env_file_wins_over_home_env_file(
         self, clean_env: None, isolated_cwd: Path, home_with_env: Path
     ) -> None:
-        (isolated_cwd / ".env").write_text("GFLOW_CLI_AUTH_LOGIN_TIMEOUT=456\n", encoding="utf-8")
+        (isolated_cwd / ".env").write_text("SUPRA_CLI_AUTH_LOGIN_TIMEOUT=456\n", encoding="utf-8")
         assert Settings().auth_login_timeout == 456
 
     def test_visibility_is_read_from_the_env_file(
         self, clean_env: None, isolated_cwd: Path, home_with_env: Path
     ) -> None:
         (isolated_cwd / ".env").write_text(
-            "GFLOW_CLI_BROWSER_VISIBILITY=headless\n", encoding="utf-8"
+            "SUPRA_CLI_BROWSER_VISIBILITY=headless\n", encoding="utf-8"
         )
         s = Settings()
         assert s.browser_visibility == "headless"
@@ -320,8 +320,8 @@ class TestHomeEnvFileFallback:
         home_with_env: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        (isolated_cwd / ".env").write_text("GFLOW_CLI_AUTH_LOGIN_TIMEOUT=456\n", encoding="utf-8")
-        monkeypatch.setenv("GFLOW_CLI_AUTH_LOGIN_TIMEOUT", "789")
+        (isolated_cwd / ".env").write_text("SUPRA_CLI_AUTH_LOGIN_TIMEOUT=456\n", encoding="utf-8")
+        monkeypatch.setenv("SUPRA_CLI_AUTH_LOGIN_TIMEOUT", "789")
         assert Settings().auth_login_timeout == 789
 
     def test_default_home_env_file_used_when_home_var_unset(
@@ -333,8 +333,8 @@ class TestHomeEnvFileFallback:
     ) -> None:
         home = tmp_path / "default-home"
         home.mkdir()
-        (home / ".env").write_text("GFLOW_CLI_AUTH_LOGIN_TIMEOUT=321\n", encoding="utf-8")
-        monkeypatch.setattr("gflow_cli.config.paths.default_home", lambda: home)
+        (home / ".env").write_text("SUPRA_CLI_AUTH_LOGIN_TIMEOUT=321\n", encoding="utf-8")
+        monkeypatch.setattr("supra.config.paths.default_home", lambda: home)
         assert Settings().auth_login_timeout == 321
 
     def test_missing_home_env_file_is_harmless(
@@ -346,7 +346,7 @@ class TestHomeEnvFileFallback:
     ) -> None:
         home = tmp_path / "home-no-env"
         home.mkdir()
-        monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+        monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
         assert Settings().auth_login_timeout == 600  # built-in default
 
 
@@ -367,8 +367,8 @@ class TestHomeResolutionCoherence:
     ) -> None:
         new_home = tmp_path / "relocated-home"
         new_home.mkdir()
-        (new_home / ".env").write_text("GFLOW_CLI_AUTH_LOGIN_TIMEOUT=123\n", encoding="utf-8")
-        (isolated_cwd / ".env").write_text(f"GFLOW_CLI_HOME={new_home}\n", encoding="utf-8")
+        (new_home / ".env").write_text("SUPRA_CLI_AUTH_LOGIN_TIMEOUT=123\n", encoding="utf-8")
+        (isolated_cwd / ".env").write_text(f"SUPRA_CLI_HOME={new_home}\n", encoding="utf-8")
         s = Settings()
         assert s.home == new_home
         assert s.auth_login_timeout == 123  # the relocated home's .env was loaded
@@ -380,11 +380,11 @@ class TestHomeResolutionCoherence:
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        default = tmp_path / "default-gflow-cli"
+        default = tmp_path / "default-supra"
         default.mkdir()
-        (default / ".env").write_text("GFLOW_CLI_AUTH_LOGIN_TIMEOUT=321\n", encoding="utf-8")
-        monkeypatch.setattr("gflow_cli.config.paths.default_home", lambda: default)
-        monkeypatch.setenv("GFLOW_CLI_HOME", "")
+        (default / ".env").write_text("SUPRA_CLI_AUTH_LOGIN_TIMEOUT=321\n", encoding="utf-8")
+        monkeypatch.setattr("supra.config.paths.default_home", lambda: default)
+        monkeypatch.setenv("SUPRA_CLI_HOME", "")
         s = Settings()
         assert s.auth_login_timeout == 321  # env lookup fell back to default home
         assert s.home == default  # the field agrees — not Path('.')
@@ -398,12 +398,12 @@ class TestHomeResolutionCoherence:
     ) -> None:
         # Simulate a POSIX case-sensitive environment where only the lowercase
         # key exists (valid for the field: case_sensitive=False).
-        import gflow_cli.config as config_module
+        import supra.config as config_module
 
         home = tmp_path / "lower-home"
         home.mkdir()
-        (home / ".env").write_text("GFLOW_CLI_AUTH_LOGIN_TIMEOUT=222\n", encoding="utf-8")
-        monkeypatch.setattr(config_module.os, "environ", {"gflow_cli_home": str(home)})
+        (home / ".env").write_text("SUPRA_CLI_AUTH_LOGIN_TIMEOUT=222\n", encoding="utf-8")
+        monkeypatch.setattr(config_module.os, "environ", {"supra_cli_home": str(home)})
         s = Settings()
         assert s.home == home
         assert s.auth_login_timeout == 222
@@ -416,23 +416,23 @@ class TestHomeResolutionCoherence:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """#1746: `<home>/.env` cannot relocate home; Settings and `_resolve_home` agree."""
-        import gflow_cli.config as config_module
+        import supra.config as config_module
 
         default = tmp_path / "default-home"
         moved = tmp_path / "moved-home"
         default.mkdir()
         moved.mkdir()
         (default / ".env").write_text(
-            f"GFLOW_CLI_HOME={moved}\nGFLOW_CLI_AUTH_LOGIN_TIMEOUT=123\n",
+            f"SUPRA_CLI_HOME={moved}\nSUPRA_CLI_AUTH_LOGIN_TIMEOUT=123\n",
             encoding="utf-8",
         )
-        monkeypatch.setattr("gflow_cli.config.paths.default_home", lambda: default)
+        monkeypatch.setattr("supra.config.paths.default_home", lambda: default)
 
         s = Settings()
 
         assert config_module._resolve_home() == default  # noqa: SLF001
         assert s.home == default
-        assert s.resolved_db_path() == default / "gflow.db"
+        assert s.resolved_db_path() == default / "supra.db"
         assert s.auth_login_timeout == 123
 
     def test_empty_home_env_var_beats_cwd_env_file_for_resolve_home_and_settings(
@@ -442,16 +442,16 @@ class TestHomeResolutionCoherence:
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """#1746: an empty GFLOW_CLI_HOME in env beats ./.env for Settings and _resolve_home."""
-        import gflow_cli.config as config_module
+        """#1746: an empty SUPRA_CLI_HOME in env beats ./.env for Settings and _resolve_home."""
+        import supra.config as config_module
 
         default = tmp_path / "default-home"
         moved = tmp_path / "moved-home"
         default.mkdir()
         moved.mkdir()
-        (isolated_cwd / ".env").write_text(f"GFLOW_CLI_HOME={moved}\n", encoding="utf-8")
-        monkeypatch.setattr("gflow_cli.config.paths.default_home", lambda: default)
-        monkeypatch.setenv("GFLOW_CLI_HOME", "")
+        (isolated_cwd / ".env").write_text(f"SUPRA_CLI_HOME={moved}\n", encoding="utf-8")
+        monkeypatch.setattr("supra.config.paths.default_home", lambda: default)
+        monkeypatch.setenv("SUPRA_CLI_HOME", "")
 
         s = Settings()
 
@@ -466,18 +466,18 @@ class TestEmptyPathSettings:
     def test_empty_db_path_means_default_under_home(
         self, clean_env: None, monkeypatch: pytest.MonkeyPatch, blank: str
     ) -> None:
-        monkeypatch.setenv("GFLOW_CLI_DB_PATH", blank)
+        monkeypatch.setenv("SUPRA_CLI_DB_PATH", blank)
         s = Settings()
         assert s.db_path is None
-        assert s.resolved_db_path() == s.home / "gflow.db"
+        assert s.resolved_db_path() == s.home / "supra.db"
 
     @pytest.mark.parametrize("blank", ["", "   "])
     def test_empty_output_dir_means_default(
         self, clean_env: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, blank: str
     ) -> None:
         default_out = tmp_path / "default-output"
-        monkeypatch.setattr("gflow_cli.config.paths.default_output_dir", lambda: default_out)
-        monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", blank)
+        monkeypatch.setattr("supra.config.paths.default_output_dir", lambda: default_out)
+        monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", blank)
         s = Settings()
         assert s.output_dir == default_out
 
@@ -485,21 +485,21 @@ class TestEmptyPathSettings:
     def test_empty_har_path_means_unset(
         self, clean_env: None, monkeypatch: pytest.MonkeyPatch, blank: str
     ) -> None:
-        monkeypatch.setenv("GFLOW_CLI_HAR_PATH", blank)
+        monkeypatch.setenv("SUPRA_CLI_HAR_PATH", blank)
         assert Settings().har_path is None
 
     def test_empty_path_settings_in_dotenv_mean_unset(
         self, clean_env: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         default_out = tmp_path / "default-output"
-        monkeypatch.setattr("gflow_cli.config.paths.default_output_dir", lambda: default_out)
+        monkeypatch.setattr("supra.config.paths.default_output_dir", lambda: default_out)
         (Path.cwd() / ".env").write_text(
-            "GFLOW_CLI_DB_PATH=\nGFLOW_CLI_OUTPUT_DIR=\nGFLOW_CLI_HAR_PATH=\n",
+            "SUPRA_CLI_DB_PATH=\nSUPRA_CLI_OUTPUT_DIR=\nSUPRA_CLI_HAR_PATH=\n",
             encoding="utf-8",
         )
         s = Settings()
         assert s.db_path is None
-        assert s.resolved_db_path() == s.home / "gflow.db"
+        assert s.resolved_db_path() == s.home / "supra.db"
         assert s.output_dir == default_out
         assert s.har_path is None
 
@@ -523,14 +523,14 @@ class TestEnvFileInitKwarg:
     def home_with_env(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
         home = tmp_path / "home"
         home.mkdir()
-        (home / ".env").write_text("GFLOW_CLI_AUTH_LOGIN_TIMEOUT=123\n", encoding="utf-8")
-        monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+        (home / ".env").write_text("SUPRA_CLI_AUTH_LOGIN_TIMEOUT=123\n", encoding="utf-8")
+        monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
         return home
 
     def test_env_file_none_disables_all_dotenv_loading(
         self, clean_env: None, isolated_cwd: Path, home_with_env: Path
     ) -> None:
-        (isolated_cwd / ".env").write_text("GFLOW_CLI_CONCURRENCY=3\n", encoding="utf-8")
+        (isolated_cwd / ".env").write_text("SUPRA_CLI_CONCURRENCY=3\n", encoding="utf-8")
         s = Settings(_env_file=None)  # pyright: ignore[reportCallIssue]
         assert s.auth_login_timeout == 600  # home .env skipped
         assert s.concurrency == 1  # CWD .env skipped
@@ -538,28 +538,28 @@ class TestEnvFileInitKwarg:
     def test_explicit_env_file_replaces_both_defaults(
         self, clean_env: None, isolated_cwd: Path, home_with_env: Path
     ) -> None:
-        (isolated_cwd / ".env").write_text("GFLOW_CLI_AUTH_LOGIN_TIMEOUT=456\n", encoding="utf-8")
+        (isolated_cwd / ".env").write_text("SUPRA_CLI_AUTH_LOGIN_TIMEOUT=456\n", encoding="utf-8")
         other = isolated_cwd / "other.env"
-        other.write_text("GFLOW_CLI_AUTH_LOGIN_TIMEOUT=999\n", encoding="utf-8")
+        other.write_text("SUPRA_CLI_AUTH_LOGIN_TIMEOUT=999\n", encoding="utf-8")
         s = Settings(_env_file=other)  # pyright: ignore[reportCallIssue]
         assert s.auth_login_timeout == 999
 
 
 class TestBrowserEngine:
-    """GFLOW_CLI_BROWSER_ENGINE typed enum field (patchright opt-in)."""
+    """SUPRA_CLI_BROWSER_ENGINE typed enum field (patchright opt-in)."""
 
     def test_defaults_to_playwright(self, clean_env: None) -> None:
         assert Settings().browser_engine == BrowserEngine.PLAYWRIGHT
 
     def test_override_patchright(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_BROWSER_ENGINE", "patchright")
+        monkeypatch.setenv("SUPRA_CLI_BROWSER_ENGINE", "patchright")
         assert Settings().browser_engine == BrowserEngine.PATCHRIGHT
 
     def test_invalid_value_raises(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from pydantic import ValidationError
 
         # A typo must fail loudly at startup naming the field, not fall through.
-        monkeypatch.setenv("GFLOW_CLI_BROWSER_ENGINE", "patchwright")
+        monkeypatch.setenv("SUPRA_CLI_BROWSER_ENGINE", "patchwright")
         with pytest.raises(ValidationError):
             Settings()
 
@@ -569,7 +569,7 @@ class TestPreferClassic:
         assert Settings().prefer_classic is False
 
     def test_override_true(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_PREFER_CLASSIC", "true")
+        monkeypatch.setenv("SUPRA_CLI_PREFER_CLASSIC", "true")
         assert Settings().prefer_classic is True
 
 
@@ -591,7 +591,7 @@ class TestDaemonSettings:
         field = Settings.model_fields["daemon_token"]
         alias = field.validation_alias
         assert alias is not None
-        assert getattr(alias, "choices", None) == ["GFLOW_CLI_DAEMON_TOKEN", "GFLOW_DAEMON_TOKEN"]
+        assert getattr(alias, "choices", None) == ["SUPRA_CLI_DAEMON_TOKEN", "SUPRA_DAEMON_TOKEN"]
 
     def test_daemon_defaults(self, clean_env: None) -> None:
         s = Settings()
@@ -599,27 +599,27 @@ class TestDaemonSettings:
         assert s.daemon_port == 8000
 
     def test_daemon_token_override(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_DAEMON_TOKEN", "secret-token")
+        monkeypatch.setenv("SUPRA_DAEMON_TOKEN", "secret-token")
         token = Settings().daemon_token
         assert token is not None and token.get_secret_value() == "secret-token"
 
-        monkeypatch.setenv("GFLOW_CLI_DAEMON_TOKEN", "other-token")
+        monkeypatch.setenv("SUPRA_CLI_DAEMON_TOKEN", "other-token")
         reset_settings()
         token = Settings().daemon_token
         assert token is not None and token.get_secret_value() == "other-token"
 
     def test_daemon_port_override(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_DAEMON_PORT", "9000")
+        monkeypatch.setenv("SUPRA_DAEMON_PORT", "9000")
         assert Settings().daemon_port == 9000
 
-        monkeypatch.setenv("GFLOW_CLI_DAEMON_PORT", "9001")
+        monkeypatch.setenv("SUPRA_CLI_DAEMON_PORT", "9001")
         reset_settings()
         assert Settings().daemon_port == 9001
 
     def test_invalid_daemon_port_raises(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from pydantic import ValidationError
 
-        monkeypatch.setenv("GFLOW_DAEMON_PORT", "70000")
+        monkeypatch.setenv("SUPRA_DAEMON_PORT", "70000")
         with pytest.raises(ValidationError):
             Settings()
 
@@ -629,8 +629,8 @@ class TestSecretFieldMasking:
     construction, not just at logging boundaries (issue #474)."""
 
     def test_dumps_never_contain_secret_values(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_LLM_API_KEY", "sk-CANARY-LLM-KEY")
-        monkeypatch.setenv("GFLOW_CLI_DAEMON_TOKEN", "CANARY-DAEMON-TOKEN")
+        monkeypatch.setenv("SUPRA_CLI_LLM_API_KEY", "sk-CANARY-LLM-KEY")
+        monkeypatch.setenv("SUPRA_CLI_DAEMON_TOKEN", "CANARY-DAEMON-TOKEN")
         s = Settings()
         for dump in (repr(s), str(s), s.model_dump_json()):
             assert "sk-CANARY-LLM-KEY" not in dump
@@ -638,13 +638,13 @@ class TestSecretFieldMasking:
 
 
 class TestIncidentCapture:
-    """GFLOW_CLI_INCIDENT_CAPTURE — private incident diagnostics (S35)."""
+    """SUPRA_CLI_INCIDENT_CAPTURE — private incident diagnostics (S35)."""
 
     def test_defaults_to_true(self, clean_env: None) -> None:
         assert Settings().incident_capture is True
 
     def test_env_false_disables(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_INCIDENT_CAPTURE", "false")
+        monkeypatch.setenv("SUPRA_CLI_INCIDENT_CAPTURE", "false")
         assert Settings().incident_capture is False
 
     def test_invalid_value_fails_at_settings_load(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -652,7 +652,7 @@ class TestIncidentCapture:
         browser work — never silently coerced (S35)."""
         from pydantic import ValidationError
 
-        monkeypatch.setenv("GFLOW_CLI_INCIDENT_CAPTURE", "notabool")
+        monkeypatch.setenv("SUPRA_CLI_INCIDENT_CAPTURE", "notabool")
         with pytest.raises(ValidationError):
             Settings()
 
@@ -675,11 +675,11 @@ class TestLlmSettings:
         assert s.llm_max_total_seconds == 60.0
 
     def test_env_overrides(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "https://gw.example/v1")
-        monkeypatch.setenv("GFLOW_CLI_LLM_API_KEY", "sk-abc")
-        monkeypatch.setenv("GFLOW_CLI_LLM_MODEL", "openai/gpt-4o-mini")
-        monkeypatch.setenv("GFLOW_CLI_LLM_TIMEOUT", "45")
-        monkeypatch.setenv("GFLOW_CLI_LLM_MAX_TOTAL_SECONDS", "120")
+        monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "https://gw.example/v1")
+        monkeypatch.setenv("SUPRA_CLI_LLM_API_KEY", "sk-abc")
+        monkeypatch.setenv("SUPRA_CLI_LLM_MODEL", "openai/gpt-4o-mini")
+        monkeypatch.setenv("SUPRA_CLI_LLM_TIMEOUT", "45")
+        monkeypatch.setenv("SUPRA_CLI_LLM_MAX_TOTAL_SECONDS", "120")
         s = Settings()
         assert s.llm_base_url == "https://gw.example/v1"
         assert s.llm_api_key is not None
@@ -688,7 +688,7 @@ class TestLlmSettings:
         assert s.llm_timeout == 45.0
         assert s.llm_max_total_seconds == 120.0
 
-    @pytest.mark.parametrize("key", ["GFLOW_CLI_LLM_TIMEOUT", "GFLOW_CLI_LLM_MAX_TOTAL_SECONDS"])
+    @pytest.mark.parametrize("key", ["SUPRA_CLI_LLM_TIMEOUT", "SUPRA_CLI_LLM_MAX_TOTAL_SECONDS"])
     def test_timeout_values_must_be_positive(
         self, monkeypatch: pytest.MonkeyPatch, key: str
     ) -> None:
@@ -699,7 +699,7 @@ class TestLlmSettings:
             Settings()
 
     def test_empty_base_url_falls_back_to_default(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "")
+        monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "")
         assert Settings().llm_base_url == DEFAULT_LLM_BASE_URL
 
     @pytest.mark.parametrize("bad", ["file:///etc/passwd", "ftp://host/x", "gopher://h"])
@@ -707,15 +707,15 @@ class TestLlmSettings:
         """urllib dispatches on scheme; file:// et al must never be reachable."""
         from pydantic import ValidationError
 
-        monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", bad)
+        monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", bad)
         with pytest.raises(ValidationError):
             Settings()
 
     def test_rejects_plain_http_for_remote_host(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Plain http would put GFLOW_CLI_LLM_API_KEY on the wire in cleartext."""
+        """Plain http would put SUPRA_CLI_LLM_API_KEY on the wire in cleartext."""
         from pydantic import ValidationError
 
-        monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "http://gw.example/v1")
+        monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "http://gw.example/v1")
         with pytest.raises(ValidationError):
             Settings()
 
@@ -731,23 +731,23 @@ class TestLlmSettings:
         self, monkeypatch: pytest.MonkeyPatch, url: str
     ) -> None:
         """A local gateway is a first-class use case and never leaves the host."""
-        monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", url)
+        monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", url)
         assert Settings().llm_base_url == url
 
     def test_rejects_credentials_in_url(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from pydantic import ValidationError
 
-        monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "https://user:pass@gw.example/v1")
+        monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "https://user:pass@gw.example/v1")
         with pytest.raises(ValidationError):
             Settings()
 
     def test_https_remote_is_accepted(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "https://openrouter.ai/api/v1")
+        monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "https://openrouter.ai/api/v1")
         assert Settings().llm_base_url == "https://openrouter.ai/api/v1"
 
 
 class TestRemovedGeminiKeyNotice:
-    """GFLOW_CLI_GEMINI_API_KEY was removed in v0.46.0 (issue #387).
+    """SUPRA_CLI_GEMINI_API_KEY was removed in v0.46.0 (issue #387).
 
     The prompt tools never raise, so without an explicit notice an unmigrated
     user would see no error at all — just silently un-rewritten prompts on
@@ -761,10 +761,10 @@ class TestRemovedGeminiKeyNotice:
         reset_removed_gemini_key_notice()
 
     def test_warns_when_only_removed_key_is_set(self) -> None:
-        assert warn_if_removed_gemini_key_set({"GFLOW_CLI_GEMINI_API_KEY": "AIza-old"}) is True
+        assert warn_if_removed_gemini_key_set({"SUPRA_CLI_GEMINI_API_KEY": "AIza-old"}) is True
 
     def test_warns_only_once(self) -> None:
-        env = {"GFLOW_CLI_GEMINI_API_KEY": "AIza-old"}
+        env = {"SUPRA_CLI_GEMINI_API_KEY": "AIza-old"}
         assert warn_if_removed_gemini_key_set(env) is True
         assert warn_if_removed_gemini_key_set(env) is False
 
@@ -773,11 +773,11 @@ class TestRemovedGeminiKeyNotice:
 
     @pytest.mark.parametrize(
         "replacement",
-        ["GFLOW_CLI_LLM_API_KEY", "GFLOW_CLI_LLM_BASE_URL", "GFLOW_CLI_LLM_MODEL"],
+        ["SUPRA_CLI_LLM_API_KEY", "SUPRA_CLI_LLM_BASE_URL", "SUPRA_CLI_LLM_MODEL"],
     )
     def test_silent_once_migrated(self, replacement: str) -> None:
         """Already migrated — nagging someone who has done the work is noise."""
-        env = {"GFLOW_CLI_GEMINI_API_KEY": "AIza-old", replacement: "set"}
+        env = {"SUPRA_CLI_GEMINI_API_KEY": "AIza-old", replacement: "set"}
         assert warn_if_removed_gemini_key_set(env) is False
 
     def test_key_is_never_forwarded(self, clean_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -786,14 +786,14 @@ class TestRemovedGeminiKeyNotice:
         ``clean_env`` is load-bearing, not decoration (#758). ``delenv`` clears the
         process env var, but ``Settings`` also reads the dotenv files from
         ``config._env_files()`` — so on any machine whose repo-root ``.env`` sets
-        ``GFLOW_CLI_LLM_API_KEY`` (the documented dev setup) pydantic-settings loaded it
+        ``SUPRA_CLI_LLM_API_KEY`` (the documented dev setup) pydantic-settings loaded it
         straight back and this failed, while CI stayed green because CI has no ``.env``.
         It failed, in other words, for exactly the developers whose environment could
         exhibit the leak it guards against. ``clean_env`` fences both dotenv entries into
         ``tmp_path`` — see ``TestCleanEnvHermeticity``, which documents this hazard.
         """
-        monkeypatch.setenv("GFLOW_CLI_GEMINI_API_KEY", "AIza-old")
-        monkeypatch.delenv("GFLOW_CLI_LLM_API_KEY", raising=False)
+        monkeypatch.setenv("SUPRA_CLI_GEMINI_API_KEY", "AIza-old")
+        monkeypatch.delenv("SUPRA_CLI_LLM_API_KEY", raising=False)
         assert Settings().llm_api_key is None
 
 
@@ -803,7 +803,7 @@ class TestGeminiTtsKey:
     ) -> None:
         from pydantic import SecretStr
 
-        monkeypatch.setenv("GFLOW_CLI_GEMINI_TTS_API_KEY", "gemini-secret")
+        monkeypatch.setenv("SUPRA_CLI_GEMINI_TTS_API_KEY", "gemini-secret")
         settings = Settings()
         assert isinstance(settings.gemini_tts_api_key, SecretStr)
         assert settings.gemini_tts_api_key.get_secret_value() == "gemini-secret"
@@ -813,7 +813,7 @@ class TestGeminiTtsKey:
     def test_llm_key_is_not_reused_for_gemini_tts(
         self, clean_env: None, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setenv("GFLOW_CLI_LLM_API_KEY", "unrelated-secret")
+        monkeypatch.setenv("SUPRA_CLI_LLM_API_KEY", "unrelated-secret")
         settings = Settings()
         assert settings.gemini_tts_api_key is None
 
@@ -823,12 +823,12 @@ def test_blank_db_path_env_is_unset_for_direct_env_readers(
     module: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """#1746: the readers that look at the environment directly follow Settings' rule."""
-    from gflow_cli import cli_data, telemetry
+    from supra import cli_data, telemetry
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", "  ")
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", "  ")
     reset_settings()
     read = {"cli_data": cli_data._db_path, "telemetry": telemetry._catalog_db_path}[module]
 
-    assert read() == tmp_path / "gflow.db"
+    assert read() == tmp_path / "supra.db"
     reset_settings()

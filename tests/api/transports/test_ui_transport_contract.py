@@ -37,9 +37,9 @@ from typing import Any
 
 import pytest
 
-import gflow_cli.api.transports.ui_automation as ui_mod
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
+import supra.api.transports.ui_automation as ui_mod
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports.ui_automation_video import VideoGenerationMixin
 
 FIXTURE = Path(__file__).parent / "fixtures" / "ui_transport_contract.json"
 PARTS = ("session", "navigation", "prompt", "settings", "capture", "character", "image")
@@ -82,9 +82,9 @@ _ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
 
 UI_MODULES = frozenset(
     {
-        "gflow_cli.api.transports.ui_automation",
-        "gflow_cli.api.transports._ui_common",
-        *(f"gflow_cli.api.transports._ui_{p}" for p in PARTS),
+        "supra.api.transports.ui_automation",
+        "supra.api.transports._ui_common",
+        *(f"supra.api.transports._ui_{p}" for p in PARTS),
     }
 )
 
@@ -198,26 +198,26 @@ def test_mro_keeps_video_generation_mixin_ahead_of_moved_bases() -> None:
 # Maps each patched (method, global_name) pair to the module whose namespace the patch targets.
 # When a reader moves to a new module, its patch string is retargeted AND this map is updated.
 PATCHED_GLOBAL_READERS: dict[tuple[str, str], str] = {
-    ("setup", "async_playwright"): "gflow_cli.api.transports.ui_automation",
-    ("_is_settings_panel_open", "_count_tabs_locator"): "gflow_cli.api.transports._ui_settings",
-    ("_enter_editor", "_NEW_PROJECT_PROBE_TIMEOUT_MS"): "gflow_cli.api.transports._ui_navigation",
-    ("_settle_if_redirecting", "await_url_settled"): "gflow_cli.api.transports._ui_navigation",
+    ("setup", "async_playwright"): "supra.api.transports.ui_automation",
+    ("_is_settings_panel_open", "_count_tabs_locator"): "supra.api.transports._ui_settings",
+    ("_enter_editor", "_NEW_PROJECT_PROBE_TIMEOUT_MS"): "supra.api.transports._ui_navigation",
+    ("_settle_if_redirecting", "await_url_settled"): "supra.api.transports._ui_navigation",
     (
         "_locate_body_prompt_box",
         "_BODY_SLOT_MOUNT_TIMEOUT_S",
-    ): "gflow_cli.api.transports._ui_prompt",
-    ("_submit_body_prompt", "log"): "gflow_cli.api.transports._ui_prompt",
-    ("format_character_prompt", "_FORMAT_REWRITE_TIMEOUT_S"): "gflow_cli.api.transports._ui_prompt",
-    ("format_character_prompt", "_FORMAT_REWRITE_POLL_MS"): "gflow_cli.api.transports._ui_prompt",
-    ("format_character_prompt", "log"): "gflow_cli.api.transports._ui_prompt",
+    ): "supra.api.transports._ui_prompt",
+    ("_submit_body_prompt", "log"): "supra.api.transports._ui_prompt",
+    ("format_character_prompt", "_FORMAT_REWRITE_TIMEOUT_S"): "supra.api.transports._ui_prompt",
+    ("format_character_prompt", "_FORMAT_REWRITE_POLL_MS"): "supra.api.transports._ui_prompt",
+    ("format_character_prompt", "log"): "supra.api.transports._ui_prompt",
     (
         "_select_image_model",
         "IMAGE_MODEL_OPTION_SELECTORS",
-    ): "gflow_cli.api.transports._ui_settings",
-    ("_select_image_model", "log"): "gflow_cli.api.transports._ui_settings",
-    ("_configure_generation_settings", "log"): "gflow_cli.api.transports._ui_settings",
-    ("_generate_images_batch_locked", "asyncio"): "gflow_cli.api.transports._ui_image",
-    ("_generate_images_batch_locked", "random"): "gflow_cli.api.transports._ui_image",
+    ): "supra.api.transports._ui_settings",
+    ("_select_image_model", "log"): "supra.api.transports._ui_settings",
+    ("_configure_generation_settings", "log"): "supra.api.transports._ui_settings",
+    ("_generate_images_batch_locked", "asyncio"): "supra.api.transports._ui_image",
+    ("_generate_images_batch_locked", "random"): "supra.api.transports._ui_image",
 }
 
 

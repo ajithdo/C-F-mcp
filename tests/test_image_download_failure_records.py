@@ -16,13 +16,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import GeneratedImage, ProjectInfo
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.config import get_settings
-from gflow_cli.data.models import OperationStatus
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.api.dto import GeneratedImage, ProjectInfo
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.config import get_settings
+from supra.data.models import OperationStatus
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 from tests.cli.test_cli_image import _make_generated_image, _make_i2i_client, _make_t2i_client
 
 PROJECT = "11111111-1111-1111-1111-111111111111"
@@ -88,7 +88,7 @@ def _record(store: DataStore, tmp_path: Path, images: list[GeneratedImage], path
 
 
 def test_an_image_with_no_file_still_gets_its_asset_row(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         _record(store, tmp_path, [_image("m1")], [])
         ops = _ops(store)
         assert [o["status"] for o in ops] == ["started"]
@@ -100,7 +100,7 @@ def test_an_image_with_no_file_still_gets_its_asset_row(tmp_path: Path) -> None:
 def test_partial_paths_stay_aligned_with_their_images(tmp_path: Path) -> None:
     first = tmp_path / "first.png"
     first.write_bytes(b"\x89PNG")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         _record(store, tmp_path, [_image("m1"), _image("m2")], [first])
         assert _asset(store, "m1")["copies"] == 1
         assert _asset(store, "m2")["copies"] == 0
@@ -124,12 +124,12 @@ def _failing_download(client: MagicMock) -> MagicMock:
 
 
 def _invoke(args: list[str], client: MagicMock, tmp_path: Path) -> Any:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     with (
-        patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image.FlowApiClient", return_value=client),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
     ):
         return CliRunner().invoke(main, args)
 
@@ -162,7 +162,7 @@ def test_t2i_download_failure_keeps_the_generation(tmp_path: Path, as_json: bool
 
 def test_an_unwritable_out_exits_11_not_unexpected(tmp_path: Path) -> None:
     """#1091: the real storage error, through the CLI, is classified after the salvage."""
-    from gflow_cli.storage import write_asset_async
+    from supra.storage import write_asset_async
 
     blocker = tmp_path / "not-a-dir"
     blocker.write_bytes(b"x")
@@ -267,8 +267,8 @@ def test_worker_partial_download_completes_with_every_image_at_its_position(
     temp_db: DataStore, tmp_path: Path
 ) -> None:
     """#1477: one of two files saved is a partial result: the task completes."""
-    from gflow_cli.worker.daemon import FlowWorker
-    from gflow_cli.worker.queue import QueueRepository
+    from supra.worker.daemon import FlowWorker
+    from supra.worker.queue import QueueRepository
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -284,7 +284,7 @@ def test_worker_partial_download_completes_with_every_image_at_its_position(
     )
     worker = FlowWorker("default", str(temp_db.path))
     client = _worker_client([_image("w1"), _image("w2")], fail_from=1)
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=client):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=client):
         asyncio.run(worker.process_task(task))
     worker.close()
 
@@ -310,15 +310,15 @@ def test_worker_partial_download_completes_with_every_image_at_its_position(
 def test_mcp_failed_reply_carries_the_media_and_project_id(
     temp_db: DataStore, tmp_path: Path
 ) -> None:
-    from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_image
+    from supra.mcp.tools import _TokenBucket, supra_generate_image
 
     client = _worker_client([_image("w1")], fail_from=0)
     with (
-        patch("gflow_cli.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
-        patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=client),
+        patch("supra.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
+        patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
+        patch("supra.worker.daemon.FlowApiClient", return_value=client),
         patch(
-            "gflow_cli.mcp.tools.get_settings",
+            "supra.mcp.tools.get_settings",
             return_value=MagicMock(
                 resolved_db_path=lambda: temp_db.path,
                 profile_subdir=lambda _: tmp_path / "profile_default",
@@ -326,7 +326,7 @@ def test_mcp_failed_reply_carries_the_media_and_project_id(
             ),
         ),
     ):
-        result = asyncio.run(gflow_generate_image(prompt="a cat", project=PROJECT))
+        result = asyncio.run(supra_generate_image(prompt="a cat", project=PROJECT))
 
     assert result["status"] == "failed", result
     assert result["flow_media_id"] == "w1"
@@ -374,7 +374,7 @@ def _assert_one_succeeded_op_missing_p2(store: DataStore) -> None:
 def test_t2i_partial_download_reports_the_saved_file_and_the_missing_id(tmp_path: Path) -> None:
     import json
 
-    from gflow_cli.api.image import PARTIAL_RESULT_EXIT_CODE
+    from supra.api.image import PARTIAL_RESULT_EXIT_CODE
 
     client = _two_images_client(_make_t2i_client)
     args = ["image", "t2i", "a cat", "--count", "2", "--out", str(tmp_path / "out"), "--json"]
@@ -426,14 +426,14 @@ def test_no_image_saved_stays_a_failure_naming_every_id(tmp_path: Path) -> None:
 
 
 def _mcp_generate(temp_db: DataStore, tmp_path: Path, client: MagicMock, **kwargs: Any) -> Any:
-    from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_image
+    from supra.mcp.tools import _TokenBucket, supra_generate_image
 
     with (
-        patch("gflow_cli.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
-        patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=client),
+        patch("supra.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
+        patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
+        patch("supra.worker.daemon.FlowApiClient", return_value=client),
         patch(
-            "gflow_cli.mcp.tools.get_settings",
+            "supra.mcp.tools.get_settings",
             return_value=MagicMock(
                 resolved_db_path=lambda: temp_db.path,
                 profile_subdir=lambda _: tmp_path / "profile_default",
@@ -442,7 +442,7 @@ def _mcp_generate(temp_db: DataStore, tmp_path: Path, client: MagicMock, **kwarg
             ),
         ),
     ):
-        return asyncio.run(gflow_generate_image(prompt="a cat", project=PROJECT, **kwargs))
+        return asyncio.run(supra_generate_image(prompt="a cat", project=PROJECT, **kwargs))
 
 
 def _assert_partial_reply(reply: dict[str, Any]) -> None:
@@ -460,7 +460,7 @@ def _assert_partial_reply(reply: dict[str, Any]) -> None:
 def test_mcp_partial_download_completes_with_the_saved_file(
     temp_db: DataStore, tmp_path: Path
 ) -> None:
-    from gflow_cli.mcp.tools import task_payload
+    from supra.mcp.tools import task_payload
 
     client = _worker_client([_image("w1"), _image("w2")], fail_from=1)
     reply = _mcp_generate(temp_db, tmp_path, client, count=2, out_file="cat.png")
@@ -481,12 +481,12 @@ def test_mcp_complete_run_carries_no_partial_keys(temp_db: DataStore, tmp_path: 
 
 
 # ---------------------------------------------------------------------------
-# image batch / gflow run
+# image batch / supra run
 # ---------------------------------------------------------------------------
 
 
 def test_batch_download_failure_keeps_the_generation(tmp_path: Path) -> None:
-    from gflow_cli.image_batch import BatchPromptItem, run_image_batch
+    from supra.image_batch import BatchPromptItem, run_image_batch
     from tests.test_batch_outcomes import FakeClient
 
     client = FakeClient(fail_generate=set(), fail_download={"a"})
@@ -512,8 +512,8 @@ def test_batch_download_failure_keeps_the_generation(tmp_path: Path) -> None:
 
 
 def test_manifest_batch_download_failure_keeps_the_generation(tmp_path: Path) -> None:
-    from gflow_cli.api.dto import BatchSubmissionResult
-    from gflow_cli.image_batch import BatchPromptItem, _download_results
+    from supra.api.dto import BatchSubmissionResult
+    from supra.image_batch import BatchPromptItem, _download_results
     from tests.test_batch_outcomes import FakeClient
 
     client = FakeClient(fail_generate=set(), fail_download={"a"})
@@ -558,8 +558,8 @@ def test_ctrl_c_after_a_saved_image_stays_on_the_failure_path(tmp_path: Path) ->
 def test_worker_interrupt_after_a_saved_image_is_not_completed(
     temp_db: DataStore, tmp_path: Path, error: BaseException
 ) -> None:
-    from gflow_cli.worker.daemon import FlowWorker
-    from gflow_cli.worker.queue import QueueRepository
+    from supra.worker.daemon import FlowWorker
+    from supra.worker.queue import QueueRepository
 
     repo = QueueRepository(temp_db)
     task = repo.enqueue_task(
@@ -576,7 +576,7 @@ def test_worker_interrupt_after_a_saved_image_is_not_completed(
     worker = FlowWorker("default", str(temp_db.path))
     client = _worker_client([_image("i1"), _image("i2")], fail_from=1, error=error)
     with (
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=client),
+        patch("supra.worker.daemon.FlowApiClient", return_value=client),
         pytest.raises(type(error)),
     ):
         asyncio.run(worker.process_task(task))

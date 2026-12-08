@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from gflow_cli.flow_selectors.grading import Grade, Outcome
 from scripts.probe.run_probe import render_report
+from supra.flow_selectors.grading import Grade, Outcome
 
 
 def test_report_names_the_drifted_selector() -> None:

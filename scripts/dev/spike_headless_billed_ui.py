@@ -14,7 +14,7 @@ billed request before it leaves the browser with the billing guard of
 records which billed RPC the run reached. Headless runs first, then the headed control.
 
 Cost: navigation, uploads and reCAPTCHA mints are free; nothing billed is sent. The caller reads
-``gflow credits user`` before and after; the script reads it after every trial and stops on any
+``supra credits user`` before and after; the script reads it after every trial and stops on any
 drop. Side effect: r2v and i2v-end runs leave uploaded images in the project.
 
 Pre-registered readings (written before the first run)
@@ -60,9 +60,9 @@ PROMPT = "a slow dolly across a quiet harbour at dawn"
 
 
 async def drive(path: str, page: Any, ids: dict[str, str], tmp: Path) -> None:
-    from gflow_cli.api.transports import migrated_composer as mc
-    from gflow_cli.api.transports.migrated_video_edit import run_video_edit
-    from gflow_cli.api.video import Aspect, EditVideoRequest, GenerateVideoRequest, Mode, VideoModel
+    from supra.api.transports import migrated_composer as mc
+    from supra.api.transports.migrated_video_edit import run_video_edit
+    from supra.api.video import Aspect, EditVideoRequest, GenerateVideoRequest, Mode, VideoModel
 
     async def save(_name: str, _data: bytes) -> Path:
         raise AssertionError("nothing should be downloaded")
@@ -90,8 +90,8 @@ async def drive(path: str, page: Any, ids: dict[str, str], tmp: Path) -> None:
 
 
 async def one_run(path: str, mode: str, profile_dir: Path, ids: dict[str, str]) -> dict[str, Any]:
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.submit_policy import BrowserVisibility
+    from supra.api.client import FlowApiClient
+    from supra.api.submit_policy import BrowserVisibility
 
     guard = drift.Guard()
     started = time.monotonic()
@@ -132,7 +132,7 @@ async def one_run(path: str, mode: str, profile_dir: Path, ids: dict[str, str]) 
 
 def balance(profile: str) -> object:
     proc = subprocess.run(  # noqa: S603 - fixed argv
-        [sys.executable, "-m", "gflow_cli", "credits", "user", "--profile", profile, "--json"],
+        [sys.executable, "-m", "supra", "credits", "user", "--profile", profile, "--json"],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -146,7 +146,7 @@ def balance(profile: str) -> object:
 
 
 async def main() -> int:
-    from gflow_cli.config import get_settings
+    from supra.config import get_settings
 
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--profile", required=True)

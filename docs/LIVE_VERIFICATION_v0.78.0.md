@@ -4,7 +4,7 @@
 **Cost:** $0 — no Veo credits spent. Image runs used Flow's daily image quota; every video
 submit was intercepted with `route.abort()` before it left the browser.
 
-Step 4b of [`/gflow:release`](../skills/release/SKILL.md). Every user-facing change in this
+Step 4b of [`/supra:release`](../skills/release/SKILL.md). Every user-facing change in this
 release is exercised against the real thing, or its blocker is named. Nothing is listed as
 "unverified" that could have been verified — see AGENTS.md § The Iron Law.
 
@@ -32,10 +32,10 @@ closing [#561](https://github.com/ffroliva/gflow-cli/issues/561).
 Flow RPCs have been deprecated and disabled. Flow has migrated to https://flow.google.com.
 ```
 
-The 401 is the same retired route reached by a session with no labs API token. gflow reported
-it as `AuthExpiredError` — *"Run `gflow auth login`"* — which no login could fix.
+The 401 is the same retired route reached by a session with no labs API token. supra reported
+it as `AuthExpiredError` — *"Run `supra auth login`"* — which no login could fix.
 
-## 2. `gflow project create` + `gflow project rename` — VERIFIED
+## 2. `supra project create` + `supra project rename` — VERIFIED
 
 `tests/e2e/test_project_create_e2e.py::test_cli_project_create_and_rename_land_on_flow`,
 driving the real commands as a subprocess.
@@ -46,9 +46,9 @@ driving the real commands as a subprocess.
 | Field value | `project rename` → Flow's header `flow-editable-text` input read back **the new title** after a fresh navigation |
 | Wire | create = rpc `jHPbke` → `[project_id, [title]]`; rename = rpc `o8DA4` → `[title]` |
 | Structlog | `project.labs_route_refused status=404` → `migrated.project_created project_id=<uuid>` |
-| User-confirmable | the projects appear in Flow's grid, titled `gflow-e2e-864-*` |
+| User-confirmable | the projects appear in Flow's grid, titled `supra-e2e-864-*` |
 
-## 3. `gflow image t2i` with no `--project`, at `--aspect 3:4` — VERIFIED
+## 3. `supra image t2i` with no `--project`, at `--aspect 3:4` — VERIFIED
 
 One run covers both halves of the release: creation, and the newly ported 3:4 radio.
 
@@ -60,7 +60,7 @@ One run covers both halves of the release: creation, and the newly ported 3:4 ra
 | Structlog | `migrated.project_created` → `migrated.image_settings_applied` |
 | Wire | `ogiZ0b` submit owned by the page, completed record parsed |
 
-## 4. MCP `gflow_generate_image` with no `project` — VERIFIED (separate surface)
+## 4. MCP `supra_generate_image` with no `project` — VERIFIED (separate surface)
 
 The MCP twin runs different code (tool → queue payload → `worker/codec.py` → daemon), so it
 is verified on its own: `status: "completed"`, files on disk > 10 KB, project created on
@@ -75,13 +75,13 @@ flake, not a known issue.
 ## 5. Video with no project — VERIFIED credit-free, both surfaces
 
 `FlowApiClient.generate_video` (the path every CLI video command takes) and the MCP
-`gflow_generate_video` twin, each with the submit intercepted by `route.abort()`:
+`supra_generate_video` twin, each with the submit intercepted by `route.abort()`:
 
 | Layer | Evidence |
 |---|---|
 | Structlog | `migrated.project_created` before any submit |
 | Wire | a batchexecute submit rpc was attempted and aborted before leaving Chrome |
-| Field value | MCP run titled its project from `project_name` — `gflow-e2e-864-mcp-video-*` in Flow |
+| Field value | MCP run titled its project from `project_name` — `supra-e2e-864-mcp-video-*` in Flow |
 | User-confirmable | Flow's own page shows *"Failed — You have not been charged for this generation"* for the aborted submit |
 
 A billed end-to-end clip was **not** run: the contract under test is which project the run
@@ -96,11 +96,11 @@ implied.
 - **Video:** `crop_16_9` 16:9 · `crop_9_16` 9:16 (plus 360p/720p, 4/6/8/10 s, x1–x4)
 
 The 2026-09-08 enumeration had four image radios, which is why 3:4 was refused with exit 36.
-All five are driven now. Video offers exactly the two aspects gflow already supported.
+All five are driven now. Video offers exactly the two aspects supra already supported.
 
 ## 7. MCP profile contention — VERIFIED offline, not live
 
-Measured through the real `gflow mcp run` entry point: with the variable unset, the loaded
+Measured through the real `supra mcp run` entry point: with the variable unset, the loaded
 setting was `0.0` while the environment said `180` — the defect this release fixes. After the
 fix the loaded setting is `180`, and a value set in the environment or a `.env` still wins.
 Serialisation of two concurrent calls on one profile is covered by
@@ -147,18 +147,18 @@ load and places the trigger beneath the backdrop, so the *backdrop* is the occlu
 arrangement in which a mocked dialog passes against the bug. Recorded as unobserved rather
 than folded into section 8's green, which is what the ledger is for.
 
-## 10. `gflow docs` — VERIFIED offline, which is the whole contract
+## 10. `supra docs` — VERIFIED offline, which is the whole contract
 
 [#861](https://github.com/ffroliva/gflow-cli/issues/861) is a read-only, no-network,
 no-account command, so "live" here means *from the built artefact, with no checkout*.
 
 | Layer | Evidence |
 |---|---|
-| Artifact | `gflow docs` lists **127 topics** from the pages shipped inside the wheel |
-| Field value | `gflow docs --search "end-frame interpolation"` → 3 matches, each as `docs/FILE.md:LINE` **with the line**, not a file name |
-| Field value | `gflow docs configuration` prints the page as raw Markdown (it pipes) |
+| Artifact | `supra docs` lists **127 topics** from the pages shipped inside the wheel |
+| Field value | `supra docs --search "end-frame interpolation"` → 3 matches, each as `docs/FILE.md:LINE` **with the line**, not a file name |
+| Field value | `supra docs configuration` prints the page as raw Markdown (it pipes) |
 | Structlog | an unknown topic raises `ConfigurationError` (exit 11) carrying a **docs** remediation hint, not the transport-registry default |
-| User-confirmable | `gflow docs usge` → *"no documentation topic named 'usge' — did you mean usage?"* |
+| User-confirmable | `supra docs usge` → *"no documentation topic named 'usge' — did you mean usage?"* |
 | Wheel | `tests/integration/test_docs_ships_in_wheel.py` builds a wheel, installs it into a scratch venv with no checkout, and runs the command there |
 
 ## 11. Not verified, with reasons

@@ -16,6 +16,6 @@ Feature: Image generation on flow.google.com
     Then the request is refused before the submit button is clicked
 
   Scenario: MCP preserves the migrated image request
-    Given the direct and queued gflow_generate_image surfaces
+    Given the direct and queued supra_generate_image surfaces
     When each submits the same migrated-host request
     Then model, aspect, count and local references reach the shared transport unchanged

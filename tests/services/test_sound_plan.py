@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.services.sound_plan import Cost, Provenance, Sound, parse_sound_plan
+from supra.errors import ConfigurationError
+from supra.services.sound_plan import Cost, Provenance, Sound, parse_sound_plan
 
 
 def _plan(*sounds: dict[str, Any], **top: Any) -> dict[str, Any]:

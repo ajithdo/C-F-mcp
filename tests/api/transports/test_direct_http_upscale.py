@@ -14,16 +14,16 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import CreditsInfo
-from gflow_cli.api.generation_route import Route
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
-from gflow_cli.api.transports.direct_http import DirectHttpTransport
-from gflow_cli.api.transports.direct_http._upscale import UpscaleSource, upscale_source
-from gflow_cli.api.video import Aspect as VideoAspect
-from gflow_cli.api.video import (
+from supra.api import flow_wire
+from supra.api.client import FlowApiClient
+from supra.api.dto import CreditsInfo
+from supra.api.generation_route import Route
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
+from supra.api.transports.direct_http import DirectHttpTransport
+from supra.api.transports.direct_http._upscale import UpscaleSource, upscale_source
+from supra.api.video import Aspect as VideoAspect
+from supra.api.video import (
     GenerateVideoRequest,
     Mode,
     VideoModel,
@@ -31,13 +31,13 @@ from gflow_cli.api.video import (
     VideoStarted,
     VideoStatus,
 )
-from gflow_cli.config import get_settings
-from gflow_cli.data.models import AssetKind, AssetRecord
-from gflow_cli.data.queries import get_video_source
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import (
+from supra.config import get_settings
+from supra.data.models import AssetKind, AssetRecord
+from supra.data.queries import get_video_source
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import (
     NetworkError,
     UpscaleUnavailableError,
     WafRejectionError,
@@ -124,7 +124,7 @@ def _offline(monkeypatch: pytest.MonkeyPatch) -> Any:
     flow_wire.reset_state()
     monkeypatch.setattr(flow_wire, "getproxies", dict)
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     monkeypatch.setattr(flow_wire, "read_credits", AsyncMock(return_value=CreditsInfo(100)))
     yield
@@ -186,7 +186,7 @@ def _client(tmp_path: Path, flow: UpscaleFlow) -> tuple[FlowApiClient, AsyncMock
 
 async def _upscale(client: FlowApiClient, menu: AsyncMock, tmp_path: Path, **kw: Any) -> Path:
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("gflow_cli.api.transports.migrated_video_upscale.upscale_video_migrated", menu)
+        mp.setattr("supra.api.transports.migrated_video_upscale.upscale_video_migrated", menu)
         target = await client.upsample_video(
             media_id=_SOURCE,
             project_id=_PROJECT,
@@ -355,7 +355,7 @@ async def _twice_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, visibility: str | None, scale: str | None
 ) -> WafRejectionError:
     if visibility is not None:
-        monkeypatch.setenv("GFLOW_CLI_BROWSER_VISIBILITY", visibility)
+        monkeypatch.setenv("SUPRA_CLI_BROWSER_VISIBILITY", visibility)
     get_settings.cache_clear()
     _catalog()
     refused = _error_frame("p0UkFb", UNUSUAL_ACTIVITY_REASON)
@@ -436,7 +436,7 @@ async def test_a_wait_refusal_from_the_menu_keeps_its_own_hint(tmp_path: Path) -
 
 
 def test_recorded_omni_clip_routes_direct(tmp_path: Path) -> None:
-    """A clip gflow itself recorded (model ``omni_1_2_flash``, 16:9, 4 s) routes direct:
+    """A clip supra itself recorded (model ``omni_1_2_flash``, 16:9, 4 s) routes direct:
     the recorder stores the CLI model value, and the allowlist must match that."""
     db = tmp_path / "recorded.db"
     request = GenerateVideoRequest(
@@ -760,7 +760,7 @@ def _downloads(flow: UpscaleFlow, *bodies: bytes) -> None:
 @pytest.fixture
 def mint(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     minted = AsyncMock(return_value="mock_token")
-    monkeypatch.setattr("gflow_cli.api.recaptcha.TokenMinter.mint", minted)
+    monkeypatch.setattr("supra.api.recaptcha.TokenMinter.mint", minted)
     return minted
 
 
@@ -973,10 +973,10 @@ async def test_4k_failure_after_acceptance_is_never_resent(tmp_path: Path) -> No
 
 
 def test_capped_4k_routes_to_the_menu(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``GFLOW_CLI_MAX_CREDITS`` set: 4K keeps the menu, whose item carries the quote."""
+    """``SUPRA_CLI_MAX_CREDITS`` set: 4K keeps the menu, whose item carries the quote."""
     row = {"flow_workflow_id": _WF, "aspect_ratio": "16:9"}
     assert upscale_source(_SOURCE, "4k", row) == UpscaleSource(_SOURCE, _WF, "4k", 2)
-    monkeypatch.setenv("GFLOW_CLI_MAX_CREDITS", "10")
+    monkeypatch.setenv("SUPRA_CLI_MAX_CREDITS", "10")
     get_settings.cache_clear()
     try:
         assert upscale_source(_SOURCE, "4k", row) is None

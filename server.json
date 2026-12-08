@@ -1,19 +1,19 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.ffroliva/gflow-cli",
-  "title": "gflow-cli",
+  "name": "io.github.ajithdo/supra",
+  "title": "supra",
   "description": "Google Flow from any agent: Veo 3.1 and Omni video, Nano Banana and Imagen images, CLI included",
   "version": "0.115.0",
-  "websiteUrl": "https://ffroliva.github.io/gflow-cli/",
+  "websiteUrl": "https://github.com/ajithdo/C-F-mcp",
   "repository": {
-    "url": "https://github.com/ffroliva/gflow-cli",
+    "url": "https://github.com/ajithdo/C-F-mcp",
     "source": "github"
   },
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
-      "identifier": "gflow-cli",
+      "identifier": "supra",
       "version": "0.115.0",
       "runtimeHint": "uvx",
       "transport": {
@@ -31,8 +31,8 @@
       ],
       "environmentVariables": [
         {
-          "name": "GFLOW_CLI_HOME",
-          "description": "Where gflow keeps its Chrome profile, config and database. Defaults to a per-user directory.",
+          "name": "SUPRA_CLI_HOME",
+          "description": "Where supra keeps its Chrome profile, config and database. Defaults to a per-user directory.",
           "isRequired": false,
           "isSecret": false
         }

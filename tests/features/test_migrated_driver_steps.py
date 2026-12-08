@@ -16,12 +16,12 @@ from unittest.mock import AsyncMock
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import EXIT_CODE_MAP, ConfigurationError, FlowHostMigratedError
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports.ui_automation_video import VideoGenerationMixin
+from supra.api.video import Aspect, GenerateVideoRequest, Mode
+from supra.config import reset_settings
+from supra.errors import EXIT_CODE_MAP, ConfigurationError, FlowHostMigratedError
 from tests.api.transports.test_migrated_composer import (
     MEDIA,
     VIDEO_URL,
@@ -61,7 +61,7 @@ def world(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.setattr(transport, "_dismiss_blocking_overlays", AsyncMock())
 
     def _set_flow_host(value: str) -> None:
-        monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", value)
+        monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", value)
         reset_settings()
 
     w["set_flow_host"] = _set_flow_host
@@ -114,7 +114,7 @@ def _other_clip_first(world: dict[str, Any]) -> None:
 def _lost_terminal_poll(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     from types import SimpleNamespace
 
-    from gflow_cli.api.transports import _mc_submit_observe
+    from supra.api.transports import _mc_submit_observe
     from tests.api.transports.test_migrated_composer import LOST_BODY, ListingTab, _listing
 
     monkeypatch.setattr(_mc_submit_observe, "RESULT_URL_GRACE_S", 0.05)
@@ -130,7 +130,7 @@ def _lost_terminal_poll(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) 
     world["page"].context = SimpleNamespace(new_page=new_page)  # type: ignore[attr-defined]
 
 
-@given("GFLOW_CLI_FLOW_HOST is labs.google")
+@given("SUPRA_CLI_FLOW_HOST is labs.google")
 def _kill_switch(world: dict[str, Any]) -> None:
     world["set_flow_host"]("labs.google")
 
@@ -168,7 +168,7 @@ def _run(world: dict[str, Any], request: GenerateVideoRequest, *, download: bool
         world["error"] = exc
 
 
-@when("gflow video t2v runs with an 8 s request")
+@when("supra video t2v runs with an 8 s request")
 def _t2v_8s(world: dict[str, Any]) -> None:
     _run(
         world,
@@ -176,7 +176,7 @@ def _t2v_8s(world: dict[str, Any]) -> None:
     )
 
 
-@when("gflow video t2v runs with an 8 s request and downloads the clip")
+@when("supra video t2v runs with an 8 s request and downloads the clip")
 def _t2v_8s_download(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         MigratedComposer, "fetch_mp4", AsyncMock(return_value=b"\x00\x00\x00\x18ftypmp42")
@@ -258,5 +258,5 @@ def _exit_36(world: dict[str, Any]) -> None:
     exc = world["error"]
     assert isinstance(exc, FlowHostMigratedError)
     assert EXIT_CODE_MAP[FlowHostMigratedError] == 36
-    assert "GFLOW_CLI_FLOW_HOST" in exc.remediation_hint
+    assert "SUPRA_CLI_FLOW_HOST" in exc.remediation_hint
     assert world["page"].dom.submit_clicked == 0

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
-"""``/v1/images/generations`` on a real ``gflow serve`` process (#1365).
+"""``/v1/images/generations`` on a real ``supra serve`` process (#1365).
 
 The in-process tests build the ASGI app directly; this one proves the route is mounted by
 the command users run, with its real middleware stack, over a real socket. It runs with
-``GFLOW_MCP_NO_SPEND=1`` and an empty ``GFLOW_CLI_HOME``: no browser, no profile, no Flow
+``SUPRA_MCP_NO_SPEND=1`` and an empty ``SUPRA_CLI_HOME``: no browser, no profile, no Flow
 call, $0 — so it runs offline in CI. It runs from that empty home, so no ``.env`` in
 the checkout configures the daemon.
 """
@@ -27,7 +27,7 @@ from tests.mcp.test_http_transport import _free_port  # pyright: ignore[reportPr
 PATH = "/v1/images/generations"
 #: Not a credential — a fixed literal for the auth test.
 TOKEN = "test-daemon-token"
-_TOKEN_VARS = ("GFLOW_CLI_DAEMON_TOKEN", "GFLOW_DAEMON_TOKEN")
+_TOKEN_VARS = ("SUPRA_CLI_DAEMON_TOKEN", "SUPRA_DAEMON_TOKEN")
 
 
 def _wait_for_port(proc: subprocess.Popen[str], port: int) -> None:
@@ -41,7 +41,7 @@ def _wait_for_port(proc: subprocess.Popen[str], port: int) -> None:
             return
     proc.kill()
     stdout, stderr = proc.communicate(timeout=10)
-    pytest.fail(f"gflow serve did not bind. stdout:\n{stdout}\nstderr:\n{stderr}")
+    pytest.fail(f"supra serve did not bind. stdout:\n{stdout}\nstderr:\n{stderr}")
 
 
 @contextmanager
@@ -49,22 +49,22 @@ def _serve(
     home: Path, token: str | None = None, *, no_spend_from_dotenv: bool = False
 ) -> Iterator[httpx.Client]:
     port = _free_port()
-    env = {k: v for k, v in os.environ.items() if k not in (*_TOKEN_VARS, "GFLOW_MCP_NO_SPEND")}
-    env |= {"GFLOW_CLI_HOME": str(home), "PYTHONUTF8": "1"}
+    env = {k: v for k, v in os.environ.items() if k not in (*_TOKEN_VARS, "SUPRA_MCP_NO_SPEND")}
+    env |= {"SUPRA_CLI_HOME": str(home), "PYTHONUTF8": "1"}
     if no_spend_from_dotenv:  # #1700: the server reads it from the home .env
         (home / "cwd").mkdir()
-        (home / ".env").write_text("GFLOW_MCP_NO_SPEND=1\n", encoding="utf-8")
+        (home / ".env").write_text("SUPRA_MCP_NO_SPEND=1\n", encoding="utf-8")
     else:
-        env["GFLOW_MCP_NO_SPEND"] = "1"
+        env["SUPRA_MCP_NO_SPEND"] = "1"
     if token is not None:
-        env["GFLOW_DAEMON_TOKEN"] = token
+        env["SUPRA_DAEMON_TOKEN"] = token
     proc = subprocess.Popen(
-        [sys.executable, "-m", "gflow_cli", "serve", "--host", "127.0.0.1", "--port", str(port)],
+        [sys.executable, "-m", "supra", "serve", "--host", "127.0.0.1", "--port", str(port)],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         env=env,
         # Not the checkout (its .env must not configure this daemon), and not home itself, so
-        # the .env case proves the $GFLOW_CLI_HOME route rather than the working directory.
+        # the .env case proves the $SUPRA_CLI_HOME route rather than the working directory.
         cwd=home / "cwd" if (home / "cwd").is_dir() else home,
         text=True,
     )
@@ -103,7 +103,7 @@ def test_route_is_mounted_refuses_spend_and_cross_site_posts(tmp_path: Path) -> 
 
 
 def test_no_spend_from_a_dotenv_file_refuses_spend(tmp_path: Path) -> None:
-    """#1700: GFLOW_MCP_NO_SPEND in $GFLOW_CLI_HOME/.env, absent from the environment."""
+    """#1700: SUPRA_MCP_NO_SPEND in $SUPRA_CLI_HOME/.env, absent from the environment."""
     with _serve(tmp_path, no_spend_from_dotenv=True) as client:
         refused = client.post(PATH, json={"prompt": "a paper boat"})
 

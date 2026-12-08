@@ -12,11 +12,11 @@ missed it and billed two clips in the spike
 - **right**: real frames. The production guard passes the submit; the safety route must
   see ``nprQif`` with a start+end key (Omni 1.2 ``*_i2v_fl_*``, Veo 3.1 ``*_i2v_*_fl*``)
   carrying both uploaded ids.
-- **wrong**: the end frame id gflow expects is swapped for one never uploaded. The
+- **wrong**: the end frame id supra expects is swapped for one never uploaded. The
   production guard must abort the submit unsent (the error says nothing was billed) and
   the safety route must see no submit at all.
 
-Opt-in: ``-m e2e_auth`` with ``GFLOW_CLI_E2E_PROFILE`` and ``GFLOW_CLI_E2E_PROJECT`` (an
+Opt-in: ``-m e2e_auth`` with ``SUPRA_CLI_E2E_PROFILE`` and ``SUPRA_CLI_E2E_PROJECT`` (an
 existing migrated project). The account needs credits: with none, Flow replaces Send with
 its insufficient-credits warning and the run stops at exit 37 before any submit.
 """
@@ -34,9 +34,9 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.api.transports._mc_common import body_without_prompt
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports import migrated_composer as mc
+from supra.api.transports._mc_common import body_without_prompt
+from supra.api.transports.migrated_composer import MigratedComposer
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -44,9 +44,9 @@ NEVER_UPLOADED = "00000000-0000-4000-8000-000000000000"
 
 
 def _project() -> str:
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing migrated project")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing migrated project")
     return project
 
 
@@ -136,10 +136,10 @@ MODELS: dict[str, tuple[str, str, dict[str, Any], str]] = {
 async def _run(door: str, model: str, tmp_path: Path) -> str:
     """Run the door; return what it reported (CLI stderr+stdout, or the MCP envelope)."""
     start, end = _frames(tmp_path)
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     cli_model, mcp_model, options, _ = MODELS[model]
     if door == "cli":
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         args = ["video", "i2v", str(start), _PROMPT, "--end-frame", str(end)]
         args += ["--model", cli_model]
@@ -149,9 +149,9 @@ async def _run(door: str, model: str, tmp_path: Path) -> str:
         args += ["--out-dir", str(tmp_path / "out")]
         result = await asyncio.to_thread(CliRunner().invoke, main, args)
         return _skip_if_unaffordable(f"{result.stderr}\n{result.output}")
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
-    envelope = await tools.gflow_generate_video(
+    envelope = await tools.supra_generate_video(
         prompt=_PROMPT,
         mode="i2v",
         initial_frame=str(start),

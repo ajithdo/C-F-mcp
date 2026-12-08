@@ -1,4 +1,4 @@
-"""Offline BDD coverage for the ``gflow config`` command group (#1726)."""
+"""Offline BDD coverage for the ``supra config`` command group (#1726)."""
 
 from __future__ import annotations
 
@@ -11,31 +11,31 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.cli import main
-from gflow_cli.config import reset_settings
-from gflow_cli.services.config_keys import is_gflow_key
+from supra.cli import main
+from supra.config import reset_settings
+from supra.services.config_keys import is_supra_key
 
 scenarios("config.feature")
 
 
 @pytest.fixture
 def case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
-    """An empty home and working directory, with the gflow environment scrubbed."""
+    """An empty home and working directory, with the supra environment scrubbed."""
     for name in list(os.environ):
-        if is_gflow_key(name) or name.upper() == "DO_NOT_TRACK":
+        if is_supra_key(name) or name.upper() == "DO_NOT_TRACK":
             monkeypatch.delenv(name)
     home, work = tmp_path / "home", tmp_path / "work"
     home.mkdir()
     work.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
-    monkeypatch.setenv("GFLOW_CLI_UPDATE_CHECK", "0")
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_UPDATE_CHECK", "0")
     monkeypatch.chdir(work)
     reset_settings()
     yield {"home_env": home / ".env", "local_env": work / ".env"}
     reset_settings()
 
 
-@given("an empty gflow home")
+@given("an empty supra home")
 def empty_home(case: dict[str, Any]) -> None:
     assert not case["home_env"].exists()
 
@@ -62,7 +62,7 @@ def command_blocked(case: dict[str, Any], command: str) -> None:
 @when(parsers.parse('I run "{command}"'))
 def run_command(case: dict[str, Any], command: str) -> None:
     args = shlex.split(command)
-    assert args[0] == "gflow"
+    assert args[0] == "supra"
     case["result"] = CliRunner().invoke(main, args[1:])
 
 
@@ -77,7 +77,7 @@ def output_lacks(case: dict[str, Any], text: str) -> None:
     assert text not in case["result"].output
 
 
-@then("no .env file exists in the gflow home")
+@then("no .env file exists in the supra home")
 def no_home_env(case: dict[str, Any]) -> None:
     assert not case["home_env"].exists()
 

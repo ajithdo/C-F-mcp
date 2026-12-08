@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: MIT
-"""Live proof that the OpenAI image routes on ``gflow serve`` return real images (#1365).
+"""Live proof that the OpenAI image routes on ``supra serve`` return real images (#1365).
 
-Drives the routes through ``build_app`` (the same app ``gflow serve`` serves) with a daemon
+Drives the routes through ``build_app`` (the same app ``supra serve`` serves) with a daemon
 token, so each request crosses the auth layer, the adapter and the MCP tool's queued path.
 The second test makes the same call through the official ``openai`` SDK with ``n=2``; the
 third edits a local image through ``client.images.edit`` (image-to-image, one reference).
 
 Cost: $0 on any account (Flow daily image quota, zero Veo credits).
-Opt-in: ``-m e2e_image`` with ``GFLOW_CLI_E2E_PROFILE`` set; the edit test also needs
-``GFLOW_CLI_E2E_PROJECT`` (an existing project, as image-to-image on flow.google.com does).
+Opt-in: ``-m e2e_image`` with ``SUPRA_CLI_E2E_PROFILE`` set; the edit test also needs
+``SUPRA_CLI_E2E_PROJECT`` (an existing project, as image-to-image on flow.google.com does).
 """
 
 from __future__ import annotations
@@ -22,8 +22,8 @@ import pytest
 from PIL import Image
 from starlette.testclient import TestClient
 
-from gflow_cli.config import get_settings
-from gflow_cli.mcp.server import build_app
+from supra.config import get_settings
+from supra.mcp.server import build_app
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_image]
 
@@ -38,12 +38,12 @@ def _is_image(data: bytes) -> bool:
 
 @pytest.fixture
 def live_profile(e2e_profile_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE must name a logged-in profile")
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", profile)
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path / "out"))  # never the real folder
-    monkeypatch.delenv("GFLOW_MCP_NO_SPEND", raising=False)
+        pytest.skip("SUPRA_CLI_E2E_PROFILE must name a logged-in profile")
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", profile)
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path / "out"))  # never the real folder
+    monkeypatch.delenv("SUPRA_MCP_NO_SPEND", raising=False)
     get_settings.cache_clear()
 
 
@@ -87,10 +87,10 @@ def test_openai_sdk_n2_returns_two_images() -> None:
 
 @pytest.mark.usefixtures("live_profile")
 def test_openai_sdk_edit_returns_an_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing project")
-    monkeypatch.setenv("GFLOW_CLI_PROJECT", project)
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing project")
+    monkeypatch.setenv("SUPRA_CLI_PROJECT", project)
     get_settings.cache_clear()
     source = tmp_path / "source.png"
     Image.new("RGB", (512, 288), (30, 90, 200)).save(source)  # a 16:9 blue card

@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.tools.registry import get_tool, reset_registry
-from gflow_cli.tools.runtime import build_instruction
-from gflow_cli.tools.spec import ToolConfig
+from supra.tools.registry import get_tool, reset_registry
+from supra.tools.runtime import build_instruction
+from supra.tools.spec import ToolConfig
 
 
 def setup_function() -> None:
@@ -62,7 +62,7 @@ def test_instruction_names_the_target_medium(tool: str) -> None:
 
 @pytest.mark.parametrize("tool", ["creative-director", "storyboard"])
 def test_no_category_keeps_the_untargeted_instruction(tool: str) -> None:
-    # `gflow tools run` passes no category: no target line, so today's behaviour holds.
+    # `supra tools run` passes no category: no target line, so today's behaviour holds.
     instruction = build_instruction(get_tool(tool).config, None, None)
     assert "Target medium:" not in instruction
 

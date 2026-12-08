@@ -16,19 +16,19 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports import ui_automation_video
-from gflow_cli.api.transports.migrated_composer import run_video as _real_run_video
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
-from gflow_cli.api.video import (
+from supra.api.transports import ui_automation_video
+from supra.api.transports.migrated_composer import run_video as _real_run_video
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports.ui_automation_video import VideoGenerationMixin
+from supra.api.video import (
     Aspect,
     GenerateVideoRequest,
     Mode,
     VideoResult,
     VideoStatus,
 )
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import (
+from supra.config import reset_settings
+from supra.errors import (
     ConfigurationError,
     FlowHostMigratedError,
     UiSelectorDriftError,
@@ -79,7 +79,7 @@ def harness(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     def _set_flow_host(value: str) -> None:
         # The real Settings object: the conftest teardown clears its cache, and
         # the labs path reads other fields (ui_mode) from the same instance.
-        monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", value)
+        monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", value)
         reset_settings()
 
     state["set_flow_host"] = _set_flow_host
@@ -88,13 +88,13 @@ def harness(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     async def _labs_bind(*_: Any, **__: Any) -> Any:
         raise _LabsDriverTouchedError
 
-    monkeypatch.setattr("gflow_cli.api.transports.drivers.factory.get_ui_driver", _labs_bind)
+    monkeypatch.setattr("supra.api.transports.drivers.factory.get_ui_driver", _labs_bind)
 
     async def _run_video(_p: Any, request: Any, **kw: Any) -> VideoResult:
         state["run_video"].append((request, kw))
         return _result()
 
-    monkeypatch.setattr("gflow_cli.api.transports.migrated_composer.run_video", _run_video)
+    monkeypatch.setattr("supra.api.transports.migrated_composer.run_video", _run_video)
     state["transport"], state["page"] = transport, page
     return state
 
@@ -165,7 +165,7 @@ async def test_unmoved_account_i2v_keeps_the_labs_driver(harness: dict[str, Any]
 async def test_unmoved_account_labs_only_model_keeps_the_labs_driver(
     harness: dict[str, Any],
 ) -> None:
-    from gflow_cli.api.video import VideoModel
+    from supra.api.video import VideoModel
 
     with pytest.raises(_LabsDriverTouchedError):
         await harness["transport"].generate_video(
@@ -195,7 +195,7 @@ async def test_kill_switch_keeps_exit_36_on_a_moved_account(harness: dict[str, A
     harness["hop_on_enter"] = True
     with pytest.raises(FlowHostMigratedError) as exc_info:
         await harness["transport"].generate_video(request=_req(), project_id="p1")
-    assert "GFLOW_CLI_FLOW_HOST" in exc_info.value.remediation_hint
+    assert "SUPRA_CLI_FLOW_HOST" in exc_info.value.remediation_hint
     assert harness["run_video"] == []
 
 
@@ -216,9 +216,9 @@ _MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 16
 def _stub_migrated_arm(monkeypatch: pytest.MonkeyPatch, harness: dict[str, Any], arm: str) -> None:
     """Run the REAL run_video and the real download of `arm`, stubbing only the DOM
     steps before the download, so the bytes reach whichever writer the arm uses."""
-    from gflow_cli.api.transports import agent_only_composer as aoc
-    from gflow_cli.api.transports import migrated_composer as mc
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports import agent_only_composer as aoc
+    from supra.api.transports import migrated_composer as mc
+    from supra.api.transports.batchexecute import GenerationRecord
 
     monkeypatch.setattr(mc, "run_video", _real_run_video)
 
@@ -251,14 +251,14 @@ async def test_migrated_clip_goes_to_the_configured_cloud_storage(
     tmp_path: Path,
     arm: str,
 ) -> None:
-    """#1003: labs uploads a clip to GFLOW_CLI_STORAGE_URI; both flow.google.com arms
+    """#1003: labs uploads a clip to SUPRA_CLI_STORAGE_URI; both flow.google.com arms
     wrote it to local disk instead. Same transport, same setting, same destination."""
     pytest.importorskip("upath")
-    from gflow_cli.storage import is_cloud_path
+    from supra.storage import is_cloud_path
 
     monkeypatch.chdir(tmp_path)
     _stub_migrated_arm(monkeypatch, harness, arm)
-    harness["transport"]._storage_uri = f"memory://b1003-{arm}/gflow/"  # noqa: SLF001
+    harness["transport"]._storage_uri = f"memory://b1003-{arm}/supra/"  # noqa: SLF001
     result = await harness["transport"].generate_video(request=_req(), project_id="p1")
 
     assert result.local_path is not None
@@ -291,7 +291,7 @@ async def test_migrated_clip_without_storage_uri_stays_under_tmp(
 async def _run(
     request: GenerateVideoRequest, *, url: str = _MIGRATED, project_id: str | None = "p1"
 ) -> Any:
-    from gflow_cli.api.transports import migrated_composer
+    from supra.api.transports import migrated_composer
 
     page = MagicMock()
     page.url = url
@@ -332,7 +332,7 @@ async def test_run_video_refuses_character_references_outside_r2v() -> None:
     """
     with pytest.raises(FlowHostMigratedError, match="character references"):
         await _run(_req(mode=Mode.T2V, reference_entities=("ent-1",)))
-    from gflow_cli.api.transports.migrated_composer import _unported_form
+    from supra.api.transports.migrated_composer import _unported_form
 
     named = _req(mode=Mode.R2V, reference_entities=("ent-1",), reference_entity_names=("Kael",))
     assert _unported_form(named) is None
@@ -364,8 +364,8 @@ _UUID = "33333333-3333-4333-8333-333333333333"
 
 
 def test_migrated_can_serve_takes_i2v_with_local_start_and_end_frames(tmp_path: Path) -> None:
-    from gflow_cli.api.transports.migrated_composer import migrated_can_serve
-    from gflow_cli.api.video import VideoModel
+    from supra.api.transports.migrated_composer import migrated_can_serve
+    from supra.api.video import VideoModel
 
     png = _png(tmp_path)
     assert migrated_can_serve(_req(mode=Mode.I2V, start_image=png), "p1")
@@ -443,7 +443,7 @@ async def test_run_video_names_the_uuid_form_in_the_exit_36_detail() -> None:
         await _run(_req(mode=Mode.I2V, start_image_ref_name="hero"))
 
 
-# --- `gflow video chain` on the new host (SCENARIO row 11) ---------------------
+# --- `supra video chain` on the new host (SCENARIO row 11) ---------------------
 # A chain link is an i2v request whose start frame is the previous clip's extracted
 # last frame — the served form — but `chain.py` calls `generate_video(req=...)`
 # WITHOUT a project id (`_build_link_request`, `_generate_one`). Both halves of that
@@ -487,7 +487,7 @@ async def test_a_failed_composer_run_leaves_the_page_unparked_for_the_incident_c
             detail="migrated host: the frame picker stayed open 16.5s after picking 'k.jpg'"
         )
 
-    monkeypatch.setattr("gflow_cli.api.transports.migrated_composer.run_video", _boom)
+    monkeypatch.setattr("supra.api.transports.migrated_composer.run_video", _boom)
     with pytest.raises(UiSelectorDriftError):
         await harness["transport"].generate_video(request=_req(), project_id="p1")
     assert harness["page"].url != "about:blank", "evidence destroyed before capture"
@@ -516,7 +516,7 @@ async def test_the_deferred_park_is_drained_before_the_next_route_decision(
     async def _boom(*_: Any, **__: Any) -> VideoResult:
         raise UiSelectorDriftError(detail="drift")
 
-    monkeypatch.setattr("gflow_cli.api.transports.migrated_composer.run_video", _boom)
+    monkeypatch.setattr("supra.api.transports.migrated_composer.run_video", _boom)
     with pytest.raises(UiSelectorDriftError):
         await harness["transport"].generate_video(request=_req(), project_id="p1")
     assert routed[0] == _LABS  # the failing run routed by the live URL
@@ -526,7 +526,7 @@ async def test_the_deferred_park_is_drained_before_the_next_route_decision(
         harness["run_video"].append((request, kw))
         return _result()
 
-    monkeypatch.setattr("gflow_cli.api.transports.migrated_composer.run_video", _ok)
+    monkeypatch.setattr("supra.api.transports.migrated_composer.run_video", _ok)
     await harness["transport"].generate_video(request=_req(), project_id="p1")
 
     assert routed[1] == "about:blank", "the next run routed by the stale project URL"
@@ -543,7 +543,7 @@ async def test_a_cancelled_composer_run_still_parks_inline(
     async def _cancel(*_: Any, **__: Any) -> VideoResult:
         raise asyncio.CancelledError
 
-    monkeypatch.setattr("gflow_cli.api.transports.migrated_composer.run_video", _cancel)
+    monkeypatch.setattr("supra.api.transports.migrated_composer.run_video", _cancel)
     with pytest.raises(asyncio.CancelledError):
         await harness["transport"].generate_video(request=_req(), project_id="p1")
     assert harness["page"].url == "about:blank"
@@ -554,7 +554,7 @@ async def test_a_cancelled_composer_run_still_parks_inline(
 
 
 def _composer_stubs(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     async def _noop(*_a: Any, **_kw: Any) -> None:
         return None
@@ -608,7 +608,7 @@ async def test_the_composer_run_receives_the_running_profile_dir(
 async def test_the_edit_run_receives_the_running_profile_dir(
     harness: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.video import EditVideoRequest
+    from supra.api.video import EditVideoRequest
 
     seen: dict[str, Any] = {}
 
@@ -616,9 +616,7 @@ async def test_the_edit_run_receives_the_running_profile_dir(
         seen.update(kw)
         return _result()
 
-    monkeypatch.setattr(
-        "gflow_cli.api.transports.migrated_video_edit.run_video_edit", _run_video_edit
-    )
+    monkeypatch.setattr("supra.api.transports.migrated_video_edit.run_video_edit", _run_video_edit)
     harness["page"].url = _MIGRATED
     harness["transport"]._profile_dir = Path("profiles/other")  # noqa: SLF001
     request = EditVideoRequest(

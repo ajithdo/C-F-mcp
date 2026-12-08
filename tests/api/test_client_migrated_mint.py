@@ -15,10 +15,10 @@ from unittest.mock import AsyncMock
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli.api import _flow_generation as client_mod
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.recaptcha import RecaptchaError
-from gflow_cli.errors import FlowHostMigratedError
+from supra.api import _flow_generation as client_mod
+from supra.api.client import FlowApiClient
+from supra.api.recaptcha import RecaptchaError
+from supra.errors import FlowHostMigratedError
 
 
 def _client_on(url: str) -> FlowApiClient:

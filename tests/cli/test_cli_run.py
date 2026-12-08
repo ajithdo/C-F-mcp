@@ -1,4 +1,4 @@
-"""Tests for `gflow run` — JSON-described batch image generation.
+"""Tests for `supra run` — JSON-described batch image generation.
 
 Covers the spec from AUDIT_E1 Section D:
 - 8 unit tests (schema validation, output_dir resolution, error-handling
@@ -17,14 +17,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.cli import main as cli_main
-from gflow_cli.cli_run import (
+from supra.api.dto import GeneratedImage
+from supra.cli import main as cli_main
+from supra.cli_run import (
     BatchConfig,
     _check_transport_gated,
 )
-from gflow_cli.errors import ConfigurationError, WafRejectionError
-from gflow_cli.paths import resolve_batch_output_dir
+from supra.errors import ConfigurationError, WafRejectionError
+from supra.paths import resolve_batch_output_dir
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -221,22 +221,22 @@ class TestResolveOutputDir:
 
 class TestCheckTransportGated:
     def test_ui_automation_always_allowed(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.delenv("GFLOW_CLI_EXPERIMENTAL_TRANSPORTS", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_EXPERIMENTAL_TRANSPORTS", raising=False)
         _check_transport_gated("ui_automation")  # no raise
         _check_transport_gated(None)  # no raise
 
     def test_experimental_rejected_without_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.delenv("GFLOW_CLI_EXPERIMENTAL_TRANSPORTS", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_EXPERIMENTAL_TRANSPORTS", raising=False)
         with pytest.raises(ConfigurationError, match="experimental"):
             _check_transport_gated("bearer")
 
     def test_experimental_allowed_with_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("GFLOW_CLI_EXPERIMENTAL_TRANSPORTS", "1")
+        monkeypatch.setenv("SUPRA_CLI_EXPERIMENTAL_TRANSPORTS", "1")
         _check_transport_gated("evaluate_fetch")  # no raise
 
 
 # ---------------------------------------------------------------------------
-# Integration tests — `gflow run` Click command via CliRunner
+# Integration tests — `supra run` Click command via CliRunner
 # ---------------------------------------------------------------------------
 
 
@@ -273,11 +273,11 @@ def _patched_client_factory(
     return inst
 
 
-class TestGflowRunCommand:
+class TestSupraRunCommand:
     def test_happy_path_three_prompts(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setenv("GFLOW_CLI_PROFILE", "example-profile")
+        monkeypatch.setenv("SUPRA_CLI_PROFILE", "example-profile")
         cfg_path = _write_config(
             tmp_path,
             {
@@ -291,10 +291,10 @@ class TestGflowRunCommand:
         out = tmp_path / "out"
         fake_client = _patched_client_factory()
         with (
-            patch("gflow_cli.cli_run.FlowApiClient", return_value=fake_client),
-            patch("gflow_cli.cli_run._resolve_profile", return_value="example-profile"),
+            patch("supra.cli_run.FlowApiClient", return_value=fake_client),
+            patch("supra.cli_run._resolve_profile", return_value="example-profile"),
             patch(
-                "gflow_cli.cli_run._make_provider_dir",
+                "supra.cli_run._make_provider_dir",
                 return_value=tmp_path / "profiles" / "example-profile",
             ),
         ):
@@ -330,9 +330,9 @@ class TestGflowRunCommand:
             image_for_prompt=AsyncMock(side_effect=_gen_with_middle_fail)
         )
         with (
-            patch("gflow_cli.cli_run.FlowApiClient", return_value=fake_client),
-            patch("gflow_cli.cli_run._resolve_profile", return_value="x"),
-            patch("gflow_cli.cli_run._make_provider_dir", return_value=tmp_path / "p"),
+            patch("supra.cli_run.FlowApiClient", return_value=fake_client),
+            patch("supra.cli_run._resolve_profile", return_value="x"),
+            patch("supra.cli_run._make_provider_dir", return_value=tmp_path / "p"),
         ):
             result = CliRunner().invoke(
                 cli_main,
@@ -367,9 +367,9 @@ class TestGflowRunCommand:
             image_for_prompt=AsyncMock(side_effect=_gen_with_middle_fail)
         )
         with (
-            patch("gflow_cli.cli_run.FlowApiClient", return_value=fake_client),
-            patch("gflow_cli.cli_run._resolve_profile", return_value="x"),
-            patch("gflow_cli.cli_run._make_provider_dir", return_value=tmp_path / "p"),
+            patch("supra.cli_run.FlowApiClient", return_value=fake_client),
+            patch("supra.cli_run._resolve_profile", return_value="x"),
+            patch("supra.cli_run._make_provider_dir", return_value=tmp_path / "p"),
         ):
             result = CliRunner().invoke(
                 cli_main,
@@ -400,9 +400,9 @@ class TestGflowRunCommand:
         cli_out = tmp_path / "from_cli"
         fake_client = _patched_client_factory()
         with (
-            patch("gflow_cli.cli_run.FlowApiClient", return_value=fake_client),
-            patch("gflow_cli.cli_run._resolve_profile", return_value="x"),
-            patch("gflow_cli.cli_run._make_provider_dir", return_value=tmp_path / "p"),
+            patch("supra.cli_run.FlowApiClient", return_value=fake_client),
+            patch("supra.cli_run._resolve_profile", return_value="x"),
+            patch("supra.cli_run._make_provider_dir", return_value=tmp_path / "p"),
         ):
             result = CliRunner().invoke(
                 cli_main,
@@ -416,7 +416,7 @@ class TestGflowRunCommand:
     def test_experimental_transport_rejected_without_env(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.delenv("GFLOW_CLI_EXPERIMENTAL_TRANSPORTS", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_EXPERIMENTAL_TRANSPORTS", raising=False)
         cfg_path = _write_config(
             tmp_path,
             {"transport": "bearer", "prompts": [{"text": "x"}]},
@@ -436,9 +436,9 @@ class TestGflowRunCommand:
         out = tmp_path / "out"
         fake_client = _patched_client_factory()
         with (
-            patch("gflow_cli.cli_run.FlowApiClient", return_value=fake_client),
-            patch("gflow_cli.cli_run._resolve_profile", return_value="x"),
-            patch("gflow_cli.cli_run._make_provider_dir", return_value=tmp_path / "p"),
+            patch("supra.cli_run.FlowApiClient", return_value=fake_client),
+            patch("supra.cli_run._resolve_profile", return_value="x"),
+            patch("supra.cli_run._make_provider_dir", return_value=tmp_path / "p"),
         ):
             result = CliRunner().invoke(
                 cli_main,
@@ -451,16 +451,16 @@ class TestGflowRunCommand:
         assert fake_client.create_project.call_count == 1
 
 
-class TestGflowRunProject:
+class TestSupraRunProject:
     """`--project` / `"project"`: generate every row into an existing project."""
 
     def _invoke(self, tmp_path: Path, payload: dict[str, Any], *args: str) -> tuple[Any, Any]:
         cfg_path = _write_config(tmp_path, payload)
         fake_client = _patched_client_factory()
         with (
-            patch("gflow_cli.cli_run.FlowApiClient", return_value=fake_client),
-            patch("gflow_cli.cli_run._resolve_profile", return_value="x"),
-            patch("gflow_cli.cli_run._make_provider_dir", return_value=tmp_path / "p"),
+            patch("supra.cli_run.FlowApiClient", return_value=fake_client),
+            patch("supra.cli_run._resolve_profile", return_value="x"),
+            patch("supra.cli_run._make_provider_dir", return_value=tmp_path / "p"),
         ):
             result = CliRunner().invoke(
                 cli_main,
@@ -504,7 +504,7 @@ class TestGflowRunProject:
         assert client.generate_image.call_count == 0
 
 
-class TestGflowRunResume:
+class TestSupraRunResume:
     """#934: `--resume` re-uses rows a previous run already made in the same project."""
 
     def _invoke(
@@ -536,9 +536,9 @@ class TestGflowRunResume:
 
         fake_client.download_image = AsyncMock(side_effect=_download)
         with (
-            patch("gflow_cli.cli_run.FlowApiClient", return_value=fake_client),
-            patch("gflow_cli.cli_run._resolve_profile", return_value="x"),
-            patch("gflow_cli.cli_run._make_provider_dir", return_value=tmp_path / "p"),
+            patch("supra.cli_run.FlowApiClient", return_value=fake_client),
+            patch("supra.cli_run._resolve_profile", return_value="x"),
+            patch("supra.cli_run._make_provider_dir", return_value=tmp_path / "p"),
         ):
             result = CliRunner().invoke(
                 cli_main,
@@ -601,7 +601,7 @@ class TestGflowRunResume:
 def test_resume_finds_a_row_whose_image_was_saved_as_jpeg(tmp_path: Path) -> None:
     """Live 2026-10-24: Flow's images download as JPEG and are saved `prompt_0_0.jpg`, so
     a lookup for `.png` resumed nothing and regenerated every row."""
-    runner = TestGflowRunResume()
+    runner = TestSupraRunResume()
     first, client = runner._invoke(  # noqa: SLF001
         tmp_path, {"prompts": [{"text": "a red kite"}]}, "--project", "proj-a", jpeg=True
     )
@@ -623,15 +623,15 @@ def test_resume_finds_a_row_whose_image_was_saved_as_jpeg(tmp_path: Path) -> Non
     assert "RESUMED" in result.output
 
 
-class TestGflowRunResumeNeverReusesTheWrongImage:
+class TestSupraRunResumeNeverReusesTheWrongImage:
     """Review of #934: a file name and a project are not enough to say a row is done."""
 
-    _CHAIN: dict[str, Any] = TestGflowRunResume._CHAIN  # noqa: SLF001
+    _CHAIN: dict[str, Any] = TestSupraRunResume._CHAIN  # noqa: SLF001
 
     def test_a_row_whose_prompt_changed_is_regenerated_and_so_is_its_child(
         self, tmp_path: Path
     ) -> None:
-        runner = TestGflowRunResume()
+        runner = TestSupraRunResume()
         first, _ = runner._invoke(tmp_path, self._CHAIN, "--project", "proj-a")  # noqa: SLF001
         assert first.exit_code == 0, first.output
         edited = {
@@ -647,7 +647,7 @@ class TestGflowRunResumeNeverReusesTheWrongImage:
         assert client.generate_image.call_count == 2
 
     def test_an_overwritten_file_resolves_to_the_image_now_on_disk(self, tmp_path: Path) -> None:
-        runner = TestGflowRunResume()
+        runner = TestSupraRunResume()
         args = ("--project", "proj-a")
         assert runner._invoke(tmp_path, self._CHAIN, *args)[0].exit_code == 0  # noqa: SLF001
         # A plain re-run overwrites both files with new images (300, 301).

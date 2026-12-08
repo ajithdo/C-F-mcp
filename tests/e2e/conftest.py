@@ -1,6 +1,6 @@
 """Shared fixtures for the e2e test suite.
 
-Flow e2e tests hit Google endpoints and require ``GFLOW_CLI_E2E_PROFILE``.
+Flow e2e tests hit Google endpoints and require ``SUPRA_CLI_E2E_PROFILE``.
 Network-only ``e2e_tts`` tests need no Flow profile; select them with ``-m e2e_tts``.
 
 ## Cost sub-markers
@@ -10,8 +10,8 @@ so you can run only what you can afford:
 
     pytest -m "e2e_auth"                         # zero credits
     pytest -m "e2e_tts"                          # network TTS, zero Flow credits
-    pytest -m "e2e_audio"                        # ElevenLabs credits; GFLOW_CLI_E2E_RUN_AUDIO=1
-    pytest -m "e2e_auth" tests/e2e/test_upload_consent_e2e.py  # $0; GFLOW_CLI_E2E_RUN_CONSENT=1
+    pytest -m "e2e_audio"                        # ElevenLabs credits; SUPRA_CLI_E2E_RUN_AUDIO=1
+    pytest -m "e2e_auth" tests/e2e/test_upload_consent_e2e.py  # $0; SUPRA_CLI_E2E_RUN_CONSENT=1
     pytest -m "e2e and not e2e_batch and not e2e_video"  # cheap
     pytest -m "e2e"                              # full regression
 
@@ -50,36 +50,36 @@ from typing import ParamSpec
 
 import pytest
 
-from gflow_cli.api.model_catalog import retires_on
-from gflow_cli.api.video import VideoModel
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.errors import FlowHostMigratedError, WireFormatError
+from supra.api.model_catalog import retires_on
+from supra.api.video import VideoModel
+from supra.config import get_settings, reset_settings
+from supra.errors import FlowHostMigratedError, WireFormatError
 from tests.e2e._redacted_env import RedactedEnv
 
-_E2E_PROFILE_ENV = "GFLOW_CLI_E2E_PROFILE"
+_E2E_PROFILE_ENV = "SUPRA_CLI_E2E_PROFILE"
 
 # Read at import, i.e. at collection, before the autouse `_isolate_settings` in
 # tests/conftest.py overwrites it for every test (#745).
-_REAL_GFLOW_CLI_HOME = os.environ.get("GFLOW_CLI_HOME")
+_REAL_SUPRA_CLI_HOME = os.environ.get("SUPRA_CLI_HOME")
 
 
 def _restore_real_home(env: dict[str, str]) -> None:
-    """Give a child the developer's own GFLOW_CLI_HOME, or none (the default home)."""
-    if _REAL_GFLOW_CLI_HOME is None:
-        env.pop("GFLOW_CLI_HOME", None)
+    """Give a child the developer's own SUPRA_CLI_HOME, or none (the default home)."""
+    if _REAL_SUPRA_CLI_HOME is None:
+        env.pop("SUPRA_CLI_HOME", None)
     else:
-        env["GFLOW_CLI_HOME"] = _REAL_GFLOW_CLI_HOME
+        env["SUPRA_CLI_HOME"] = _REAL_SUPRA_CLI_HOME
 
 
 @dataclass(frozen=True)
-class InstalledGFlow:
-    gflow: Path
+class InstalledSupra:
+    supra: Path
     python: Path
     venv_dir: Path
 
 
 @pytest.fixture(scope="module")
-def installed_gflow(tmp_path_factory: pytest.TempPathFactory) -> Iterator[InstalledGFlow]:
+def installed_supra(tmp_path_factory: pytest.TempPathFactory) -> Iterator[InstalledSupra]:
     """Build a wheel from this worktree root, install into a fresh venv, and yield binaries."""
     worktree_root = Path(__file__).resolve().parent.parent.parent
     dist_dir = tmp_path_factory.mktemp("dist")
@@ -95,7 +95,7 @@ def installed_gflow(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Instal
     )
     assert build_res.returncode == 0, f"uv build failed:\n{build_res.stderr}"
 
-    wheel_files = list(dist_dir.glob("gflow_cli-*.whl"))
+    wheel_files = list(dist_dir.glob("supra-*.whl"))
     assert len(wheel_files) == 1, f"Expected exactly 1 wheel in {dist_dir}, found: {wheel_files}"
     wheel_path = wheel_files[0]
 
@@ -116,10 +116,10 @@ def installed_gflow(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Instal
 
     if sys.platform == "win32":
         venv_python = venv_dir / "Scripts" / "python.exe"
-        venv_gflow = venv_dir / "Scripts" / "gflow.exe"
+        venv_supra = venv_dir / "Scripts" / "supra.exe"
     else:
         venv_python = venv_dir / "bin" / "python"
-        venv_gflow = venv_dir / "bin" / "gflow"
+        venv_supra = venv_dir / "bin" / "supra"
 
     assert venv_python.exists(), f"Python binary not found at {venv_python}"
 
@@ -145,14 +145,14 @@ def installed_gflow(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Instal
             str(dist_dir),
             "--no-deps",
             "--reinstall",
-            "gflow-cli",
+            "supra",
         ],
         capture_output=True,
         text=True,
         timeout=600,
     )
     assert force_res.returncode == 0, f"uv pip reinstall failed:\n{force_res.stderr}"
-    assert venv_gflow.exists(), f"gflow binary not found at {venv_gflow}"
+    assert venv_supra.exists(), f"supra binary not found at {venv_supra}"
 
     # 3. Assert installed package is ours
     sysconfig_res = subprocess.run(
@@ -162,25 +162,25 @@ def installed_gflow(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Instal
         check=True,
     )
     site_packages = Path(sysconfig_res.stdout.strip())
-    telemetry_file = site_packages / "gflow_cli" / "telemetry.py"
+    telemetry_file = site_packages / "supra" / "telemetry.py"
     assert telemetry_file.is_file(), f"telemetry.py missing at {telemetry_file}"
 
-    direct_urls = list(site_packages.glob("gflow_cli-*.dist-info/direct_url.json"))
+    direct_urls = list(site_packages.glob("supra-*.dist-info/direct_url.json"))
     assert not direct_urls, f"direct_url.json found (expected index-style install): {direct_urls}"
 
     # 4. Yield installed binaries
-    yield InstalledGFlow(gflow=venv_gflow, python=venv_python, venv_dir=venv_dir)
+    yield InstalledSupra(supra=venv_supra, python=venv_python, venv_dir=venv_dir)
 
 
 @pytest.fixture
 def e2e_profile_dir(monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    """Resolve the authenticated Chromium profile from ``GFLOW_CLI_E2E_PROFILE``.
+    """Resolve the authenticated Chromium profile from ``SUPRA_CLI_E2E_PROFILE``.
 
     Skips the test when the env var is unset or the profile directory is absent.
     Use this fixture in every e2e test that needs a live authenticated session
     instead of the inlined ``_profile_dir()`` helper.
 
-    Note: This fixture temporarily unsets ``GFLOW_CLI_HOME`` to resolve the real
+    Note: This fixture temporarily unsets ``SUPRA_CLI_HOME`` to resolve the real
     user data directory, bypassing the isolation from ``_isolate_settings``.
     """
     name = os.environ.get(_E2E_PROFILE_ENV, "").strip()
@@ -190,23 +190,23 @@ def e2e_profile_dir(monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
             "profile name and re-run with -m e2e"
         )
 
-    from gflow_cli.config import Settings
+    from supra.config import Settings
 
     # Resolve real home by bypassing the isolation env var. _env_file=None
-    # also disables dotenv loading: a GFLOW_CLI_HOME line in a CWD or home
+    # also disables dotenv loading: a SUPRA_CLI_HOME line in a CWD or home
     # .env must not redirect the "real user data dir" this fixture looks for.
     with monkeypatch.context() as m:
-        m.delenv("GFLOW_CLI_HOME", raising=False)
+        m.delenv("SUPRA_CLI_HOME", raising=False)
         real_settings = Settings(_env_file=None)  # pyright: ignore[reportCallIssue]
         candidate = real_settings.profile_subdir(name)
 
     if not candidate.exists():
         pytest.skip(
             f"Profile directory not found: {candidate}. "
-            f"Run `gflow auth login --profile {name}` to create it."
+            f"Run `supra auth login --profile {name}` to create it."
         )
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(real_settings.home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(real_settings.home))
     reset_settings()
     try:
         yield candidate
@@ -216,10 +216,10 @@ def e2e_profile_dir(monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 
 @pytest.fixture
 def e2e_nosession_profile() -> Iterator[Path]:
-    """Yield a fresh, empty profile dir INSIDE the gflow home.
+    """Yield a fresh, empty profile dir INSIDE the supra home.
 
     ``verify_flow_profile`` enforces a boundary check that the profile dir
-    resolves inside ``GFLOW_CLI_HOME``, so a pytest ``tmp_path`` dir (system
+    resolves inside ``SUPRA_CLI_HOME``, so a pytest ``tmp_path`` dir (system
     temp) cannot be used. The dir is UUID-named so it can never collide with a
     real ``profile_<name>`` dir, and is removed in teardown — ``ignore_errors=True``
     plus a short delay tolerate the Windows Chrome profile lock that may
@@ -241,16 +241,16 @@ def e2e_nosession_profile() -> Iterator[Path]:
 def e2e_env(tmp_path: Path) -> Iterator[RedactedEnv]:
     """Build an isolated subprocess environment: temp DB + temp output dir + active profile.
 
-    Use this for tests that drive ``gflow`` via subprocess and need a clean
+    Use this for tests that drive ``supra`` via subprocess and need a clean
     SQLite database and output directory that are torn down with pytest's
     ``tmp_path`` after the test.
 
     Environment variables set:
       PYTHONUTF8          — ensure UTF-8 across platforms
-      GFLOW_CLI_DB_PATH   — isolated SQLite database in tmp_path
-      GFLOW_CLI_OUTPUT_DIR — isolated output directory in tmp_path
-      GFLOW_CLI_PROFILE   — profile from GFLOW_CLI_E2E_PROFILE
-      GFLOW_CLI_HISTORY_PROMPTS — "store" so full prompt is available for assertions
+      SUPRA_CLI_DB_PATH   — isolated SQLite database in tmp_path
+      SUPRA_CLI_OUTPUT_DIR — isolated output directory in tmp_path
+      SUPRA_CLI_PROFILE   — profile from SUPRA_CLI_E2E_PROFILE
+      SUPRA_CLI_HISTORY_PROMPTS — "store" so full prompt is available for assertions
     """
     name = os.environ.get(_E2E_PROFILE_ENV, "").strip()
     if not name:
@@ -258,11 +258,11 @@ def e2e_env(tmp_path: Path) -> Iterator[RedactedEnv]:
             f"E2E subprocess tests require {_E2E_PROFILE_ENV} — "
             "set it to a logged-in Chromium profile name and re-run with -m e2e"
         )
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     out = tmp_path / "out"
     out.mkdir()
     env = RedactedEnv(os.environ)
-    # `tests/conftest.py::_isolate_settings` is autouse and redirects GFLOW_CLI_HOME to
+    # `tests/conftest.py::_isolate_settings` is autouse and redirects SUPRA_CLI_HOME to
     # an empty per-test tmp dir. Inherited by the child, that redirect hides every real
     # profile and the subprocess exits 2 with "No session for profile '<name>'" while
     # the profile is perfectly valid. DB and output stay isolated below — only the home,
@@ -271,10 +271,10 @@ def e2e_env(tmp_path: Path) -> Iterator[RedactedEnv]:
     # rather than dropped, or the child loses it the same way (#745).
     _restore_real_home(env)
     env["PYTHONUTF8"] = "1"
-    env["GFLOW_CLI_DB_PATH"] = str(db)
-    env["GFLOW_CLI_OUTPUT_DIR"] = str(out)
-    env["GFLOW_CLI_PROFILE"] = name
-    env["GFLOW_CLI_HISTORY_PROMPTS"] = "store"
+    env["SUPRA_CLI_DB_PATH"] = str(db)
+    env["SUPRA_CLI_OUTPUT_DIR"] = str(out)
+    env["SUPRA_CLI_PROFILE"] = name
+    env["SUPRA_CLI_HISTORY_PROMPTS"] = "store"
     yield env
 
 
@@ -353,7 +353,7 @@ ABOUT_LANDING_MARKER = "public landing page"
 
 _ABOUT_SKIP_REASON = (
     "Flow served its /about landing for this account — a missing precondition, not a "
-    "product failure. MEASURED 2026-09-20: `gflow project create` succeeded on two other "
+    "product failure. MEASURED 2026-09-20: `supra project create` succeeded on two other "
     "profiles in the same minute and failed only on this one, and the 2026-09-11 spike "
     "found the redirect stable per account (5/5). See #888; recovery is attempted in #881."
 )

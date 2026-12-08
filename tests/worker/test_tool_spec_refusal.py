@@ -14,9 +14,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from gflow_cli.data.store import DataStore
-from gflow_cli.worker.daemon import FlowWorker
-from gflow_cli.worker.queue import QueueRepository, QueueTask
+from supra.data.store import DataStore
+from supra.worker.daemon import FlowWorker
+from supra.worker.queue import QueueRepository, QueueTask
 
 _PAYLOADS = {
     "t2i": {"prompt": "a tram at dusk", "aspect": "16:9", "count": 1},
@@ -27,7 +27,7 @@ _PAYLOADS = {
 
 @pytest.fixture
 def temp_db(tmp_path: Path) -> Iterator[DataStore]:
-    store = DataStore.open(tmp_path / "gflow_test.db")
+    store = DataStore.open(tmp_path / "supra_test.db")
     store.conn.execute(
         "INSERT INTO profiles(name, profile_dir, first_seen_at) "
         "VALUES ('default', 'C:/profiles/default', '2026-06-24T00:00:00Z')"
@@ -62,7 +62,7 @@ async def test_a_tool_spec_that_no_longer_resolves_is_refused_before_any_client(
     no_client = MagicMock(side_effect=AssertionError("a client was opened"))
 
     try:
-        with patch("gflow_cli.worker.daemon.FlowApiClient", no_client):
+        with patch("supra.worker.daemon.FlowApiClient", no_client):
             await worker.process_task(_claimed(repo, task.task_id))
     finally:
         worker.close()
@@ -86,8 +86,8 @@ async def test_a_tool_spec_that_no_longer_resolves_is_refused_before_any_client(
 async def test_a_tool_file_broken_after_queueing_is_a_configuration_refusal(
     temp_db: DataStore,
 ) -> None:
-    from gflow_cli.config import get_settings
-    from gflow_cli.tools.registry import reset_registry
+    from supra.config import get_settings
+    from supra.tools.registry import reset_registry
 
     tools_dir = get_settings().user_tools_dir()
     tools_dir.mkdir(parents=True, exist_ok=True)
@@ -103,7 +103,7 @@ async def test_a_tool_file_broken_after_queueing_is_a_configuration_refusal(
     worker = FlowWorker("default", str(temp_db.path))
     no_client = MagicMock(side_effect=AssertionError("a client was opened"))
     try:
-        with patch("gflow_cli.worker.daemon.FlowApiClient", no_client):
+        with patch("supra.worker.daemon.FlowApiClient", no_client):
             await worker.process_task(_claimed(repo, task.task_id))
     finally:
         reset_registry()
@@ -132,7 +132,7 @@ async def test_the_refusal_stays_charged_no_when_the_checkpoint_cannot_be_read(
     unreadable = MagicMock(side_effect=RuntimeError("database is locked"))
     try:
         with (
-            patch("gflow_cli.worker.daemon.FlowApiClient", MagicMock(side_effect=AssertionError)),
+            patch("supra.worker.daemon.FlowApiClient", MagicMock(side_effect=AssertionError)),
             patch.object(worker.repo, "read_checkpoint", unreadable),
         ):
             await worker.process_task(_claimed(repo, task.task_id))

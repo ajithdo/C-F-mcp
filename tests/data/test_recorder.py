@@ -5,23 +5,23 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.dto import AssetInfo, GeneratedImage, ProjectInfo
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.api.video import Aspect as VideoAspect
-from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoResult, VideoStarted, VideoStatus
-from gflow_cli.config import Settings
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.storage import CloudStorageInfo
+from supra.api.dto import AssetInfo, GeneratedImage, ProjectInfo
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.api.video import Aspect as VideoAspect
+from supra.api.video import GenerateVideoRequest, Mode, VideoResult, VideoStarted, VideoStatus
+from supra.config import Settings
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.storage import CloudStorageInfo
 
 
 def test_record_upload_persists_project_asset_and_file(tmp_path: Path) -> None:
     image_path = tmp_path / "seed.png"
     image_path.write_bytes(b"png-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
-        project = ProjectInfo(project_id="flow-project-1", title="gflow-cli upload")
+        project = ProjectInfo(project_id="flow-project-1", title="supra upload")
         asset = AssetInfo(
             name="media-upload-1",
             project_id="flow-project-1",
@@ -46,9 +46,9 @@ def test_record_upload_persists_project_asset_and_file(tmp_path: Path) -> None:
 def test_record_generated_images_persists_generation_metadata(tmp_path: Path) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
-        project = ProjectInfo(project_id="flow-project-1", title="gflow-cli t2i")
+        project = ProjectInfo(project_id="flow-project-1", title="supra t2i")
         image = GeneratedImage(
             media_name="media-generated-1",
             workflow_id="workflow-generated-1",
@@ -95,9 +95,9 @@ def test_record_generated_images_persists_generation_metadata(tmp_path: Path) ->
 def test_record_generated_images_persists_transport_when_present(tmp_path: Path) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
-        project = ProjectInfo(project_id="flow-project-1", title="gflow-cli t2i")
+        project = ProjectInfo(project_id="flow-project-1", title="supra t2i")
         image = GeneratedImage(
             media_name="media-generated-direct",
             workflow_id="workflow-generated-1",
@@ -135,9 +135,9 @@ def test_record_generated_images_persists_transport_when_present(tmp_path: Path)
 def test_record_generated_images_omits_transport_when_none(tmp_path: Path) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
-        project = ProjectInfo(project_id="flow-project-1", title="gflow-cli t2i")
+        project = ProjectInfo(project_id="flow-project-1", title="supra t2i")
         image = _generated_image()
         assert image.transport is None
         req = GenerateImageRequest(
@@ -197,9 +197,9 @@ def test_direct_submit_recorded_like_ui_plus_route_visibility_retried(tmp_path: 
         visibility="headless",
         retried=True,
     )
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
-        project = ProjectInfo(project_id="flow-project-1", title="gflow-cli t2i")
+        project = ProjectInfo(project_id="flow-project-1", title="supra t2i")
         for image in (ui_image, direct_image):
             recorder.record_generated_images(
                 profile_name="default",
@@ -263,9 +263,9 @@ def test_direct_submit_recorded_like_ui_plus_route_visibility_retried(tmp_path: 
 def test_record_generated_images_persists_original_and_expanded_prompt(tmp_path: Path) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
-        project = ProjectInfo(project_id="flow-project-1", title="gflow-cli t2i")
+        project = ProjectInfo(project_id="flow-project-1", title="supra t2i")
         # The request carries the EXPANDED prompt (what was submitted to Flow)
         # AND the user's original prompt (recorder reads both off the request).
         req = GenerateImageRequest(
@@ -302,9 +302,9 @@ def test_record_generated_images_persists_original_and_expanded_prompt(tmp_path:
 def test_expanded_prompt_withheld_when_history_redacted(tmp_path: Path) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
-        project = ProjectInfo(project_id="flow-project-1", title="gflow-cli t2i")
+        project = ProjectInfo(project_id="flow-project-1", title="supra t2i")
         req = GenerateImageRequest(
             prompt="a richly detailed expanded prompt",
             aspect=Aspect.PORTRAIT,
@@ -335,9 +335,9 @@ def test_expanded_prompt_withheld_when_history_redacted(tmp_path: Path) -> None:
 def test_no_expansion_leaves_expanded_prompt_null(tmp_path: Path) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
-        project = ProjectInfo(project_id="flow-project-1", title="gflow-cli t2i")
+        project = ProjectInfo(project_id="flow-project-1", title="supra t2i")
         req = GenerateImageRequest(
             prompt="cat in space",
             aspect=Aspect.PORTRAIT,
@@ -361,7 +361,7 @@ def test_no_expansion_leaves_expanded_prompt_null(tmp_path: Path) -> None:
 
 
 def test_record_started_video_persists_expanded_prompt(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         request = GenerateVideoRequest(
             prompt="a cinematic expanded video prompt",
@@ -387,7 +387,7 @@ def test_record_started_video_persists_expanded_prompt(tmp_path: Path) -> None:
 
 
 def test_record_started_video_persists_pending_media_and_operation(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         request = GenerateVideoRequest(
             prompt="video prompt",
@@ -417,7 +417,7 @@ def test_record_completed_video_stores_empty_ids_as_null_on_a_new_asset(tmp_path
     """No row from submit time: an empty project / workflow id is stored as NULL, not ""."""
     saved = tmp_path / "video.mp4"
     saved.write_bytes(b"video-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         recorder.repository.upsert_profile("default", tmp_path / "profile_default")
         request = GenerateVideoRequest(
@@ -449,7 +449,7 @@ def test_record_completed_video_stores_empty_ids_as_null_on_a_new_asset(tmp_path
 def test_record_completed_video_updates_media_operation_and_file(tmp_path: Path) -> None:
     saved = tmp_path / "video.mp4"
     saved.write_bytes(b"video-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         request = GenerateVideoRequest(
             prompt="video prompt",
@@ -495,7 +495,7 @@ def test_record_completed_video_updates_media_operation_and_file(tmp_path: Path)
 def test_record_completed_video_with_cloud_storage_uses_cloud_columns(
     tmp_path: Path,
 ) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         request = GenerateVideoRequest(
             prompt="video prompt",
@@ -556,7 +556,7 @@ def test_record_completed_video_with_cloud_storage_uses_cloud_columns(
 
 
 def _applied_tool() -> object:
-    from gflow_cli.tools.invocation import AppliedTool
+    from supra.tools.invocation import AppliedTool
 
     return AppliedTool(
         name="creative-director",
@@ -578,7 +578,7 @@ def _op_tool_meta(store: DataStore, mode: str) -> dict[str, object]:
 def test_record_generated_images_persists_tool_metadata_store_mode(tmp_path: Path) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = GenerateImageRequest(
             prompt="a richly detailed expanded prompt",
@@ -610,7 +610,7 @@ def test_record_generated_images_persists_tool_metadata_store_mode(tmp_path: Pat
 def test_record_generated_images_redacts_tool_metadata(tmp_path: Path) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
         req = GenerateImageRequest(
             prompt="expanded",
@@ -647,7 +647,7 @@ def test_record_generated_images_redacts_tool_metadata(tmp_path: Path) -> None:
 def test_record_generated_images_without_tool_writes_no_tool_metadata(tmp_path: Path) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = GenerateImageRequest(prompt="cat", aspect=Aspect.PORTRAIT, model=Model.NARWHAL)
         recorder.record_generated_images(
@@ -681,7 +681,7 @@ def _op_meta(store: DataStore, mode: str) -> dict[str, object]:
 def test_record_generated_images_persists_entity_provenance(tmp_path: Path) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = GenerateImageRequest(
             prompt="the same character, on a beach",
@@ -711,7 +711,7 @@ def test_record_generated_images_entity_provenance_does_not_clobber_tool(tmp_pat
     provenance must be composed into a single write — not two sequential ones."""
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = GenerateImageRequest(
             prompt="expanded",
@@ -742,7 +742,7 @@ def test_record_generated_images_without_entities_writes_no_entity_metadata(
 ) -> None:
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         req = GenerateImageRequest(prompt="cat", aspect=Aspect.PORTRAIT, model=Model.NARWHAL)
         recorder.record_generated_images(
@@ -767,7 +767,7 @@ def test_record_generated_images_keeps_entity_ids_but_not_names_in_redacted_mode
     (``@Name``), so redacted mode does not store it (#1661)."""
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
         req = GenerateImageRequest(
             prompt="a beach",
@@ -792,7 +792,7 @@ def test_record_generated_images_keeps_entity_ids_but_not_names_in_redacted_mode
 
 
 def test_record_started_video_persists_entity_provenance(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         request = GenerateVideoRequest(
             prompt="the same character, walking",
@@ -817,7 +817,7 @@ def test_record_started_video_persists_entity_provenance(tmp_path: Path) -> None
 
 
 def test_record_started_video_without_entities_writes_no_entity_metadata(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         request = GenerateVideoRequest(
             prompt="a dog surfing",
@@ -848,7 +848,7 @@ class TestIsMediaRecorded:
     """
 
     def test_false_when_nothing_recorded(self, tmp_path: Path) -> None:
-        with DataStore.open(tmp_path / "gflow.db") as store:
+        with DataStore.open(tmp_path / "supra.db") as store:
             recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
             assert (
                 recorder.is_media_recorded(profile_name="default", flow_media_id="media-x") is False
@@ -857,9 +857,9 @@ class TestIsMediaRecorded:
     def test_true_after_generated_image_recorded(self, tmp_path: Path) -> None:
         saved = tmp_path / "image.png"
         saved.write_bytes(b"image-bytes")
-        with DataStore.open(tmp_path / "gflow.db") as store:
+        with DataStore.open(tmp_path / "supra.db") as store:
             recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
-            project = ProjectInfo(project_id="flow-project-1", title="gflow-cli t2i")
+            project = ProjectInfo(project_id="flow-project-1", title="supra t2i")
             req = GenerateImageRequest(
                 prompt="prompt text", aspect=Aspect.PORTRAIT, model=Model.NARWHAL
             )
@@ -884,9 +884,9 @@ class TestIsMediaRecorded:
         """Same flow_media_id recorded under a different profile must not count."""
         saved = tmp_path / "image.png"
         saved.write_bytes(b"image-bytes")
-        with DataStore.open(tmp_path / "gflow.db") as store:
+        with DataStore.open(tmp_path / "supra.db") as store:
             recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
-            project = ProjectInfo(project_id="flow-project-1", title="gflow-cli t2i")
+            project = ProjectInfo(project_id="flow-project-1", title="supra t2i")
             req = GenerateImageRequest(
                 prompt="prompt text", aspect=Aspect.PORTRAIT, model=Model.NARWHAL
             )
@@ -931,20 +931,20 @@ class TestVerifyMediaAttribution:
     """
 
     def test_passes_when_no_media_recorded(self, tmp_path: Path) -> None:
-        with DataStore.open(tmp_path / "gflow.db") as store:
+        with DataStore.open(tmp_path / "supra.db") as store:
             recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
             images = [_generated_image_named("m1"), _generated_image_named("m2")]
 
             recorder.verify_media_attribution(profile_name="default", images=images)  # no raise
 
     def test_raises_listing_only_already_recorded_uuids(self, tmp_path: Path) -> None:
-        from gflow_cli.errors import MediaAttributionError
+        from supra.errors import MediaAttributionError
 
         saved = tmp_path / "image.png"
         saved.write_bytes(b"image-bytes")
-        with DataStore.open(tmp_path / "gflow.db") as store:
+        with DataStore.open(tmp_path / "supra.db") as store:
             recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
-            project = ProjectInfo(project_id="flow-project-1", title="gflow-cli t2i")
+            project = ProjectInfo(project_id="flow-project-1", title="supra t2i")
             req = GenerateImageRequest(
                 prompt="prompt text", aspect=Aspect.PORTRAIT, model=Model.NARWHAL
             )
@@ -982,9 +982,9 @@ class TestVerifyMediaAttribution:
         ``flow_media_id`` must not both be silently attributed to one asset
         row — this must raise even with an EMPTY local history (no DB lookup
         needed to detect it)."""
-        from gflow_cli.errors import MediaAttributionError
+        from supra.errors import MediaAttributionError
 
-        with DataStore.open(tmp_path / "gflow.db") as store:
+        with DataStore.open(tmp_path / "supra.db") as store:
             recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
             images = [
                 _generated_image_named("m1"),
@@ -1001,7 +1001,7 @@ class TestVerifyMediaAttribution:
     def test_no_duplicate_when_every_media_name_is_distinct(self, tmp_path: Path) -> None:
         """Regression guard: distinct media_names in one batch must not trip
         the intra-batch duplicate check."""
-        with DataStore.open(tmp_path / "gflow.db") as store:
+        with DataStore.open(tmp_path / "supra.db") as store:
             recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
             images = [_generated_image_named("m1"), _generated_image_named("m2")]
 
@@ -1021,8 +1021,8 @@ class TestEscalateAssetCollision:
     """
 
     def test_upsert_asset_route_escalates_to_media_attribution_error(self) -> None:
-        from gflow_cli.data.recorder import escalate_asset_collision
-        from gflow_cli.errors import DataIntegrityError, MediaAttributionError
+        from supra.data.recorder import escalate_asset_collision
+        from supra.errors import DataIntegrityError, MediaAttributionError
 
         exc = DataIntegrityError(
             detail="UNIQUE constraint failed: assets.profile_name, assets.flow_media_id",
@@ -1041,8 +1041,8 @@ class TestEscalateAssetCollision:
         """route='data.link_operation_asset' is an unrelated write failure —
         must NOT be mislabeled as a media collision, and must NOT raise at
         all (the caller falls through to its own warn-and-continue path)."""
-        from gflow_cli.data.recorder import escalate_asset_collision
-        from gflow_cli.errors import DataIntegrityError
+        from supra.data.recorder import escalate_asset_collision
+        from supra.errors import DataIntegrityError
 
         exc = DataIntegrityError(detail="FK failure", route="data.link_operation_asset")
         images = [_generated_image_named("m1")]
@@ -1056,8 +1056,8 @@ class TestEscalateAssetCollision:
         every candidate flow_media_id / saved path ("one of ..."), not just
         images[0] / saved_paths[0], and must note that earlier images in the
         batch/operation may already be recorded."""
-        from gflow_cli.data.recorder import escalate_asset_collision
-        from gflow_cli.errors import DataIntegrityError, MediaAttributionError
+        from supra.data.recorder import escalate_asset_collision
+        from supra.errors import DataIntegrityError, MediaAttributionError
 
         exc = DataIntegrityError(detail="UNIQUE constraint failed", route="data.upsert_asset")
         images = [_generated_image_named("m1"), _generated_image_named("m2")]
@@ -1075,7 +1075,7 @@ class TestEscalateAssetCollision:
 
 
 def test_record_started_video_persists_tool_metadata(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         request = GenerateVideoRequest(
             prompt="expanded video prompt",
@@ -1122,11 +1122,11 @@ def test_factory_owned_store_is_closed(tmp_path: Path) -> None:
 def test_record_started_extend_persists_a_pending_video(tmp_path: Path) -> None:
     """An extend segment is billed the moment Flow accepts it, so it must land
     in the catalog before the ~2 min poll — otherwise an interrupted run leaves
-    paid media invisible to `gflow data`. `data sync` cannot rescue it: sync
+    paid media invisible to `supra data`. `data sync` cannot rescue it: sync
     reconciles rows that already exist, it does not create them."""
-    from gflow_cli.api.video_extend import ExtendStarted
+    from supra.api.video_extend import ExtendStarted
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         recorder.record_started_extend(
             profile_name="p",
@@ -1153,7 +1153,7 @@ _EXT_PROJECT = "5dffb6db-83dc-43a2-bed9-613b0661a35b"
 
 def _catalog_with_source(store: DataStore, tmp_path: Path) -> DataRepository:
     """A catalog holding one finished source clip (workflow ``src-wf``)."""
-    from gflow_cli.data.models import AssetKind, AssetRecord, ProjectRecord
+    from supra.data.models import AssetKind, AssetRecord, ProjectRecord
 
     repo = DataRepository(store)
     repo.upsert_profile("p", tmp_path)
@@ -1185,7 +1185,7 @@ def _catalog_with_source(store: DataStore, tmp_path: Path) -> DataRepository:
 
 
 def _start_extend(repo: DataRepository, tmp_path: Path, *, media: str, source: str) -> None:
-    from gflow_cli.api.video_extend import ExtendStarted
+    from supra.api.video_extend import ExtendStarted
 
     OperationRecorder(repo, prompt_mode="store").record_started_extend(
         profile_name="p",
@@ -1210,7 +1210,7 @@ def test_an_in_place_extend_writes_nothing_at_submit(
     """#1184: an extend that grows the SOURCE id in place may still fail or time out, so
     the submit-time hook must leave the clip's row as it was. It needs no catalog read to
     decide that, so a broken catalog cannot abort a run Flow already billed."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = _catalog_with_source(store, tmp_path)
         before = _asset_rows(store)
 
@@ -1225,7 +1225,7 @@ def test_an_in_place_extend_writes_nothing_at_submit(
 def test_an_in_place_extend_of_an_uncatalogued_clip_leaves_no_row(tmp_path: Path) -> None:
     """A source made in Flow's UI or on another machine is not in the catalog. Its in-place
     extend must not leave a ``pending`` row for the source id that nothing ever settles."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         _start_extend(repo, tmp_path, media=_EXT_MEDIA, source=_EXT_MEDIA)
         OperationRecorder(repo, prompt_mode="store").record_extended_in_place(
@@ -1237,9 +1237,9 @@ def test_an_in_place_extend_of_an_uncatalogued_clip_leaves_no_row(tmp_path: Path
 def test_a_recorded_id_that_is_not_the_source_still_fails_loudly(tmp_path: Path) -> None:
     """Only the SOURCE id grows in place. Any other already-recorded id is a collision the
     caller surfaces as ``extend_record_failed``; it must never rewrite that other row."""
-    from gflow_cli.errors import DataIntegrityError
+    from supra.errors import DataIntegrityError
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = _catalog_with_source(store, tmp_path)
         before = _asset_rows(store)
         with pytest.raises(DataIntegrityError):
@@ -1250,7 +1250,7 @@ def test_a_recorded_id_that_is_not_the_source_still_fails_loudly(tmp_path: Path)
 def test_an_in_place_extend_notes_the_source_row_after_success(tmp_path: Path) -> None:
     """After Flow reports success the row carries the billed generation's workflow id and
     when it grew; its id, status, model and source workflow stay the clip's own."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = _catalog_with_source(store, tmp_path)
         OperationRecorder(repo, prompt_mode="store").record_extended_in_place(
             profile_name="p",
@@ -1281,9 +1281,9 @@ def test_record_started_extend_does_not_persist_the_prompt(tmp_path: Path) -> No
     stored. Asset metadata is not where prompts live on any other path either —
     every sibling write is redact_metadata(...) or {} — so the extend row keeps
     the cost and nothing else."""
-    from gflow_cli.api.video_extend import ExtendStarted
+    from supra.api.video_extend import ExtendStarted
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
         recorder.record_started_extend(
             profile_name="p",
@@ -1313,7 +1313,7 @@ def _t2v() -> GenerateVideoRequest:
 
 def test_started_video_records_the_workflow_id_on_the_asset(tmp_path: Path) -> None:
     """#898 item 2: it was hardcoded None, so a video could not be found by workflow id."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         recorder.record_started_video(
             profile_name="default", profile_dir=tmp_path / "pd", request=_t2v(), started=_started()
@@ -1325,7 +1325,7 @@ def test_started_video_records_the_workflow_id_on_the_asset(tmp_path: Path) -> N
 
 
 def test_completed_video_keeps_the_workflow_id_the_start_recorded(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         recorder.record_started_video(
             profile_name="default", profile_dir=tmp_path / "pd", request=_t2v(), started=_started()
@@ -1346,7 +1346,7 @@ def test_completed_video_keeps_the_workflow_id_the_start_recorded(tmp_path: Path
 
 def test_completed_video_records_the_workflow_id_it_carries(tmp_path: Path) -> None:
     """A start that named no workflow id (the labs reply) is filled in by the result."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         recorder.record_started_video(
             profile_name="default",
@@ -1371,7 +1371,7 @@ def test_completed_video_records_the_workflow_id_it_carries(tmp_path: Path) -> N
 
 def test_recording_a_started_video_twice_is_a_no_op(tmp_path: Path) -> None:
     """#898 item 4: a second start for a known media id raised DataIntegrityError."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         recorder.record_started_video(
             profile_name="default", profile_dir=tmp_path / "pd", request=_t2v(), started=_started()
@@ -1390,7 +1390,7 @@ def test_recording_a_started_video_twice_is_a_no_op(tmp_path: Path) -> None:
 
 
 def test_a_start_recorded_after_completion_leaves_the_clip_alone(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         recorder.record_started_video(
             profile_name="default", profile_dir=tmp_path / "pd", request=_t2v(), started=_started()
@@ -1415,11 +1415,11 @@ def test_a_start_recorded_after_completion_leaves_the_clip_alone(tmp_path: Path)
 
 
 def test_a_video_into_an_existing_project_keeps_its_title(tmp_path: Path) -> None:
-    """#1022: ``record_started_video`` always passes ``"gflow-cli video"``; on a project the
+    """#1022: ``record_started_video`` always passes ``"supra video"``; on a project the
     ledger already knows, that placeholder used to replace the real title."""
-    from gflow_cli.data.models import ProjectRecord
+    from supra.data.models import ProjectRecord
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
         repo.upsert_profile("default", tmp_path / "profile_default")
@@ -1429,7 +1429,7 @@ def test_a_video_into_an_existing_project_keeps_its_title(tmp_path: Path) -> Non
                 profile_name="default",
                 flow_project_id="flow-project-1",
                 title="my-project",
-                source="gflow-cli",
+                source="supra",
             )
         )
         recorder.record_started_video(
@@ -1441,7 +1441,7 @@ def test_a_video_into_an_existing_project_keeps_its_title(tmp_path: Path) -> Non
 
         project = repo.get_project("default", "flow-project-1")
         assert project is not None
-        assert (project.title, project.source) == ("my-project", "gflow-cli")
+        assert (project.title, project.source) == ("my-project", "supra")
 
 
 def test_an_in_place_extend_marks_stale_local_copy_and_records_new_download(tmp_path: Path) -> None:
@@ -1451,8 +1451,8 @@ def test_an_in_place_extend_marks_stale_local_copy_and_records_new_download(tmp_
     download must be recorded and returned."""
     import hashlib
 
-    from gflow_cli.data.models import LocalFileRecord
-    from gflow_cli.data.repository import verified_local_path
+    from supra.data.models import LocalFileRecord
+    from supra.data.repository import verified_local_path
 
     pre_file = tmp_path / "pre_extend.mp4"
     pre_file.write_bytes(b"original-7s-video")
@@ -1460,7 +1460,7 @@ def test_an_in_place_extend_marks_stale_local_copy_and_records_new_download(tmp_
     new_file.write_bytes(b"grown-11s-extended-video")
     real_old_sha = hashlib.sha256(b"original-7s-video").hexdigest()
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = _catalog_with_source(store, tmp_path)
         repo.upsert_local_file(
             LocalFileRecord(
@@ -1515,13 +1515,13 @@ def test_record_completed_video_leaves_started_extend_completed_with_local_file(
     """#1299 Item 1: a successful Veo-key extend returning a new media id must leave its
     catalog row completed (MEDIA_GENERATION_STATUS_SUCCESSFUL) rather than pending, and
     record the downloaded file in local_files."""
-    from gflow_cli.api.video_extend import ExtendStarted
-    from gflow_cli.data.repository import verified_local_path
+    from supra.api.video_extend import ExtendStarted
+    from supra.data.repository import verified_local_path
 
     out_file = tmp_path / "extended_seg.mp4"
     out_file.write_bytes(b"new-extension-segment")
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
         recorder.record_started_extend(
@@ -1578,17 +1578,17 @@ def test_record_extended_in_place_with_cloud_target(
 ) -> None:
     """#1299 Item 1: an in-place extend saved to cloud storage must record its cloud provider
     and cloud URI in local_files rather than treating it as a local file with path 'gs://...'."""
-    from gflow_cli.storage import CloudStorageInfo
+    from supra.storage import CloudStorageInfo
 
     cloud_target = tmp_path / "gs_bucket_clip.mp4"
     cloud_info = CloudStorageInfo(provider="gcs", uri="gs://my-bucket/extended.mp4")
 
     monkeypatch.setattr(
-        "gflow_cli.storage.cloud_info_from_path",
+        "supra.storage.cloud_info_from_path",
         lambda p: cloud_info if p == cloud_target else None,
     )
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = _catalog_with_source(store, tmp_path)
         recorder = OperationRecorder(repo, prompt_mode="store")
         recorder.record_extended_in_place(
@@ -1611,9 +1611,9 @@ def test_in_place_extend_keeps_doctor_clean_and_supersedes_stale_copy(tmp_path: 
     reports no sha256_null finding, and verified_local_path returns only the new file."""
     import hashlib
 
-    from gflow_cli.data.models import LocalFileRecord
-    from gflow_cli.data.repository import verified_local_path
-    from gflow_cli.services.doctor import _check_sha256_null
+    from supra.data.models import LocalFileRecord
+    from supra.data.repository import verified_local_path
+    from supra.services.doctor import _check_sha256_null
 
     pre_file = tmp_path / "pre.mp4"
     pre_file.write_bytes(b"initial-segment")
@@ -1622,7 +1622,7 @@ def test_in_place_extend_keeps_doctor_clean_and_supersedes_stale_copy(tmp_path: 
     new_file = tmp_path / "grown.mp4"
     new_file.write_bytes(b"grown-segment-data")
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = _catalog_with_source(store, tmp_path)
         repo.upsert_local_file(
             LocalFileRecord(
@@ -1654,7 +1654,7 @@ def test_in_place_extend_keeps_doctor_clean_and_supersedes_stale_copy(tmp_path: 
         assert stale["sha256"] == pre_sha
         assert stale["superseded_at"] is not None
 
-        # ...but no lookup reader sees it: `gflow data media`, MCP task results and the
+        # ...but no lookup reader sees it: `supra data media`, MCP task results and the
         # resolvers all read AssetLookup.local_files, so the current file is the only copy.
         asset = repo.get_asset_by_flow_media_id("p", _EXT_MEDIA)
         assert asset is not None
@@ -1665,14 +1665,14 @@ def test_in_place_extend_keeps_doctor_clean_and_supersedes_stale_copy(tmp_path: 
 def test_a_separate_clip_extend_records_its_run_path(tmp_path: Path) -> None:
     """#1554: the new clip's row exists from submit (pending), so completion takes the
     status-only branch; it must still record the browser the run used, which MCP reports."""
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.transports.migrated_extend import ExtendOutcome
-    from gflow_cli.api.video_extend import ExtendStarted
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.migrated_extend import ExtendOutcome
+    from supra.api.video_extend import ExtendStarted
 
     new = "37930141-ee54-4fe2-9f60-9eb959ca11ff"
     out = tmp_path / "x.mp4"
     out.write_bytes(b"\x00\x00\x00\x18ftypmp42")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(_catalog_with_source(store, tmp_path), prompt_mode="store")
         recorder.record_started_extend(
             profile_name="p",

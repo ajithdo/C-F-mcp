@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import inspect
 
-from gflow_cli.data.recorder import OperationRecorder
+from supra.data.recorder import OperationRecorder
 
 
 def test_open_is_a_classmethod_defined_on_operation_recorder() -> None:

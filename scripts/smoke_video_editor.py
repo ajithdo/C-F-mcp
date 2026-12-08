@@ -12,7 +12,7 @@ T2V step. Requires a live Flow account.
 Usage::
 
     uv run python scripts/smoke_video_editor.py \\
-        --profile-dir ~/gflow-video-spike \\
+        --profile-dir ~/supra-video-spike \\
         --prompt "a calm forest at dawn, cinematic"
 """
 
@@ -804,7 +804,7 @@ async def run(profile_dir: Path, prompt_text: str, out_dir: Path) -> None:
     """Drive the spike using Playwright's persistent context (Worker pattern)."""
     log.info("launching_persistent_context", profile_dir=str(profile_dir))
     async with async_playwright() as pw:
-        from gflow_cli.browser_manager import channel_for_profile
+        from supra.browser_manager import channel_for_profile
 
         channel = channel_for_profile(profile_dir)
         context = await pw.chromium.launch_persistent_context(
@@ -833,8 +833,8 @@ def main() -> None:
     parser.add_argument(
         "--profile-dir",
         type=Path,
-        default=Path.home() / "gflow-video-spike",
-        help="Playwright Chromium user-data-dir (default: $HOME/gflow-video-spike)",
+        default=Path.home() / "supra-video-spike",
+        help="Playwright Chromium user-data-dir (default: $HOME/supra-video-spike)",
     )
     parser.add_argument(
         "--prompt",
@@ -855,15 +855,15 @@ def main() -> None:
     # HARDENING — real-Chrome auth is mandatory. The spike drives Google's Flow
     # UI; automated / bundled-Chromium browsers are rejected by Google sign-in
     # (the "G12 block"). channel_for_profile() returns "chrome" only for a
-    # profile authenticated via `gflow auth login --browser chrome`.
-    from gflow_cli.browser_manager import channel_for_profile
+    # profile authenticated via `supra auth login --browser chrome`.
+    from supra.browser_manager import channel_for_profile
 
     if channel_for_profile(args.profile_dir) != "chrome":
         raise SystemExit(
             f"ERROR: profile is not Chrome-strategy authenticated: {args.profile_dir}\n"
             "The spike drives Google's Flow UI and is rejected by Google sign-in\n"
             "unless it runs in real Chrome with a complete session. Authenticate first:\n"
-            "  uv run gflow auth login --profile <name> --browser chrome\n"
+            "  uv run supra auth login --profile <name> --browser chrome\n"
             "then pass that profile's dir to --profile-dir."
         )
     args.profile_dir.mkdir(parents=True, exist_ok=True)

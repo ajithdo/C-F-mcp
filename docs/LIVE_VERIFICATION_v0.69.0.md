@@ -7,8 +7,8 @@
 
 **Headline feature:** image-to-video from a **local start frame** on Flow's migrated
 `flow.google.com` host ([#639](https://github.com/ffroliva/gflow-cli/issues/639), slice 1) —
-`gflow video i2v --initial-frame <file> --project <id>` served by the migrated composer
-(`src/gflow_cli/api/transports/migrated_composer.py`). Recon:
+`supra video i2v --initial-frame <file> --project <id>` served by the migrated composer
+(`src/supra/api/transports/migrated_composer.py`). Recon:
 `docs/superpowers/spikes/2026-09-05-migrated-frames-attach.md`. The plan and scenarios were
 consolidated into `docs/superpowers/memory/migrated-host-driver-wire-lessons.md` at release.
 
@@ -27,7 +27,7 @@ any submit — the probe upload stays in the project's library, like any upload)
 | 1b | flagged, en-GB (`ffroliva`, same project) | same test after the council fixes (`e2e_auth`, $0) | as run 1, plus the #125 model default | **PASS** | 17.5 s | `migrated.i2v_model_defaulted model=veo_3_1_lite` → `migrated.model_already_selected model="Veo 3.1 - Lite"`, then `frame_uploaded`/`frame_bound` on `6406df81…` |
 | 2 | flagged, en-GB (`ffroliva`, same project) | `…::test_e2e_i2v_from_a_local_start_frame_runs_on_flow_google_com` (`e2e_video`, bills one clip) | full `transport.generate_video` with a 256×256 probe PNG, no `--duration` | **PASS** | 61.0 s | `77291283-….mp4`, `ftypisom`, **777,004 B** |
 | 3 | **flagged, pt** (`denon82`, project `f7ed2765…`, 32 videos) | `…::test_e2e_start_frame_uploads_and_binds_on_the_migrated_host` (`e2e_auth`, $0) | as run 1 | **PASS** (on the third attempt — see below) | 16.0 s | media id from `maseQ`, chip bound |
-| 4 | **flagged, pt** (`denon82`, same project) | **`gflow video i2v --initial-frame tmp/…/orange-sphere.png "…" --project <id> --profile denon82 --aspect 16:9 --json --out-dir tmp/…`** | the user command | **0** | **64 s** | `f0b9378d-….mp4`, `ftypisom`, **632,755 B** (= bytes the status record reported) |
+| 4 | **flagged, pt** (`denon82`, same project) | **`supra video i2v --initial-frame tmp/…/orange-sphere.png "…" --project <id> --profile denon82 --aspect 16:9 --json --out-dir tmp/…`** | the user command | **0** | **64 s** | `f0b9378d-….mp4`, `ftypisom`, **632,755 B** (= bytes the status record reported) |
 
 Run 4 is the locale-invariance proof for the new stages: on a `lang=pt` editor the
 toolbar `add` ligature, the `upload` menu ligature, the `flow-prompt-box` chips, the
@@ -60,7 +60,7 @@ found by `input[type=text]` inside the picker, never by its translated `aria-lab
 3. **Size:** 632,755 B, byte-exact with the size the status record reported (run 2: 777,004 B).
 4. **structlog:** the timeline above; the `--json` envelope on stdout reports
    `MEDIA_GENERATION_STATUS_SUCCESSFUL`, `"mode": "i2v"`, `"model": "veo_3_1_lite"`.
-5. **Catalog:** `gflow data media f0b9378d-… --profile denon82` → project `f7ed2765-…`,
+5. **Catalog:** `supra data media f0b9378d-… --profile denon82` → project `f7ed2765-…`,
    kind `video`, the local path — the `VideoStarted` callback reached the recorder through
    the unchanged transport contract.
 
@@ -122,7 +122,7 @@ finding.
 
 ## Also shipped in v0.69.0
 
-### Flow credit balance — `gflow credits user` / `list`, `gflow_get_credits` ([#671](https://github.com/ffroliva/gflow-cli/pull/671))
+### Flow credit balance — `supra credits user` / `list`, `supra_get_credits` ([#671](https://github.com/ffroliva/gflow-cli/pull/671))
 
 **Run by this session, 2026-09-06, on the maintainer machine.** $0 — the endpoint is a
 read-only GET. This is the feature's whole premise (a browser-free HTTP path), and the
@@ -131,8 +131,8 @@ rather than accepted.
 
 | # | Profile | Entrypoint | Exit | Output |
 |---|---|---|---|---|
-| 5 | `ffroliva` (flagged, en-GB) | **`gflow credits user --json`** — the user command | **0** | `credits.http_fast_path_succeeded status_code=200`, keys `credits, serviceTier, sku, subscriptionCredits, userPaygateTier`, `unknown_key_count=0`; **875** credits, `G1_TIER1`, **no browser launched** |
-| 6 | all 9 saved profiles | **`gflow credits list`** — human-readable table | **0** | 3 profiles read over HTTP (875 / 641 / 50), 6 stale ones degraded per-row with their reason; `Total credits: 1566` — partial-result aggregation holds |
+| 5 | `ffroliva` (flagged, en-GB) | **`supra credits user --json`** — the user command | **0** | `credits.http_fast_path_succeeded status_code=200`, keys `credits, serviceTier, sku, subscriptionCredits, userPaygateTier`, `unknown_key_count=0`; **875** credits, `G1_TIER1`, **no browser launched** |
+| 6 | all 9 saved profiles | **`supra credits list`** — human-readable table | **0** | 3 profiles read over HTTP (875 / 641 / 50), 6 stale ones degraded per-row with their reason; `Total credits: 1566` — partial-result aggregation holds |
 | 7 | `ffroliva` | `tests/e2e/test_credits_e2e.py` (`e2e_auth`, $0) | **PASS** in 1.48 s | patches the Playwright cookie fallback to fail immediately, so passing *is* the browser-free proof rather than an assertion about one |
 
 Five-layer read: (1) one JSON object per profile; (2) n/a — no media; (3) shape asserted by
@@ -174,7 +174,7 @@ something**. They are the reason AGENTS.md now carries § The Iron Law.
 
 **MCP twin of the credits path — VERIFIED.** `tests/e2e/test_credits_mcp_e2e.py`,
 `e2e_auth`, $0, **3 passed in 58.15 s** against live Flow on `ffroliva`. It drives
-`gflow_get_credits` itself — not the shared service — over a real profile: a live balance
+`supra_get_credits` itself — not the shared service — over a real profile: a live balance
 for one profile with the full key contract asserted, `all_profiles=True` preserving partial
 results across 9 saved profiles with every failed row carrying a reason, and an unknown
 profile returning a structured refusal rather than raising across the tool boundary. The

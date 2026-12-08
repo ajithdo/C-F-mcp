@@ -34,10 +34,10 @@ from typing import Any
 from _spike_common import build_client, resolve_profile_dir
 from spike_1355_credit_quote import OUT_ROOT, credits, dom_quotes, is_billed, verified_session
 
-from gflow_cli.api.transports._mc_common import MIGRATED_ROOT_URL
-from gflow_cli.api.transports._mc_settings_pane import SettingsPaneMixin
-from gflow_cli.api.transports.batchexecute import parse_frames
-from gflow_cli.api.video import GenerateVideoRequest, VideoModel
+from supra.api.transports._mc_common import MIGRATED_ROOT_URL
+from supra.api.transports._mc_settings_pane import SettingsPaneMixin
+from supra.api.transports.batchexecute import parse_frames
+from supra.api.video import GenerateVideoRequest, VideoModel
 
 FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "flow_credit_quotes.json"
 

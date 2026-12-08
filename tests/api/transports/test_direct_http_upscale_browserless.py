@@ -15,15 +15,15 @@ from typing import Any
 import httpx
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
-from gflow_cli.api.transports.direct_http._upscale import (
+from supra.api import flow_wire
+from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
+from supra.api.transports.direct_http._upscale import (
     UpscaleSource,
     browserless_upscale,
     listed_source_row,
 )
-from gflow_cli.api.transports.frame_builder import build_rpc_body
-from gflow_cli.errors import RateLimitError
+from supra.api.transports.frame_builder import build_rpc_body
+from supra.errors import RateLimitError
 from tests.api.transports.test_direct_http_upscale import (
     _GIF,
     _MP4_360,

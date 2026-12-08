@@ -1,6 +1,6 @@
 # `plugins/` — generated plugin payloads
 
-**Do not hand-edit anything under `plugins/gflow/skills/`.** Those files are generated from the
+**Do not hand-edit anything under `plugins/supra/skills/`.** Those files are generated from the
 canonical `skills/<name>/SKILL.md` tree by:
 
 ```bash
@@ -26,7 +26,7 @@ and the generator plus the `--check` gate is how that purpose is met here.
 just wants to drive Google Flow is noise at best and misdirection at worst: an agent that reads
 `release/SKILL.md` will happily try to cut a release of someone else's project.
 
-So the plugin ships exactly `gflow-cli` and `video-production`. The generator's `SHIPPED` tuple is
+So the plugin ships exactly `supra` and `video-production`. The generator's `SHIPPED` tuple is
 the single place that decision lives, and `--check` fails on any directory under the plugin that
 it did not put there — including an empty one left behind by a rename.
 
@@ -34,7 +34,7 @@ it did not put there — including an empty one left behind by a rename.
 
 Only links that climb out of the repo. `](../../KNOWN_ISSUES.md)` resolves inside the repo and
 points at nothing inside an installed plugin, so it becomes an absolute GitHub URL. Links within a
-skill (`](composition.md)`) and between the two shipped skills (`](../gflow-cli/SKILL.md)` ) still
+skill (`](composition.md)`) and between the two shipped skills (`](../supra/SKILL.md)` ) still
 resolve under the plugin's own layout and are left exactly as they are.
 
 ## The other two channels

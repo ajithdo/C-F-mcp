@@ -14,11 +14,11 @@ record it returns loses its ``video_url``, so ``MigratedComposer.clip_bytes`` ta
 ``read_clip`` themselves run unchanged; ``_await_signed_record`` is wrapped only to read
 the workflow id of the version it hands back.
 
-**Cost.** One billed extend (opt in with ``GFLOW_CLI_E2E_RUN_VIDEO=1``). The source clip is
-downloaded first with ``gflow data download`` (free) for its size.
+**Cost.** One billed extend (opt in with ``SUPRA_CLI_E2E_RUN_VIDEO=1``). The source clip is
+downloaded first with ``supra data download`` (free) for its size.
 
 Run with:
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_RUN_VIDEO=1 uv run pytest -m e2e_video \
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_RUN_VIDEO=1 uv run pytest -m e2e_video \
         -o faulthandler_timeout=0 tests/e2e/test_extend_download_current_version_bdd.py -v
 """
 
@@ -35,11 +35,11 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.transports import migrated_recover
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.store import DataStore
+from supra.api.transports import migrated_recover
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.cli import main
+from supra.config import get_settings, reset_settings
+from supra.data.store import DataStore
 
 if TYPE_CHECKING:
     from tests.e2e._redacted_env import RedactedEnv
@@ -66,15 +66,15 @@ def world(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> dict[str, Any]:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend Veo credits on this e2e")
-    del e2e_profile_dir  # selects the real authenticated gflow home
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", e2e_env["GFLOW_CLI_OUTPUT_DIR"])
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend Veo credits on this e2e")
+    del e2e_profile_dir  # selects the real authenticated supra home
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", e2e_env["SUPRA_CLI_OUTPUT_DIR"])
     # The source clip and its project live in the real catalog; download and extend read it.
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(_REAL_DB_PATH))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(_REAL_DB_PATH))
     reset_settings()
     return {
-        "profile": e2e_env["GFLOW_CLI_PROFILE"],
+        "profile": e2e_env["SUPRA_CLI_PROFILE"],
         "db": _REAL_DB_PATH,
         "tmp": tmp_path,
         "reported": [],  # workflow ids of the records the extend run finished with
@@ -118,7 +118,7 @@ def _source(world: dict[str, Any]) -> None:
     world["source_bytes"] = Path(source["path"]).stat().st_size
 
 
-@when('"gflow video extend" runs with Flow\'s finished reply stripped of its video URL')
+@when('"supra video extend" runs with Flow\'s finished reply stripped of its video URL')
 def _extend(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     real_observe = MigratedComposer.submit_and_observe
     real_await = migrated_recover._await_signed_record  # pyright: ignore[reportPrivateUsage]

@@ -78,8 +78,8 @@ Use a full release only when the same release line is ready for general use:
 PyPI treats `0.4.0a2` as a prerelease version. Users can install it explicitly:
 
 ```bash
-uvx --from "gflow-cli==0.4.0a2" gflow --help
-python -m pip install --pre gflow-cli
+uvx --from "supra @ git+https://github.com/ajithdo/C-F-mcp@v0.4.0a2" supra --help
+python -m pip install --pre git+https://github.com/ajithdo/C-F-mcp
 ```
 
 ## Release Checklist
@@ -94,7 +94,7 @@ python -m pip install --pre gflow-cli
    git branch --show-current
    git rev-list HEAD..origin/main
    ```
-3. Run quality gates (`/gflow:check` — the same twelve commands AGENTS.md lists):
+3. Run quality gates (`/supra:check` — the same twelve commands AGENTS.md lists):
    ```bash
    uv run python scripts/ci/check_repo_hygiene.py
    uv run python scripts/ci/check_size.py
@@ -107,7 +107,7 @@ python -m pip install --pre gflow-cli
    uv run ruff check src tests
    uv run ruff format --check src tests
    uv run pyright src
-   uv run python -m pytest -q --cov=gflow_cli
+   uv run python -m pytest -q --cov=supra
    ```
 4. **Live-verify the release's user-facing features and record the evidence.**
    **Required gate — do not skip.** Exercise each new/changed user-facing feature
@@ -127,16 +127,16 @@ python -m pip install --pre gflow-cli
 6. Update the version in:
    - `pyproject.toml`
    - `.codex-plugin/plugin.json`
-   - `plugins/gflow/.claude-plugin/plugin.json` (the Claude Code plugin a user installs;
+   - `plugins/supra/.claude-plugin/plugin.json` (the Claude Code plugin a user installs;
      `tests/test_plugin_manifests.py::test_plugin_version_tracks_pyproject` fails if it lags)
-   - `src/gflow_cli/__init__.py`
+   - `src/supra/__init__.py`
    - `uv.lock` (run `uv lock` — the editable package version is pinned there)
    - any tests that assert the package version
 7. Move user-visible changes from `CHANGELOG.md` `[Unreleased]` into a dated
    release section.
 8. Commit the release prep:
    ```bash
-   git add pyproject.toml .codex-plugin/plugin.json plugins/gflow/.claude-plugin/plugin.json src/gflow_cli/__init__.py uv.lock CHANGELOG.md tests docs
+   git add pyproject.toml .codex-plugin/plugin.json plugins/supra/.claude-plugin/plugin.json src/supra/__init__.py uv.lock CHANGELOG.md tests docs
    git commit -m "chore(release): vX.Y.Z"
    ```
 9. Tag and push. **Must be a signed annotated tag** (`-s`) — `.github/workflows/release.yml` rejects unsigned or lightweight tags. Requires a GPG or SSH signing key registered with your GitHub account.
@@ -146,10 +146,10 @@ python -m pip install --pre gflow-cli
    git push origin vX.Y.Z
    ```
 10. Watch the release workflow:
-    <https://github.com/ffroliva/gflow-cli/actions/workflows/release.yml>
+    <https://github.com/ajithdo/C-F-mcp/actions/workflows/release.yml>
 11. Confirm the new version appears on:
-    - <https://pypi.org/project/gflow-cli/>
-    - <https://github.com/ffroliva/gflow-cli/releases>
+    - <https://github.com/ajithdo/C-F-mcp>
+    - <https://github.com/ajithdo/C-F-mcp/releases>
 
 ## Known Historical Quirk
 
@@ -164,7 +164,7 @@ browser sessions, and may spend Flow credits. The default pytest configuration
 excludes both markers, so the release smoke gate mirrors CI:
 
 ```bash
-uv run python -m pytest -q --cov=gflow_cli
+uv run python -m pytest -q --cov=supra
 ```
 
 When running through an MCP/context sandbox, coverage instrumentation can exceed

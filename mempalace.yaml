@@ -1,4 +1,4 @@
-wing: gflow-cli
+wing: supra
 
 rooms:
   - name: architecture
@@ -52,7 +52,7 @@ rooms:
 
 # Source code and machine data are deliberately NOT mined.
 #   * Code is already in the repo at full fidelity and greppable; chunking it
-#     yields function bodies severed from their call sites. gflow-cli: .py alone
+#     yields function bodies severed from their call sites. supra: .py alone
 #     was 12,797 of 19,951 drawers (64%).
 #   * Generated data is not knowledge. In a second repo mined with this tool,
 #     .json was 20,296 drawers (40%), of which ONE embeddings cache accounted for

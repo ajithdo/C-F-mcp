@@ -30,9 +30,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from gflow_cli.api.image import GenerateImageRequest, Model
-from gflow_cli.api.transports import make_transport
-from gflow_cli.errors import TransportTimeoutError
+from supra.api.image import GenerateImageRequest, Model
+from supra.api.transports import make_transport
+from supra.errors import TransportTimeoutError
 
 pytestmark = pytest.mark.integration
 
@@ -52,10 +52,10 @@ async def test_transport_raises_timeout_error_when_io_hangs(
 
     No real Flow auth is required — all I/O is patched.
     """
-    from gflow_cli.api.transports._fingerprint import BrowserFingerprint
+    from supra.api.transports._fingerprint import BrowserFingerprint
 
     monkeypatch.setattr(
-        f"gflow_cli.api.transports.experimental.{strategy}.PER_CALL_TIMEOUT_S", _BUDGET_S
+        f"supra.api.transports.experimental.{strategy}.PER_CALL_TIMEOUT_S", _BUDGET_S
     )
     transport = make_transport(strategy)
 
@@ -76,7 +76,7 @@ async def test_transport_raises_timeout_error_when_io_hangs(
         # BearerTransport calls self._http_post(...) after checking self._cached.
         # Build a valid in-memory credential so the proactive-refresh path is
         # skipped, then replace the HTTP send with the hang.
-        from gflow_cli.api.transports.experimental.bearer import _CachedAuth
+        from supra.api.transports.experimental.bearer import _CachedAuth
 
         transport._cached = _CachedAuth(  # type: ignore[attr-defined]
             token="fake-bearer-for-timeout-test",  # NOSONAR

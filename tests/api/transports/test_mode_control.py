@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.api.transports import mode_control as mc
+from supra.api.transports import mode_control as mc
 
 
 class _FakeLocator:

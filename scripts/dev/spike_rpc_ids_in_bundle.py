@@ -36,15 +36,15 @@ import httpx
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from gflow_cli.auth.cookies import get_cookies_path  # noqa: E402
-from gflow_cli.paths import default_home, profile_subdir  # noqa: E402
+from supra.auth.cookies import get_cookies_path  # noqa: E402
+from supra.paths import default_home, profile_subdir  # noqa: E402
 
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"
 )
 SHELL = "https://flow.google.com/"
-# Every id gflow's code names (src/gflow_cli/api/transports) plus nzlxg from the #1192 spike.
+# Every id supra's code names (src/supra/api/transports) plus nzlxg from the #1192 spike.
 KNOWN = (
     "YhhmEf eb1hJf MZZa6b nprQif ogiZ0b fZytfe jwpduf as29s Zzl0ze "
     "jHPbke o8DA4 rqZuUc SPrCad p0UkFb maseQ uwAyfb nzlxg"
@@ -179,7 +179,7 @@ async def page_arm(profile: str, wait_s: float = 20.0) -> dict:
     sys.path.insert(0, str(ROOT / "scripts" / "dev"))
     from _spike_common import build_client, resolve_profile_dir  # noqa: PLC0415
 
-    db = default_home() / "gflow.db"
+    db = default_home() / "supra.db"
     con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
     pid, mid = con.execute(
         "select flow_project_id, flow_media_id from assets where profile_name=? and kind='video'"

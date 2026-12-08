@@ -1,4 +1,4 @@
-"""Live E2E tests for project naming, dual-side sync, and gflow project subcommands (#381).
+"""Live E2E tests for project naming, dual-side sync, and supra project subcommands (#381).
 
 These tests CODIFY the formal Statement of Done for Project Naming & Dual-Side Sync:
 1. Creating a project with custom title updates Google Flow tRPC API and local catalog.
@@ -16,32 +16,32 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli._cli_helpers import slugify_project_name
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.cli import main
-from gflow_cli.data.models import ProjectRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra._cli_helpers import slugify_project_name
+from supra.api.client import FlowApiClient
+from supra.cli import main
+from supra.data.models import ProjectRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_data]
 
 
 def test_slugify_project_name_e2e() -> None:
     """Verify prompt slugging produces clean, safe titles for Google Flow."""
-    slug = slugify_project_name("A verdant plant shop story scene 015", prefix="gflow-t2i")
+    slug = slugify_project_name("A verdant plant shop story scene 015", prefix="supra-t2i")
     assert slug == "a-verdant-plant-shop-story-scene-015"
     assert len(slug) <= 40
 
-    fallback = slugify_project_name("", prefix="gflow-t2i")
-    assert fallback == "gflow-t2i-project"
+    fallback = slugify_project_name("", prefix="supra-t2i")
+    assert fallback == "supra-t2i-project"
 
 
 def test_project_creation_and_rename_dual_side_e2e(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Verify project creation and dual-side rename state update across repository and client."""
-    db_file = tmp_path / "gflow_e2e.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_file))
+    db_file = tmp_path / "supra_e2e.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_file))
 
     profile_name = "e2e_test_profile"
     project_id = f"flow-proj-{uuid.uuid4().hex[:8]}"
@@ -76,9 +76,9 @@ def test_project_creation_and_rename_dual_side_e2e(
 
 
 def test_project_cli_subcommands_e2e(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify gflow project list / show / rename CLI surface end-to-end."""
-    db_file = tmp_path / "gflow_cli_e2e.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_file))
+    """Verify supra project list / show / rename CLI surface end-to-end."""
+    db_file = tmp_path / "supra_cli_e2e.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_file))
 
     runner = CliRunner()
     project_id = f"flow-proj-{uuid.uuid4().hex[:8]}"
@@ -97,29 +97,29 @@ def test_project_cli_subcommands_e2e(tmp_path: Path, monkeypatch: pytest.MonkeyP
             )
         )
 
-    # 1. gflow project list
+    # 1. supra project list
     res_list = runner.invoke(main, ["project", "list", "--json"])
     assert res_list.exit_code == 0
     assert project_id in res_list.output
     assert title in res_list.output
 
-    # 2. gflow project show
+    # 2. supra project show
     res_show = runner.invoke(main, ["project", "show", project_id, "--json"])
     assert res_show.exit_code == 0
     show_data = json.loads(res_show.output)
     assert show_data["project"]["flow_project_id"] == project_id
     assert show_data["project"]["title"] == title
 
-    # 3. gflow project rename
+    # 3. supra project rename
     new_title = "Updated CLI Title"
     mock_client = AsyncMock()
     mock_client.rename_project.return_value = {"result": {"data": {"json": {}}}}
     mock_client.__aenter__.return_value = mock_client
 
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=mock_client),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=tmp_path / "profile"),
+        patch("supra.cli_project.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=tmp_path / "profile"),
     ):
         res_rename = runner.invoke(main, ["project", "rename", project_id, new_title, "--json"])
         assert res_rename.exit_code == 0, res_rename.output
@@ -138,10 +138,10 @@ async def test_project_creation_and_rename_live_browser_e2e(
     Launches Playwright Chromium on an isolated profile directory and executes
     live tRPC calls against Google Flow.
     """
-    from gflow_cli.errors import AuthExpiredError, AuthMissingError
+    from supra.errors import AuthExpiredError, AuthMissingError
 
-    db_file = tmp_path / "gflow_live_browser.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_file))
+    db_file = tmp_path / "supra_live_browser.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_file))
 
     initial_title = f"Live Browser Project {uuid.uuid4().hex[:6]}"
     renamed_title = f"Renamed Live Browser {uuid.uuid4().hex[:6]}"

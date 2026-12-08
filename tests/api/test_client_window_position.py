@@ -1,4 +1,4 @@
-"""GFLOW_CLI_BROWSER_WINDOW_POSITION places the headed generation window (#923).
+"""SUPRA_CLI_BROWSER_WINDOW_POSITION places the headed generation window (#923).
 
 Off-screen by default so a generation run does not cover the user's desktop; any
 ``X,Y`` places it somewhere visible; empty restores Chrome's own placement.
@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.config import Settings
+from supra.api.client import FlowApiClient
+from supra.config import Settings
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -28,12 +28,12 @@ def test_default_is_off_screen(tmp_path: Path) -> None:
 
 
 def test_env_places_window_where_asked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_WINDOW_POSITION", "100,100")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_WINDOW_POSITION", "100,100")
     assert _position_args(tmp_path, Settings()) == ["--window-position=100,100"]
 
 
 def test_empty_restores_chrome_placement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_WINDOW_POSITION", "")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_WINDOW_POSITION", "")
     assert _position_args(tmp_path, Settings()) == []
 
 

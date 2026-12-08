@@ -1,6 +1,6 @@
-# gflow-cli — Demos
+# supra — Demos
 
-A gallery of `gflow` in action. Every clip is a **real recording** — the browser is an OBS window-capture of a live Google Flow run, the terminal is rendered to match the real CLI output. More demos land here as they're produced, so the main [README](../README.md) stays lean.
+A gallery of `supra` in action. Every clip is a **real recording** — the browser is an OBS window-capture of a live Google Flow run, the terminal is rendered to match the real CLI output. More demos land here as they're produced, so the main [README](../README.md) stays lean.
 
 <table>
 <tr>
@@ -8,13 +8,13 @@ A gallery of `gflow` in action. Every clip is a **real recording** — the brows
 
 ### Terminal → image
 
-<img src="assets/example-run.gif" alt="gflow image t2i — single prompt, streaming output, PNG on disk" width="100%">
+<img src="assets/example-run.gif" alt="supra image t2i — single prompt, streaming output, PNG on disk" width="100%">
 
 ```bash
-gflow image t2i "…" --aspect 9:16
+supra image t2i "…" --aspect 9:16
 ```
 
-A single text-to-image run: the command, gflow's streaming `structlog` output, and the PNG landing on disk. The most accessible "first win".
+A single text-to-image run: the command, supra's streaming `structlog` output, and the PNG landing on disk. The most accessible "first win".
 
 **Format:** 9:16 · terminal-only screen capture.
 
@@ -23,10 +23,10 @@ A single text-to-image run: the command, gflow's streaming `structlog` output, a
 
 ### Split-screen — command + Flow together
 
-<img src="assets/demo-split-pf.gif" alt="gflow split-screen — type the command, watch Flow generate" width="100%">
+<img src="assets/demo-split-pf.gif" alt="supra split-screen — type the command, watch Flow generate" width="100%">
 
 ```bash
-gflow image t2i "a serene mountain lake at dawn"
+supra image t2i "a serene mountain lake at dawn"
 ```
 
 Prompt-first split-screen: the command is typed on a full terminal, **then** the Flow browser slides in — you watch the prompt populate Flow's input, Imagen generate, and the image resolve. Terminal + browser in one frame.
@@ -44,4 +44,4 @@ The split-screen demo is rendered from one clean master into several social form
 ## Reproduce
 
 - **Terminal → image:** [`scripts/record_demo.ps1`](../scripts/record_demo.ps1) (Windows + OBS + ffmpeg + gifski).
-- **Split-screen:** rendered with [Remotion](https://www.remotion.dev/) in the companion repo [`gflow-cli-remotion`](https://github.com/ffroliva/gflow-cli-remotion), composing the rendered terminal over a clean OBS window-capture master.
+- **Split-screen:** rendered with [Remotion](https://www.remotion.dev/) in the companion repo [`supra-remotion`](https://github.com/ajithdo/C-F-mcp-remotion), composing the rendered terminal over a clean OBS window-capture master.

@@ -1,4 +1,4 @@
-r"""Are manifest ``ref`` / ``reference_entity`` fields applied by `gflow image batch`? (#913)
+r"""Are manifest ``ref`` / ``reference_entity`` fields applied by `supra image batch`? (#913)
 
 Cost: 4 images of daily quota (zero Veo credits). Drives the real CLI on a live profile.
 
@@ -7,11 +7,11 @@ Static reading (develop 773f6ef9): ``parse_batch_item_dict`` accepts ``ref`` and
 neither request builder (``_to_request``, ``run_one_image_prompt``) reads either field.
 This measures the behaviour instead of inferring it.
 
-Arms (structured logs captured from stderr, ``GFLOW_CLI_LOG_FORMAT=json``):
+Arms (structured logs captured from stderr, ``SUPRA_CLI_LOG_FORMAT=json``):
 
-  control   `gflow image i2i "<p>" --ref <local.jpg>`: a reference that IS applied.
+  control   `supra image i2i "<p>" --ref <local.jpg>`: a reference that IS applied.
             Proves ``migrated.references_attached`` fires when a reference is attached.
-  batch     `gflow image batch m.json`, 3 rows:
+  batch     `supra image batch m.json`, 3 rows:
               row 0  plain prompt
               row 1  "ref": "batch:0"      (the #317 intra-batch form)
               row 2  "ref": "<local.jpg>"   (a non-batch ref: is it dropped too?)
@@ -34,7 +34,7 @@ Run 1 (2026-10-01, ci-probe, flow.google.com): control fired references_attached
 
 Added arm, registered before running it:
 
-  run       `gflow run --config c.json`, the same 3 rows (it parses rows with the same
+  run       `supra run --config c.json`, the same 3 rows (it parses rows with the same
             ``parse_batch_item_dict`` and is reachable on flow.google.com).
   run exits 0 with 3 submits and 0 references_attached
       -> both ref forms are silently dropped on the surface users can reach.
@@ -62,9 +62,9 @@ _SIGNAL = "migrated.references_attached"
 
 
 def _run(args: list[str], out_dir: Path) -> dict[str, Any]:
-    env = {**os.environ, "GFLOW_CLI_LOG_FORMAT": "json", "PYTHONUTF8": "1"}
+    env = {**os.environ, "SUPRA_CLI_LOG_FORMAT": "json", "PYTHONUTF8": "1"}
     proc = subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         env=env,
         capture_output=True,
         text=True,

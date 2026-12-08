@@ -24,10 +24,10 @@ import re
 from pathlib import Path
 from typing import Any
 
-from gflow_cli.api.transports.batchexecute import parse_frames
-from gflow_cli.api.transports.migrated_composer import LISTING_RPC, MIGRATED_PROJECT_URL
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
+from supra.api.transports.batchexecute import parse_frames
+from supra.api.transports.migrated_composer import LISTING_RPC, MIGRATED_PROJECT_URL
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
 
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 OUT = Path("scripts/dev/_spike_out/extend_1184_listing.json")

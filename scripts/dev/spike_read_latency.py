@@ -9,8 +9,8 @@ No generation, upload, create or delete. Nothing is clicked.
 
 Arms, N >= 10 each, per read:
 - browser_cold : a new FlowApiClient (Chrome start, profile lease) + page.goto + the page's own
-                 reply, read with gflow's `rpc_reply` (nzlxg: `client.get_credits()`, which is
-                 exactly what `gflow credits` runs). Clock stops when the reply arrives; client
+                 reply, read with supra's `rpc_reply` (nzlxg: `client.get_credits()`, which is
+                 exactly what `supra credits` runs). Clock stops when the reply arrives; client
                  entry and Chrome teardown are also timed apart.
 - browser_warm : one FlowApiClient, its page parked on about:blank (untimed), then goto + the
                  page's own reply. Samples under 100 ms are counted as suspect.
@@ -53,9 +53,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts" / "dev"))
 
-from gflow_cli.api.transports.batchexecute import parse_frames  # noqa: E402
-from gflow_cli.auth.cookies import get_cookies_path  # noqa: E402
-from gflow_cli.paths import default_home, profile_subdir  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames  # noqa: E402
+from supra.auth.cookies import get_cookies_path  # noqa: E402
+from supra.paths import default_home, profile_subdir  # noqa: E402
 
 ORIGIN = "https://flow.google.com"
 BE = f"{ORIGIN}/_/AiSandboxAngularFrontend/data/batchexecute"
@@ -72,7 +72,7 @@ def wiz(text: str, key: str) -> str | None:
 
 
 def catalog_clip(profile: str) -> tuple[str, str, str]:
-    db = default_home() / "gflow.db"
+    db = default_home() / "supra.db"
     con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
     return con.execute(
         "select flow_project_id, flow_media_id, flow_workflow_id from assets where profile_name=?"
@@ -195,7 +195,7 @@ def direct_arms(profile: str, specs: dict[str, dict[str, Any]], n: int) -> dict[
 
 
 async def browser_read(page: Any, rpc: str, spec: dict[str, Any]) -> None:
-    from gflow_cli.api.transports.migrated_composer import rpc_reply, read_credits  # noqa: PLC0415
+    from supra.api.transports.migrated_composer import rpc_reply, read_credits  # noqa: PLC0415
 
     if rpc == "nzlxg":
         await read_credits(page, timeout_s=60)
@@ -223,7 +223,7 @@ async def browser_arms(profile: str, specs: dict[str, dict[str, Any]], n: int) -
                 async with build_client(pdir) as client:
                     enter.append(time.perf_counter() - t)
                     if rpc == "nzlxg":
-                        await client.get_credits()  # exactly what `gflow credits` runs
+                        await client.get_credits()  # exactly what `supra credits` runs
                     else:
                         await browser_read(client._page, rpc, spec)  # noqa: SLF001
                     cold[rpc].append(time.perf_counter() - t)

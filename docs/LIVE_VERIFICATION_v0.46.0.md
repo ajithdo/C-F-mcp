@@ -7,7 +7,7 @@
 
 ## Why this release needs live verification
 
-The whole point of #387 is that gflow now talks to an **external service it does not
+The whole point of #387 is that supra now talks to an **external service it does not
 control**, chosen at runtime by the user. Offline tests inject a fake transport — which
 is precisely the seam under test — so they cannot prove the wire format is right. Two
 defects in this release were invisible to a fully green offline suite and were caught
@@ -40,12 +40,12 @@ no configurable timeout knob was added.
 
 ## 2. Five-layer ledger — real CLI, real endpoints
 
-Exercised through `gflow tools run creative-director … --json`, i.e. the production code
+Exercised through `supra tools run creative-director … --json`, i.e. the production code
 path, not a test harness.
 
 | # | Layer | Evidence |
 |---|---|---|
-| 1 | Command exits 0 | `gflow tools run creative-director "cat in space" --json` → exit 0 |
+| 1 | Command exits 0 | `supra tools run creative-director "cat in space" --json` → exit 0 |
 | 2 | Response shape | `{"name","original","expanded","was_expanded"}`, `was_expanded: true` |
 | 3 | Content actually rewritten | 12-char input → 1096-char output; `original_len=12 expanded_len=1096` in the structlog event |
 | 4 | structlog invariants | `prompt_expander_endpoint host=127.0.0.1:3001` (audit trail), then `prompt_expanded model=gemini-2.5-flash` |
@@ -58,7 +58,7 @@ path, not a test harness.
 | gateway + key + model | rewritten | `was_expanded: true`, host `127.0.0.1:3001` |
 | gateway + key, **no model** (gateway chooses) | rewritten | `was_expanded: true` |
 | **key only** (default Google endpoint) | rewritten | `was_expanded: true`, host `generativelanguage.googleapis.com` |
-| removed `GFLOW_CLI_GEMINI_API_KEY` only | loud warning + no-op | stderr warning emitted; `prompt_expander_not_configured`; `was_expanded: false` |
+| removed `SUPRA_CLI_GEMINI_API_KEY` only | loud warning + no-op | stderr warning emitted; `prompt_expander_not_configured`; `was_expanded: false` |
 | nothing configured | silent no-op, **no network call** | `prompt_expander_not_configured`; `was_expanded: false`; no endpoint log |
 
 The fourth row is the one that matters for a breaking change: because the prompt tools
@@ -103,7 +103,7 @@ Both were found with 2849 offline tests passing.
    handler list.
 
 A third was found while running the release gates: `tests/e2e/test_tools_e2e.py` gated on
-the removed `GFLOW_CLI_GEMINI_API_KEY`, so it would have skipped forever while appearing
+the removed `SUPRA_CLI_GEMINI_API_KEY`, so it would have skipped forever while appearing
 healthy.
 
 ---

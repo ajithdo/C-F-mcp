@@ -1,4 +1,4 @@
-from gflow_cli.composition import Character, DialogueLine, Scene, StyleSpec, compose_prompt
+from supra.composition import Character, DialogueLine, Scene, StyleSpec, compose_prompt
 
 
 def _chars(*cs: Character) -> dict[str, Character]:

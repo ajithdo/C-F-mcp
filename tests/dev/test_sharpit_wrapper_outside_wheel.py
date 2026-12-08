@@ -11,15 +11,15 @@ def _pyproject() -> dict[str, Any]:
     return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
 
-def test_wheel_packages_only_the_gflow_cli_package() -> None:
+def test_wheel_packages_only_the_supra_package() -> None:
     wheel: dict[str, Any] = _pyproject()["tool"]["hatch"]["build"]["targets"]["wheel"]
-    assert wheel["packages"] == ["src/gflow_cli"]
+    assert wheel["packages"] == ["src/supra"]
 
 
 def test_wrapper_lives_outside_the_package() -> None:
     wrapper = ROOT / "dev" / "sharpit_app.py"
     assert wrapper.is_file()
-    assert ROOT / "src" / "gflow_cli" not in wrapper.parents
+    assert ROOT / "src" / "supra" not in wrapper.parents
 
 
 def test_sharpit_is_not_a_runtime_dependency() -> None:
@@ -30,7 +30,7 @@ def test_sharpit_is_not_a_runtime_dependency() -> None:
 def test_shipped_code_never_imports_sharpit() -> None:
     offenders = [
         p.relative_to(ROOT).as_posix()
-        for p in (ROOT / "src" / "gflow_cli").rglob("*.py")
+        for p in (ROOT / "src" / "supra").rglob("*.py")
         if "import sharpit" in p.read_text(encoding="utf-8")
     ]
     assert offenders == []

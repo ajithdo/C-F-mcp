@@ -3,7 +3,7 @@
 Binds ``tests/features/migrated_image_model_switch.feature``. Selected by ``-m e2e_image``;
 see ``docs/E2E_TESTING.md`` § BDD-bound e2e::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
         uv run pytest -m e2e_image tests/e2e/test_migrated_image_model_switch_bdd.py -v
 
 **Why an e2e.** #1773 reported the picker's menu not opening on Flow build
@@ -39,9 +39,9 @@ def world() -> dict[str, Any]:
 def _project(world: dict[str, Any], tmp_path: Path) -> None:
     from PIL import Image
 
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must be set (see the module docstring)")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must be set (see the module docstring)")
     world["project"] = project
     world["refs"] = []
     for i, color in enumerate(((200, 120, 40), (40, 120, 200))):
@@ -59,7 +59,7 @@ def _run(world: dict[str, Any], model: str, e2e_env: RedactedEnv, tmp_path: Path
         [
             sys.executable,
             "-m",
-            "gflow_cli",
+            "supra",
             "image",
             "i2i",
             "a quiet lakeside at dawn combining both references",
@@ -74,7 +74,7 @@ def _run(world: dict[str, Any], model: str, e2e_env: RedactedEnv, tmp_path: Path
             str(out),
         ],
         # The steps read INFO events from stderr; the CLI defaults to WARNING (#1041, #1332).
-        env=e2e_env | {"GFLOW_CLI_LOG_LEVEL": "INFO", "GFLOW_CLI_LOG_FORMAT": "json"},
+        env=e2e_env | {"SUPRA_CLI_LOG_LEVEL": "INFO", "SUPRA_CLI_LOG_FORMAT": "json"},
         capture_output=True,
         text=True,
         encoding="utf-8",

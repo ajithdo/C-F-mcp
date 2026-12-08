@@ -1,6 +1,6 @@
-# SkillOpt harness for gflow-cli
+# SkillOpt harness for supra
 
-Measures how accurately an LLM agent answers gflow-cli usage questions when
+Measures how accurately an LLM agent answers supra usage questions when
 guided by a skill document. Provides the rollout → score step of the
 [SkillOpt](https://github.com/microsoft/SkillOpt) loop so you can measure
 baseline accuracy, manually edit the skill, and confirm the score improves
@@ -12,15 +12,15 @@ before running the full automated SkillOpt optimizer.
 # Dry-run: inspect prompts and scoring specs. No key, no network.
 uv run python scripts/dev/skillopt/harness.py --dry-run
 
-# Live run. Configuration is the project's own GFLOW_CLI_LLM_* settings — the
+# Live run. Configuration is the project's own SUPRA_CLI_LLM_* settings — the
 # same ones the prompt tools use (docs/CONFIGURATION.md, .env.template).
-GFLOW_CLI_LLM_API_KEY=... uv run python scripts/dev/skillopt/harness.py
+SUPRA_CLI_LLM_API_KEY=... uv run python scripts/dev/skillopt/harness.py
 
 # Any OpenAI-compatible endpoint: OpenRouter, LiteLLM, freellmapi, a corporate
 # gateway, or a local Ollama/LM Studio. No provider flag — the URL is the choice.
-GFLOW_CLI_LLM_API_KEY=sk-or-... \
-GFLOW_CLI_LLM_BASE_URL=https://openrouter.ai/api/v1 \
-GFLOW_CLI_LLM_MODEL=openai/gpt-4o-mini \
+SUPRA_CLI_LLM_API_KEY=sk-or-... \
+SUPRA_CLI_LLM_BASE_URL=https://openrouter.ai/api/v1 \
+SUPRA_CLI_LLM_MODEL=openai/gpt-4o-mini \
   uv run python scripts/dev/skillopt/harness.py
 
 # Filter to a surface area
@@ -30,13 +30,13 @@ uv run python scripts/dev/skillopt/harness.py --tags auth,error-recovery --dry-r
 uv run python scripts/dev/skillopt/harness.py --skill /tmp/SKILL_candidate.md
 
 # A skill outside this directory brings its own suite — pass BOTH, or you score
-# the new doc against the gflow-cli tasks and the numbers mean nothing.
+# the new doc against the supra tasks and the numbers mean nothing.
 uv run python scripts/dev/skillopt/harness.py \
   --skill skills/video-production/SKILL.md \
   --tasks skills/video-production/tasks.json
 ```
 
-`uv run` is required: the harness imports `gflow_cli` for its LLM settings and
+`uv run` is required: the harness imports `supra` for its LLM settings and
 HTTP transport, so a bare `python` outside the project venv cannot import it —
 including `--dry-run`.
 
@@ -60,8 +60,8 @@ Each task item:
   "question": "...",
   "context": "...",
   "expected": {
-    "must_include": ["gflow auth login"],
-    "must_not_include": ["gflow login"],
+    "must_include": ["supra auth login"],
+    "must_not_include": ["supra login"],
     "partial_credit": ["playwright install chromium"]
   },
   "tags": ["auth", "first-run"],
@@ -89,7 +89,7 @@ manual equivalent is:
 1. **Baseline** — run the harness, note which tasks fail and why.
 2. **Reflect** — read the failure reasons; identify patterns (wrong flag,
    missing prerequisite, wrong subcommand).
-3. **Edit** — update `skills/gflow-cli/SKILL.md`:
+3. **Edit** — update `skills/supra/SKILL.md`:
    - Add the missing information to the relevant section.
    - Add the mistake to the `## Known agent failure modes` table.
    - Bump `skillopt_epoch` in the frontmatter.
@@ -107,13 +107,13 @@ git clone https://github.com/microsoft/SkillOpt
 cd SkillOpt
 pip install -e .
 
-# The gflow-cli task format is compatible with SkillOpt's custom benchmark
+# The supra task format is compatible with SkillOpt's custom benchmark
 # interface. A config and adapter are needed (future work — see PLAN.md).
 ```
 
 The blocker for automated SkillOpt training is that every rollout currently
 touches Playwright + reCAPTCHA + the live Google API. Once
-`GFLOW_CLI_PROVIDER=mock` is available (tracked in PLAN.md), the harness
+`SUPRA_CLI_PROVIDER=mock` is available (tracked in PLAN.md), the harness
 can be wired directly into the SkillOpt `train.py` script.
 
 ## Adding new tasks

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import jsonschema
 
-from gflow_cli import __version__
-from gflow_cli.composition import Character, Scene, StyleSpec, build_handoff
-from gflow_cli.movie_manifest import CharacterState, MovieState, SceneState
+from supra import __version__
+from supra.composition import Character, Scene, StyleSpec, build_handoff
+from supra.movie_manifest import CharacterState, MovieState, SceneState
 
 # Resolve the schema relative to the repo root (cwd-independent).
 _SCHEMA_PATH = (
@@ -39,7 +39,7 @@ def _fake_state() -> MovieState:
 def test_build_handoff_shape_and_schema(tmp_path: Path) -> None:
     handoff = build_handoff(_FakeManifest(), _fake_state(), out_dir=Path("/out/x"))
     assert handoff["schema_version"] == 1
-    assert handoff["generator"]["name"] == "gflow-cli"
+    assert handoff["generator"]["name"] == "supra"
     assert handoff["generator"]["version"] == __version__
     assert handoff["clips"][0]["index"] == 0
     assert handoff["clips"][0]["id"] == "s1"
@@ -69,9 +69,9 @@ def test_build_handoff_redacts_prompt_when_disabled(tmp_path: Path) -> None:
     assert h["clips"][0]["prompt"] is None
 
 
-def test_build_handoff_x_gflow_carries_internal_ids(tmp_path: Path) -> None:
+def test_build_handoff_x_supra_carries_internal_ids(tmp_path: Path) -> None:
     h = build_handoff(_FakeManifest(), _fake_state(), out_dir=Path("/out/x"))
-    xg = h["clips"][0]["x_gflow"]
+    xg = h["clips"][0]["x_supra"]
     assert xg["media_id"] == "m"
     assert xg["operation_id"] == "op-1"
     assert xg["project_id"] == "p"
@@ -114,8 +114,8 @@ class _EntityManifest:
     scenes = (Scene(id="s1", action="walks", characters=("Hero",), duration=8),)
 
 
-def test_build_handoff_character_entity_id_in_x_gflow(tmp_path: Path) -> None:
-    """build_handoff populates x_gflow.entity_id for entity-identity characters
+def test_build_handoff_character_entity_id_in_x_supra(tmp_path: Path) -> None:
+    """build_handoff populates x_supra.entity_id for entity-identity characters
     whose entity_id is recorded in state (spec §7)."""
     state = MovieState(title="T", project="p")
     state.characters["Hero"] = CharacterState(entity_id="ent-abc", image_paths=[])
@@ -125,7 +125,7 @@ def test_build_handoff_character_entity_id_in_x_gflow(tmp_path: Path) -> None:
     h = build_handoff(_EntityManifest(), state, out_dir=Path("/out"))
     char = h["characters"][0]
     assert char["name"] == "Hero"
-    assert char["x_gflow"]["entity_id"] == "ent-abc"
+    assert char["x_supra"]["entity_id"] == "ent-abc"
 
 
 def test_build_handoff_character_no_entity_id_when_not_created(tmp_path: Path) -> None:
@@ -134,4 +134,4 @@ def test_build_handoff_character_no_entity_id_when_not_created(tmp_path: Path) -
     state = MovieState(title="T", project="p")
     h = build_handoff(_FakeManifest(), state, out_dir=Path("/out/x"))
     char = h["characters"][0]
-    assert "entity_id" not in char["x_gflow"]
+    assert "entity_id" not in char["x_supra"]

@@ -1,6 +1,6 @@
 r"""What does the migrated flow.google.com editor actually expose to a driver? ($0)
 
-The goal on the table is to make flow.google.com the frontend gflow drives.
+The goal on the table is to make flow.google.com the frontend supra drives.
 Memory already says a migrated driver is "a new driver, not a selector patch"
 (ligatures moved <i> -> <mat-icon>, 0 [role='tab'], 0 [role='menu'], translated
 aria-labels). That was a dead-end note. This spike turns it into a scoped
@@ -34,7 +34,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.routes import EDITOR_BOOTSTRAP_URL  # noqa: E402
+from supra.api.routes import EDITOR_BOOTSTRAP_URL  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,
@@ -168,7 +168,7 @@ async def _main(profile: str, project: str) -> int:
         context = client._context  # noqa: SLF001 - spike reads the live context
         page = await context.new_page()
         try:
-            # Go via labs.google exactly as gflow does; the app hands off itself.
+            # Go via labs.google exactly as supra does; the app hands off itself.
             await page.goto(
                 f"{EDITOR_BOOTSTRAP_URL.split('?')[0]}/project/{project}",
                 wait_until="domcontentloaded",

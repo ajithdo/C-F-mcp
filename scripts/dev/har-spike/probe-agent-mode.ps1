@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [int]$Port = 9334,
-    [string]$Session = "gflow-agent-probe",
+    [string]$Session = "supra-agent-probe",
     [string]$AgentBrowserVersion = "0.27.0"
 )
 

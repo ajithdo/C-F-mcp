@@ -1,6 +1,6 @@
-"""Red spec for `gflow data sync --names` orchestration + parser (#543, Task S1).
+"""Red spec for `supra data sync --names` orchestration + parser (#543, Task S1).
 
-These tests ARE the contract for ``gflow_cli.services.catalog_sync``
+These tests ARE the contract for ``supra.services.catalog_sync``
 (Tasks S2/S3):
 
 - ``parse_project_listing(payload) -> ListingParse`` — frozen dataclass
@@ -20,7 +20,7 @@ These tests ARE the contract for ``gflow_cli.services.catalog_sync``
   ``list_nameless_asset_projects`` / ``set_asset_display_name`` /
   ``mark_asset_missing_remote`` (duck-typed here).
 
-Red reason (by design, STRICT TDD): ``gflow_cli.services.catalog_sync`` does
+Red reason (by design, STRICT TDD): ``supra.services.catalog_sync`` does
 not exist yet — this whole file fails collection with ModuleNotFoundError.
 ``SyncPartialError`` (also new) is imported inside the tests that need it so
 this file's collection-time red reason stays the missing module.
@@ -34,14 +34,14 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.errors import (
+from supra.errors import (
     AuthExpiredError,
     ConfigurationError,
     TransportTimeoutError,
     WafRejectionError,
     WireFormatError,
 )
-from gflow_cli.services.catalog_sync import (
+from supra.services.catalog_sync import (
     ListingParse,
     SyncSummary,
     parse_project_listing,
@@ -472,7 +472,7 @@ def test_run_sync_fetch_failure_no_ghosts_continues_then_partial_error() -> None
     """A non-WAF per-project failure: no ghost marks for that project, the
     failure is recorded, the remaining projects still run, and the run ends
     by raising SyncPartialError with the summary attached."""
-    from gflow_cli.errors import SyncPartialError  # new in #543 — red until S5
+    from supra.errors import SyncPartialError  # new in #543 — red until S5
 
     id_b, media_b, wf_b = named_pair("Survivor")
     p1, p2 = new_id(), new_id()
@@ -596,7 +596,7 @@ def _zz_workflow(
 ) -> list[Any]:
     """``[item_id, None, None, [caption, ts, archived, None, primary_media_id, …], project]``.
 
-    For an image ``item_id`` is the id gflow records as its workflow id and the primary media
+    For an image ``item_id`` is the id supra records as its workflow id and the primary media
     id its media id; for a video the two are the other way round (2026-12-08 spike).
     """
     return [item_id, None, None, [caption, [1, 0], archived, None, primary_media_id, None, [1, 0]],
@@ -612,7 +612,7 @@ def _zz(workflows: list[Any], media: list[Any], *, tail: Any = None) -> list[Any
 
 
 def test_zzl0ze_names_both_ids_of_a_record_and_lists_them_present() -> None:
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     image_wf, image_media = new_id(), new_id()
     video_media, video_wf = new_id(), new_id()
@@ -635,7 +635,7 @@ def test_zzl0ze_names_both_ids_of_a_record_and_lists_them_present() -> None:
 
 
 def test_zzl0ze_blank_or_missing_caption_names_nothing_and_strips_controls() -> None:
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     blank, missing, dirty = new_id(), new_id(), new_id()
     parsed = parse_project_contents(
@@ -655,7 +655,7 @@ def test_zzl0ze_blank_or_missing_caption_names_nothing_and_strips_controls() -> 
 
 
 def test_zzl0ze_ids_that_are_not_uuids_are_dropped_and_counted() -> None:
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     good = new_id()
     parsed = parse_project_contents(
@@ -670,7 +670,7 @@ def test_zzl0ze_ids_that_are_not_uuids_are_dropped_and_counted() -> None:
 def test_zzl0ze_string_at_the_top_level_reads_as_a_page_token_so_incomplete() -> None:
     """No page token has been observed (377 records came in one reply); a top-level string
     is where one would be, and absence proves nothing on a partial listing."""
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     frame = _zz([_zz_workflow(new_id(), "C", new_id())], [])
     frame[0] = "next-page-token"
@@ -679,7 +679,7 @@ def test_zzl0ze_string_at_the_top_level_reads_as_a_page_token_so_incomplete() ->
 
 
 def test_zzl0ze_empty_project_has_nothing_present() -> None:
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     parsed = parse_project_contents([None, None, None, None, None, None, None, None])
 
@@ -688,7 +688,7 @@ def test_zzl0ze_empty_project_has_nothing_present() -> None:
 
 @pytest.mark.parametrize("frame", [None, {}, "x", [None], [None, "rows", []]])
 def test_zzl0ze_unrecognised_shape_raises_value_error(frame: Any) -> None:
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     with pytest.raises(ValueError, match="Zzl0ze"):
         parse_project_contents(frame)
@@ -696,7 +696,7 @@ def test_zzl0ze_unrecognised_shape_raises_value_error(frame: Any) -> None:
 
 def test_run_sync_uses_the_parser_it_is_given() -> None:
     """flow.google.com passes Zzl0ze frames and their parser; names and ghosts follow."""
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     wf, named, gone = new_id(), new_id(), new_id()
     p1 = new_id()
@@ -711,7 +711,7 @@ def test_run_sync_uses_the_parser_it_is_given() -> None:
 
 
 def test_zzl0ze_unhashable_item_id_is_dropped_and_counted() -> None:
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     good = new_id()
     frame = _zz([_zz_workflow(good, "Caption", new_id())], [])
@@ -726,7 +726,7 @@ def test_zzl0ze_unhashable_item_id_is_dropped_and_counted() -> None:
 def test_zzl0ze_reply_as_large_as_the_largest_measured_is_not_known_complete() -> None:
     """377 records is the largest reply measured complete; one that size or larger may be a
     first page, so absence in it proves nothing."""
-    from gflow_cli.services.catalog_sync import ZZL0ZE_LARGEST_MEASURED, parse_project_contents
+    from supra.services.catalog_sync import ZZL0ZE_LARGEST_MEASURED, parse_project_contents
 
     items = [_zz_workflow(new_id(), "C", new_id()) for _ in range(ZZL0ZE_LARGEST_MEASURED)]
 
@@ -735,7 +735,7 @@ def test_zzl0ze_reply_as_large_as_the_largest_measured_is_not_known_complete() -
 
 
 def test_zzl0ze_dict_with_a_page_marker_anywhere_is_incomplete() -> None:
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     frame = _zz([_zz_workflow(new_id(), "C", new_id())], [])
     frame[7] = [None, {"nextPageToken": "abc"}]
@@ -745,7 +745,7 @@ def test_zzl0ze_dict_with_a_page_marker_anywhere_is_incomplete() -> None:
 
 def test_run_sync_counts_projects_whose_listing_was_not_known_complete() -> None:
     """Captions are written; absent rows are not ghost-marked, and the run says so."""
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     wf, named, absent = new_id(), new_id(), new_id()
     p1 = new_id()
@@ -761,7 +761,7 @@ def test_run_sync_counts_projects_whose_listing_was_not_known_complete() -> None
 
 
 def test_run_sync_skips_a_project_gone_in_flow_without_failing_or_ghosting() -> None:
-    from gflow_cli.services.catalog_sync import ProjectGone
+    from supra.services.catalog_sync import ProjectGone
 
     gone, live = new_id(), new_id()
     id_a, media_a, wf_a = named_pair("Name A")

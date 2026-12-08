@@ -15,7 +15,7 @@ from unittest.mock import MagicMock
 import pytest
 from pytest_bdd import given, parsers, scenario, then, when
 
-from gflow_cli.api.submit_policy import (
+from supra.api.submit_policy import (
     BrowserVisibility,
     VisibilitySetting,
 )
@@ -83,7 +83,7 @@ def test_unmeasured_shape_takes_ui_path_headed() -> None:
 
 @scenario(
     "direct_routing.feature",
-    "GFLOW_CLI_HEADLESS=false keeps the auto default",
+    "SUPRA_CLI_HEADLESS=false keeps the auto default",
 )
 def test_headless_false_keeps_the_auto_default() -> None:
     pass
@@ -163,14 +163,14 @@ class _Host:
 
 @when("the generation runs")
 def _step_generation_runs(world: dict[str, Any]) -> None:
-    from gflow_cli.api._flow_retry import run_with_retry
-    from gflow_cli.api.submit_policy import (
+    from supra.api._flow_retry import run_with_retry
+    from supra.api.submit_policy import (
         DirectAttemptEnded,
         Indeterminate,
         NotSent,
         RefusedNotBilled,
     )
-    from gflow_cli.errors import NetworkError
+    from supra.errors import NetworkError
 
     answers = list(world.get("submit_responses", ["ACCEPTED"]))
 
@@ -214,11 +214,11 @@ def _step_generation_runs(world: dict[str, Any]) -> None:
 def _step_client_launches(
     world: dict[str, Any], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
-    monkeypatch.setattr("gflow_cli.api.client._on_linux", lambda: True)
+    monkeypatch.setattr("supra.api.client._on_linux", lambda: True)
     monkeypatch.setattr(
-        "gflow_cli.api.client.async_playwright",
+        "supra.api.client.async_playwright",
         MagicMock(side_effect=AssertionError("Playwright must not start")),
     )
 
@@ -254,7 +254,7 @@ def _step_no_credits_charged(world: dict[str, Any]) -> None:
 
 @then("the error is not retryable and says to wait")
 def _step_error_not_retryable(world: dict[str, Any]) -> None:
-    from gflow_cli.errors import WafRejectionError
+    from supra.errors import WafRejectionError
 
     err = world.get("error")
     assert isinstance(err, WafRejectionError)
@@ -284,7 +284,7 @@ def _step_no_submits(world: dict[str, Any]) -> None:
 
 @then("the UI auth error is reported with no retry")
 def _step_ui_auth_error(world: dict[str, Any]) -> None:
-    from gflow_cli.errors import AuthExpiredError  # the class the UI path raises signed out
+    from supra.errors import AuthExpiredError  # the class the UI path raises signed out
 
     err = world.get("error")
     assert isinstance(err, AuthExpiredError)
@@ -293,7 +293,7 @@ def _step_ui_auth_error(world: dict[str, Any]) -> None:
 
 @then("the launch fails before launch naming the missing display")
 def _step_fails_naming_display(world: dict[str, Any]) -> None:
-    from gflow_cli.errors import UiModeUnavailableError, exit_code_for
+    from supra.errors import UiModeUnavailableError, exit_code_for
 
     err = world.get("error")
     assert isinstance(err, UiModeUnavailableError)
@@ -318,12 +318,12 @@ def _step_i2v_end_frame(world: dict[str, Any]) -> None:
     world["has_end_frame"] = True
 
 
-@given(parsers.parse('the environment variable GFLOW_CLI_HEADLESS is set to "{val}"'))
+@given(parsers.parse('the environment variable SUPRA_CLI_HEADLESS is set to "{val}"'))
 def _step_env_headless_false(
     world: dict[str, Any], monkeypatch: pytest.MonkeyPatch, val: str
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_HEADLESS", val)
-    from gflow_cli import config
+    monkeypatch.setenv("SUPRA_CLI_HEADLESS", val)
+    from supra import config
 
     config.reset_settings()
 
@@ -335,10 +335,10 @@ def _step_env_headless_false(
 
 @when("the route is chosen")
 def _step_route_chosen(world: dict[str, Any], tmp_path: Path) -> None:
-    from gflow_cli._cli_helpers import client_visibility, video_route
-    from gflow_cli.api.generation_route import Route
-    from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
-    from gflow_cli.config import get_settings
+    from supra._cli_helpers import client_visibility, video_route
+    from supra.api.generation_route import Route
+    from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+    from supra.config import get_settings
 
     settings = get_settings()
 
@@ -378,7 +378,7 @@ def _step_route_chosen(world: dict[str, Any], tmp_path: Path) -> None:
 
 @then("the UI path is chosen and launched headed")
 def _step_ui_path_headed(world: dict[str, Any]) -> None:
-    from gflow_cli.api.generation_route import Route
+    from supra.api.generation_route import Route
 
     assert world["route"] == Route.UI
     assert world["visibility"] == BrowserVisibility.HEADED

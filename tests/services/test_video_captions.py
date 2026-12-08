@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 
-from gflow_cli import config
-from gflow_cli.data.models import AssetKind
-from gflow_cli.errors import (
+from supra import config
+from supra.data.models import AssetKind
+from supra.errors import (
     ConfigurationError,
     DataStoreError,
     FrameExtractionError,
@@ -21,9 +21,9 @@ from gflow_cli.errors import (
     RateLimitError,
     VideoProcessingError,
 )
-from gflow_cli.services import video_captions as service
-from gflow_cli.services.speech_ports import Transcript, TranscriptionRequest, TranscriptSegment
-from gflow_cli.services.video_captions import (
+from supra.services import video_captions as service
+from supra.services.speech_ports import Transcript, TranscriptionRequest, TranscriptSegment
+from supra.services.video_captions import (
     CaptionEntry,
     TranscribeResult,
     caption_video,
@@ -104,7 +104,7 @@ def test_parse_and_format_srt_roundtrip() -> None:
 
 def test_usage_documents_caption_commands_once() -> None:
     usage = Path("docs/USAGE.md").read_text(encoding="utf-8")
-    assert usage.count("## `gflow video transcribe` and `gflow video captions`") == 1
+    assert usage.count("## `supra video transcribe` and `supra video captions`") == 1
 
 
 def test_parse_srt_skips_empty_cue_without_merging_next() -> None:
@@ -128,7 +128,7 @@ def test_missing_chain_extra_fails_before_transcription(monkeypatch: pytest.Monk
         transcribe_video("clip.mp4")
     assert caught.value.charged == "no"
     assert caught.value.resolved_next_action() == "fix_input"
-    assert "gflow-cli[chain]" in caught.value.detail
+    assert "supra[chain]" in caught.value.detail
     with pytest.raises(FrameExtractionError):
         caption_video("clip.mp4", srt_path=Path("captions.srt"))
 
@@ -136,12 +136,12 @@ def test_missing_chain_extra_fails_before_transcription(monkeypatch: pytest.Monk
 def test_transcribe_refuses_default_google_endpoint(
     media_files: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Pin the default: a developer's .env may point GFLOW_CLI_LLM_BASE_URL elsewhere, and an
+    # Pin the default: a developer's .env may point SUPRA_CLI_LLM_BASE_URL elsewhere, and an
     # environment variable outranks the .env file, so this case cannot depend on the checkout.
-    monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", config.DEFAULT_LLM_BASE_URL)
+    monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", config.DEFAULT_LLM_BASE_URL)
     config.reset_settings()
     try:
-        with pytest.raises(ConfigurationError, match="GFLOW_CLI_LLM_BASE_URL"):
+        with pytest.raises(ConfigurationError, match="SUPRA_CLI_LLM_BASE_URL"):
             transcribe_video(str(media_files[0]))
     finally:
         config.reset_settings()
@@ -151,12 +151,12 @@ def test_transcribe_refuses_existing_srt_before_network(
     media_files: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
+    monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
     config.reset_settings()
     existing = media_files[0].with_suffix(".srt")
     existing.write_text("keep me", encoding="utf-8")
     monkeypatch.setattr(
-        "gflow_cli.services.transcribers.openai_compatible.httpx.Client",
+        "supra.services.transcribers.openai_compatible.httpx.Client",
         lambda *_a, **_k: pytest.fail("network called"),
     )
     try:
@@ -194,7 +194,7 @@ def test_transcribe_no_clobber_when_srt_created_during_transcription(
     def no_hardlink(_src: object, _dst: object) -> None:
         raise OSError("hard links unsupported")
 
-    monkeypatch.setattr("gflow_cli.services.video_captions.os.link", no_hardlink)
+    monkeypatch.setattr("supra.services.video_captions.os.link", no_hardlink)
     with pytest.raises(ConfigurationError, match="already exists"):
         transcribe_video(str(source), out_file=destination, transcriber=RacingTranscriber())
     assert destination.read_text(encoding="utf-8") == "winner"
@@ -225,9 +225,9 @@ def test_atomic_write_fallback_never_exposes_empty_final_file(
 
         return wrapper
 
-    monkeypatch.setattr("gflow_cli.services.video_captions.os.link", no_hardlink)
-    monkeypatch.setattr("gflow_cli.services.video_captions.os.rename", spy_publish(real_rename))
-    monkeypatch.setattr("gflow_cli.services.video_captions.os.replace", spy_publish(real_replace))
+    monkeypatch.setattr("supra.services.video_captions.os.link", no_hardlink)
+    monkeypatch.setattr("supra.services.video_captions.os.rename", spy_publish(real_rename))
+    monkeypatch.setattr("supra.services.video_captions.os.replace", spy_publish(real_replace))
 
     service._atomic_write(destination, b"1\n00:00:00,000 --> 00:00:01,000\nhello\n")
     assert observed_at_publish == [(False, None)]
@@ -261,9 +261,7 @@ def test_atomic_write_cleans_own_temp_file_on_write_failure(
 
         return BrokenHandle()
 
-    monkeypatch.setattr(
-        "gflow_cli.services.video_captions.tempfile.NamedTemporaryFile", failing_ntf
-    )
+    monkeypatch.setattr("supra.services.video_captions.tempfile.NamedTemporaryFile", failing_ntf)
     with pytest.raises(ConfigurationError, match="Could not write SubRip file"):
         service._atomic_write(destination, b"content")
     assert not destination.exists()
@@ -278,10 +276,10 @@ def test_captions_without_srt_refuses_existing_default_srt_before_network(
     source, _ = media_files
     srt = source.with_suffix(".srt")
     srt.write_text("preserve", encoding="utf-8")
-    monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
+    monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
     config.reset_settings()
     monkeypatch.setattr(
-        "gflow_cli.services.transcribers.openai_compatible.httpx.Client",
+        "supra.services.transcribers.openai_compatible.httpx.Client",
         lambda *_a, **_k: pytest.fail("network called"),
     )
     try:
@@ -587,7 +585,7 @@ def test_extract_wav_bytes_flushes_buffered_resampler_on_very_short_clip(tmp_pat
 
 
 def test_audio_decode_failure_has_media_processing_error(tmp_path: Path) -> None:
-    from gflow_cli.services.video_captions import extract_wav_bytes
+    from supra.services.video_captions import extract_wav_bytes
 
     broken = tmp_path / "broken.mp4"
     broken.write_bytes(b"not a video")
@@ -599,7 +597,7 @@ def test_audio_decode_failure_has_media_processing_error(tmp_path: Path) -> None
 
 def test_caption_font_renders_latin_diacritics_and_cyrillic() -> None:
 
-    from gflow_cli.services.video_captions import _load_caption_font
+    from supra.services.video_captions import _load_caption_font
 
     font = _load_caption_font(720)
     tofu = font.getmask("\U0010ffff").getbbox()
@@ -744,7 +742,7 @@ def test_caption_background_is_translucent_on_rgb_frame() -> None:
     av = pytest.importorskip("av")
     from PIL import Image, ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import _draw_caption
+    from supra.services.video_captions import _draw_caption
 
     frame = av.VideoFrame.from_image(Image.new("RGB", (320, 180), (160, 160, 160)))
     frame.time_base = Fraction(1, 25)
@@ -757,7 +755,7 @@ def test_caption_background_is_translucent_on_rgb_frame() -> None:
 def test_long_caption_wraps_within_frame(size: tuple[int, int]) -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import _wrap_caption
+    from supra.services.video_captions import _wrap_caption
 
     image = __import__("PIL").Image.new("RGB", size)
     draw = ImageDraw.Draw(image)
@@ -774,15 +772,15 @@ def test_long_caption_wraps_within_frame(size: tuple[int, int]) -> None:
         # Long enough to overflow 1280 px even where the test font has no CJK glyphs and
         # draws narrower placeholder boxes.
         "先生成这几段片子，再配一段旁白，把字幕烧进画面里，最后今晚把成片上传到频道。" * 2,
-        "Install it from https://github.com/ffroliva/gflow-cli/releases/download/v0.105.1/"
-        "gflow_cli-0.105.1-py3-none-any.whl",
+        "Install it from https://github.com/ajithdo/C-F-mcp/releases/download/v0.105.1/"
+        "supra-0.105.1-py3-none-any.whl",
     ],
     ids=["cjk", "long-url"],
 )
 def test_caption_without_break_points_wraps_within_frame(size: tuple[int, int], text: str) -> None:
     from PIL import Image, ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import _caption_overlay, _wrap_caption
+    from supra.services.video_captions import _caption_overlay, _wrap_caption
 
     draw = ImageDraw.Draw(Image.new("RGB", size))
     font = ImageFont.load_default(size=40)
@@ -800,7 +798,7 @@ def test_caption_without_break_points_wraps_within_frame(size: tuple[int, int], 
 def test_caption_wrap_keeps_closing_punctuation_off_the_line_start() -> None:
     from PIL import Image, ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import _wrap_caption
+    from supra.services.video_captions import _wrap_caption
 
     draw = ImageDraw.Draw(Image.new("RGB", (400, 100)))
     font = ImageFont.load_default(size=30)
@@ -811,7 +809,7 @@ def test_caption_wrap_keeps_closing_punctuation_off_the_line_start() -> None:
 def test_caption_wrap_does_not_move_a_character_down_when_the_pair_is_too_wide() -> None:
     from PIL import Image, ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import _wrap_caption
+    from supra.services.video_captions import _wrap_caption
 
     draw = ImageDraw.Draw(Image.new("RGB", (400, 100)))
     font = ImageFont.load_default(size=30)
@@ -857,7 +855,7 @@ def test_transcribe_accepts_raw_srt_response(
     media_files: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
+    monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
     config.reset_settings()
 
     class Response:
@@ -880,7 +878,7 @@ def test_transcribe_accepts_raw_srt_response(
         def post(self, *_: Any, **__: Any) -> Response:
             return Response()
 
-    monkeypatch.setattr("gflow_cli.services.transcribers.openai_compatible.httpx.Client", Client)
+    monkeypatch.setattr("supra.services.transcribers.openai_compatible.httpx.Client", Client)
     try:
         result = transcribe_video(str(media_files[0]))
     finally:
@@ -890,7 +888,7 @@ def test_transcribe_accepts_raw_srt_response(
 
 @pytest.mark.parametrize("segments", [[], [{"start": 0, "end": 0, "text": "bad"}], [None]])
 def test_transcription_refuses_empty_or_invalid_segments(segments: list[Any]) -> None:
-    from gflow_cli.services.transcribers.openai_compatible import _parse_transcription_response
+    from supra.services.transcribers.openai_compatible import _parse_transcription_response
 
     response = SimpleNamespace(status_code=200, json=lambda: {"segments": segments})
     with pytest.raises(ConfigurationError, match="no speech found") as caught:
@@ -903,7 +901,7 @@ def test_silent_transcription_does_not_write_srt(
 ) -> None:
 
     source, _ = media_files
-    monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
+    monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
     config.reset_settings()
 
     class Response:
@@ -925,7 +923,7 @@ def test_silent_transcription_does_not_write_srt(
         def post(self, *_: Any, **__: Any) -> Response:
             return Response()
 
-    monkeypatch.setattr("gflow_cli.services.transcribers.openai_compatible.httpx.Client", Client)
+    monkeypatch.setattr("supra.services.transcribers.openai_compatible.httpx.Client", Client)
     try:
         with pytest.raises(ConfigurationError, match="no speech found") as caught:
             transcribe_video(str(source))
@@ -936,7 +934,7 @@ def test_silent_transcription_does_not_write_srt(
 
 
 def test_transcription_requires_verbose_json_segments() -> None:
-    from gflow_cli.services.transcribers.openai_compatible import _parse_transcription_response
+    from supra.services.transcribers.openai_compatible import _parse_transcription_response
 
     response = SimpleNamespace(status_code=200, json=lambda: {"text": "hello"})
     with pytest.raises(ConfigurationError, match="verbose_json"):
@@ -945,7 +943,7 @@ def test_transcription_requires_verbose_json_segments() -> None:
 
 @pytest.mark.parametrize("bad_text", [None, ["array"], {"text": "object"}])
 def test_transcription_rejects_non_string_segment_text(bad_text: Any) -> None:
-    from gflow_cli.services.transcribers.openai_compatible import _parse_transcription_response
+    from supra.services.transcribers.openai_compatible import _parse_transcription_response
 
     response = SimpleNamespace(
         status_code=200,
@@ -957,7 +955,7 @@ def test_transcription_rejects_non_string_segment_text(bad_text: Any) -> None:
 
 
 def test_transcription_json_cue_text_collapses_blank_lines_for_srt_roundtrip() -> None:
-    from gflow_cli.services.transcribers.openai_compatible import _parse_transcription_response
+    from supra.services.transcribers.openai_compatible import _parse_transcription_response
 
     response = SimpleNamespace(
         status_code=200,
@@ -975,8 +973,8 @@ def test_transcribe_posts_wav_and_writes_timed_json_segments(
     media_files: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
-    monkeypatch.setenv("GFLOW_CLI_TRANSCRIBE_MODEL", "test-whisper")
+    monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
+    monkeypatch.setenv("SUPRA_CLI_TRANSCRIBE_MODEL", "test-whisper")
     config.reset_settings()
     captured: dict[str, Any] = {}
 
@@ -1001,7 +999,7 @@ def test_transcribe_posts_wav_and_writes_timed_json_segments(
             captured.update(url=url, **kwargs)
             return Response()
 
-    monkeypatch.setattr("gflow_cli.services.transcribers.openai_compatible.httpx.Client", Client)
+    monkeypatch.setattr("supra.services.transcribers.openai_compatible.httpx.Client", Client)
     try:
         result = transcribe_video(str(media_files[0]), language="en")
     finally:
@@ -1034,7 +1032,7 @@ def test_transcribe_maps_http_errors_without_exposing_response_text(
     error_type: type[Exception],
 ) -> None:
 
-    monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
+    monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "http://127.0.0.1:8080/v1")
     config.reset_settings()
 
     class Response:
@@ -1056,7 +1054,7 @@ def test_transcribe_maps_http_errors_without_exposing_response_text(
         def post(self, *_: Any, **__: Any) -> Response:
             return Response(status)
 
-    monkeypatch.setattr("gflow_cli.services.transcribers.openai_compatible.httpx.Client", Client)
+    monkeypatch.setattr("supra.services.transcribers.openai_compatible.httpx.Client", Client)
     try:
         with pytest.raises(error_type) as caught:
             transcribe_video(str(media_files[0]))
@@ -1094,7 +1092,7 @@ def test_realistic_video_transcription_decode_and_burn_preserve_media(
     realistic_media: Path, tmp_path: Path
 ) -> None:
     av = pytest.importorskip("av")
-    from gflow_cli.services.video_captions import extract_wav_bytes
+    from supra.services.video_captions import extract_wav_bytes
 
     wav, source_duration = extract_wav_bytes(realistic_media)
     import wave
@@ -1120,7 +1118,7 @@ def test_realistic_video_transcription_decode_and_burn_preserve_media(
 def test_local_caption_burnin_works_with_cloud_storage_configured(
     media_files: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_STORAGE_URI", "s3://bucket/output")
+    monkeypatch.setenv("SUPRA_CLI_STORAGE_URI", "s3://bucket/output")
     config.reset_settings()
     srt = tmp_path / "captions.srt"
     srt.write_text("1\n00:00:00,200 --> 00:00:01,000\nhello", encoding="utf-8")
@@ -1325,7 +1323,7 @@ def _ink_x_range(overlay: Any) -> tuple[int, int]:
 def test_caption_overlay_supports_top_middle_and_custom_margin() -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import CaptionStyle, _caption_overlay
+    from supra.services.video_captions import CaptionStyle, _caption_overlay
 
     width, height = 640, 360
     bottom_ov, bottom_top = _caption_overlay(
@@ -1374,7 +1372,7 @@ def test_caption_overlay_explicit_font_size_skips_auto_shrink(
 ) -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import CaptionStyle
+    from supra.services.video_captions import CaptionStyle
 
     loaded_sizes: list[int] = []
     real_load = service._load_caption_font
@@ -1401,7 +1399,7 @@ def test_caption_overlay_explicit_font_size_skips_auto_shrink(
 def test_caption_overlay_box_opacity_controls_pill_alpha() -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import CaptionStyle, _caption_overlay
+    from supra.services.video_captions import CaptionStyle, _caption_overlay
 
     none_ov, _ = _caption_overlay(
         640, 360, "Hello", ImageDraw, ImageFont, style=CaptionStyle(box_opacity=0.0)
@@ -1437,7 +1435,7 @@ def test_caption_overlay_box_opacity_controls_pill_alpha() -> None:
 def test_caption_overlay_shrinks_oversized_explicit_font_size_to_fit_frame() -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import CaptionStyle, _caption_overlay
+    from supra.services.video_captions import CaptionStyle, _caption_overlay
 
     height = 180
     overlay, top = _caption_overlay(
@@ -1455,7 +1453,7 @@ def test_caption_overlay_shrinks_oversized_explicit_font_size_to_fit_frame() -> 
 def test_caption_overlay_default_long_cue_fits_without_band_clipping() -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import _caption_overlay
+    from supra.services.video_captions import _caption_overlay
 
     long_cue = ("word " * 79 + "word")[:399]
     height = 1920
@@ -1469,7 +1467,7 @@ def test_caption_overlay_larger_font_size_never_renders_smaller(
 ) -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import CaptionStyle
+    from supra.services.video_captions import CaptionStyle
 
     rendered_sizes: list[int] = []
     real_fit = service._fit_caption_layout
@@ -1496,7 +1494,7 @@ def test_caption_overlay_larger_font_size_never_renders_smaller(
 def test_caption_overlay_shrinks_wide_single_glyph_to_fit_frame_width() -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import CaptionStyle, _caption_overlay
+    from supra.services.video_captions import CaptionStyle, _caption_overlay
 
     width, height = 320, 720
     overlay, top = _caption_overlay(
@@ -1529,7 +1527,7 @@ def test_caption_overlay_shrinks_below_12px_when_needed(
 ) -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import CaptionStyle, _caption_overlay
+    from supra.services.video_captions import CaptionStyle, _caption_overlay
 
     fitted_layouts: list[tuple[int, tuple[int, int, int, int]]] = []
     real_fit = service._fit_caption_layout
@@ -1576,7 +1574,7 @@ def test_caption_overlay_keeps_text_and_pill_inside_short_frames(
 ) -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import CaptionStyle, _caption_overlay
+    from supra.services.video_captions import CaptionStyle, _caption_overlay
 
     width = 160
     fitted_boxes: list[tuple[int, int]] = []
@@ -1664,7 +1662,7 @@ def test_caption_overlay_keeps_pill_inside_narrow_frames(
 ) -> None:
     from PIL import ImageDraw, ImageFont
 
-    from gflow_cli.services.video_captions import _caption_overlay
+    from supra.services.video_captions import _caption_overlay
 
     recorded_rects: list[tuple[int, int, int, int]] = []
     orig_rr = ImageDraw.ImageDraw.rounded_rectangle
@@ -1744,7 +1742,7 @@ def test_fit_caption_layout_never_skips_a_larger_size_that_fits(
 
 
 def test_caption_top_position_never_sits_below_bottom_when_margin_exceeds_free_height() -> None:
-    from gflow_cli.services.video_captions import CaptionStyle
+    from supra.services.video_captions import CaptionStyle
 
     height, box_h = 90, 50
     top_y = service._caption_frame_y(height, box_h, CaptionStyle(position="top", margin=28))
@@ -1824,8 +1822,8 @@ def test_cli_captions_forwards_style_options(
 ) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
-    from gflow_cli.services.video_captions import CaptionsResult
+    from supra.cli import main
+    from supra.services.video_captions import CaptionsResult
 
     captured: dict[str, Any] = {}
 
@@ -1842,7 +1840,7 @@ def test_cli_captions_forwards_style_options(
             bytes=100,
         )
 
-    monkeypatch.setattr("gflow_cli.cli_video_captions.caption_video", fake_caption_video)
+    monkeypatch.setattr("supra.cli_video_captions.caption_video", fake_caption_video)
     result = CliRunner().invoke(
         main,
         [

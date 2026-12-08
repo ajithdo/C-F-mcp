@@ -7,5 +7,5 @@ Feature: An image upscale that receives no image reads its scale's outcome
   Scenario: A 2K image upscale whose SPrCad reply carries no image times out, not charged, retry
     Given a catalogued image whose 2K upscale with no interception writes the file
     When the same 2K upscale has its SPrCad reply replaced with an empty frame
-    Then gflow raises a transport timeout after one SPrCad
+    Then supra raises a transport timeout after one SPrCad
     And the image timeout reads charged "no" and next_action "retry"

@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-24
 **Branch / commit at run time:** `feature/data-layer` @ `bcd29ec` + uncommitted data-layer `completed_at` fix
-**Account / profile:** `denon82` (active default per `gflow auth list`)
+**Account / profile:** `denon82` (active default per `supra auth list`)
 **Spend:** 1 Imagen credit (t2i) + 1 Veo credit (omni-flash, 4s, count=1, landscape)
 **Driver:** `tests/e2e/test_data_layer_e2e.py`
 **Spec:** `docs/superpowers/specs/2026-05-24-data-layer-design.md`
@@ -28,8 +28,8 @@ This document is the credit-spending evidence ledger for PR #58. Mirrors the pro
 | Prompt round-trip | full text + sha256 ✅ | full text + sha256 ✅ |
 | Operation_assets link | output, position 0 ✅ | output, position 0 ✅ |
 | local_files row | absolute path + sha256 + 735 KB ✅ | absolute path + sha256 + 621 KB ✅ |
-| `gflow data media <id>` round-trip | media_id + project_id + kind in output ✅ | media_id + project_id + kind in output ✅ |
-| `gflow data media <unknown>` exit | 16 (DataStoreError) ✅ | 16 (DataStoreError) ✅ |
+| `supra data media <id>` round-trip | media_id + project_id + kind in output ✅ | media_id + project_id + kind in output ✅ |
+| `supra data media <unknown>` exit | 16 (DataStoreError) ✅ | 16 (DataStoreError) ✅ |
 
 **Result: ALL six layers pass for both image and video.**
 
@@ -61,7 +61,7 @@ This is **not** a data-layer bug; the data layer stored what the transport surfa
 
 ## Out-dir env-var observation
 
-`gflow image t2i` honors `GFLOW_CLI_OUTPUT_DIR`. `gflow video t2v` does NOT — it defaults to `./tmp` and requires `--out-dir` explicitly. The E2E test passes `--out-dir` for the video path. Not part of this PR's scope, but worth noting for future env-var-coverage work.
+`supra image t2i` honors `SUPRA_CLI_OUTPUT_DIR`. `supra video t2v` does NOT — it defaults to `./tmp` and requires `--out-dir` explicitly. The E2E test passes `--out-dir` for the video path. Not part of this PR's scope, but worth noting for future env-var-coverage work.
 
 ---
 
@@ -87,7 +87,7 @@ out/images/2026-05-24/57f8a03c-e46b-4ef3-9339-73096e78cd9b_1.png
 ```text
 profiles
   name=denon82
-  profile_dir=C:\Users\ffrol\AppData\Local\ffroliva\gflow-cli\profile_denon82
+  profile_dir=C:\Users\ffrol\AppData\Local\Supra\supra\profile_denon82
 
 projects
   flow_project_id=404f2af8-a0af-4161-8d80-7daeb4cb92b4
@@ -104,7 +104,7 @@ operations
   mode=t2i  status=succeeded
   prompt="a single red apple on a wooden table, soft daylight"
   prompt_hash=1ff72c3b…687642   (SHA-256, 64 hex)
-  prompt_redacted=0  (GFLOW_CLI_HISTORY_PROMPTS=store)
+  prompt_redacted=0  (SUPRA_CLI_HISTORY_PROMPTS=store)
   model=NARWHAL  aspect_ratio=IMAGE_ASPECT_RATIO_SQUARE
   started_at=2026-05-24T11:33:00.054Z
   completed_at=2026-05-24T11:33:00.055Z   ← post-fix; was NULL before
@@ -173,28 +173,28 @@ local_files
 
 ---
 
-## Evidence — `gflow data media` round-trip
+## Evidence — `supra data media` round-trip
 
-Both live tests assert that `gflow data media <flow_media_id> --profile denon82` returns the persisted row with `media_id`, `project_id`, and `kind` present in stdout. Both pass.
+Both live tests assert that `supra data media <flow_media_id> --profile denon82` returns the persisted row with `media_id`, `project_id`, and `kind` present in stdout. Both pass.
 
-Negative-path: `gflow data media does-not-exist --profile denon82` exits **16** (`DataStoreError`) with the message `No local media record found: does-not-exist`. The CLI structured log emits `error_raised` carrying the RFC 9457 Problem Details payload.
+Negative-path: `supra data media does-not-exist --profile denon82` exits **16** (`DataStoreError`) with the message `No local media record found: does-not-exist`. The CLI structured log emits `error_raised` carrying the RFC 9457 Problem Details payload.
 
 ---
 
 ## Reproducing
 
 ```bash
-export GFLOW_CLI_E2E_PROFILE=denon82
+export SUPRA_CLI_E2E_PROFILE=denon82
 export PYTHONUTF8=1
 uv run python -m pytest tests/e2e/test_data_layer_e2e.py -m e2e -v --basetemp=tmp/e2e-evidence
 ```
 
-For the cheap subset (no Veo spend), set `GFLOW_CLI_E2E_RUN_VIDEO=0`.
+For the cheap subset (no Veo spend), set `SUPRA_CLI_E2E_RUN_VIDEO=0`.
 
 DB inspection after the run:
 
 ```bash
-sqlite3 tmp/e2e-evidence/test_*_records_*/gflow.db \
+sqlite3 tmp/e2e-evidence/test_*_records_*/supra.db \
   -header -column \
   "SELECT mode, status, started_at, completed_at FROM operations;"
 ```

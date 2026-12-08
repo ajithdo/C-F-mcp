@@ -2,7 +2,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from gflow_cli.services.speech_ports import (
+from supra.services.speech_ports import (
     SpeechSynthesizer,
     SynthesisRequest,
     SynthesisResult,

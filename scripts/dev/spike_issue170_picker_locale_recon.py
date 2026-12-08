@@ -41,8 +41,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.transports.ui_automation_video import (  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.transports.ui_automation_video import (  # noqa: E402
     ADD_MEDIA_BUTTON,
     PICKER_PERSONAGENS_TAB,
     PICKER_VOZES_TAB,

@@ -2,7 +2,7 @@
 prerequisite, verify the switch took, else fail fast (#299).
 
 The gate keys on the DOM `detect_ui_mode` ground truth. A command's *required*
-arm comes from `--ui-mode`/`GFLOW_CLI_UI_MODE`, or is inferred (agent
+arm comes from `--ui-mode`/`SUPRA_CLI_UI_MODE`, or is inferred (agent
 instructions `-i` are agentic-only, so they force agentic). When the required
 arm can't be reached, `UiModeUnavailableError` (exit 28, retryable) aborts
 BEFORE submission — zero credits — instead of silently generating on the wrong
@@ -15,16 +15,16 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports.drivers.agentic import AgenticFlowUiDriver
-from gflow_cli.api.transports.drivers.classic import ClassicFlowUiDriver
-from gflow_cli.api.transports.drivers.factory import get_ui_driver
-from gflow_cli.config import (
+from supra.api.transports.drivers.agentic import AgenticFlowUiDriver
+from supra.api.transports.drivers.classic import ClassicFlowUiDriver
+from supra.api.transports.drivers.factory import get_ui_driver
+from supra.config import (
     UiMode,
     infer_required_ui_mode,
     reset_settings,
     resolve_ui_mode,
 )
-from gflow_cli.errors import EXIT_CODE_MAP, ConfigurationError, UiModeUnavailableError
+from supra.errors import EXIT_CODE_MAP, ConfigurationError, UiModeUnavailableError
 
 _CROP = "button[aria-haspopup='menu']:has(i.google-symbols:text('crop_16_9'))"
 _TUNE = "i.google-symbols:text-is('tune')"
@@ -47,7 +47,7 @@ def _fake_page(present: set[str]):
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch: pytest.MonkeyPatch):
-    for var in ("GFLOW_CLI_UI_MODE", "GFLOW_CLI_PREFER_CLASSIC", "GFLOW_CLI_FORCE_AGENT_UI"):
+    for var in ("SUPRA_CLI_UI_MODE", "SUPRA_CLI_PREFER_CLASSIC", "SUPRA_CLI_FORCE_AGENT_UI"):
         monkeypatch.delenv(var, raising=False)
     reset_settings()
     yield
@@ -69,28 +69,28 @@ def test_cli_value_wins() -> None:
 
 
 def test_env_used_when_no_cli(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_UI_MODE", "agentic")
+    monkeypatch.setenv("SUPRA_CLI_UI_MODE", "agentic")
     reset_settings()
     assert resolve_ui_mode(None) is UiMode.AGENTIC
 
 
 def test_deprecated_prefer_classic_maps_to_classic(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_PREFER_CLASSIC", "true")
+    monkeypatch.setenv("SUPRA_CLI_PREFER_CLASSIC", "true")
     reset_settings()
-    with pytest.warns(DeprecationWarning, match="GFLOW_CLI_PREFER_CLASSIC"):
+    with pytest.warns(DeprecationWarning, match="SUPRA_CLI_PREFER_CLASSIC"):
         assert resolve_ui_mode(None) is UiMode.CLASSIC
 
 
 def test_deprecated_force_agent_maps_to_agentic(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_FORCE_AGENT_UI", "1")
+    monkeypatch.setenv("SUPRA_CLI_FORCE_AGENT_UI", "1")
     reset_settings()
-    with pytest.warns(DeprecationWarning, match="GFLOW_CLI_FORCE_AGENT_UI"):
+    with pytest.warns(DeprecationWarning, match="SUPRA_CLI_FORCE_AGENT_UI"):
         assert resolve_ui_mode(None) is UiMode.AGENTIC
 
 
 def test_explicit_ui_mode_beats_deprecated(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_PREFER_CLASSIC", "true")
-    monkeypatch.setenv("GFLOW_CLI_UI_MODE", "agentic")
+    monkeypatch.setenv("SUPRA_CLI_PREFER_CLASSIC", "true")
+    monkeypatch.setenv("SUPRA_CLI_UI_MODE", "agentic")
     reset_settings()
     assert resolve_ui_mode(None) is UiMode.AGENTIC
 
@@ -143,7 +143,7 @@ async def test_auto_binds_detected() -> None:
 
 @pytest.mark.asyncio
 async def test_classic_recovers_and_binds(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.api.transports import ui_automation_video
+    from supra.api.transports import ui_automation_video
 
     monkeypatch.setattr(
         ui_automation_video.VideoGenerationMixin,
@@ -156,8 +156,8 @@ async def test_classic_recovers_and_binds(monkeypatch: pytest.MonkeyPatch) -> No
 
 @pytest.mark.asyncio
 async def test_classic_unreachable_fails_fast(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.api.transports import ui_automation_video
-    from gflow_cli.errors import FlowAgentUiError
+    from supra.api.transports import ui_automation_video
+    from supra.errors import FlowAgentUiError
 
     monkeypatch.setattr(
         ui_automation_video.VideoGenerationMixin,
@@ -171,8 +171,8 @@ async def test_classic_unreachable_fails_fast(monkeypatch: pytest.MonkeyPatch) -
 
 @pytest.mark.asyncio
 async def test_agentic_switch_and_bind(monkeypatch: pytest.MonkeyPatch) -> None:
-    import gflow_cli.api.transports.drivers.factory as factory_mod
-    import gflow_cli.api.transports.mode_control as mode_control_mod
+    import supra.api.transports.drivers.factory as factory_mod
+    import supra.api.transports.mode_control as mode_control_mod
 
     # Page starts classic; the switch "succeeds" -> re-detect reads agentic.
     # #299 PR-B: the factory delegates to mode_control.ensure_agent_mode.
@@ -186,8 +186,8 @@ async def test_agentic_switch_and_bind(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.asyncio
 async def test_agentic_unreachable_fails_fast(monkeypatch: pytest.MonkeyPatch) -> None:
-    import gflow_cli.api.transports.drivers.factory as factory_mod
-    import gflow_cli.api.transports.mode_control as mode_control_mod
+    import supra.api.transports.drivers.factory as factory_mod
+    import supra.api.transports.mode_control as mode_control_mod
 
     # The switch does not take: page stays classic after the attempt.
     monkeypatch.setattr(mode_control_mod, "ensure_agent_mode", AsyncMock(return_value=False))
@@ -216,13 +216,13 @@ def test_t2i_ui_mode_flag_threads_onto_request() -> None:
 
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     run_t2i = AsyncMock()
     with (
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_image._make_provider_dir"),
-        patch("gflow_cli.cli_image._run_t2i", run_t2i),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image._make_provider_dir"),
+        patch("supra.cli_image._run_t2i", run_t2i),
     ):
         result = CliRunner().invoke(
             main, ["image", "t2i", "a prompt", "--ui-mode", "classic"], catch_exceptions=False
@@ -235,7 +235,7 @@ def test_t2i_ui_mode_flag_threads_onto_request() -> None:
 def test_t2i_ui_mode_multi_prompt_rejected() -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = CliRunner().invoke(
         main, ["image", "t2i", "a", "b", "--ui-mode", "classic"], catch_exceptions=False
@@ -247,7 +247,7 @@ def test_t2i_ui_mode_multi_prompt_rejected() -> None:
 def test_t2i_ui_mode_classic_with_instructions_conflict() -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = CliRunner().invoke(
         main,
@@ -264,7 +264,7 @@ def test_t2i_ui_mode_classic_with_instructions_conflict() -> None:
 
 
 def test_worker_builds_ui_mode_from_payload() -> None:
-    from gflow_cli.worker.daemon import FlowWorker
+    from supra.worker.daemon import FlowWorker
 
     req = FlowWorker._build_image_request(  # type: ignore[arg-type]
         object.__new__(FlowWorker),
@@ -274,7 +274,7 @@ def test_worker_builds_ui_mode_from_payload() -> None:
 
 
 def test_worker_ui_mode_absent_is_none() -> None:
-    from gflow_cli.worker.daemon import FlowWorker
+    from supra.worker.daemon import FlowWorker
 
     req = FlowWorker._build_image_request(  # type: ignore[arg-type]
         object.__new__(FlowWorker),
@@ -286,14 +286,14 @@ def test_worker_ui_mode_absent_is_none() -> None:
 def test_worker_builds_video_ui_mode_from_payload() -> None:
     # #299 PR-A: the video queue payload round-trips ui_mode (the image-only
     # decode at codec.py was the documented MCP->FlowWorker silent-drop trap).
-    from gflow_cli.worker.codec import build_video_request
+    from supra.worker.codec import build_video_request
 
     req = build_video_request({"prompt": "a", "ui_mode": "classic"})
     assert req.ui_mode is UiMode.CLASSIC
 
 
 def test_worker_video_ui_mode_absent_is_none() -> None:
-    from gflow_cli.worker.codec import build_video_request
+    from supra.worker.codec import build_video_request
 
     req = build_video_request({"prompt": "a"})
     assert req.ui_mode is None
@@ -303,7 +303,7 @@ def test_ui_mode_unavailable_is_retryable() -> None:
     # #299 code-review finding: every doc surface (exit-code table, CHANGELOG,
     # error docstring) says exit 28 is retryable — the machine flag consumed by
     # CLI --json / MCP / worker envelopes must agree.
-    from gflow_cli.errors import UiModeUnavailableError, is_retryable
+    from supra.errors import UiModeUnavailableError, is_retryable
 
     assert is_retryable(UiModeUnavailableError(UiMode.CLASSIC)) is True
 
@@ -313,7 +313,7 @@ def test_worker_video_ui_mode_agentic_payload_rejected() -> None:
     # typed (ValueError -> QueueSchemaError at decode_payload), never clamp.
     import pytest as _pytest
 
-    from gflow_cli.worker.codec import build_video_request
+    from supra.worker.codec import build_video_request
 
     with _pytest.raises(ValueError, match="agentic"):
         build_video_request({"prompt": "a", "ui_mode": "agentic"})
@@ -341,7 +341,7 @@ def _page_with_present(present: set[str]):
 
 
 class TestMigratedOriginFailsFast:
-    """`flow.google.com` renders none of the controls gflow drives, so every
+    """`flow.google.com` renders none of the controls supra drives, so every
     probe below is doomed before it starts. Measured cost of finding that out
     the slow way, per attempt:
 
@@ -357,8 +357,8 @@ class TestMigratedOriginFailsFast:
 
     @pytest.mark.asyncio
     async def test_raises_before_probing_the_dom(self) -> None:
-        from gflow_cli.api.transports.drivers.factory import get_ui_driver
-        from gflow_cli.errors import FlowHostMigratedError
+        from supra.api.transports.drivers.factory import get_ui_driver
+        from supra.errors import FlowHostMigratedError
 
         page = MagicMock()
         page.url = "https://flow.google.com/project/abc-123"
@@ -370,8 +370,8 @@ class TestMigratedOriginFailsFast:
 
     @pytest.mark.asyncio
     async def test_error_is_not_retryable_and_keeps_exit_36(self) -> None:
-        from gflow_cli.api.transports.drivers.factory import get_ui_driver
-        from gflow_cli.errors import EXIT_CODE_MAP, FlowHostMigratedError, is_retryable
+        from supra.api.transports.drivers.factory import get_ui_driver
+        from supra.errors import EXIT_CODE_MAP, FlowHostMigratedError, is_retryable
 
         page = MagicMock()
         page.url = "https://flow.google.com/"
@@ -385,8 +385,8 @@ class TestMigratedOriginFailsFast:
 
     @pytest.mark.asyncio
     async def test_bail_names_the_migration_not_selector_drift(self) -> None:
-        from gflow_cli.api.transports.drivers.factory import get_ui_driver
-        from gflow_cli.errors import FlowHostMigratedError
+        from supra.api.transports.drivers.factory import get_ui_driver
+        from supra.errors import FlowHostMigratedError
 
         page = MagicMock()
         page.url = "https://flow.google.com/"
@@ -398,7 +398,7 @@ class TestMigratedOriginFailsFast:
     @pytest.mark.asyncio
     async def test_labs_host_is_untouched(self) -> None:
         """No regression: the old host must still go through full DOM detection."""
-        from gflow_cli.api.transports.drivers.factory import detect_ui_mode
+        from supra.api.transports.drivers.factory import detect_ui_mode
 
         page = _page_with_present({_CROP})
         page.url = "https://labs.google/fx/tools/flow/project/abc"
@@ -409,7 +409,7 @@ class TestMigratedOriginFailsFast:
         """Defensive: a page whose .url is not a usable string must NOT be
         mistaken for a migrated host — that would turn a transient into a
         permanent-looking abort."""
-        from gflow_cli.api.transports.drivers.factory import detect_ui_mode
+        from supra.api.transports.drivers.factory import detect_ui_mode
 
         page = _page_with_present({_CROP})  # MagicMock .url, never assigned
         assert await detect_ui_mode(page, timeout_s=0.1, poll_interval_s=0.01) == "classic"
@@ -441,7 +441,7 @@ class TestCharacterEditorOnTheMigratedOrigin:
         """The DOM must be probed, not pre-judged by the host."""
         from unittest.mock import AsyncMock
 
-        from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+        from supra.api.transports.ui_automation import UiAutomationTransport
 
         t = UiAutomationTransport.__new__(UiAutomationTransport)
         t._out_dir = None  # type: ignore[attr-defined]

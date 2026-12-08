@@ -1,7 +1,7 @@
 r"""Is an image from an EARLIER process, already in the project, referenced in place? (#995)
 
 Cost: $0 — nothing is submitted. Navigation, DOM reads and the ``@`` picker only.
-flow.google.com project required. Run AFTER a separate ``gflow image t2i --project P``
+flow.google.com project required. Run AFTER a separate ``supra image t2i --project P``
 process produced the image (that generation is the "earlier invocation"; it spends one
 image of daily quota, zero credits, and is not part of this script).
 
@@ -24,7 +24,7 @@ Pre-registered reading (written before the first run, 2026-10-19):
 
   Q0 true                 -> the PR's routing hint has data to act on for this use case.
   Q0 false (no project or no caption in the row) -> the PR changes nothing for this row;
-                            #995's precondition does not hold on a gflow-written row.
+                            #995's precondition does not hold on a supra-written row.
   Q1 returns (uuid,) and read_chips shows exactly 1 chip of reference_type "media"
       -> an earlier-process image IS found in this page's grid and attached by token
          identity; the #913 path is not run-scoped. (Whether the SUBMIT carries the id is
@@ -56,12 +56,12 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest, ImageRef, Model  # noqa: E402
-from gflow_cli.api.transports import _mc_mention, migrated_composer as mc  # noqa: E402
-from gflow_cli.config import get_settings  # noqa: E402
-from gflow_cli.data.repository import DataRepository  # noqa: E402
-from gflow_cli.data.store import DataStore  # noqa: E402
-from gflow_cli.errors import ReferenceNotFoundError  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest, ImageRef, Model  # noqa: E402
+from supra.api.transports import _mc_mention, migrated_composer as mc  # noqa: E402
+from supra.config import get_settings  # noqa: E402
+from supra.data.repository import DataRepository  # noqa: E402
+from supra.data.store import DataStore  # noqa: E402
+from supra.errors import ReferenceNotFoundError  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 

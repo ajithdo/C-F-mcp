@@ -102,7 +102,7 @@ def installed_cli(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Installe
     dist = tmp_path_factory.mktemp("captions-dist")
     env_dir = tmp_path_factory.mktemp("captions-venv")
     subprocess.run(["uv", "build", "--wheel", "-o", str(dist)], cwd=root, check=True, timeout=600)
-    wheel = next(dist.glob("gflow_cli-*.whl"))
+    wheel = next(dist.glob("supra-*.whl"))
     subprocess.run(
         ["uv", "venv", str(env_dir), "--python", sys.executable], check=True, timeout=600
     )
@@ -164,7 +164,7 @@ def test_installed_cli_burns_authored_srt(
         [
             str(installed_cli.python),
             "-m",
-            "gflow_cli",
+            "supra",
             "video",
             "captions",
             str(clip),
@@ -177,7 +177,7 @@ def test_installed_cli_burns_authored_srt(
         capture_output=True,
         text=True,
         timeout=120,
-        env=RedactedEnv({**os.environ, "GFLOW_CLI_OUTPUT_DIR": str(tmp_path / "out")}),
+        env=RedactedEnv({**os.environ, "SUPRA_CLI_OUTPUT_DIR": str(tmp_path / "out")}),
     )
     assert result.returncode == 0, result.stderr
     payload = json.loads(result.stdout)
@@ -192,14 +192,14 @@ def test_installed_cli_burns_authored_srt(
 async def test_mcp_tool_burns_srt_inside_output_directory(
     clip_files: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.config import reset_settings
-    from gflow_cli.mcp.video_captions_tools import gflow_video_captions
+    from supra.config import reset_settings
+    from supra.mcp.video_captions_tools import supra_video_captions
 
     clip, srt = clip_files
     output_dir = tmp_path / "mcp-output"
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(output_dir))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(output_dir))
     reset_settings()
-    result = await gflow_video_captions(str(clip), srt=str(srt))
+    result = await supra_video_captions(str(clip), srt=str(srt))
     reset_settings()
     assert result["status"] == "ok", result
     assert Path(result["output_file"]).is_relative_to(output_dir.resolve())
@@ -216,7 +216,7 @@ def test_installed_cli_burns_styled_top_caption(
         [
             str(installed_cli.python),
             "-m",
-            "gflow_cli",
+            "supra",
             "video",
             "captions",
             str(clip),
@@ -237,7 +237,7 @@ def test_installed_cli_burns_styled_top_caption(
         capture_output=True,
         text=True,
         timeout=120,
-        env=RedactedEnv({**os.environ, "GFLOW_CLI_OUTPUT_DIR": str(tmp_path / "out")}),
+        env=RedactedEnv({**os.environ, "SUPRA_CLI_OUTPUT_DIR": str(tmp_path / "out")}),
     )
     assert result.returncode == 0, result.stderr
     payload = json.loads(result.stdout)
@@ -249,14 +249,14 @@ def test_installed_cli_burns_styled_top_caption(
 async def test_mcp_tool_burns_styled_top_caption(
     clip_files: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.config import reset_settings
-    from gflow_cli.mcp.video_captions_tools import gflow_video_captions
+    from supra.config import reset_settings
+    from supra.mcp.video_captions_tools import supra_video_captions
 
     clip, srt = clip_files
     output_dir = tmp_path / "mcp-top-styled"
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(output_dir))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(output_dir))
     reset_settings()
-    result = await gflow_video_captions(
+    result = await supra_video_captions(
         str(clip),
         srt=str(srt),
         position="top",
@@ -296,13 +296,13 @@ def test_installed_cli_burns_cjk_glyphs_not_missing_glyph_boxes(
         srt.write_text(f"1\n00:00:00,200 --> 00:00:01,000\n{text}\n", encoding="utf-8")
         output = tmp_path / f"{name}.mp4"
         result = subprocess.run(
-            [str(installed_cli.python), "-m", "gflow_cli", "video", "captions", str(clip)]
+            [str(installed_cli.python), "-m", "supra", "video", "captions", str(clip)]
             + ["--srt", str(srt), "--out-file", str(output), "--json"],
             capture_output=True,
             text=True,
             encoding="utf-8",
             timeout=120,
-            env=RedactedEnv({**os.environ, "GFLOW_CLI_OUTPUT_DIR": str(tmp_path / "out")}),
+            env=RedactedEnv({**os.environ, "SUPRA_CLI_OUTPUT_DIR": str(tmp_path / "out")}),
         )
         assert result.returncode == 0, result.stderr
         _assert_caption_pixels(clip, output)
@@ -316,18 +316,18 @@ def test_installed_cli_burns_cjk_glyphs_not_missing_glyph_boxes(
 async def test_mcp_tool_burns_cjk_glyphs_not_missing_glyph_boxes(
     clip_files: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # #1535, MCP twin of the CLI test above: same control, through gflow_video_captions.
-    from gflow_cli.config import reset_settings
-    from gflow_cli.mcp.video_captions_tools import gflow_video_captions
+    # #1535, MCP twin of the CLI test above: same control, through supra_video_captions.
+    from supra.config import reset_settings
+    from supra.mcp.video_captions_tools import supra_video_captions
 
     clip, _ = clip_files
     outputs = []
     for name, text in (("cjk", "中文字幕"), ("tofu", "\U0010fffd" * 4)):
         srt = tmp_path / f"{name}.srt"
         srt.write_text(f"1\n00:00:00,200 --> 00:00:01,000\n{text}\n", encoding="utf-8")
-        monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path / f"mcp-{name}"))
+        monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path / f"mcp-{name}"))
         reset_settings()
-        result = await gflow_video_captions(str(clip), srt=str(srt))
+        result = await supra_video_captions(str(clip), srt=str(srt))
         reset_settings()
         assert result["status"] == "ok", result
         output = Path(result["output_file"])
@@ -344,14 +344,14 @@ async def test_default_endpoint_error_reaches_cli_and_mcp(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.config import reset_settings
-    from gflow_cli.mcp.video_captions_tools import gflow_video_transcribe
+    from supra.config import reset_settings
+    from supra.mcp.video_captions_tools import supra_video_transcribe
 
     clip, _ = clip_files
-    env = RedactedEnv({**os.environ, "GFLOW_CLI_OUTPUT_DIR": str(tmp_path / "out")})
-    env.pop("GFLOW_CLI_LLM_BASE_URL", None)
+    env = RedactedEnv({**os.environ, "SUPRA_CLI_OUTPUT_DIR": str(tmp_path / "out")})
+    env.pop("SUPRA_CLI_LLM_BASE_URL", None)
     cli_result = subprocess.run(
-        [str(installed_cli.python), "-m", "gflow_cli", "video", "transcribe", str(clip), "--json"],
+        [str(installed_cli.python), "-m", "supra", "video", "transcribe", str(clip), "--json"],
         capture_output=True,
         text=True,
         timeout=120,
@@ -359,13 +359,13 @@ async def test_default_endpoint_error_reaches_cli_and_mcp(
     )
     assert cli_result.returncode == 11
     cli_error = json.loads(cli_result.stdout)["error"]
-    assert cli_error["type"] == "https://gflow-cli.dev/errors/configuration"
+    assert cli_error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/configuration"
     assert cli_error["charged"] == "no" and cli_error["next_action"] == "fix_input"
 
-    monkeypatch.delenv("GFLOW_CLI_LLM_BASE_URL", raising=False)
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path / "mcp-out"))
+    monkeypatch.delenv("SUPRA_CLI_LLM_BASE_URL", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path / "mcp-out"))
     reset_settings()
-    mcp_result = await gflow_video_transcribe(str(clip))
+    mcp_result = await supra_video_transcribe(str(clip))
     reset_settings()
     assert mcp_result["status"] == "error"
     assert mcp_result["error"]["type"] == cli_error["type"]
@@ -376,21 +376,21 @@ async def test_default_endpoint_error_reaches_cli_and_mcp(
 async def test_installed_cli_and_mcp_transcribe_with_configured_whisper_endpoint(
     installed_cli: InstalledCli, clip_files: tuple[Path, Path], tmp_path: Path
 ) -> None:
-    endpoint = os.environ.get("GFLOW_CLI_E2E_TRANSCRIBE_BASE_URL")
+    endpoint = os.environ.get("SUPRA_CLI_E2E_TRANSCRIBE_BASE_URL")
     if not endpoint:
         pytest.skip(
-            "GFLOW_CLI_E2E_TRANSCRIBE_BASE_URL is unset; the local Whisper-compatible server "
+            "SUPRA_CLI_E2E_TRANSCRIBE_BASE_URL is unset; the local Whisper-compatible server "
             "is an external coordinator prerequisite."
         )
     clip, _ = clip_files
     env = {
         **os.environ,
-        "GFLOW_CLI_LLM_BASE_URL": endpoint,
-        "GFLOW_CLI_TRANSCRIBE_MODEL": os.environ.get("GFLOW_CLI_TRANSCRIBE_MODEL", "whisper-1"),
-        "GFLOW_CLI_OUTPUT_DIR": str(tmp_path / "out"),
+        "SUPRA_CLI_LLM_BASE_URL": endpoint,
+        "SUPRA_CLI_TRANSCRIBE_MODEL": os.environ.get("SUPRA_CLI_TRANSCRIBE_MODEL", "whisper-1"),
+        "SUPRA_CLI_OUTPUT_DIR": str(tmp_path / "out"),
     }
     result = subprocess.run(
-        [str(installed_cli.python), "-m", "gflow_cli", "video", "transcribe", str(clip), "--json"],
+        [str(installed_cli.python), "-m", "supra", "video", "transcribe", str(clip), "--json"],
         capture_output=True,
         text=True,
         timeout=180,
@@ -400,15 +400,15 @@ async def test_installed_cli_and_mcp_transcribe_with_configured_whisper_endpoint
     srt_file = Path(json.loads(result.stdout)["srt_file"])
     assert srt_file.is_file() and srt_file.read_text(encoding="utf-8").strip()
 
-    from gflow_cli.config import reset_settings
-    from gflow_cli.mcp.video_captions_tools import gflow_video_transcribe
+    from supra.config import reset_settings
+    from supra.mcp.video_captions_tools import supra_video_transcribe
 
     monkeypatch = pytest.MonkeyPatch()
-    monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", endpoint)
-    monkeypatch.setenv("GFLOW_CLI_TRANSCRIBE_MODEL", env["GFLOW_CLI_TRANSCRIBE_MODEL"])
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path / "mcp-out"))
+    monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", endpoint)
+    monkeypatch.setenv("SUPRA_CLI_TRANSCRIBE_MODEL", env["SUPRA_CLI_TRANSCRIBE_MODEL"])
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path / "mcp-out"))
     reset_settings()
-    mcp_result = await gflow_video_transcribe(str(clip))
+    mcp_result = await supra_video_transcribe(str(clip))
     reset_settings()
     monkeypatch.undo()
     assert mcp_result["status"] == "ok", mcp_result
@@ -418,14 +418,14 @@ async def test_installed_cli_and_mcp_transcribe_with_configured_whisper_endpoint
 def test_installed_cli_assembles_voiceover_before_transcribing_captions(
     installed_cli: InstalledCli, tmp_path: Path
 ) -> None:
-    endpoint = os.environ.get("GFLOW_CLI_E2E_TRANSCRIBE_BASE_URL")
+    endpoint = os.environ.get("SUPRA_CLI_E2E_TRANSCRIBE_BASE_URL")
     if not endpoint:
-        pytest.skip("GFLOW_CLI_E2E_TRANSCRIBE_BASE_URL is unset; set it to a local Whisper server.")
+        pytest.skip("SUPRA_CLI_E2E_TRANSCRIBE_BASE_URL is unset; set it to a local Whisper server.")
 
     clip, narrated = tmp_path / "clip.mp4", tmp_path / "narrated.mp4"
     speech = Path(
         os.environ.get(
-            "GFLOW_CLI_E2E_SPEECH_WAV",
+            "SUPRA_CLI_E2E_SPEECH_WAV",
             str(Path(__file__).resolve().parents[1] / "fixtures" / "video_captions_speech.wav"),
         )
     )
@@ -433,15 +433,15 @@ def test_installed_cli_assembles_voiceover_before_transcribing_captions(
     _narration_clip(clip)
     env = {
         **os.environ,
-        "GFLOW_CLI_LLM_BASE_URL": endpoint,
-        "GFLOW_CLI_TRANSCRIBE_MODEL": os.environ.get("GFLOW_CLI_TRANSCRIBE_MODEL", "whisper-1"),
-        "GFLOW_CLI_LLM_API_KEY": os.environ.get("GFLOW_CLI_LLM_API_KEY", "local"),
+        "SUPRA_CLI_LLM_BASE_URL": endpoint,
+        "SUPRA_CLI_TRANSCRIBE_MODEL": os.environ.get("SUPRA_CLI_TRANSCRIBE_MODEL", "whisper-1"),
+        "SUPRA_CLI_LLM_API_KEY": os.environ.get("SUPRA_CLI_LLM_API_KEY", "local"),
     }
     assembled = subprocess.run(
         [
             str(installed_cli.python),
             "-m",
-            "gflow_cli",
+            "supra",
             "video",
             "assemble",
             str(clip),
@@ -463,7 +463,7 @@ def test_installed_cli_assembles_voiceover_before_transcribing_captions(
         [
             str(installed_cli.python),
             "-m",
-            "gflow_cli",
+            "supra",
             "video",
             "captions",
             str(narrated),

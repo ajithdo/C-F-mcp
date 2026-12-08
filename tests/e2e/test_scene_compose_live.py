@@ -1,7 +1,7 @@
-"""Credit-free e2e for `gflow scene` — composes an existing clip into a scene.
+"""Credit-free e2e for `supra scene` — composes an existing clip into a scene.
 
-Opt-in: ``-m e2e_scene`` + ``GFLOW_CLI_E2E_PROFILE`` (a logged-in profile) +
-``GFLOW_CLI_E2E_SCENE_WORKFLOW_ID`` (an existing video clip's workflowId).
+Opt-in: ``-m e2e_scene`` + ``SUPRA_CLI_E2E_PROFILE`` (a logged-in profile) +
+``SUPRA_CLI_E2E_SCENE_WORKFLOW_ID`` (an existing video clip's workflowId).
 Scene ops carry NO reCAPTCHA and spend NO credits — this asserts that invariant
 by spying that ZERO ``batchAsyncGenerate*`` calls fire. ``asyncio_mode=auto`` is
 set in pyproject, so no ``@pytest.mark.asyncio`` is needed.
@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
+from supra.api.client import FlowApiClient
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_scene]
 
@@ -27,23 +27,23 @@ async def test_scene_compose_is_credit_free(
 ) -> None:
     # Opt out of the autouse home-redirect so the REAL logged-in profile resolves,
     # but keep a throwaway DB so we never pollute the real catalog.
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / "e2e.db"))
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / "e2e.db"))
     reset_settings()
 
-    name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "")
-    wf = os.environ.get("GFLOW_CLI_E2E_SCENE_WORKFLOW_ID", "")
+    name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "")
+    wf = os.environ.get("SUPRA_CLI_E2E_SCENE_WORKFLOW_ID", "")
     if not name or not wf:
         pytest.skip(
-            "set GFLOW_CLI_E2E_PROFILE + GFLOW_CLI_E2E_SCENE_WORKFLOW_ID, then -m e2e_scene"
+            "set SUPRA_CLI_E2E_PROFILE + SUPRA_CLI_E2E_SCENE_WORKFLOW_ID, then -m e2e_scene"
         )
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
+    from supra.auth import profile_dir as _resolve_profile_dir
 
     profile = _resolve_profile_dir(name)
     if not profile.exists():
-        pytest.skip(f"profile not found: {profile} — run `gflow auth login --profile {name}`")
+        pytest.skip(f"profile not found: {profile} — run `supra auth login --profile {name}`")
 
     generate_calls: list[str] = []
     async with FlowApiClient(profile_dir=profile) as client:
@@ -57,9 +57,9 @@ async def test_scene_compose_is_credit_free(
         monkeypatch.setattr(client, "_post_json", _spy)
 
         # Workflows are project-scoped: compose in the clip's OWN project when given
-        # (GFLOW_CLI_E2E_SCENE_PROJECT_ID), else create a fresh project (works when the
+        # (SUPRA_CLI_E2E_SCENE_PROJECT_ID), else create a fresh project (works when the
         # clip is freshly generated into it).
-        project_id = os.environ.get("GFLOW_CLI_E2E_SCENE_PROJECT_ID", "")
+        project_id = os.environ.get("SUPRA_CLI_E2E_SCENE_PROJECT_ID", "")
         if not project_id:
             project_id = (await client.create_project(title="scene e2e")).project_id
         scene = await client.create_scene(project_id=project_id, workflow_ids=[wf, wf])

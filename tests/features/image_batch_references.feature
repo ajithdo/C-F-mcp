@@ -1,5 +1,5 @@
 Feature: Image Batch Intra-Batch References
-  As a user of gflow image batch
+  As a user of supra image batch
   I want batch items to reference output images from prior batch items
   So that I can maintain visual character consistency across generated clips
 

@@ -69,7 +69,7 @@ timeline has no such event. Observability of a path you did not exercise is not 
 
 ## Layer 2 — no regression on the old host (full generation, exit 0)
 
-The rollout still flaps on this account, and a `gflow image t2i --project <existing>` run landed
+The rollout still flaps on this account, and a `supra image t2i --project <existing>` run landed
 on the **old** host during verification:
 
 ```

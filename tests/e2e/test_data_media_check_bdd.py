@@ -11,7 +11,7 @@ local catalog; images are not eligible, because ``--check`` supports video only.
 scenario hides that clip on Flow and restores it in teardown, also when a step fails.
 
 Run with:
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_data \
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_data \
         -o faulthandler_timeout=0 tests/e2e/test_data_media_check_bdd.py -v
 """
 
@@ -28,16 +28,16 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.queries import list_videos
-from gflow_cli.mcp import media_check_tools
-from gflow_cli.services.media_recovery import resolve_asset
+from supra.cli import main
+from supra.config import get_settings, reset_settings
+from supra.data.queries import list_videos
+from supra.mcp import media_check_tools
+from supra.services.media_recovery import resolve_asset
 
 scenarios("../features/data_media_check.feature")
 
 # Read at import: the autouse `_isolate_settings` points every test at an empty catalog.
-_REAL_DB_PATH = os.environ.get("GFLOW_CLI_DB_PATH")
+_REAL_DB_PATH = os.environ.get("SUPRA_CLI_DB_PATH")
 
 
 def _cli_json(*args: str) -> dict[str, Any]:
@@ -51,11 +51,11 @@ def world(
     e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> Iterator[dict[str, Any]]:
     if _REAL_DB_PATH is None:
-        monkeypatch.delenv("GFLOW_CLI_DB_PATH")
+        monkeypatch.delenv("SUPRA_CLI_DB_PATH")
     else:
-        monkeypatch.setenv("GFLOW_CLI_DB_PATH", _REAL_DB_PATH)
+        monkeypatch.setenv("SUPRA_CLI_DB_PATH", _REAL_DB_PATH)
     out = tmp_path / "out"
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out))
     reset_settings()
     state: dict[str, Any] = {
         "profile": e2e_profile_dir.name.removeprefix("profile_"),
@@ -67,7 +67,7 @@ def world(
     finally:
         if state["needs_restore"]:
             media_id, profile = state["media_id"], state["profile"]
-            hint = f"run: gflow media restore {media_id} --profile {profile}"
+            hint = f"run: supra media restore {media_id} --profile {profile}"
             result = CliRunner().invoke(
                 main, ["media", "restore", media_id, "--profile", profile, "--json"]
             )
@@ -96,24 +96,24 @@ def _newest_video(world: dict[str, Any]) -> None:
     pytest.skip(f"no successful video in the local catalog of profile {world['profile']!r}")
 
 
-@when('I check the clip with "gflow data media --check --json"')
+@when('I check the clip with "supra data media --check --json"')
 def _cli_check(world: dict[str, Any]) -> None:
     world["cli"] = _cli_json(
         "data", "media", world["media_id"], "--check", "--json", "--profile", world["profile"]
     )
 
 
-@when('I check the clip with MCP tool "gflow_check_media"')
+@when('I check the clip with MCP tool "supra_check_media"')
 def _mcp_check(world: dict[str, Any]) -> None:
     async def call() -> dict[str, Any]:
-        return await media_check_tools.gflow_check_media(
+        return await media_check_tools.supra_check_media(
             media_id=world["media_id"], profile=world["profile"]
         )
 
     world["mcp"] = asyncio.run(call())
 
 
-@when('I move the clip to Flow\'s Trash with "gflow media trash --yes --json"')
+@when('I move the clip to Flow\'s Trash with "supra media trash --yes --json"')
 def _trash(world: dict[str, Any]) -> None:
     # Set first: a trash that fails after Flow applied it must still be restored.
     world["needs_restore"] = True

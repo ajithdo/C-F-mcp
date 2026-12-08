@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.model_catalog import (
+from supra.api.model_catalog import (
     CREDIT_COSTS,
     ModelFamily,
     classify_catalog,
@@ -61,7 +61,7 @@ def test_each_measured_quote_is_count_times_one_tiers_catalog_cost() -> None:
         assert tiers, f"account {account['account']}: no tier's costs match every quote"
 
 
-def test_gflows_credit_costs_match_the_recorded_catalog() -> None:
+def test_supras_credit_costs_match_the_recorded_catalog() -> None:
     costs = _costs(parse_htrjv_families(_fixture()["families"]))
     assert {key: costs[key] for key in CREDIT_COSTS} == {
         key: dict(tiers) for key, tiers in CREDIT_COSTS.items()

@@ -9,10 +9,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports import _mc_settings_pane
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.video import VideoModel
-from gflow_cli.errors import ConfigurationError, legacy_exit_code_for
+from supra.api.transports import _mc_settings_pane
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.video import VideoModel
+from supra.errors import ConfigurationError, legacy_exit_code_for
 
 _OFFERED = ["Veo 3.1 - Lite", "Omni 1.2 Flash"]
 
@@ -74,7 +74,7 @@ async def test_the_refusal_reads_the_date_from_the_snapshot(
 ) -> None:
     from datetime import date
 
-    from gflow_cli.api.model_catalog import FamilySnapshot
+    from supra.api.model_catalog import FamilySnapshot
 
     pdir = _profile_snapshot("denon", FamilySnapshot("veo_3_1_fast", date(2026, 12, 19)))
 
@@ -88,7 +88,7 @@ async def test_the_refusal_reads_the_date_from_the_snapshot(
 async def test_the_refusal_names_no_date_when_the_snapshot_says_withdrawn(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.model_catalog import FamilySnapshot
+    from supra.api.model_catalog import FamilySnapshot
 
     pdir = _profile_snapshot("denon", FamilySnapshot("veo_3_1_quality", None))
 
@@ -104,9 +104,9 @@ async def test_the_refusal_names_no_date_when_the_snapshot_says_withdrawn(
 def _profile_snapshot(name: str, *families: Any) -> Any:
     from datetime import UTC, datetime
 
-    from gflow_cli.api.model_catalog import CatalogSnapshot
-    from gflow_cli.config import get_settings
-    from gflow_cli.services import model_catalog as svc
+    from supra.api.model_catalog import CatalogSnapshot
+    from supra.config import get_settings
+    from supra.services import model_catalog as svc
 
     pdir = get_settings().profile_subdir(name)
     pdir.mkdir(parents=True, exist_ok=True)
@@ -122,10 +122,10 @@ def _two_profiles(monkeypatch: pytest.MonkeyPatch, *running: Any) -> Any:
     """Default profile ``denon`` lists Fast as leaving 2026-12-19; returns ``other``'s dir."""
     from datetime import date
 
-    from gflow_cli.api.model_catalog import FamilySnapshot
+    from supra.api.model_catalog import FamilySnapshot
 
     _profile_snapshot("denon", FamilySnapshot("veo_3_1_fast", date(2026, 12, 19)))
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "denon")
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "denon")
     return _profile_snapshot("other", *running)
 
 
@@ -140,8 +140,8 @@ async def _composer_refusal(monkeypatch: pytest.MonkeyPatch, composer: Any) -> N
 
 
 async def _via_run_video(monkeypatch: pytest.MonkeyPatch, profile_dir: Any) -> ConfigurationError:
-    from gflow_cli.api.transports import migrated_composer
-    from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode
+    from supra.api.transports import migrated_composer
+    from supra.api.video import Aspect, GenerateVideoRequest, Mode
 
     async def _prepare(_page: Any, _req: Any, _pid: Any, _unported: Any, composer: Any) -> Any:
         await _composer_refusal(monkeypatch, composer)
@@ -167,8 +167,8 @@ async def _via_run_video_edit(
 ) -> ConfigurationError:
     from contextlib import asynccontextmanager
 
-    from gflow_cli.api.transports import migrated_video_edit
-    from gflow_cli.api.video import EditVideoRequest
+    from supra.api.transports import migrated_video_edit
+    from supra.api.video import EditVideoRequest
 
     @asynccontextmanager
     async def _held(*_: Any, **__: Any) -> Any:
@@ -221,7 +221,7 @@ async def test_the_refusal_names_the_running_profiles_date(
 ) -> None:
     from datetime import date
 
-    from gflow_cli.api.model_catalog import FamilySnapshot
+    from supra.api.model_catalog import FamilySnapshot
 
     other = _two_profiles(monkeypatch, FamilySnapshot("veo_3_1_fast", date(2027, 1, 9)))
 
@@ -251,7 +251,7 @@ async def test_a_running_profile_without_a_snapshot_names_the_static_date(
 async def test_a_running_profile_whose_snapshot_withdrew_the_date_names_none(
     monkeypatch: pytest.MonkeyPatch, enter: Any
 ) -> None:
-    from gflow_cli.api.model_catalog import FamilySnapshot
+    from supra.api.model_catalog import FamilySnapshot
 
     other = _two_profiles(monkeypatch, FamilySnapshot("veo_3_1_fast", None))
 

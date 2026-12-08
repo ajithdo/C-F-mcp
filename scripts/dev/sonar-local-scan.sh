@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # sonar-local-scan.sh — run the shared SonarQube Community Edition scan against
-# gflow-cli's own sonar-project.properties, for use when SonarCloud (the CI
+# supra's own sonar-project.properties, for use when SonarCloud (the CI
 # primary — this project is open-source and gets free SonarCloud coverage) is
 # unreachable. NOT wired into CI: the local SonarQube CE server (docker, on
 # this machine / shared-infra) is never reachable from GitHub-hosted runners.
 # This is a manual/local pre-flight, or what the pre-push hook falls back to.
 #
-# gflow-cli-specific wrapper around shared-infra/sonarqube/sonar-gate.sh: this
+# supra-specific wrapper around shared-infra/sonarqube/sonar-gate.sh: this
 # repo's coverage command must be the Windows-safe form (`uv run pytest` is
 # broken on Windows for this project — see memory windows-dev-quirks), which
 # the shared gate's own auto-default does not know.
@@ -34,7 +34,7 @@ if [ ! -f "$GATE" ]; then
   exit 0
 fi
 
-echo "[sonar-local] scanning gflow-cli against the local SonarQube instance ..."
+echo "[sonar-local] scanning supra against the local SonarQube instance ..."
 echo "[sonar-local] (start it first if needed: bash $SHARED/sonarqube/start.sh)"
 
 SONAR_COVERAGE_CMD="${SONAR_COVERAGE_CMD:-.venv/Scripts/python.exe -m pytest --cov=src --cov-report=xml -q}" \

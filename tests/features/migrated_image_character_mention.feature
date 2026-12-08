@@ -7,7 +7,7 @@ Feature: An @Character mention binds the character on flow.google.com images (#7
   outrank the character, so the option TITLED exactly the name is committed — never a
   trial commit, because a chip deleted from the prompt still rides the submit — and the
   submit must carry exactly the requested references. Needs a project holding a character with a reference image:
-  GFLOW_CLI_E2E_PROJECT and GFLOW_CLI_E2E_CHARACTER (a one-word name).
+  SUPRA_CLI_E2E_PROJECT and SUPRA_CLI_E2E_CHARACTER (a one-word name).
 
   Scenario: The CLI binds the character, not a media asset sharing its name
     Given a project on flow.google.com that holds the named character

@@ -20,9 +20,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from gflow_cli.api.character import Character
-from gflow_cli.mcp import character_tools
-from gflow_cli.mcp import tools as mcp_tools
+from supra.api.character import Character
+from supra.mcp import character_tools
+from supra.mcp import tools as mcp_tools
 
 _PROJECT = "proj-1234"
 _ALDOUS = Character(
@@ -70,7 +70,7 @@ async def test_character_list_returns_the_projects_characters() -> None:
     """The regression #499 left behind: real rows must survive to the caller."""
     ctx, client = _client_returning(list_characters=[_ALDOUS, _MIRA])
     with patch.object(mcp_tools, "FlowApiClient", return_value=ctx):
-        result: dict[str, Any] = await mcp_tools.gflow_character_list(project=_PROJECT)
+        result: dict[str, Any] = await mcp_tools.supra_character_list(project=_PROJECT)
 
     assert result["status"] == "ok"
     assert result["count"] == 2
@@ -86,7 +86,7 @@ async def test_character_list_reports_empty_as_empty_not_as_absence() -> None:
     """A genuinely empty project is fine -- it just must come from the client."""
     ctx, client = _client_returning(list_characters=[])
     with patch.object(mcp_tools, "FlowApiClient", return_value=ctx):
-        result = await mcp_tools.gflow_character_list(project=_PROJECT)
+        result = await mcp_tools.supra_character_list(project=_PROJECT)
 
     assert result["status"] == "ok"
     assert result["characters"] == []
@@ -96,14 +96,14 @@ async def test_character_list_reports_empty_as_empty_not_as_absence() -> None:
 
 @pytest.mark.usefixtures("_no_rate_limit")
 async def test_a_failed_character_list_read_is_an_uncharged_retry_1810() -> None:
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     ctx, client = _client_returning()
     client.list_characters = AsyncMock(
         side_effect=WireFormatError(detail="batchexecute Zzl0ze: slot 5 is not a list")
     )
     with patch.object(mcp_tools, "FlowApiClient", return_value=ctx):
-        result = await mcp_tools.gflow_character_list(project=_PROJECT)
+        result = await mcp_tools.supra_character_list(project=_PROJECT)
 
     assert result["status"] == "error"
     assert (result["error"]["charged"], result["error"]["next_action"]) == ("no", "retry")
@@ -114,7 +114,7 @@ async def test_character_list_never_leaks_a_signed_url() -> None:
     """Character deliberately excludes credential-bearing CDN URLs; keep it that way."""
     ctx, _ = _client_returning(list_characters=[_ALDOUS])
     with patch.object(mcp_tools, "FlowApiClient", return_value=ctx):
-        result = await mcp_tools.gflow_character_list(project=_PROJECT)
+        result = await mcp_tools.supra_character_list(project=_PROJECT)
 
     blob = repr(result).lower()
     for leaked in ("fifeurl", "thumbnailurl", "http://", "https://"):
@@ -125,7 +125,7 @@ async def test_character_list_never_leaks_a_signed_url() -> None:
 async def test_character_show_by_id() -> None:
     ctx, client = _client_returning(get_character=_ALDOUS)
     with patch.object(mcp_tools, "FlowApiClient", return_value=ctx):
-        result = await mcp_tools.gflow_character_show(project=_PROJECT, entity_id=_ALDOUS.entity_id)
+        result = await mcp_tools.supra_character_show(project=_PROJECT, entity_id=_ALDOUS.entity_id)
 
     assert result["status"] == "ok"
     assert result["character"]["entity_id"] == _ALDOUS.entity_id
@@ -135,14 +135,14 @@ async def test_character_show_by_id() -> None:
 
 @pytest.mark.usefixtures("_no_rate_limit")
 async def test_a_failed_character_show_read_is_an_uncharged_retry_1810() -> None:
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     ctx, client = _client_returning()
     client.get_character = AsyncMock(
         side_effect=WireFormatError(detail="batchexecute Zzl0ze: slot 5 is not a list")
     )
     with patch.object(mcp_tools, "FlowApiClient", return_value=ctx):
-        result = await mcp_tools.gflow_character_show(project=_PROJECT, entity_id=_ALDOUS.entity_id)
+        result = await mcp_tools.supra_character_show(project=_PROJECT, entity_id=_ALDOUS.entity_id)
 
     assert result["status"] == "error"
     assert (result["error"]["charged"], result["error"]["next_action"]) == ("no", "retry")
@@ -152,7 +152,7 @@ async def test_a_failed_character_show_read_is_an_uncharged_retry_1810() -> None
 async def test_character_show_requires_exactly_one_selector() -> None:
     """Mirrors the CLI's UsageError: neither, or both, is a caller bug."""
     for kwargs in ({}, {"entity_id": "x", "name": "y"}):
-        result = await mcp_tools.gflow_character_show(project=_PROJECT, **kwargs)
+        result = await mcp_tools.supra_character_show(project=_PROJECT, **kwargs)
         assert result["status"] == "error", kwargs
         assert result["error"]["status"] == 400
 
@@ -164,9 +164,9 @@ async def test_character_voices_lists_the_preset_voices() -> None:
     It was exempt from MCP as a "character mutation", which it is not — and it is the
     lookup an agent needs to choose a voice, so the omission compounded.
     """
-    from gflow_cli.api.character import VOICES
+    from supra.api.character import VOICES
 
-    result: dict[str, Any] = await character_tools.gflow_character_voices()
+    result: dict[str, Any] = await character_tools.supra_character_voices()
 
     assert result["status"] == "ok"
     assert result["count"] == len(VOICES)
@@ -180,10 +180,10 @@ async def test_character_voices_needs_no_browser_or_profile() -> None:
     """A static lookup must not open a session — patching the client to explode proves it."""
 
     def explode(*_a: Any, **_k: Any) -> Any:
-        raise AssertionError("gflow_character_voices must not construct a FlowApiClient")
+        raise AssertionError("supra_character_voices must not construct a FlowApiClient")
 
     with patch.object(character_tools, "FlowApiClient", explode):
-        result = await character_tools.gflow_character_voices()
+        result = await character_tools.supra_character_voices()
 
     assert result["status"] == "ok"
     assert result["count"] > 0
@@ -196,9 +196,9 @@ def _migrated_client_ctx(tmp_path: Any) -> Any:
     """Real FlowApiClient instance configured to fall back on retired labs projectInitialData."""
     from unittest.mock import MagicMock
 
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.config import Settings
-    from gflow_cli.errors import WireFormatError
+    from supra.api.client import FlowApiClient
+    from supra.config import Settings
+    from supra.errors import WireFormatError
 
     client = FlowApiClient(
         profile_dir=tmp_path / "prof",
@@ -220,18 +220,18 @@ def _migrated_client_ctx(tmp_path: Any) -> Any:
 async def test_character_list_on_flow_google_com_reads_zzl0ze_instead_of_exiting_7(
     tmp_path: Any,
 ) -> None:
-    from gflow_cli.api.transports.migrated_character import ProjectRead
+    from supra.api.transports.migrated_character import ProjectRead
 
     ctx = _migrated_client_ctx(tmp_path)
     read = ProjectRead(characters=(_ALDOUS, _MIRA), voices=())
     with (
         patch.object(mcp_tools, "FlowApiClient", return_value=ctx),
         patch(
-            "gflow_cli.api.transports.migrated_character.read_project",
+            "supra.api.transports.migrated_character.read_project",
             new=AsyncMock(return_value=read),
         ) as read_mock,
     ):
-        result: dict[str, Any] = await mcp_tools.gflow_character_list(project=_PROJECT)
+        result: dict[str, Any] = await mcp_tools.supra_character_list(project=_PROJECT)
 
     assert result["status"] == "ok"
     assert result["count"] == 2
@@ -243,21 +243,21 @@ async def test_character_list_on_flow_google_com_reads_zzl0ze_instead_of_exiting
 async def test_character_show_on_flow_google_com_reads_zzl0ze_and_reports_missing_as_exit_11(
     tmp_path: Any,
 ) -> None:
-    from gflow_cli.api.transports.migrated_character import ProjectRead
+    from supra.api.transports.migrated_character import ProjectRead
 
     ctx = _migrated_client_ctx(tmp_path)
     read = ProjectRead(characters=(_ALDOUS,), voices=())
     with (
         patch.object(mcp_tools, "FlowApiClient", return_value=ctx),
         patch(
-            "gflow_cli.api.transports.migrated_character.read_project",
+            "supra.api.transports.migrated_character.read_project",
             new=AsyncMock(return_value=read),
         ),
     ):
-        ok_res: dict[str, Any] = await mcp_tools.gflow_character_show(
+        ok_res: dict[str, Any] = await mcp_tools.supra_character_show(
             project=_PROJECT, name="Aldous"
         )
-        missing_res: dict[str, Any] = await mcp_tools.gflow_character_show(
+        missing_res: dict[str, Any] = await mcp_tools.supra_character_show(
             project=_PROJECT, name="Nobody"
         )
 
@@ -274,7 +274,7 @@ def _assert_changelog_has_character_read_entry(changelog: str) -> None:
 
     blocks = re.split(r"\n(?=- \*\*|## )", changelog)
     entry = next(
-        (b for b in blocks if "gflow character list" in b and "#987" in b),
+        (b for b in blocks if "supra character list" in b and "#987" in b),
         None,
     )
     assert entry is not None, "CHANGELOG.md is missing the #987 character read entry"
@@ -284,7 +284,7 @@ def _assert_changelog_has_character_read_entry(changelog: str) -> None:
         assert internal_name not in entry
 
 
-@pytest.mark.parametrize("tool_name", ["gflow_character_list", "gflow_character_show"])
+@pytest.mark.parametrize("tool_name", ["supra_character_list", "supra_character_show"])
 def test_character_read_tool_descriptions_document_flow_google_com_support(
     tool_name: str,
 ) -> None:
@@ -317,7 +317,7 @@ def test_changelog_character_read_entry_survives_release_heading_move(tmp_path: 
 
 
 def test_character_list_tool_description_states_flow_google_com_mention_limits() -> None:
-    desc = mcp_tools.server._tool_manager._tools["gflow_character_list"].description  # noqa: SLF001
+    desc = mcp_tools.server._tool_manager._tools["supra_character_list"].description  # noqa: SLF001
     assert "works as @Name in a prompt" not in desc
     for phrase in (
         "Trashed characters",
@@ -328,7 +328,7 @@ def test_character_list_tool_description_states_flow_google_com_mention_limits()
         "reference_entities",
         "reference_entity_names",
     ):
-        assert phrase in desc, f"gflow_character_list description lacks {phrase!r}"
+        assert phrase in desc, f"supra_character_list description lacks {phrase!r}"
 
 
 def test_mcp_doc_character_list_states_flow_google_com_mention_limits() -> None:
@@ -338,7 +338,7 @@ def test_mcp_doc_character_list_states_flow_google_com_mention_limits() -> None:
     for rel in ("docs/MCP.md", "website/docs/MCP.md"):
         doc = (root / rel).read_text(encoding="utf-8")
         line = next(
-            ln for ln in doc.splitlines() if ln.startswith("* `gflow_character_list(project,")
+            ln for ln in doc.splitlines() if ln.startswith("* `supra_character_list(project,")
         )
         assert "can be used as an `@Name` mention" not in line, rel
         for phrase in (
@@ -349,4 +349,4 @@ def test_mcp_doc_character_list_states_flow_google_com_mention_limits() -> None:
             "reference_entities",
             "reference_entity_names",
         ):
-            assert phrase in line, f"{rel} gflow_character_list line lacks {phrase!r}"
+            assert phrase in line, f"{rel} supra_character_list line lacks {phrase!r}"

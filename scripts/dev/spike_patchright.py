@@ -72,16 +72,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spike_common import default_out_path, resolve_profile_dir, step  # noqa: E402
 
 # Production surfaces under test (worktree src/ via the bootstrap above).
-import gflow_cli.api.client as client_mod  # noqa: E402
-import gflow_cli.api.transports.ui_automation as ui_mod  # noqa: E402
-from gflow_cli.api import recaptcha as recaptcha_mod  # noqa: E402
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model  # noqa: E402
-from gflow_cli.api.recaptcha import RecaptchaError, discover_site_key  # noqa: E402
-from gflow_cli.browser_manager import channel_for_profile  # noqa: E402
-from gflow_cli.profile_lease import ProfileLease  # noqa: E402
-from gflow_cli.api.submit_policy import BrowserVisibility
+import supra.api.client as client_mod  # noqa: E402
+import supra.api.transports.ui_automation as ui_mod  # noqa: E402
+from supra.api import recaptcha as recaptcha_mod  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest, Model  # noqa: E402
+from supra.api.recaptcha import RecaptchaError, discover_site_key  # noqa: E402
+from supra.browser_manager import channel_for_profile  # noqa: E402
+from supra.profile_lease import ProfileLease  # noqa: E402
+from supra.api.submit_policy import BrowserVisibility
 
 _EXECUTE_JS = recaptcha_mod._EXECUTE_JS  # noqa: SLF001 — spike reuses the production mint JS
 
@@ -345,7 +345,7 @@ async def _run(args: argparse.Namespace, profile_dir: Path, out_path: Path) -> i
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Patchright engine Phase-0 spike (credit-free).")
-    p.add_argument("--profile", default="ffroliva", help="gflow profile name (use a HOT one for the decisive leg)")
+    p.add_argument("--profile", default="ffroliva", help="supra profile name (use a HOT one for the decisive leg)")
     p.add_argument("--engines", default="playwright,patchright", help="comma list")
     p.add_argument("--prompt", default="a red ceramic mug on a wooden table, soft studio light")
     p.add_argument("--aspect", default="9:16")

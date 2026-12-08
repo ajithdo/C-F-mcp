@@ -9,8 +9,8 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli import cli_credits
-from gflow_cli.cli import main
+from supra import cli_credits
+from supra.cli import main
 
 scenarios("credits.feature")
 
@@ -51,12 +51,12 @@ def _partial_profiles(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli_credits, "inspect_all_profiles", inspect)
 
 
-@when('I run "gflow credits user --json"')
+@when('I run "supra credits user --json"')
 def _run_user(result_holder: dict[str, Any]) -> None:
     result_holder["result"] = CliRunner().invoke(main, ["credits", "user", "--json"])
 
 
-@when('I run "gflow credits list --json"')
+@when('I run "supra credits list --json"')
 def _run_list(result_holder: dict[str, Any]) -> None:
     result_holder["result"] = CliRunner().invoke(main, ["credits", "list", "--json"])
 

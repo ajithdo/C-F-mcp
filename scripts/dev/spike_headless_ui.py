@@ -10,7 +10,7 @@ the production one (``FlowApiClient``, which owns the profile lease and launches
              the checked radio in each, then the model picker (``arrow_drop_down``) opened
              and its menu items (``[role='menuitem']``) counted, then Escape. Nothing is
              selected.
-  characters ``FlowApiClient.list_characters`` (the ``gflow character list`` path; on
+  characters ``FlowApiClient.list_characters`` (the ``supra character list`` path; on
              flow.google.com it reads the project through the page).
   media      ``/project/<id>/edit/<media_id>`` for the first grid tile
              (``img[data-media-id]``): a ``video`` or ``img`` and the download button
@@ -48,7 +48,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.transports._mc_common import (  # noqa: E402
+from supra.api.transports._mc_common import (  # noqa: E402
     COMPOSER,
     MENU_ITEM,
     OVERLAY,
@@ -57,8 +57,8 @@ from gflow_cli.api.transports._mc_common import (  # noqa: E402
     READY_ANCHOR,
     _visible_model_picker,
 )
-from gflow_cli.api.transports.migrated_composer import MigratedComposer  # noqa: E402
-from gflow_cli.api.transports.migrated_upscale import DOWNLOAD_BUTTON_SELECTOR  # noqa: E402
+from supra.api.transports.migrated_composer import MigratedComposer  # noqa: E402
+from supra.api.transports.migrated_upscale import DOWNLOAD_BUTTON_SELECTOR  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,

@@ -8,7 +8,7 @@ browser's own copy. The catalog holds model names, usage keys, costs and limits,
 account data; the fixture keeps less still (below).
 
 The direct read works only within about 1.5–2.5 h of a browser visit to Flow on that profile.
-Open any Flow project with ``gflow`` first if this script reports no families.
+Open any Flow project with ``supra`` first if this script reports no families.
 
 The fixture keeps only model-family fields and usage keys:
 ``[display_name, [[usage_key], ...], enabled, family_key, alias, unknown, retirement_date]``.
@@ -16,8 +16,8 @@ No cookie, token, account id, cost or limit is written.
 
     uv run python scripts/dev/record_htrjv_fixture.py --profile NAME [--out PATH]
 
-The script prints each difference from gflow's mapping (``model_catalog.catalog_drift``, the
-same comparison ``gflow doctor`` makes). After re-recording, run
+The script prints each difference from supra's mapping (``model_catalog.catalog_drift``, the
+same comparison ``supra doctor`` makes). After re-recording, run
 ``pytest tests/api/test_model_catalog.py``: an added or removed family, a dropped image wire key
 or a new retirement date fails there until ``api/model_catalog.py`` is updated (#1550).
 """
@@ -32,10 +32,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.model_catalog import classify_catalog, parse_htrjv_families
-from gflow_cli.config import get_settings
-from gflow_cli.errors import NetworkError, RateLimitError
+from supra.api import flow_wire
+from supra.api.model_catalog import classify_catalog, parse_htrjv_families
+from supra.config import get_settings
+from supra.errors import NetworkError, RateLimitError
 
 DEFAULT_OUT = (
     Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "flow_htrjv_model_families.json"
@@ -76,8 +76,8 @@ def main() -> None:
     settings = get_settings()
     if not settings.wire_reads:
         sys.exit(
-            "direct reads are off (the macOS default, or GFLOW_CLI_WIRE_READS=0);"
-            " re-run with GFLOW_CLI_WIRE_READS=1"
+            "direct reads are off (the macOS default, or SUPRA_CLI_WIRE_READS=0);"
+            " re-run with SUPRA_CLI_WIRE_READS=1"
         )
     flow_wire._TOTAL_S = 15.0  # pyright: ignore[reportPrivateUsage] - a one-off read may be slow
     try:

@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.transports.ui_automation import (
+from supra.api.transports.ui_automation import (
     CHANGELOG_IFRAME_SELECTORS,
     TOP_BANNER_SELECTORS,
     WELCOME_SCREEN_SELECTORS,
@@ -149,7 +149,7 @@ class TestOverlaySelectorBlastRadius:
     """#395 guard: overlay detection must not match Flow's own working UI.
 
     `[role='dialog']` and `[role='alert']` shipped briefly in
-    :data:`TOP_BANNER_SELECTORS` and broke `gflow character create`: Flow's
+    :data:`TOP_BANNER_SELECTORS` and broke `supra character create`: Flow's
     character composer and media picker carry those roles, so the dismissal
     path pressed Escape on the app itself. The generation then went out with no
     `entityContext` and Flow filed the portrait as a plain project image —
@@ -158,7 +158,7 @@ class TestOverlaySelectorBlastRadius:
     """
 
     def test_does_not_match_bare_dialog_or_alert_roles(self) -> None:
-        from gflow_cli.api.transports.ui_automation import TOP_BANNER_SELECTORS
+        from supra.api.transports.ui_automation import TOP_BANNER_SELECTORS
 
         for forbidden in ("[role='dialog']", "[role='alert']"):
             assert forbidden not in TOP_BANNER_SELECTORS, (
@@ -169,7 +169,7 @@ class TestOverlaySelectorBlastRadius:
 
     def test_still_covers_the_captured_banner_surfaces(self) -> None:
         """The #369 intent must survive the narrowing."""
-        from gflow_cli.api.transports.ui_automation import TOP_BANNER_SELECTORS
+        from supra.api.transports.ui_automation import TOP_BANNER_SELECTORS
 
         assert "[role='banner']" in TOP_BANNER_SELECTORS
         assert "a[href*='changelog']" in TOP_BANNER_SELECTORS

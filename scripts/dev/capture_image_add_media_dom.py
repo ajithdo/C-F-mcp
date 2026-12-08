@@ -29,9 +29,9 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).parent.parent.parent / "src"))
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.paths import default_home, profile_subdir
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra.api.client import FlowApiClient
+from supra.paths import default_home, profile_subdir
+from supra.api.submit_policy import BrowserVisibility
 
 # Editor-level Add Media — svasakorn's snapshot shows aria-haspopup='dialog'
 # (Radix popover) with the same add_2 icon, distinct from the project-level

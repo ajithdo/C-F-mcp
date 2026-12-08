@@ -1,4 +1,4 @@
-"""Regression tests for #393 — `gflow image i2i --ref <UUID>` reference binding.
+"""Regression tests for #393 — `supra image i2i --ref <UUID>` reference binding.
 
 The #393 report was that a UUID `--ref` typed the raw UUID into the picker's
 name search, found nothing, and generated WITHOUT the reference. Live runs
@@ -26,14 +26,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gflow_cli.api.image import ImageRef
-from gflow_cli.data.models import AssetKind
-from gflow_cli.errors import DataStoreError
+from supra.api.image import ImageRef
+from supra.data.models import AssetKind
+from supra.errors import DataStoreError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from gflow_cli.refresh_resolver import RefreshResolver
+    from supra.refresh_resolver import RefreshResolver
 
 _UUID = "5a80906f-31cc-4a87-9782-95f14bb165ce"
 
@@ -82,7 +82,7 @@ def patch_asset(monkeypatch: pytest.MonkeyPatch) -> Callable[[object], None]:
     """
 
     def _apply(result: object) -> None:
-        import gflow_cli.cli_image as cli_image
+        import supra.cli_image as cli_image
 
         class _FakeStore:
             def __enter__(self) -> _FakeStore:
@@ -114,7 +114,7 @@ class TestEnrichUuidRef:
         UUID remains the exact tile identity; ``display_name`` is only the
         browser picker's search key.
         """
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         local = tmp_path / f"{_UUID}_1.jpg"
         local.write_bytes(b"\xff\xd8\xff")
@@ -137,7 +137,7 @@ class TestEnrichUuidRef:
     ) -> None:
         """The catalog's on-disk file becomes the transport's upload fallback
         for a tile the picker can't reach (#393)."""
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         local = tmp_path / f"{_UUID}_1.jpg"
         local.write_bytes(b"\xff\xd8\xff")
@@ -153,7 +153,7 @@ class TestEnrichUuidRef:
     ) -> None:
         """A stale catalog path must not send the transport into uploading a
         file that no longer exists — better to fail loud than to fail deep."""
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         patch_asset(_asset(local_path=tmp_path / "deleted.jpg"))
 
@@ -166,7 +166,7 @@ class TestEnrichUuidRef:
     ) -> None:
         """A cataloged asset that was never downloaded has no bytes to fall
         back on; the picker lookup remains the only path."""
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         patch_asset(_asset(local_path=None))
 
@@ -180,7 +180,7 @@ class TestEnrichUuidRef:
         """A UUID from another machine/profile isn't in the catalog. The ref is
         passed through unchanged — the transport still tries the picker and
         still fails loud if it can't bind it."""
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         patch_asset(None)
 
@@ -195,7 +195,7 @@ class TestEnrichUuidRef:
         go direct as an out-of-project image reference, a billed submit (#933): refuse it."""
         import click
 
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         local = tmp_path / f"{_UUID}.mp4"
         local.write_bytes(b"video")
@@ -207,7 +207,7 @@ class TestEnrichUuidRef:
     def test_catalog_failure_is_best_effort(self, patch_asset: Callable[[object], None]) -> None:
         """Enrichment is an optimization: a broken/locked catalog must never
         break a generation that would otherwise work."""
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         patch_asset(DataStoreError(detail="catalog locked"))
 
@@ -220,7 +220,7 @@ class TestEnrichUuidRef:
     ) -> None:
         """An `@mention`-resolved ref already carries the media's display name;
         enrichment adds the fallback file without disturbing it."""
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         local = tmp_path / f"{_UUID}_1.jpg"
         local.write_bytes(b"\xff\xd8\xff")
@@ -237,7 +237,7 @@ class TestEnrichUuidRef:
     def test_rejects_mutated_recorded_local_fallback(
         self, patch_asset: Callable[[object], None], tmp_path: Path
     ) -> None:
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         local = tmp_path / "mutated.png"
         local.write_bytes(b"private replacement")
@@ -262,8 +262,8 @@ class TestEnrichUuidRefsBatching:
     ) -> None:
         """`DataStore.open` runs the migration check, and nano2 allows 10 refs
         per call — enriching must not repeat that work per ref."""
-        import gflow_cli.cli_image as cli_image
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        import supra.cli_image as cli_image
+        from supra.cli_image import _enrich_uuid_refs
 
         opens: list[int] = []
 
@@ -293,8 +293,8 @@ class TestEnrichUuidRefsBatching:
 
     def test_empty_list_touches_no_catalog(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """A pure-local-path i2i must not open the catalog at all."""
-        import gflow_cli.cli_image as cli_image
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        import supra.cli_image as cli_image
+        from supra.cli_image import _enrich_uuid_refs
 
         def _boom(_path: object) -> object:
             raise AssertionError("catalog opened for an empty ref list")
@@ -321,7 +321,7 @@ class TestBuildNameResolver:
     """#546 rename self-healing — RED contract for the CLI resolver seam.
 
     Pinned seam (this class DEFINES it; not implemented yet), a small pure
-    helper in ``gflow_cli.cli_image`` — browser-free and event-loop-free:
+    helper in ``supra.cli_image`` — browser-free and event-loop-free:
 
     ``_build_name_resolver(fetch_listing, repo, *, profile_name, project_id,
     prompt_mode) -> Callable[[str], str | None] | None``
@@ -354,7 +354,7 @@ class TestBuildNameResolver:
         project_id: str | None = "project-1",
         calls: list[str] | None = None,
     ) -> RefreshResolver | None:
-        from gflow_cli.cli_image import _build_name_resolver
+        from supra.cli_image import _build_name_resolver
 
         def _fetch(pid: str) -> object:
             if calls is not None:
@@ -461,7 +461,7 @@ class TestEnrichUuidRefTargetProject:
     """
 
     def test_same_project_marks_ref_in_project(self, patch_asset: Callable[[object], None]) -> None:
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         patch_asset(
             _asset(local_path=None, display_name="Clay sun mascot", flow_project_id=_PROJECT)
@@ -475,7 +475,7 @@ class TestEnrichUuidRefTargetProject:
     def test_other_project_stays_out_of_project(
         self, patch_asset: Callable[[object], None]
     ) -> None:
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         patch_asset(
             _asset(local_path=None, display_name="Clay sun", flow_project_id=_OTHER_PROJECT)
@@ -490,7 +490,7 @@ class TestEnrichUuidRefTargetProject:
     ) -> None:
         """Without ``--project`` the run gets a fresh scratch project, which cannot
         already hold the image."""
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         patch_asset(_asset(local_path=None, display_name="Clay sun", flow_project_id=_PROJECT))
 
@@ -501,7 +501,7 @@ class TestEnrichUuidRefTargetProject:
     def test_uncatalogued_project_stays_out_of_project(
         self, patch_asset: Callable[[object], None]
     ) -> None:
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         patch_asset(_asset(local_path=None, display_name="Clay sun", flow_project_id=None))
 
@@ -512,7 +512,7 @@ class TestEnrichUuidRefTargetProject:
     def test_video_asset_is_never_marked(self, patch_asset: Callable[[object], None]) -> None:
         import click
 
-        from gflow_cli.cli_image import _enrich_uuid_refs
+        from supra.cli_image import _enrich_uuid_refs
 
         patch_asset(_asset(local_path=None, kind=AssetKind.VIDEO, flow_project_id=_PROJECT))
 

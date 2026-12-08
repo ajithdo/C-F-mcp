@@ -9,16 +9,16 @@ dropped**. Rich's tag regex only matches a bracket whose first character is a lo
 That is precisely the shape of a package extra, which is why remediation hints were the casualty,
 and why a test asserting on a capitalised token would prove nothing. Measured:
 
-    UNESCAPED renders: "-> pip install 'gflow-cli'"
-    ESCAPED   renders: "-> pip install 'gflow-cli[chain]'"
+    UNESCAPED renders: "-> pip install 'supra @ git+https://github.com/ajithdo/C-F-mcp'"
+    ESCAPED   renders: "-> pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
 
 So the remediation told the user to install the package they already had. `--json` was never
 affected, which is why it survived so long.
 
 This has now been found twice. The first fix silenced one call site; the pattern grew back in
 thirteen others, including the one that renders `ConfigurationError.detail` — the error that
-carries `gflow-cli[patchright]`. A per-site fix does not hold, so this test is the guard: it
-walks the AST of every module under `src/gflow_cli` and fails on a `console.print` f-string that
+carries `supra[patchright]`. A per-site fix does not hold, so this test is the guard: it
+walks the AST of every module under `src/supra` and fails on a `console.print` f-string that
 interpolates a bare name or attribute without `escape()`.
 
 Literal text in the f-string is fine — that is the author's own markup, which is the point.
@@ -32,7 +32,7 @@ from pathlib import Path
 
 from rich.markup import escape
 
-_SRC = Path(__file__).resolve().parents[1] / "src" / "gflow_cli"
+_SRC = Path(__file__).resolve().parents[1] / "src" / "supra"
 
 #: Call targets whose first argument is rendered as Rich markup.
 _PRINTERS = {"print", "log"}
@@ -44,7 +44,7 @@ _SAFE_CALLS = {"escape", "repr", "len", "type"}
 _EXCEPTION_NAMES = {"e", "exc", "err", "error", "ex", "exception"}
 
 #: Attributes carrying error text written by us, which routinely contains brackets
-#: (`gflow-cli[chain]`, `gflow-cli[patchright]`).
+#: (`supra[chain]`, `supra[patchright]`).
 #:
 #: `title` is deliberately NOT here. It matches far more than errors — a tool spec, a project
 #: record and a movie manifest all have one — and `ConfigurationError.title` is a class-level
@@ -68,7 +68,7 @@ def _is_exception_text(node: ast.expr) -> bool:
     Deliberately narrower than "everything interpolated". Any interpolation can in principle
     lose a `[...]` — a prompt echoed back, say — but that is a cosmetic echo. Exception text is
     the class that produces *wrong instructions*: it is where this project writes
-    `gflow-cli[chain]` and `gflow-cli[patchright]`, and it is what the user is told to act on.
+    `supra[chain]` and `supra[patchright]`, and it is what the user is told to act on.
     Widening this set later is cheap; leaving the advice path unguarded was not.
     """
     if isinstance(node, ast.Name):
@@ -141,7 +141,7 @@ def test_no_unescaped_interpolation_into_rich_markup() -> None:
         "These console.print() f-strings interpolate a value into Rich markup without "
         "escape(). Rich will silently drop an `[a-z#/@]`-initial bracket from the value — "
         "which is how "
-        "every `install gflow-cli[chain]` hint rendered as `install gflow-cli`.\n  "
+        "every `install supra[chain]` hint rendered as `install supra`.\n  "
         + "\n  ".join(offenders)
     )
 
@@ -175,14 +175,14 @@ def test_the_rendered_output_really_keeps_the_brackets() -> None:
 
     Both are worth having. A structural guard can be satisfied by an `escape()` that is applied
     to the wrong expression, and a behavioural test alone does not stop the pattern reappearing
-    at the next call site. This one renders a real `GflowError` through the shared handler and
+    at the next call site. This one renders a real `SupraError` through the shared handler and
     asserts the bracketed extra survives into the output a user sees.
     """
     import io
 
     from rich.console import Console
 
-    from gflow_cli.errors import FrameExtractionError
+    from supra.errors import FrameExtractionError
 
     exc = FrameExtractionError(detail="no module named 'av'")
     hint = exc.remediation_hint or ""
@@ -193,7 +193,7 @@ def test_the_rendered_output_really_keeps_the_brackets() -> None:
     console.print(f"[yellow]-> {escape(hint)}[/yellow]")
     rendered = buf.getvalue()
 
-    assert "gflow-cli[chain]" in rendered, (
+    assert "supra[chain]" in rendered, (
         "Rich ate the bracketed extra; the user is being told to install the package they "
         f"already have. Rendered: {rendered!r}"
     )

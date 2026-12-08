@@ -5,7 +5,7 @@ Two implementations, which is why :class:`FrameJudge` is a port rather than a cl
 canned answers so the benchmark harness can be tested with no network and a known answer.
 
 Provider names appear nowhere in this file. Where the judge lives is
-:mod:`acceptance.settings`, resolved from ``GFLOW_CLI_LLM_*``.
+:mod:`acceptance.settings`, resolved from ``SUPRA_CLI_LLM_*``.
 """
 
 from __future__ import annotations
@@ -309,7 +309,7 @@ class VisionFrameJudge:
         if getattr(choice, "finish_reason", None) == "length":
             msg = (
                 f"{model} truncated its answer (finish_reason=length) — raise "
-                f"GFLOW_CLI_JUDGE_MAX_TOKENS above {self._settings.max_tokens}"
+                f"SUPRA_CLI_JUDGE_MAX_TOKENS above {self._settings.max_tokens}"
             )
             raise JudgeUnavailableError(msg)
         body = getattr(choice.message, "content", None)

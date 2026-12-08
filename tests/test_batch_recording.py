@@ -1,7 +1,7 @@
 """Every successful batch row is recorded, and a reference is tracked (#913).
 
-SCENARIO #31, #31a (metadata half), #31b. `gflow run --config` and multi-prompt
-`gflow image t2i` share ``run_image_batch``, which recorded failures only; their
+SCENARIO #31, #31a (metadata half), #31b. `supra run --config` and multi-prompt
+`supra image t2i` share ``run_image_batch``, which recorded failures only; their
 successes never reached the catalog.
 """
 
@@ -11,10 +11,10 @@ import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest, ImageRef, Model
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.errors import DataStoreError, MediaAttributionError
-from gflow_cli.image_batch import BatchPromptItem, run_image_batch
+from supra.api.image import Aspect, GenerateImageRequest, ImageRef, Model
+from supra.data.recorder import OperationRecorder
+from supra.errors import DataStoreError, MediaAttributionError
+from supra.image_batch import BatchPromptItem, run_image_batch
 from tests.test_batch_outcomes import FakeClient
 
 PROJECT = "11111111-1111-1111-1111-111111111111"
@@ -72,7 +72,7 @@ def test_a_created_project_is_recorded_with_its_title(tmp_path: Path) -> None:
 
 def test_a_created_project_is_recorded_with_the_title_flow_saved(tmp_path: Path) -> None:
     """Flow kept another title: the catalog gets that title, not the requested one (#1804)."""
-    from gflow_cli.api.dto import ProjectInfo
+    from supra.api.dto import ProjectInfo
 
     client = FakeClient(fail_generate=set(), fail_download=set())
     client.create_project = AsyncMock(  # type: ignore[method-assign]
@@ -86,7 +86,7 @@ def test_a_created_project_is_recorded_with_the_title_flow_saved(tmp_path: Path)
 
 
 def test_an_existing_project_is_reused_and_its_title_left_alone(tmp_path: Path) -> None:
-    # `gflow run --project ID`: every row lands in that project, none is created, and
+    # `supra run --project ID`: every row lands in that project, none is created, and
     # the catalog keeps the project's real title (title=None -> COALESCE), as t2i does.
     existing = "33333333-3333-3333-3333-333333333333"
     client = FakeClient(fail_generate=set(), fail_download=set())

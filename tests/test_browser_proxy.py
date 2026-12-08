@@ -1,4 +1,4 @@
-"""GFLOW_CLI_BROWSER_PROXY routes every browser gflow launches through one proxy (#1036).
+"""SUPRA_CLI_BROWSER_PROXY routes every browser supra launches through one proxy (#1036).
 
 Opt-in: unset changes nothing. The value is validated when settings load (proxy
 credentials are refused: Flow does not load through Playwright's proxy auth, see
@@ -16,12 +16,12 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from pydantic import ValidationError
 
-from gflow_cli.browser_manager import browser_proxy_kwargs
-from gflow_cli.config import Settings, get_settings, reset_settings
-from gflow_cli.data.redaction import redact_error_detail
-from gflow_cli.errors import ConfigurationError
+from supra.browser_manager import browser_proxy_kwargs
+from supra.config import Settings, get_settings, reset_settings
+from supra.data.redaction import redact_error_detail
+from supra.errors import ConfigurationError
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "gflow_cli"
+SRC = Path(__file__).resolve().parents[1] / "src" / "supra"
 PROXY = "http://127.0.0.1:7897"
 EXPECTED = {"server": PROXY}
 
@@ -82,13 +82,13 @@ def test_cli_names_the_setting_once_without_pydantic_noise(
 ) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_PROXY", "socks5://user:s3cretPW@127.0.0.1:1080")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_PROXY", "socks5://user:s3cretPW@127.0.0.1:1080")
     reset_settings()
     result = CliRunner().invoke(main, ["doctor"])
     assert result.exit_code == 11
-    assert result.output.count("GFLOW_CLI_BROWSER_PROXY=••••") == 1  # #1735: named once, masked
+    assert result.output.count("SUPRA_CLI_BROWSER_PROXY=••••") == 1  # #1735: named once, masked
     assert "\n  invalid proxy:" in result.output
     assert "Value error" not in result.output
     assert "s3cretPW" not in result.output
@@ -120,49 +120,49 @@ def _recording_playwright(seen: list[dict[str, Any]]) -> MagicMock:
 
 
 async def _client(profile: Path, mp: pytest.MonkeyPatch) -> dict[str, Any]:
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     return FlowApiClient(profile_dir=profile, settings=get_settings())._persistent_context_kwargs()  # noqa: SLF001
 
 
 async def _ui_automation(profile: Path, mp: pytest.MonkeyPatch) -> None:
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+    from supra.api.transports.ui_automation import UiAutomationTransport
 
     await UiAutomationTransport().setup(profile)
 
 
 async def _internal_login(profile: Path, mp: pytest.MonkeyPatch) -> None:
-    from gflow_cli.auth.internal_chromium import InternalChromiumStrategy
+    from supra.auth.internal_chromium import InternalChromiumStrategy
 
     await InternalChromiumStrategy().login(profile, headless=False)
 
 
 async def _chrome_owned_login(profile: Path, mp: pytest.MonkeyPatch) -> None:
-    from gflow_cli.auth.real_chrome import RealChromeStrategy
+    from supra.auth.real_chrome import RealChromeStrategy
 
     await RealChromeStrategy()._login_owned_browser(profile, headless=False)  # noqa: SLF001
 
 
 async def _renew(profile: Path, mp: pytest.MonkeyPatch) -> None:
-    from gflow_cli.auth.renew import renew_profile
+    from supra.auth.renew import renew_profile
 
     await renew_profile(profile)
 
 
 async def _verify_session(profile: Path, mp: pytest.MonkeyPatch) -> None:
-    from gflow_cli.auth.verification import verify_flow_session
+    from supra.auth.verification import verify_flow_session
 
     await verify_flow_session(profile, channel=None, source="test")
 
 
 async def _verify_migrated(profile: Path, mp: pytest.MonkeyPatch) -> None:
-    from gflow_cli.auth.verification import _verify_migrated_host_fallback  # noqa: PLC2701
+    from supra.auth.verification import _verify_migrated_host_fallback  # noqa: PLC2701
 
     await _verify_migrated_host_fallback(profile, source="test")
 
 
 async def _cookie_read(profile: Path, mp: pytest.MonkeyPatch) -> None:
-    from gflow_cli.auth import cookies
+    from supra.auth import cookies
 
     mp.setattr(cookies, "channel_for_profile", lambda _p: "chrome")
     await cookies._get_chrome_cookies_playwright(profile)  # noqa: SLF001
@@ -187,15 +187,15 @@ async def test_every_launch_site_carries_the_proxy(
     site: str, proxy_set: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     if proxy_set:
-        monkeypatch.setenv("GFLOW_CLI_BROWSER_PROXY", PROXY)
+        monkeypatch.setenv("SUPRA_CLI_BROWSER_PROXY", PROXY)
     reset_settings()
     seen: list[dict[str, Any]] = []
     fake = _recording_playwright(seen)
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", fake)
-    monkeypatch.setattr("gflow_cli.api.transports.ui_automation.async_playwright", fake)
-    monkeypatch.setattr("gflow_cli.browser_manager.channel_for_profile", lambda _p: None)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", fake)
+    monkeypatch.setattr("supra.api.transports.ui_automation.async_playwright", fake)
+    monkeypatch.setattr("supra.browser_manager.channel_for_profile", lambda _p: None)
     monkeypatch.setattr(
-        "gflow_cli.browser_manager.ensure_profile_engine_compatible", lambda _p, _c: None
+        "supra.browser_manager.ensure_profile_engine_compatible", lambda _p, _c: None
     )
     profile = get_settings().home / "profile_proxy"
     profile.mkdir(parents=True)
@@ -237,7 +237,7 @@ def test_the_site_table_covers_every_launch_in_src() -> None:
 
 
 def test_raw_chrome_gets_the_server_flag_only() -> None:
-    from gflow_cli.auth.real_chrome import _build_chrome_args  # noqa: PLC2701
+    from supra.auth.real_chrome import _build_chrome_args  # noqa: PLC2701
 
     args = _build_chrome_args("chrome", Path("p"), False, PROXY)
     assert "--proxy-server=http://127.0.0.1:7897" in args
@@ -245,7 +245,7 @@ def test_raw_chrome_gets_the_server_flag_only() -> None:
 
 
 def test_raw_chrome_without_proxy_is_unchanged() -> None:
-    from gflow_cli.auth.real_chrome import _build_chrome_args  # noqa: PLC2701
+    from supra.auth.real_chrome import _build_chrome_args  # noqa: PLC2701
 
     assert not any("proxy" in a for a in _build_chrome_args("chrome", Path("p"), False, None))
 
@@ -276,12 +276,10 @@ def test_url_userinfo_is_redacted(text: str) -> None:
 def test_launch_log_names_the_proxy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from structlog.testing import capture_logs
 
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
-    monkeypatch.setattr(
-        "gflow_cli.browser_manager.ensure_profile_engine_compatible", lambda *_: None
-    )
-    monkeypatch.setattr("gflow_cli.browser_manager.chrome_strategy_requested", lambda _p: False)
+    monkeypatch.setattr("supra.browser_manager.ensure_profile_engine_compatible", lambda *_: None)
+    monkeypatch.setattr("supra.browser_manager.chrome_strategy_requested", lambda _p: False)
     client = FlowApiClient(profile_dir=tmp_path, settings=Settings(browser_proxy=PROXY))
     with capture_logs() as logs:
         client._log_and_guard_launch(client._persistent_context_kwargs())  # noqa: SLF001
@@ -299,7 +297,7 @@ def test_launch_log_names_the_proxy(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 async def test_unreachable_proxy_names_the_setting(tmp_path: Path, net_error: str) -> None:
     from playwright.async_api import Error as PlaywrightError
 
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     client = FlowApiClient(profile_dir=tmp_path, settings=Settings(browser_proxy=PROXY))
     page = MagicMock()
@@ -307,14 +305,14 @@ async def test_unreachable_proxy_names_the_setting(tmp_path: Path, net_error: st
     client._page = page  # noqa: SLF001
     with pytest.raises(ConfigurationError) as info:
         await client._bootstrap_and_resolve_locale()  # noqa: SLF001
-    assert "GFLOW_CLI_BROWSER_PROXY" in (info.value.remediation_hint or "")
+    assert "SUPRA_CLI_BROWSER_PROXY" in (info.value.remediation_hint or "")
 
 
 @pytest.mark.asyncio
 async def test_other_navigation_errors_pass_through(tmp_path: Path) -> None:
     from playwright.async_api import Error as PlaywrightError
 
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     client = FlowApiClient(profile_dir=tmp_path, settings=Settings(browser_proxy=PROXY))
     page = MagicMock()

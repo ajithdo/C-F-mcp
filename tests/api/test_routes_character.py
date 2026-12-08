@@ -1,4 +1,4 @@
-from gflow_cli.api import routes
+from supra.api import routes
 
 
 def test_character_editor_url():

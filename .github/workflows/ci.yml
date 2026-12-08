@@ -143,7 +143,7 @@ jobs:
   # Every other job installs via `uv sync`, which honours uv.lock. That means CI
   # never exercises the version RANGES in pyproject.toml — the exact blind spot
   # that let `mcp>=1.0.0` (unbounded) ship a broken MCP surface to every fresh
-  # `pip install gflow-cli` while CI stayed green: mcp 2.0.0 deleted
+  # `pip install git+https://github.com/ajithdo/C-F-mcp` while CI stayed green: mcp 2.0.0 deleted
   # `mcp.server.fastmcp`, which the server imports at module load.
   #
   # This job installs the way a USER does — from the declared ranges, newest
@@ -193,8 +193,8 @@ jobs:
         # non-empty tool registry proves the whole surface still wires up.
         run: |
           uv run --no-sync python - <<'PY'
-          from gflow_cli.mcp.server import server, run_stdio, run_http, run_sse
-          from gflow_cli.mcp import prompts, resources, tools  # noqa: F401
+          from supra.mcp.server import server, run_stdio, run_http, run_sse
+          from supra.mcp import prompts, resources, tools  # noqa: F401
 
           n_tools = len(server._tool_manager._tools)
           n_resources = len(server._resource_manager._resources)
@@ -210,9 +210,9 @@ jobs:
 
       - name: Smoke-run the CLI entry points
         run: |
-          uv run --no-sync gflow --version
-          uv run --no-sync gflow --help
-          uv run --no-sync gflow serve --help
+          uv run --no-sync supra --version
+          uv run --no-sync supra --help
+          uv run --no-sync supra serve --help
 
       - name: Report the resolved versions
         # Printed unconditionally so a green run still records what was resolved.
@@ -305,7 +305,7 @@ jobs:
         run: uv run python scripts/ci/check_test_count.py pytest-report.xml 2000
 
   # ── 3.13: three unit shards + the hermetic e2e, in parallel ───────────────
-  # GFLOW_TEST_SHARD=k/N makes root conftest.py keep only shard k's files, split
+  # SUPRA_TEST_SHARD=k/N makes root conftest.py keep only shard k's files, split
   # by whole file and balanced on tests/test_durations.json
   # (scripts/ci/shard_tests.py). Every file runs in exactly one shard; the count
   # floor is checked over the SUM in `test-313`, never per shard.
@@ -381,8 +381,8 @@ jobs:
       - name: Test shard + coverage
         if: matrix.shard != 'e2e'
         env:
-          GFLOW_TEST_SHARD: ${{ matrix.shard }}
-        run: uv run python -m pytest -q -n auto --dist worksteal --cov=gflow_cli --cov-report= --junitxml=pytest-report.xml
+          SUPRA_TEST_SHARD: ${{ matrix.shard }}
+        run: uv run python -m pytest -q -n auto --dist worksteal --cov=supra --cov-report= --junitxml=pytest-report.xml
 
       # Five files under tests/e2e/ are hermetic: every Flow origin is served by
       # `page.route(...).fulfill(...)`, so they need no account, no profile, no
@@ -391,12 +391,12 @@ jobs:
       # excluded by pyproject's addopts and no job overrode it, they ran nowhere:
       # a regression of any of those fixes would have gone green. They are the
       # only e2e tests that CAN run here; the other 42 need a logged-in profile.
-      # A sixth, test_no_spend_e2e.py, starts `gflow mcp run` over stdio in no-spend
+      # A sixth, test_no_spend_e2e.py, starts `supra mcp run` over stdio in no-spend
       # mode (by --no-spend, #1688, and by a .env file, #1700) with an empty
-      # GFLOW_CLI_HOME: no browser, no profile, no network.
+      # SUPRA_CLI_HOME: no browser, no profile, no network.
       # A seventh, test_config_e2e.py, builds the wheel with uv, installs it in a fresh venv and
-      # drives `gflow config` and its MCP resource there (#1726): the package index, no Flow.
-      # An eighth, test_catalog_aliases_e2e.py, runs the `gflow download` and `gflow generations`
+      # drives `supra config` and its MCP resource there (#1726): the package index, no Flow.
+      # An eighth, test_catalog_aliases_e2e.py, runs the `supra download` and `supra generations`
       # aliases through the console script against a seeded catalog in the per-test home (#1195).
       # A ninth, test_image_aspect_dropdown_bdd.py, serves the image settings pane's aspect dropdown
       # from a local page and drives the model and aspect pickers against it (#1772).
@@ -404,10 +404,10 @@ jobs:
       # the page, and checks a page closed after the click is not a retryable closed browser (#1761).
       # The project title readback test intercepts creation and drops the rename reply (#1784).
       # test_feedback_e2e.py stages an incident bundle with the installed wheel's recorder and drafts
-      # an issue from it through `gflow feedback` and `gflow_feedback` (#1803): no browser, no Flow.
+      # an issue from it through `supra feedback` and `supra_feedback` (#1803): no browser, no Flow.
       # test_name_rule_e2e.py runs the installed wheel with a refused project title and checks it
-      # exits 2 before any Flow request, writing nothing to the gflow home (#1808).
-      # test_tools_truncation_e2e.py runs `gflow tools run` against a loopback OpenAI-compatible stub
+      # exits 2 before any Flow request, writing nothing to the supra home (#1808).
+      # test_tools_truncation_e2e.py runs `supra tools run` against a loopback OpenAI-compatible stub
       # whose reply stops at the token limit, and checks it is refused (#1793): no browser, no Flow.
       # test_mcp_tool_refusal_e2e.py starts a stdio server and checks an unknown prompt tool (or an
       # option value with a comma, #1841) is
@@ -579,7 +579,7 @@ jobs:
         run: uv run python scripts/ci/check_test_count.py pytest-lease.xml 10
 
       # #1787: Playwright seals a profile's cookies with the mock keychain on macOS;
-      # gflow's bare Chrome launch must read them back. Hermetic: local server, no account.
+      # supra's bare Chrome launch must read them back. Hermetic: local server, no account.
       - name: macOS cookie keychain parity (#1787)
         if: runner.os == 'macOS'
         run: uv run python -m pytest tests/auth/test_real_chrome_macos_keychain.py -q -rA --junitxml=pytest-keychain.xml

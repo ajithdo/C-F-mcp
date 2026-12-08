@@ -1,10 +1,10 @@
-"""E2E: ``gflow video edit`` (video-to-video, ``jIps6``) on flow.google.com.
+"""E2E: ``supra video edit`` (video-to-video, ``jIps6``) on flow.google.com.
 
 Five $0 ``e2e_auth`` tests and one paid ``e2e_video`` test:
 
 * the zero cap through the CLI — ``--max-credits 0`` on a clip in the project exits 45 with
   ``charged: no`` and no submit click (Flow quotes every edit above 0 credits);
-* the zero cap through the MCP twin ``gflow_edit_video`` — the tool enqueues, the in-process
+* the zero cap through the MCP twin ``supra_edit_video`` — the tool enqueues, the in-process
   worker decodes the payload and drives the same transport, so a key the worker never reads
   or a codec that drops ``max_credits`` would show here and nowhere else;
 * the request contract, at $0, on both paths — the production driver
@@ -16,14 +16,14 @@ Five $0 ``e2e_auth`` tests and one paid ``e2e_video`` test:
 * references with an existing clip, through the CLI — not ported to the clip editor yet, so
   ``--ref`` with a media id exits 11 with ``charged: no`` before any browser work: nothing is
   uploaded and no project is created;
-* ``e2e_video`` (SPENDS VEO CREDITS, opt in with ``GFLOW_CLI_E2E_RUN_VIDEO=1`` and only with
+* ``e2e_video`` (SPENDS VEO CREDITS, opt in with ``SUPRA_CLI_E2E_RUN_VIDEO=1`` and only with
   the account owner's consent): one real edit of the project clip through the CLI.
 
 Belt and braces: a context-level route aborts every ``jIps6`` for the whole of each $0 test,
 so even a fall-through in the driver cannot bill.
 
-Env: ``GFLOW_CLI_E2E_PROFILE`` (profile served flow.google.com), ``GFLOW_CLI_E2E_PROJECT``,
-``GFLOW_CLI_E2E_EXTEND_MEDIA`` (a finished video in that project; the extend tests use the
+Env: ``SUPRA_CLI_E2E_PROFILE`` (profile served flow.google.com), ``SUPRA_CLI_E2E_PROJECT``,
+``SUPRA_CLI_E2E_EXTEND_MEDIA`` (a finished video in that project; the extend tests use the
 same clip).
 """
 
@@ -36,14 +36,14 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.transports import migrated_composer
-from gflow_cli.api.transports import migrated_extend as mx
-from gflow_cli.api.transports import migrated_video_edit as ve
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.video import EditVideoRequest
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import GFlowError
+from supra.api.transports import migrated_composer
+from supra.api.transports import migrated_extend as mx
+from supra.api.transports import migrated_video_edit as ve
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.video import EditVideoRequest
+from supra.config import reset_settings
+from supra.errors import SupraError
 
 from .test_video_extend_migrated_e2e import _ids, _ref_png, _source_clip_file
 
@@ -93,10 +93,10 @@ async def _live_page(
 
 def _isolate(e2e_env: dict[str, str], monkeypatch: pytest.MonkeyPatch) -> None:
     """The real authenticated home, with this test's own catalog and output directory."""
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR"):
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR"):
         monkeypatch.setenv(key, e2e_env[key])
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_MAX_CREDITS", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_MAX_CREDITS", raising=False)
     reset_settings()
 
 
@@ -104,10 +104,10 @@ def _isolate(e2e_env: dict[str, str], monkeypatch: pytest.MonkeyPatch) -> None:
 def test_e2e_cli_edit_with_a_zero_cap_is_exit_45_and_nothing_is_submitted(
     e2e_env: dict[str, str],
 ) -> None:
-    from .test_image_uuid_ref_e2e import _events, _run_gflow
+    from .test_image_uuid_ref_e2e import _events, _run_supra
 
     project, media = _ids()
-    proc = _run_gflow(
+    proc = _run_supra(
         ["video", "edit", media, _PROMPT, "--project", project, "--max-credits", "0", "--json"],
         e2e_env,
     )
@@ -122,8 +122,8 @@ def test_e2e_cli_edit_with_a_zero_cap_is_exit_45_and_nothing_is_submitted(
 async def test_e2e_mcp_edit_with_a_zero_cap_is_refused_before_any_submit(
     e2e_env: dict[str, str], e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    del e2e_profile_dir  # selects the real authenticated gflow home
-    from gflow_cli.mcp import video_edit_tools
+    del e2e_profile_dir  # selects the real authenticated supra home
+    from supra.mcp import video_edit_tools
 
     project, media = _ids()
     _isolate(e2e_env, monkeypatch)
@@ -134,12 +134,12 @@ async def test_e2e_mcp_edit_with_a_zero_cap_is_refused_before_any_submit(
         raise AssertionError("the zero cap must refuse before the submit is clicked")
 
     monkeypatch.setattr(MigratedComposer, "submit_and_observe", never_submit)
-    result = await video_edit_tools.gflow_edit_video(
+    result = await video_edit_tools.supra_edit_video(
         source=media,
         prompt=_PROMPT,
         project=project,
         max_credits=0,
-        profile=e2e_env["GFLOW_CLI_PROFILE"],
+        profile=e2e_env["SUPRA_CLI_PROFILE"],
         wait=True,
     )
 
@@ -156,7 +156,7 @@ async def test_e2e_edit_request_targets_the_source_and_carries_the_ref_at_zero_c
     source: str, e2e_profile_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     project, media = _ids()
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
     ref = _ref_png(tmp_path / "ref.png")
     if source == "local_file":
@@ -190,7 +190,7 @@ async def test_e2e_edit_request_targets_the_source_and_carries_the_ref_at_zero_c
     attempted: list[str] = []
     transport, page = await _live_page(e2e_profile_dir, captured, attempted)
     try:
-        with pytest.raises(GFlowError) as raised:  # the aborted submit never gets a reply
+        with pytest.raises(SupraError) as raised:  # the aborted submit never gets a reply
             await ve.run_video_edit(
                 page,
                 request,
@@ -219,11 +219,11 @@ def test_e2e_cli_references_with_an_existing_clip_are_refused_before_any_browser
     e2e_env: dict[str, str], tmp_path: Path
 ) -> None:
     """$0: exit 11, charged no; no browser event, so nothing was uploaded or created."""
-    from .test_image_uuid_ref_e2e import _events, _run_gflow
+    from .test_image_uuid_ref_e2e import _events, _run_supra
 
     project, media = _ids()
     ref = _ref_png(tmp_path / "ref.png")
-    proc = _run_gflow(
+    proc = _run_supra(
         ["video", "edit", media, _PROMPT, "--project", project, "--ref", str(ref), "--json"],
         e2e_env,
     )
@@ -238,20 +238,20 @@ def test_e2e_cli_references_with_an_existing_clip_are_refused_before_any_browser
 def test_e2e_one_paid_edit_of_a_project_clip(e2e_env: dict[str, str]) -> None:
     """SPENDS VEO CREDITS. One edit of the project clip through the CLI; the output is an mp4
     and the catalog lists it."""
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO") != "1":
-        pytest.skip("spends Veo credits — set GFLOW_CLI_E2E_RUN_VIDEO=1 (owner consent)")
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO") != "1":
+        pytest.skip("spends Veo credits — set SUPRA_CLI_E2E_RUN_VIDEO=1 (owner consent)")
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
-    from .test_image_uuid_ref_e2e import _run_gflow
+    from .test_image_uuid_ref_e2e import _run_supra
 
     project, media = _ids()
-    proc = _run_gflow(["video", "edit", media, _PROMPT, "--project", project, "--json"], e2e_env)
+    proc = _run_supra(["video", "edit", media, _PROMPT, "--project", project, "--json"], e2e_env)
     assert proc.returncode == 0, proc.stderr[-800:]
     payload = json.loads(proc.stdout)
     assert Path(payload["local_path"]).read_bytes()[4:8] == b"ftyp", payload
-    with DataStore.open(Path(e2e_env["GFLOW_CLI_DB_PATH"])) as store:
+    with DataStore.open(Path(e2e_env["SUPRA_CLI_DB_PATH"])) as store:
         row = DataRepository(store).get_asset_by_flow_media_id(
-            e2e_env["GFLOW_CLI_PROFILE"], payload["media_id"]
+            e2e_env["SUPRA_CLI_PROFILE"], payload["media_id"]
         )
     assert row is not None, payload

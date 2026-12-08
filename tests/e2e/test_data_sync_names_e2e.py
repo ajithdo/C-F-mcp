@@ -1,8 +1,8 @@
-"""Live E2E for `gflow data sync --names` (#543): restore, ghost-mark, idempotence.
+"""Live E2E for `supra data sync --names` (#543): restore, ghost-mark, idempotence.
 
 Seeds an ISOLATED catalog DB with real media UUIDs from a live project listing
 (names stripped, simulating pre-0.58.0 rows) plus one fabricated UUID that is
-guaranteed absent from the listing, then drives `gflow data sync --names` via
+guaranteed absent from the listing, then drives `supra data sync --names` via
 subprocess and asserts:
 
 1. Stripped rows get their display names restored from the listing, with
@@ -18,8 +18,8 @@ involved.
 
 Opt in with BOTH env vars::
 
-    GFLOW_CLI_E2E_PROFILE=<profile-name>       # logged-in Chromium profile
-    GFLOW_CLI_E2E_SYNC_PROJECT=<project-id>    # a project OWNED by that
+    SUPRA_CLI_E2E_PROFILE=<profile-name>       # logged-in Chromium profile
+    SUPRA_CLI_E2E_SYNC_PROJECT=<project-id>    # a project OWNED by that
                                                # profile with at least one
                                                # NAMED generated asset
 
@@ -44,9 +44,9 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.data.store import DataStore
-from gflow_cli.services.catalog_sync import parse_project_listing
+from supra.api.submit_policy import BrowserVisibility
+from supra.data.store import DataStore
+from supra.services.catalog_sync import parse_project_listing
 from tests.e2e._redacted_env import RedactedEnv
 
 if TYPE_CHECKING:
@@ -54,22 +54,22 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.e2e
 
-_SYNC_PROJECT_ENV = "GFLOW_CLI_E2E_SYNC_PROJECT"
+_SYNC_PROJECT_ENV = "SUPRA_CLI_E2E_SYNC_PROJECT"
 
 
-def _run_gflow(args: list[str], env: RedactedEnv) -> subprocess.CompletedProcess[str]:
-    """Run `gflow <args>` with JSON structlog on stderr so events are assertable.
+def _run_supra(args: list[str], env: RedactedEnv) -> subprocess.CompletedProcess[str]:
+    """Run `supra <args>` with JSON structlog on stderr so events are assertable.
 
-    ``e2e_env`` already restores the REAL platformdirs home where `gflow auth login`
-    planted the live session; ``e2e_env``'s isolated ``GFLOW_CLI_DB_PATH`` is kept —
+    ``e2e_env`` already restores the REAL platformdirs home where `supra auth login`
+    planted the live session; ``e2e_env``'s isolated ``SUPRA_CLI_DB_PATH`` is kept —
     the catalog under test is the one this test seeds itself.
     """
     return subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         check=False,
-        env=env | {"GFLOW_CLI_LOG_FORMAT": "json"},
+        env=env | {"SUPRA_CLI_LOG_FORMAT": "json"},
     )
 
 
@@ -106,7 +106,7 @@ def test_e2e_sync_restores_names_marks_ghosts_idempotent(
             f"sync e2e requires {_SYNC_PROJECT_ENV} — set it to a Flow project id "
             "owned by the e2e profile that has at least one NAMED generated asset"
         )
-    profile_name = e2e_env["GFLOW_CLI_PROFILE"]
+    profile_name = e2e_env["SUPRA_CLI_PROFILE"]
 
     # ------------------------------------------------------------------
     # Phase 1 (seed): fetch the real listing in-process, then seed an
@@ -115,17 +115,17 @@ def test_e2e_sync_restores_names_marks_ghosts_idempotent(
     # Undo the autouse `_isolate_settings` fixture so the profile dir resolves
     # to the real platformdirs path where the live session lives (same pattern
     # as the r2v e2e); teardown clears the settings cache again.
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
-    from gflow_cli.config import reset_settings
+    from supra.auth import profile_dir as _resolve_profile_dir
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
     reset_settings()
     prof_dir = _resolve_profile_dir(profile_name)
     if not prof_dir.exists():
         pytest.skip(f"profile dir not found: {prof_dir}")
 
     async def _fetch() -> dict[str, Any]:
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         client = FlowApiClient(profile_dir=prof_dir, visibility=BrowserVisibility.HEADLESS)
         await client.__aenter__()
@@ -147,7 +147,7 @@ def test_e2e_sync_restores_names_marks_ghosts_idempotent(
     ghost_id = str(uuid.uuid4())
     assert ghost_id not in parsed.present  # uuid4 collision is astronomically unlikely
 
-    db = _Path(e2e_env["GFLOW_CLI_DB_PATH"])
+    db = _Path(e2e_env["SUPRA_CLI_DB_PATH"])
     now = _ts(datetime.now(UTC))
     with DataStore.open(db) as store:
         store.conn.execute(
@@ -167,7 +167,7 @@ def test_e2e_sync_restores_names_marks_ghosts_idempotent(
     # Phase 2 (sync run): names restored, ghost marked, summary on stdout.
     # ------------------------------------------------------------------
     args = ["data", "sync", "--names", "--project", project_id, "--max-projects", "1"]
-    first = _run_gflow(args, e2e_env)
+    first = _run_supra(args, e2e_env)
     # With a single project, partial failure (exit 34) is impossible: it
     # requires >=1 success AND >=1 failure. Anything non-zero is a real break.
     assert first.returncode == 0, (
@@ -199,7 +199,7 @@ def test_e2e_sync_restores_names_marks_ghosts_idempotent(
     # Phase 3 (idempotency): re-run is a no-op — every row is resolved or
     # tombstoned, so the work list is empty and no metadata churns.
     # ------------------------------------------------------------------
-    second = _run_gflow(args, e2e_env)
+    second = _run_supra(args, e2e_env)
     assert second.returncode == 0, f"idempotent re-run failed; stderr: {second.stderr[-600:]!r}"
     assert "0 name(s) written" in second.stdout, f"re-run rewrote names: {second.stdout!r}"
     assert "0 ghost(s) marked" in second.stdout, f"re-run re-marked ghosts: {second.stdout!r}"

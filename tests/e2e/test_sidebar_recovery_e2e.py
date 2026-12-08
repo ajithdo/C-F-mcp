@@ -24,7 +24,7 @@ real rather than assumed. Unit tests cover the same shapes against a fake page
 the sidebar actually removes both affordances.
 
 Run:
-    GFLOW_CLI_E2E_PROFILE=<profile> pytest -m e2e_auth \
+    SUPRA_CLI_E2E_PROFILE=<profile> pytest -m e2e_auth \
         tests/e2e/test_sidebar_recovery_e2e.py
 """
 
@@ -35,9 +35,9 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports import mode_control
-from gflow_cli.api.transports.mode_control import AGENT_TOGGLE_SELECTOR, CROP_SELECTORS
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports import mode_control
+from supra.api.transports.mode_control import AGENT_TOGGLE_SELECTOR, CROP_SELECTORS
 from tests.e2e.conftest import skip_on_migrated_host
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
@@ -53,7 +53,7 @@ def _any_project_id(profile_dir: Path) -> str:
     """A real project id for the active profile, from the real catalog.
 
     Derived from ``profile_dir`` rather than ``get_settings()``: the root
-    ``_isolate_settings`` fixture redirects ``GFLOW_CLI_DB_PATH`` to a temp path,
+    ``_isolate_settings`` fixture redirects ``SUPRA_CLI_DB_PATH`` to a temp path,
     and ``sqlite3.connect`` would silently CREATE an empty database there — which
     surfaces as "no such table: assets" rather than a clean skip.
 
@@ -63,8 +63,8 @@ def _any_project_id(profile_dir: Path) -> str:
     import os
     import sqlite3
 
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
-    db = profile_dir.parent / "gflow.db"
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
+    db = profile_dir.parent / "supra.db"
     if not db.exists():
         pytest.skip(f"no catalog at {db} to resolve a project from")
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
@@ -84,7 +84,7 @@ def _any_project_id(profile_dir: Path) -> str:
 
 
 async def _open_editor(client: Any, project_id: str) -> Any:
-    from gflow_cli.api import routes
+    from supra.api import routes
 
     ctx = client._context  # noqa: SLF001
     assert ctx is not None
@@ -133,7 +133,7 @@ async def test_expanded_sidebar_hides_both_affordances_and_is_recoverable(
     e2e_profile_dir: Path,
 ) -> None:
     """The #493 fingerprint is real, and production recovers from it."""
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     async with FlowApiClient(
         profile_dir=e2e_profile_dir, visibility=BrowserVisibility.HEADED
@@ -164,7 +164,7 @@ async def test_recovers_when_the_scoped_close_selector_misses(
     not carry that ligature — the condition that made #493 unrecoverable. The
     unscoped fallback must still bring the composer back.
     """
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     async with FlowApiClient(
         profile_dir=e2e_profile_dir, visibility=BrowserVisibility.HEADED
@@ -173,7 +173,7 @@ async def test_recovers_when_the_scoped_close_selector_misses(
         if not await _drive_into_sidebar_state(page):
             pytest.skip("composer did not expose the Agent toggle / expand affordance")
 
-        monkeypatch.setattr(mode_control, "SIDEBAR_CLOSE_SELECTOR", "button#gflow-never-matches")
+        monkeypatch.setattr(mode_control, "SIDEBAR_CLOSE_SELECTOR", "button#supra-never-matches")
         assert await page.locator(mode_control.SIDEBAR_CLOSE_SELECTOR).count() == 0
 
         await mode_control.ensure_media_mode(page, allow_reload=True)

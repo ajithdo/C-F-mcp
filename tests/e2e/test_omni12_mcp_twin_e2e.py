@@ -1,14 +1,14 @@
 """Live proof that the MCP queued path carries Omni 1.2 and its duration to the slider.
 
 `tests/e2e/test_migrated_omni12_duration_bdd.py` drives the composer directly. This drives
-the surface an agent calls: `gflow_generate_video` enqueues a payload, the worker decodes
+the surface an agent calls: `supra_generate_video` enqueues a payload, the worker decodes
 it, and the real composer applies it on flow.google.com. A string-matched payload key or a
 codec that drops `model`/`duration` type-checks and silently no-ops, which only a run shows.
 
 **Cost: $0 on any account.** The real `apply_video_settings` runs, the live slider is read
 back, then the job is aborted before upload or Send. 9s is offered with or without a
-Google AI plan. Opt-in: ``-m e2e_auth`` with ``GFLOW_CLI_E2E_PROFILE`` and
-``GFLOW_CLI_E2E_PROJECT`` (an existing migrated project).
+Google AI plan. Opt-in: ``-m e2e_auth`` with ``SUPRA_CLI_E2E_PROFILE`` and
+``SUPRA_CLI_E2E_PROJECT`` (an existing migrated project).
 """
 
 from __future__ import annotations
@@ -19,8 +19,8 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.video import VideoModel
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.video import VideoModel
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -34,11 +34,11 @@ async def test_mcp_r2v_omni12_duration_reaches_the_live_slider(
 ) -> None:
     from PIL import Image
 
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "")
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "")
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing migrated project")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing migrated project")
     ref = tmp_path / "ref.png"
     Image.new("RGB", (64, 64), (40, 120, 200)).save(ref)
 
@@ -58,13 +58,13 @@ async def test_mcp_r2v_omni12_duration_reaches_the_live_slider(
 
     monkeypatch.setattr(MigratedComposer, "apply_video_settings", apply_then_stop)
 
-    result = await tools.gflow_generate_video(
+    result = await tools.supra_generate_video(
         prompt="unused: never submitted",
         mode="r2v",
         reference_images=[str(ref)],
         model="omni_1_2_flash",
         duration=9,
-        profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+        profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
         project=project,
         wait=True,
     )

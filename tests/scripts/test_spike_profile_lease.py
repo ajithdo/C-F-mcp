@@ -58,7 +58,7 @@ def test_the_scan_still_finds_the_direct_launchers() -> None:
     )
 
 
-# Scripts that launch a throwaway browser with NO gflow profile, so there is no lease
+# Scripts that launch a throwaway browser with NO supra profile, so there is no lease
 # to take. Each entry needs its reason; a script that later points at a profile must
 # leave this list.
 _NO_PROFILE = {
@@ -71,7 +71,7 @@ _NO_PROFILE = {
     # #1140: launches real Chrome on throwaway temp profiles only.
     "spike_disable_features_merge.py",
     # #1511: an anonymous headless Chromium that screenshots a local HTML file; it
-    # never opens a gflow profile.
+    # never opens a supra profile.
     "render_social_card.py",
     # #1695: real Chrome on throwaway temp profiles with a forced UI language only.
     "spike_translate_bubble.py",
@@ -85,7 +85,7 @@ def test_every_direct_chrome_launcher_holds_the_profile_lease() -> None:
         if path.name not in _NO_PROFILE and "ProfileLease" not in path.read_text(encoding="utf-8")
     ]
     assert not offenders, (
-        "these scripts launch Chrome on a real gflow profile without taking its "
+        "these scripts launch Chrome on a real supra profile without taking its "
         f"lease: {offenders}. Wrap the launch in `async with ProfileLease(profile_dir):` "
         "(it is already an async context manager) so a second session gets "
         "ProfileLockedError instead of a colliding browser."

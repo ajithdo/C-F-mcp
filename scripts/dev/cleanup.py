@@ -35,7 +35,7 @@ Runner = Callable[..., "subprocess.CompletedProcess[str]"]
 PROTECTED = {"develop", "main"}
 AGENTCTL = Path.home() / ".agents" / "skills" / "multi-agent-dev" / "scripts" / "agentctl.py"
 FLOW_REMINDER = (
-    "Flow (report only): gflow has no project or scene delete, and `character rm` is not "
+    "Flow (report only): supra has no project or scene delete, and `character rm` is not "
     "ported to flow.google.com — remove e2e/spike projects, scenes and characters by hand in "
     "the Flow UI if they matter. (e2e titles share no common prefix, so none are listed.)"
 )

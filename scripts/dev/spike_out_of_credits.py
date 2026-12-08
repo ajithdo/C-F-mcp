@@ -52,12 +52,12 @@ from _spike_common import (  # noqa: E402, isort: skip
     step,
 )
 
-from gflow_cli.api.transports import migrated_composer as mc  # noqa: E402
-from gflow_cli.api.transports._mc_common import (  # noqa: E402
+from supra.api.transports import migrated_composer as mc  # noqa: E402
+from supra.api.transports._mc_common import (  # noqa: E402
     CREDITS_WARNING,
     NEW_PROJECT_BUTTON,
 )
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel  # noqa: E402
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel  # noqa: E402
 
 _BILLED = ("YhhmEf", "eb1hJf", "MZZa6b", "nprQif", "fZytfe", "ogiZ0b")
 PROMPT = "A red cube on a white table, static camera."

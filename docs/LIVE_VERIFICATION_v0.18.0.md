@@ -2,7 +2,7 @@
 
 > Evidence record for the v0.18.0 release. v0.18.0 ships one feature — typed
 > `UiSelectorDriftError` (exit code 23) for UI-automation selector-probe failures
-> (issue #183, PR #184) — and one fix: the `gflow image` command family now wires
+> (issue #183, PR #184) — and one fix: the `supra image` command family now wires
 > its output directory into the API client so debug screenshots are actually
 > captured on UI-automation failures.
 
@@ -11,7 +11,7 @@
 - **Verified by:** ffroliva (Claude Code)
 - **Date:** 2026-06-12 (live runs on the PR #184 head `45ae442`, merged unchanged
   into `develop @ 9f1d80b`)
-- **gflow-cli version:** 0.18.0 (pre-tag verification)
+- **supra version:** 0.18.0 (pre-tag verification)
 - **Status:** 🟢 Green — both the failure path (drift simulation) and the happy
   path live-verified, **credit-free** (image generation spends no Veo credits)
 
@@ -47,7 +47,7 @@ same condition produces an actionable, screenshot-carrying exit-23 error.
 
 ## 3. Happy path — mode-switch unregressed
 
-`gflow --verbose image t2i "<prompt>" --profile denon82 --aspect 9:16 --out <dir>`
+`supra --verbose image t2i "<prompt>" --profile denon82 --aspect 9:16 --out <dir>`
 against live Flow:
 
 | Ledger layer | Evidence |

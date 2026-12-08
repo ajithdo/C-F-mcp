@@ -3,12 +3,12 @@
 **The question.** PR #881 recovers from Flow's public landing page by clicking its
 "Create with Google Flow" button, on the premise that `/about` means the session lacks
 a `flow.google.com` session and the CTA hops to Google's account chooser. Nobody has
-measured the click. #756 measured the redirect with `gflow auth status` reporting the
-session verified, and on 2026-09-20 `denon82` reproduced `/about` on `gflow project
+measured the click. #756 measured the redirect with `supra auth status` reporting the
+session verified, and on 2026-09-20 `denon82` reproduced `/about` on `supra project
 create` while `ffroliva` and `ci-probe` did not (9 of the 13 canary failures in #888).
 
 **Method.** Through `FlowApiClient` (so the profile lease is held and the page is the
-one gflow drives):
+one supra drives):
 
 1. Control: navigate `https://flow.google.com/` twice with no click, record where the
    client-side hop settles (production `flow_landing_kind`).
@@ -70,7 +70,7 @@ from _spike_common import (  # noqa: E402, isort: skip
     resolve_profile_dir,
     step,
 )
-from gflow_cli.api.transports._common import safe_page_url  # noqa: E402
+from supra.api.transports._common import safe_page_url  # noqa: E402
 
 FLOW_ROOT = "https://flow.google.com/"
 STRUCTURAL_ARMS = ("button.flow-button.variant-primary", "button.cta-button")
@@ -105,7 +105,7 @@ async def _cookie_names(page: Any) -> list[str]:
 
 async def _settle(page: Any, timeout_s: float) -> dict[str, Any]:
     """Wait for Flow's client-side hop to finish, then classify with production code."""
-    from gflow_cli.api.transports._common import (
+    from supra.api.transports._common import (
         UNAVAILABLE_SCREEN,
         flow_host_kind,
         flow_landing_kind,

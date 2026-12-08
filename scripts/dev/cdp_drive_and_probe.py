@@ -1,7 +1,7 @@
 """CDP-attach driver + frame-slot selector probe (issue #63 sanity check).
 
 Attaches to a Chrome already launched with ``--remote-debugging-port`` (the
-gflow-agent-browser-spike's ``launch-flow-chrome.ps1``), drives the I2V editor
+supra-agent-browser-spike's ``launch-flow-chrome.ps1``), drives the I2V editor
 setup via the production ``VideoGenerationMixin`` static helpers, then counts
 candidate selectors against the live DOM.
 
@@ -26,8 +26,8 @@ from playwright.async_api import async_playwright
 
 sys.path.append("src")
 
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport  # noqa: E402
-from gflow_cli.api.transports.ui_automation_video import (  # noqa: E402
+from supra.api.transports.ui_automation import UiAutomationTransport  # noqa: E402
+from supra.api.transports.ui_automation_video import (  # noqa: E402
     FRAME_SLOTS_STRUCT,
     VideoGenerationMixin,
 )

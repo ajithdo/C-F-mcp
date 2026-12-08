@@ -20,7 +20,7 @@ comma-separated schedule run in order on that process:
   tokens normally pass; it tests whether a refusal itself taints the page).
 * ``newpage``: open a new page in the same browser context and make it current.
 * ``wait:N``: wait N minutes, the browser left open and idle.
-* ``menu`` / ``menu@720p``: control, the clip's download menu (default 1080p) as gflow drives it
+* ``menu`` / ``menu@720p``: control, the clip's download menu (default 1080p) as supra drives it
   (``upscale_video_migrated``): Flow's own page mints and sends ``p0UkFb``; its reply is
   recorded.
 
@@ -64,16 +64,16 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api._flow_media_edit import upscale_catalog_row  # noqa: E402
-from gflow_cli.api.transports.batchexecute import parse_frames, rpc_errors  # noqa: E402
-from gflow_cli.api.transports.direct_http._upscale import (  # noqa: E402
+from supra.api._flow_media_edit import upscale_catalog_row  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames, rpc_errors  # noqa: E402
+from supra.api.transports.direct_http._upscale import (  # noqa: E402
     UpscaleSource,
     _derived_id,
     _payload,
     upscale_source,  # noqa: E402
 )
-from gflow_cli.api.transports.migrated_video_upscale import upscale_video_migrated  # noqa: E402
-from gflow_cli.config import get_settings  # noqa: E402
+from supra.api.transports.migrated_video_upscale import upscale_video_migrated  # noqa: E402
+from supra.config import get_settings  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 from spike_direct_video import Wire  # noqa: E402, isort: skip
@@ -151,7 +151,7 @@ async def _send(wire: Wire, src: UpscaleSource, project: str, *, corrupt: bool) 
 
 
 async def _menu(page: Any, project: str, media: str, scale: str) -> dict[str, Any]:
-    """The download menu at ``scale``, as gflow drives it; the page's own reply is recorded."""
+    """The download menu at ``scale``, as supra drives it; the page's own reply is recorded."""
     replies: list[dict[str, Any]] = []
     pending: list[asyncio.Task[None]] = []
 

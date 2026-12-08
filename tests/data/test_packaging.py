@@ -8,7 +8,7 @@ import pytest
 
 
 def test_migration_resource_is_discoverable() -> None:
-    migration = resources.files("gflow_cli.data.migrations").joinpath("0001_initial.sql")
+    migration = resources.files("supra.data.migrations").joinpath("0001_initial.sql")
     assert migration.is_file()
 
 
@@ -20,13 +20,13 @@ def test_built_distributions_contain_sql_migrations(tmp_path: Path) -> None:
         ["uv", "build", "--wheel", "--sdist", "--out-dir", str(dist_dir)],
         check=True,
     )
-    wheel = next(dist_dir.glob("gflow_cli-*.whl"))
+    wheel = next(dist_dir.glob("supra-*.whl"))
     with zipfile.ZipFile(wheel) as archive:
-        assert "gflow_cli/data/migrations/0001_initial.sql" in archive.namelist()
-    sdist = next(dist_dir.glob("gflow_cli-*.tar.gz"))
+        assert "supra/data/migrations/0001_initial.sql" in archive.namelist()
+    sdist = next(dist_dir.glob("supra-*.tar.gz"))
     with tarfile.open(sdist) as archive:
         assert any(
-            name.endswith("src/gflow_cli/data/migrations/0001_initial.sql")
+            name.endswith("src/supra/data/migrations/0001_initial.sql")
             for name in archive.getnames()
         )
         # A checkout under .worktrees/ is matched by our own .gitignore, and hatchling then

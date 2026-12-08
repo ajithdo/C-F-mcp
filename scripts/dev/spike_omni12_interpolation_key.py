@@ -7,7 +7,7 @@ submit-rpc body and ``route.abort()``s it, so Google never sees a submit and not
 is billed. Uploads (``maseQ``) are free.
 
 Per case it records: the rpc id, the model key, whether both frame ids ride the body,
-whether gflow's request observer saw the request (``page.on("request")``), and the
+whether supra's request observer saw the request (``page.on("request")``), and the
 error ``run_video`` raised (the production guard's verdict).
 
 Cases: omni-flash 8s 360p is the POSITIVE CONTROL (measured ``*_first_last`` key,
@@ -42,11 +42,11 @@ from typing import Any
 
 from PIL import Image
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
-from gflow_cli.paths import default_home, profile_subdir
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra.api.client import FlowApiClient
+from supra.api.transports import migrated_composer as mc
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+from supra.paths import default_home, profile_subdir
+from supra.api.submit_policy import BrowserVisibility
 
 CASES: tuple[tuple[VideoModel, int, str], ...] = (
     (VideoModel.OMNI_FLASH, 8, "360p"),  # positive control

@@ -16,7 +16,7 @@ Q3  After Chrome closes: did the jar's metadata (expires/last_access/last_update
     the wire still work?
 Q4  Rotation conflict: after Chrome has run, is the in-memory snapshot taken before it opened
     still accepted? Which cookie NAMES changed value? (Session survival is checked afterwards
-    with `gflow auth status` + `gflow credits user`, outside this script.)
+    with `supra auth status` + `supra credits user`, outside this script.)
 Q5  Encryption prefixes of the Google-domain cookie values (v10/v11/v20/other, counts only) and
     whether browser_cookie3 decrypted every one.
 
@@ -80,10 +80,10 @@ sys.path.insert(0, str(ROOT / "scripts" / "dev"))
 
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402
 
-from gflow_cli.api.dto import CreditsInfo  # noqa: E402
-from gflow_cli.api.transports.batchexecute import parse_frames  # noqa: E402
-from gflow_cli.paths import get_cookies_path  # noqa: E402
-from gflow_cli.profile_lease import ProfileLease  # noqa: E402
+from supra.api.dto import CreditsInfo  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames  # noqa: E402
+from supra.paths import get_cookies_path  # noqa: E402
+from supra.profile_lease import ProfileLease  # noqa: E402
 
 ORIGIN = "https://flow.google.com"
 BE = f"{ORIGIN}/_/AiSandboxAngularFrontend/data/batchexecute"

@@ -5,10 +5,10 @@ description: >
   Check the SonarCloud quality gate for a PR (or the current branch) and drive it to zero. Reports GREEN, or the exact PR-scoped new issues/hotspots/coverage gaps to fix.
 ---
 
-# `/gflow:sonar [PR#]` — SonarCloud quality gate
+# `/supra:sonar [PR#]` — SonarCloud quality gate
 
-The reusable Sonar primitive. `/gflow:check` is **local** and cannot see Sonar (it
-is server-side, post-push); `/gflow:pr-council-review` is an LLM diff review, not the
+The reusable Sonar primitive. `/supra:check` is **local** and cannot see Sonar (it
+is server-side, post-push); `/supra:pr-council-review` is an LLM diff review, not the
 gate verdict. This command answers one question: **is the SonarCloud gate green
 (zero new issues) for this PR, and if not, exactly what must be fixed?**
 
@@ -18,14 +18,14 @@ swap `&pullRequest=<N>` for `&branch=<name>` in every call below, and look for t
 with `gh run list --branch <name> --workflow ci.yml --commit <sha> --limit 1` (the commit
 you are checking, not just the latest run). A branch can go red with
 no code change: if the last analysis has a `QUALITY_PROFILE` event
-(`GET /api/project_analyses/search?project=ffroliva_gflow-cli&branch=<name>`), SonarSource
+(`GET /api/project_analyses/search?project=ajithdo_C-F-mcp&branch=<name>`), SonarSource
 changed the rules, and the new issues sit on unchanged code. Mark an issue false positive
 only when the code is provably valid (2026-11-11: 55 x S6663 on `sqlite3.Row["col"]`), via
 `POST /api/issues/bulk_change` with `do_transition=falsepositive` and the reason in `comment`.
 The transition does not repaint the red check, so re-run the Sonar job afterwards
 (`gh run rerun <run-id> --job <job-id>`) and read step 1 again.
 
-Project: key `ffroliva_gflow-cli`, org `ffroliva-github` (see `sonar-project.properties`).
+Project: key `ajithdo_C-F-mcp`, org `ffroliva-github` (see `sonar-project.properties`).
 Quality gate: custom `Pristine (AAA, 90% coverage)` (gate ID `168256`) — **90% hard floor**
 on both `new_coverage` and overall `coverage` (**target 95%**), AAA ratings (new and
 overall), duplicated lines ≤ 3%, and 100% new security hotspots reviewed.
@@ -67,13 +67,13 @@ New-code issues live on the PR branch, NOT `main`. **Scope every call with
 
 ```bash
 # Which gate conditions are ERROR:
-GET /api/qualitygates/project_status?projectKey=ffroliva_gflow-cli&pullRequest=<N>
+GET /api/qualitygates/project_status?projectKey=ajithdo_C-F-mcp&pullRequest=<N>
 # Actual coverage against the 90% floor and 95% target (swap &branch=<name> on branches):
-GET /api/measures/component?component=ffroliva_gflow-cli&pullRequest=<N>&metricKeys=new_coverage,coverage
+GET /api/measures/component?component=ajithdo_C-F-mcp&pullRequest=<N>&metricKeys=new_coverage,coverage
 # New issues (bugs/smells) with file:line + rule + creationDate:
-GET /api/issues/search?componentKeys=ffroliva_gflow-cli&pullRequest=<N>&resolved=false
+GET /api/issues/search?componentKeys=ajithdo_C-F-mcp&pullRequest=<N>&resolved=false
 # Unreviewed security hotspots:
-GET /api/hotspots/search?projectKey=ffroliva_gflow-cli&pullRequest=<N>&status=TO_REVIEW
+GET /api/hotspots/search?projectKey=ajithdo_C-F-mcp&pullRequest=<N>&status=TO_REVIEW
 ```
 
 **3. Fix by condition — no gaming.**
@@ -110,12 +110,12 @@ GET /api/hotspots/search?projectKey=ffroliva_gflow-cli&pullRequest=<N>&status=TO
 ## Pipeline Continuation (Next Step Handoff)
 
 Upon completing SonarCloud Quality Gate:
-1. **Gate 🟢 GREEN:** Proactively announce: **"SonarCloud quality gate passed (zero new issues). Next step: Phase 10 Release Pipeline (`/gflow:release`) or merge PR."**
-2. **Gate 🔴 RED:** Fix identified code smells/coverage gaps, push, and re-run `/gflow:sonar <PR#>`.
+1. **Gate 🟢 GREEN:** Proactively announce: **"SonarCloud quality gate passed (zero new issues). Next step: Phase 10 Release Pipeline (`/supra:release`) or merge PR."**
+2. **Gate 🔴 RED:** Fix identified code smells/coverage gaps, push, and re-run `/supra:sonar <PR#>`.
 
 ## See also
 
 - `docs/GITHUB.md` § SonarCloud Quality Gate — full policy + coverage-exclusion rationale.
-- `/gflow:check` — the local pre-commit gates (coverage floor pre-empts `new_coverage`).
+- `/supra:check` — the local pre-commit gates (coverage floor pre-empts `new_coverage`).
 - Memory: [[sonarcloud-pr-issues-scope-s7497]], [[sonarcloud-new-code-gotchas]],
   [[sonarcloud-hotspot-review-workflow]], [[sonarcloud-setup]].

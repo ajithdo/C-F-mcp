@@ -6,14 +6,14 @@ Live 2026-09-06, `character create` on flow.google.com now reaches:
     -> prompt_submitted -> "No batchGenerateImages response within 180.0s"
 
 Everything up to and including the submit works. Only the *listener* is wrong:
-gflow waits for ``aisandbox-pa.googleapis.com/.../flowMedia:batchGenerateImages``,
+supra waits for ``aisandbox-pa.googleapis.com/.../flowMedia:batchGenerateImages``,
 the labs wire. The provenance spike showed the migrated frontend adds a
 ``flow.google.com/.../batchexecute`` wire on top of the shared backend, so the
 portrait submit almost certainly lands there instead.
 
 This spike drives the REAL production path — the transport's own
 ``generate_character_images`` — with a recorder attached to every request and
-response, so what we learn is what gflow itself would see. It records:
+response, so what we learn is what supra itself would see. It records:
 
   * every batchexecute rpcid fired after the click, in order
   * every aisandbox call, to confirm whether the labs wire is truly silent
@@ -39,7 +39,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.character import CharacterImageRequest  # noqa: E402
+from supra.api.character import CharacterImageRequest  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,

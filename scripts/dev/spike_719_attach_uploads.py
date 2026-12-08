@@ -18,7 +18,7 @@ Guards (zero credits):
     stops after it with exit 3;
   * ``SubmitWatch`` (production) observes every attempt as a backstop;
   * an agent-only composer is refused before any attach, as production refuses it;
-  * ``gflow credits user`` is read before the run and, in a ``finally``, after it; a drop or
+  * ``supra credits user`` is read before the run and, in a ``finally``, after it; a drop or
     an unreadable balance exits 4.
 
     python scripts/dev/spike_719_attach_uploads.py --profile ffroliva \
@@ -47,7 +47,7 @@ from urllib.parse import unquote_plus
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.transports._mc_common import (  # noqa: E402
+from supra.api.transports._mc_common import (  # noqa: E402
     IMAGE_SUBMIT_RPC,
     SUBMIT_RPCS,
     UPLOAD_RPC,
@@ -55,9 +55,9 @@ from gflow_cli.api.transports._mc_common import (  # noqa: E402
     batch_rpcids,
     url_rpcids,
 )
-from gflow_cli.api.transports.migrated_composer import MigratedComposer  # noqa: E402
-from gflow_cli.api.transports.migrated_existing_frames import attach_video_frames  # noqa: E402
-from gflow_cli.api.video import GenerateVideoRequest, Mode  # noqa: E402
+from supra.api.transports.migrated_composer import MigratedComposer  # noqa: E402
+from supra.api.transports.migrated_existing_frames import attach_video_frames  # noqa: E402
+from supra.api.video import GenerateVideoRequest, Mode  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 
@@ -105,7 +105,7 @@ def refuse_agent_only(kind: str) -> None:
 def read_credits(profile: str) -> int | None:
     try:
         proc = subprocess.run(  # noqa: S603, S607 - fixed argv, uv on PATH
-            ["uv", "run", "gflow", "credits", "user", "--profile", profile, "--json"],  # noqa: S607 - uv on PATH
+            ["uv", "run", "supra", "credits", "user", "--profile", profile, "--json"],  # noqa: S607 - uv on PATH
             capture_output=True,
             text=True,
             timeout=180,

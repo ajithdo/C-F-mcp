@@ -10,7 +10,7 @@ WHAT THIS TESTS (owner recon, 2026-08-14):
    `Veo 3.1 - Quality` refuses image ingredients ("You cannot use image
    ingredients with this model."); Fast / Omni Flash accept them.
 
-gflow already orders this correctly (model is chosen inside
+supra already orders this correctly (model is chosen inside
 `configure_video_settings`, ingredients attach after), but it has **no
 ingredient x model capability check**, and for R2V the model select is
 ``required=False`` — so with ``--model`` omitted Flow's *sticky default* applies
@@ -41,13 +41,13 @@ sys.path.insert(0, str(_ROOT / "scripts" / "dev"))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.transports.mode_control import CROP_SELECTORS  # noqa: E402
-from gflow_cli.api.transports.ui_automation_video import (  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.transports.mode_control import CROP_SELECTORS  # noqa: E402
+from supra.api.transports.ui_automation_video import (  # noqa: E402
     VIDEO_MODEL_OPTION_SELECTORS,
     VideoGenerationMixin,
 )
-from gflow_cli.api.video import VideoModel  # noqa: E402
+from supra.api.video import VideoModel  # noqa: E402
 
 
 async def _wait_editor(page: Any) -> bool:
@@ -126,7 +126,7 @@ async def _composer_state(page: Any) -> dict[str, Any]:
 
 
 async def _select_model(page: Any, model: VideoModel) -> bool:
-    from gflow_cli.api.transports.ui_automation_video import MODEL_PICKER_TRIGGER
+    from supra.api.transports.ui_automation_video import MODEL_PICKER_TRIGGER
 
     trig = page.locator(MODEL_PICKER_TRIGGER).first
     if await trig.count() == 0:
@@ -161,7 +161,7 @@ async def _run(profile: str, project: str, ref_name: str) -> int:
         await _wait_editor(page)
 
         if not await _open_settings(page):
-            from gflow_cli.api.transports import mode_control  # noqa: PLC0415
+            from supra.api.transports import mode_control  # noqa: PLC0415
 
             await mode_control.ensure_media_mode(page, allow_reload=True)
             await _wait_editor(page)
@@ -200,7 +200,7 @@ async def _run(profile: str, project: str, ref_name: str) -> int:
             attach_ok = False
             step("attach", f"  _attach_remote_references FAILED: {type(exc).__name__}")
             # The picker is still open after the name timeout — dump what it
-            # ACTUALLY offers. gflow searches by exact display_name, but the
+            # ACTUALLY offers. supra searches by exact display_name, but the
             # catalog stores display_name=None for these assets and Flow labels
             # options with a short auto-caption, so the search can never hit.
             opts = await page.evaluate(

@@ -1,4 +1,4 @@
-"""CLI tests for `gflow media trash` and `gflow media restore` (#1363)."""
+"""CLI tests for `supra media trash` and `supra media restore` (#1363)."""
 
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ from unittest.mock import AsyncMock
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api import flow_wire
-from gflow_cli.cli import main
-from gflow_cli.config import reset_settings
-from gflow_cli.data.models import AssetKind, AssetRecord, ProjectRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.api import flow_wire
+from supra.cli import main
+from supra.config import reset_settings
+from supra.data.models import AssetKind, AssetRecord, ProjectRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 
 @pytest.fixture
@@ -27,9 +27,9 @@ def runner() -> CliRunner:
 @pytest.fixture
 def seeded_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db_path = tmp_path / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
 
     profile_dir = tmp_path / "profiles" / "default"
@@ -83,7 +83,7 @@ def test_cli_media_help(runner: CliRunner) -> None:
 def test_cli_media_trash_requires_yes_in_non_interactive_shell(
     runner: CliRunner, seeded_db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("gflow_cli.cli_media._is_interactive", lambda: False)
+    monkeypatch.setattr("supra.cli_media._is_interactive", lambda: False)
     res = runner.invoke(main, ["media", "trash", "media-123"])
     assert res.exit_code == 2
     assert "--yes is required" in res.output
@@ -141,7 +141,7 @@ def test_cli_media_restore_succeeds(
 def test_cli_media_trash_interactive_abort(
     runner: CliRunner, seeded_db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("gflow_cli.cli_media._is_interactive", lambda: True)
+    monkeypatch.setattr("supra.cli_media._is_interactive", lambda: True)
     # Simulate user entering 'n' to confirmation prompt
     res = runner.invoke(main, ["media", "trash", "media-123"], input="n\n")
     assert res.exit_code == 0
@@ -151,7 +151,7 @@ def test_cli_media_trash_interactive_abort(
 def test_cli_media_trash_interactive_confirm(
     runner: CliRunner, seeded_db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("gflow_cli.cli_media._is_interactive", lambda: True)
+    monkeypatch.setattr("supra.cli_media._is_interactive", lambda: True)
     mock_trash = AsyncMock(
         return_value={
             "media_id": "media-123",
@@ -228,7 +228,7 @@ def test_cli_media_trash_with_project_flag_succeeds_without_catalog(
 def test_cli_media_trash_confirms_after_resolution_with_details(
     runner: CliRunner, seeded_db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("gflow_cli.cli_media._is_interactive", lambda: True)
+    monkeypatch.setattr("supra.cli_media._is_interactive", lambda: True)
     mock_trash = AsyncMock(
         return_value={
             "media_id": "media-123",
@@ -248,9 +248,9 @@ def test_cli_media_trash_confirms_after_resolution_with_details(
 def test_cli_media_trash_non_interactive_json_returns_problem(
     runner: CliRunner, seeded_db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("gflow_cli.cli_media._is_interactive", lambda: False)
+    monkeypatch.setattr("supra.cli_media._is_interactive", lambda: False)
     res = runner.invoke(main, ["media", "trash", "media-123", "--json"])
     assert res.exit_code == 2
     data = json.loads(res.output)
-    assert data["type"] == "https://gflow-cli.dev/errors/confirmation-required"
+    assert data["type"] == "https://ajithdo.github.io/C-F-mcp/errors/confirmation-required"
     assert data["charged"] == "no"

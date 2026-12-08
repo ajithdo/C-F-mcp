@@ -1,8 +1,8 @@
-"""Red spec for the `gflow data sync` CLI surface (#543, Task S1 -> S5).
+"""Red spec for the `supra data sync` CLI surface (#543, Task S1 -> S5).
 
 Contract pinned here:
 
-- ``sync`` lives under the ``data`` group; bare ``gflow data sync`` (no
+- ``sync`` lives under the ``data`` group; bare ``supra data sync`` (no
   ``--names`` scope) is a Click usage error (exit 2). Sync WRITES BY DEFAULT
   (locked decision) — ``--dry-run`` is the opt-in preview, there is no
   ``--apply``.
@@ -10,16 +10,16 @@ Contract pinned here:
   ``--all``, ``--max-projects`` (default 50), ``--dry-run``, ``--json``,
   ``--profile``.
 - the command binds ``run_sync`` in its own module namespace — tests
-  monkeypatch ``gflow_cli.cli_data.run_sync`` (same pattern as
+  monkeypatch ``supra.cli_data.run_sync`` (same pattern as
   ``cli_doctor.run_all`` in test_cli_doctor.py).
 - ``history_prompts=redacted`` -> exit 11 with remediation naming
-  ``GFLOW_CLI_HISTORY_PROMPTS``.
+  ``SUPRA_CLI_HISTORY_PROMPTS``.
 - ``SyncPartialError`` -> exit 34, retryable.
 - progress/summary: a summary line reaches the output — formatting is NOT
   pinned beyond the counts appearing.
 
 Red reason (by design, STRICT TDD): ``SyncPartialError`` does not exist in
-``gflow_cli.errors`` yet — the module-top import fails, so this whole file is
+``supra.errors`` yet — the module-top import fails, so this whole file is
 red at collection until the errors change lands (S5).
 """
 
@@ -36,11 +36,11 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import cli_data
-from gflow_cli.cli import main
-from gflow_cli.config import reset_settings
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import EXIT_CODE_MAP, SyncPartialError, is_retryable
+from supra import cli_data
+from supra.cli import main
+from supra.config import reset_settings
+from supra.data.store import DataStore
+from supra.errors import EXIT_CODE_MAP, SyncPartialError, is_retryable
 from tests.fixtures.listing_payload import listing_payload, named_pair
 
 
@@ -172,11 +172,11 @@ def test_sync_redacted_exits_11_naming_env_var(monkeypatch: pytest.MonkeyPatch) 
     """Privacy gate end-to-end: no mocking — the refusal must fire from the
     real settings BEFORE any transport/client work, mapping to exit 11 (the
     ConfigurationError code) with remediation naming the env var."""
-    monkeypatch.setenv("GFLOW_CLI_HISTORY_PROMPTS", "redacted")
+    monkeypatch.setenv("SUPRA_CLI_HISTORY_PROMPTS", "redacted")
     reset_settings()
     result = CliRunner().invoke(main, ["data", "sync", "--names"])
     assert result.exit_code == 11, result.output
-    assert "GFLOW_CLI_HISTORY_PROMPTS" in result.output
+    assert "SUPRA_CLI_HISTORY_PROMPTS" in result.output
 
 
 def test_sync_partial_error_maps_to_exit_34(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -209,8 +209,8 @@ def test_sync_real_bridge_opens_store_in_worker_thread(
     )
 
     # Seed one nameless asset row in the isolated per-test DB (autouse
-    # ``_isolate_settings`` already points GFLOW_CLI_DB_PATH at tmp).
-    db = Path(os.environ["GFLOW_CLI_DB_PATH"])
+    # ``_isolate_settings`` already points SUPRA_CLI_DB_PATH at tmp).
+    db = Path(os.environ["SUPRA_CLI_DB_PATH"])
     now = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     with DataStore.open(db) as store:
         store.conn.execute(
@@ -255,8 +255,8 @@ def test_sync_partial_error_exit_code_and_retryability_pinned() -> None:
 def test_sync_progress_echo_follows_the_log_level(
     monkeypatch: pytest.MonkeyPatch, level: str, fmt: str, narrated: bool
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_LOG_LEVEL", level)
-    monkeypatch.setenv("GFLOW_CLI_LOG_FORMAT", fmt)
+    monkeypatch.setenv("SUPRA_CLI_LOG_LEVEL", level)
+    monkeypatch.setenv("SUPRA_CLI_LOG_FORMAT", fmt)
     reset_settings()
     assert cli_data._logs_narrate_progress() is narrated  # pyright: ignore[reportPrivateUsage]
 
@@ -266,7 +266,7 @@ def test_sync_progress_echo_follows_the_log_level(
 
 class _TitleSyncSpy:
     def __init__(self, result: Any = None, raises: Exception | None = None) -> None:
-        from gflow_cli.services.project_title_sync import TitleSyncSummary
+        from supra.services.project_title_sync import TitleSyncSummary
 
         self.result = result or TitleSyncSummary(
             projects_listed=2198, pages=22, titles_written=3, truncated=False
@@ -282,7 +282,7 @@ class _TitleSyncSpy:
 
 
 def _served(host: str, profile: str = "default") -> Path:
-    from gflow_cli import profile_store
+    from supra import profile_store
 
     pdir = profile_store.profile_dir(profile)
     pdir.mkdir(parents=True, exist_ok=True)
@@ -300,7 +300,7 @@ def _install_titles(monkeypatch: pytest.MonkeyPatch, spy: _TitleSyncSpy) -> _Run
 def test_served_flow_google_com_syncs_titles_then_media_names_from_zzl0ze(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.services.catalog_sync import parse_project_contents
+    from supra.services.catalog_sync import parse_project_contents
 
     pdir = _served("flow.google.com")
     spy = _TitleSyncSpy()
@@ -329,10 +329,10 @@ def test_served_flow_google_com_syncs_titles_then_media_names_from_zzl0ze(
 def test_flow_host_setting_routes_to_titles_without_an_observation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli import profile_store
+    from supra import profile_store
 
     profile_store.profile_dir("default").mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "flow.google.com")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "flow.google.com")
     reset_settings()
     spy = _TitleSyncSpy()
     labs = _install_titles(monkeypatch, spy)
@@ -346,7 +346,7 @@ def test_flow_host_setting_routes_to_titles_without_an_observation(
 
 def test_labs_host_setting_keeps_the_media_name_sync(monkeypatch: pytest.MonkeyPatch) -> None:
     _served("flow.google.com")
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "labs.google")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "labs.google")
     reset_settings()
     spy = _TitleSyncSpy()
     labs = _install_titles(monkeypatch, spy)
@@ -362,7 +362,7 @@ def test_labs_host_setting_keeps_the_media_name_sync(monkeypatch: pytest.MonkeyP
 def test_title_sync_json_reports_counts_and_a_truncation_warning(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.services.project_title_sync import TitleSyncSummary
+    from supra.services.project_title_sync import TitleSyncSummary
 
     _served("flow.google.com")
     spy = _TitleSyncSpy(TitleSyncSummary(5000, 50, 7, truncated=True))
@@ -419,10 +419,10 @@ def test_served_host_media_sync_reads_each_project_through_the_wire(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The real run_sync and store, through the real wire bridge; only the read is canned."""
-    from gflow_cli.services import project_title_sync
+    from supra.services import project_title_sync
 
     _served("flow.google.com")
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
     monkeypatch.setattr(cli_data, "sync_titles_from_flow", _TitleSyncSpy())
     media_id, wf_id, project_id = (str(uuid.uuid4()) for _ in range(3))
@@ -435,7 +435,7 @@ def test_served_host_media_sync_reads_each_project_through_the_wire(
         return frame
 
     monkeypatch.setattr(project_title_sync.flow_wire, "read_project_contents", _read)
-    db = Path(os.environ["GFLOW_CLI_DB_PATH"])
+    db = Path(os.environ["SUPRA_CLI_DB_PATH"])
     now = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     with DataStore.open(db) as store:
         store.conn.execute(
@@ -475,7 +475,7 @@ def test_a_served_host_media_failure_still_reports_the_titles_first(
 
 
 def test_title_sync_text_warns_when_truncated(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.services.project_title_sync import TitleSyncSummary
+    from supra.services.project_title_sync import TitleSyncSummary
 
     _served("flow.google.com")
     _install_titles(monkeypatch, _TitleSyncSpy(TitleSyncSummary(5000, 50, 0, truncated=True)))
@@ -500,7 +500,7 @@ def test_title_sync_text_warns_when_truncated(monkeypatch: pytest.MonkeyPatch) -
 def test_an_unavailable_title_read_exits_with_its_typed_code(
     monkeypatch: pytest.MonkeyPatch, error_class: str, exit_code: int
 ) -> None:
-    from gflow_cli import errors
+    from supra import errors
 
     error = getattr(errors, error_class)("direct read unavailable", route="project_titles_wire")
     _served("flow.google.com")
@@ -556,7 +556,7 @@ def test_a_labs_wire_format_failure_under_auto_hints_at_recording_the_host(
 ) -> None:
     """With no observed host, the labs sync runs; on an account Flow serves on
     flow.google.com it then meets a reply it cannot read (exit 7)."""
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     _install(monkeypatch, _RunSyncSpy(raises=WireFormatError("non-JSON projectInitialData")))
 
@@ -564,7 +564,7 @@ def test_a_labs_wire_format_failure_under_auto_hints_at_recording_the_host(
 
     assert result.exit_code == 7, result.output
     hint = json.loads(result.stdout)["error"]["remediation_hint"]
-    assert "gflow credits user --profile default" in hint  # bare `gflow credits` only shows help
+    assert "supra credits user --profile default" in hint  # bare `supra credits` only shows help
 
 
 def test_a_labs_auth_failure_under_auto_hints_at_recording_the_host(
@@ -572,7 +572,7 @@ def test_a_labs_auth_failure_under_auto_hints_at_recording_the_host(
 ) -> None:
     """#1815: with no labs token the labs route answers 401, and signing in again cannot help
     an account Flow serves on flow.google.com."""
-    from gflow_cli.errors import AuthExpiredError
+    from supra.errors import AuthExpiredError
 
     _install(monkeypatch, _RunSyncSpy(raises=AuthExpiredError("projectInitialData answered 401")))
 
@@ -581,8 +581,8 @@ def test_a_labs_auth_failure_under_auto_hints_at_recording_the_host(
     assert result.exit_code == 3, result.output
     hint = json.loads(result.stdout)["error"]["remediation_hint"]
     # The host hint comes first, so an agent does not loop on signing in again; both stay.
-    assert "gflow credits user --profile default" in hint and "gflow auth login" in hint
-    assert hint.index("gflow credits user") < hint.index("gflow auth login")
+    assert "supra credits user --profile default" in hint and "supra auth login" in hint
+    assert hint.index("supra credits user") < hint.index("supra auth login")
 
 
 @pytest.mark.parametrize("error_class", ["WireFormatError", "AuthExpiredError"])
@@ -591,7 +591,7 @@ def test_a_labs_failure_under_auto_with_an_observed_labs_host_keeps_its_hint(
 ) -> None:
     """A profile whose last observed host is labs.google has already been recorded: telling
     it to record the host would send it in a circle."""
-    from gflow_cli import errors
+    from supra import errors
 
     _served("labs.google")
     _install(monkeypatch, _RunSyncSpy(raises=getattr(errors, error_class)("labs listing")))
@@ -599,22 +599,22 @@ def test_a_labs_failure_under_auto_with_an_observed_labs_host_keeps_its_hint(
     result = CliRunner().invoke(main, ["data", "sync", "--names", "--profile", "default", "--json"])
 
     assert result.exit_code in (3, 7), result.output
-    assert "gflow credits" not in json.loads(result.stdout)["error"]["remediation_hint"]
+    assert "supra credits" not in json.loads(result.stdout)["error"]["remediation_hint"]
 
 
 def test_a_labs_wire_format_failure_under_an_explicit_host_keeps_its_hint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "labs.google")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "labs.google")
     reset_settings()
     _install(monkeypatch, _RunSyncSpy(raises=WireFormatError("non-JSON projectInitialData")))
 
     result = CliRunner().invoke(main, ["data", "sync", "--names", "--profile", "default", "--json"])
 
     assert result.exit_code == 7, result.output
-    assert "gflow credits" not in json.loads(result.stdout)["error"]["remediation_hint"]
+    assert "supra credits" not in json.loads(result.stdout)["error"]["remediation_hint"]
 
 
 def test_a_failed_served_host_sweep_keeps_the_title_counts_in_its_json_error(

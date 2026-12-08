@@ -15,13 +15,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.browser_manager import chrome_strategy_requested, disable_features_args
-from gflow_cli.errors import ConfigurationError
+from supra.api.client import FlowApiClient
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.browser_manager import chrome_strategy_requested, disable_features_args
+from supra.errors import ConfigurationError
 
-_MARKER = ".gflow_browser_strategy"
+_MARKER = ".supra_browser_strategy"
 
 
 def test_persistent_context_kwargs_are_unchanged(tmp_path: Path) -> None:
@@ -55,12 +55,12 @@ def test_persistent_context_kwargs_are_unchanged(tmp_path: Path) -> None:
         *disable_features_args(),  # #1140
     ]
     # channel is profile-derived; a marker-less tmp_path has no
-    # .gflow_browser_strategy file, so channel_for_profile() returns None.
+    # .supra_browser_strategy file, so channel_for_profile() returns None.
     assert kwargs["channel"] is None
 
 
 def test_persistent_context_kwargs_omits_har_path_when_unset(tmp_path: Path) -> None:
-    """No GFLOW_CLI_HAR_PATH -> no record_har_path key at all (not just None)."""
+    """No SUPRA_CLI_HAR_PATH -> no record_har_path key at all (not just None)."""
     client = FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADLESS)
     kwargs = client._persistent_context_kwargs()  # noqa: SLF001
     assert "record_har_path" not in kwargs
@@ -68,7 +68,7 @@ def test_persistent_context_kwargs_omits_har_path_when_unset(tmp_path: Path) -> 
 
 def test_persistent_context_kwargs_includes_har_path_when_set(tmp_path: Path) -> None:
     """har_path set -> record_har_path passed through + parent dir created."""
-    from gflow_cli.config import Settings
+    from supra.config import Settings
 
     har_path = tmp_path / "captures" / "session.har"
     settings = Settings(har_path=har_path)
@@ -90,7 +90,7 @@ async def test_close_browser_resources_chmods_har_file(tmp_path: Path) -> None:
     import stat
     import sys
 
-    from gflow_cli.config import Settings
+    from supra.config import Settings
 
     har_path = tmp_path / "session.har"
     har_path.write_bytes(b"{}")  # simulate Playwright having already written it
@@ -104,21 +104,21 @@ async def test_close_browser_resources_chmods_har_file(tmp_path: Path) -> None:
     # here, matching the _client_with_cookies pattern used elsewhere in this
     # file (e.g. test_context_cookie_state_present_and_unexpired).
     client._context = MagicMock()  # noqa: SLF001
-    with patch("gflow_cli.api.client.close_context_bounded", AsyncMock()):
+    with patch("supra.api.client.close_context_bounded", AsyncMock()):
         await client._close_browser_resources()  # noqa: SLF001
     if sys.platform != "win32":
         assert stat.S_IMODE(har_path.stat().st_mode) == 0o600
 
 
 def test_har_path_resolves_from_env_var(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """GFLOW_CLI_HAR_PATH (not just constructor injection) actually parses into
+    """SUPRA_CLI_HAR_PATH (not just constructor injection) actually parses into
     Settings.har_path — the other tests in this file inject har_path directly via
     the constructor, which proves the consuming code works but never proves the
     advertised env var name/wiring does."""
-    from gflow_cli.config import Settings, reset_settings
+    from supra.config import Settings, reset_settings
 
     har_path = tmp_path / "env.har"
-    monkeypatch.setenv("GFLOW_CLI_HAR_PATH", str(har_path))
+    monkeypatch.setenv("SUPRA_CLI_HAR_PATH", str(har_path))
     reset_settings()
     assert Settings().har_path == har_path
 
@@ -147,7 +147,7 @@ async def test_ui_automation_setup_passes_disable_dev_shm_usage(tmp_path: Path) 
 
     mock_async_playwright = MagicMock(return_value=mock_cm)
 
-    with patch("gflow_cli.api.transports.ui_automation.async_playwright", mock_async_playwright):
+    with patch("supra.api.transports.ui_automation.async_playwright", mock_async_playwright):
         transport = UiAutomationTransport()
         try:
             await transport.setup(profile_dir=tmp_path)
@@ -205,7 +205,7 @@ def test_guard_warns_not_raises_off_macos(tmp_path: Path, monkeypatch: pytest.Mo
     client = FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADLESS)
     monkeypatch.setattr(sys, "platform", "win32")
     cap = structlog.testing.LogCapture()
-    with patch("gflow_cli.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
+    with patch("supra.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
         client._log_and_guard_launch({"channel": None})  # noqa: SLF001  (no raise)
     assert any(e["event"] == "client.chrome_strategy_downgraded" for e in cap.entries)
 
@@ -234,7 +234,7 @@ def test_persistent_context_launch_event_fields(tmp_path: Path) -> None:
     cap = structlog.testing.LogCapture()
     # No marker -> chrome_strategy_requested is False, so the guard neither raises
     # nor warns: this isolates the launch event itself.
-    with patch("gflow_cli.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
+    with patch("supra.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
         client._log_and_guard_launch(kwargs)  # noqa: SLF001
     ev = next(e for e in cap.entries if e["event"] == "client.persistent_context_launch")
     assert ev["channel"] is None
@@ -261,7 +261,7 @@ def _capture_cookie_state(client: FlowApiClient) -> dict:
     import structlog
 
     cap = structlog.testing.LogCapture()
-    with patch("gflow_cli.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
+    with patch("supra.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
         asyncio.run(client._ensure_context_session_cookie())  # noqa: SLF001
     return dict(next(e for e in cap.entries if e["event"] == "client.context_cookie_state"))
 
@@ -325,7 +325,7 @@ def test_context_cookie_state_swallows_probe_error(tmp_path: Path) -> None:
     ctx.cookies = AsyncMock(side_effect=PermissionError("locked"))
     client._context = ctx  # noqa: SLF001
     cap = structlog.testing.LogCapture()
-    with patch("gflow_cli.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
+    with patch("supra.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
         asyncio.run(client._ensure_context_session_cookie())  # noqa: SLF001  (must not raise)
     events = [e["event"] for e in cap.entries]
     assert "client.context_cookie_probe_error" in events
@@ -396,7 +396,7 @@ def test_preread_flow_session_cookies_populates(
     _preread_flow_cookies, ready for _ensure_context_session_cookie to seed."""
     import asyncio
 
-    from gflow_cli.auth.cookies import ChromeCookieSnapshot
+    from supra.auth.cookies import ChromeCookieSnapshot
 
     client = FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADLESS)
     snap = ChromeCookieSnapshot(
@@ -407,7 +407,7 @@ def test_preread_flow_session_cookies_populates(
     async def _fake_snapshot(_profile_dir: Path) -> ChromeCookieSnapshot:
         return snap
 
-    monkeypatch.setattr("gflow_cli.auth.cookies.get_chrome_cookie_snapshot", _fake_snapshot)
+    monkeypatch.setattr("supra.auth.cookies.get_chrome_cookie_snapshot", _fake_snapshot)
     asyncio.run(client._preread_flow_session_cookies())  # noqa: SLF001
     assert client._preread_flow_cookies == {  # noqa: SLF001
         "__Secure-next-auth.session-token": "tok",
@@ -426,7 +426,7 @@ def test_preread_flow_session_cookies_best_effort(
     async def _boom(_profile_dir: Path) -> object:
         raise PermissionError("cannot decrypt")
 
-    monkeypatch.setattr("gflow_cli.auth.cookies.get_chrome_cookie_snapshot", _boom)
+    monkeypatch.setattr("supra.auth.cookies.get_chrome_cookie_snapshot", _boom)
     asyncio.run(client._preread_flow_session_cookies())  # noqa: SLF001  (must not raise)
     assert client._preread_flow_cookies == {}  # noqa: SLF001
 
@@ -440,7 +440,7 @@ def test_preread_on_macos_reads_through_the_browser_not_browser_cookie3(
     import asyncio
     import sqlite3
 
-    from gflow_cli.auth import cookies as cookies_mod
+    from supra.auth import cookies as cookies_mod
 
     network = tmp_path / "Default" / "Network"
     network.mkdir(parents=True)
@@ -472,8 +472,8 @@ def test_launch_guard_refuses_profile_written_by_newer_chromium(
     """#477: a bundled-Chromium launch (channel=None) on a profile last written
     by a newer Chromium must refuse BEFORE the browser starts — opening it would
     trigger Chromium's downgrade cleanup and can shred the session store."""
-    import gflow_cli.browser_manager as bm
-    from gflow_cli.errors import ProfileEngineDowngradeError
+    import supra.browser_manager as bm
+    from supra.errors import ProfileEngineDowngradeError
 
     (tmp_path / "Last Version").write_text("999.0.0.0", encoding="utf-8")
     monkeypatch.setattr(bm, "installed_chromium_version", lambda: "149.0.7827.55")
@@ -488,8 +488,8 @@ async def test_ui_automation_setup_refuses_profile_engine_downgrade(
 ) -> None:
     """#477: the UI-automation launch site enforces the same pre-launch guard —
     launch_persistent_context must never be reached on a downgrade."""
-    import gflow_cli.browser_manager as bm
-    from gflow_cli.errors import ProfileEngineDowngradeError
+    import supra.browser_manager as bm
+    from supra.errors import ProfileEngineDowngradeError
 
     (tmp_path / "Last Version").write_text("999.0.0.0", encoding="utf-8")
     monkeypatch.setattr(bm, "installed_chromium_version", lambda: "149.0.7827.55")
@@ -503,7 +503,7 @@ async def test_ui_automation_setup_refuses_profile_engine_downgrade(
     mock_cm.__aexit__ = AsyncMock(return_value=False)
     mock_async_playwright = MagicMock(return_value=mock_cm)
 
-    with patch("gflow_cli.api.transports.ui_automation.async_playwright", mock_async_playwright):
+    with patch("supra.api.transports.ui_automation.async_playwright", mock_async_playwright):
         transport = UiAutomationTransport()
         with pytest.raises(ProfileEngineDowngradeError):
             await transport.setup(profile_dir=tmp_path)
@@ -518,7 +518,7 @@ def _seed_unavailable_levels(client: FlowApiClient) -> list[str]:
     import structlog
 
     cap = structlog.testing.LogCapture()
-    with patch("gflow_cli.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
+    with patch("supra.api.client.logger", structlog.wrap_logger(None, processors=[cap])):
         asyncio.run(client._ensure_context_session_cookie())  # noqa: SLF001
     return [
         e["log_level"]

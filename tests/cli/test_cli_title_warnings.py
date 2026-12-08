@@ -16,10 +16,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.api.image import describe_result_warning
-from gflow_cli.api.video import VideoResult, VideoStatus
-from gflow_cli.observability import configure_logging
+from supra.api.dto import ProjectInfo
+from supra.api.image import describe_result_warning
+from supra.api.video import VideoResult, VideoStatus
+from supra.observability import configure_logging
 from tests.cli.fakes import FakeVideoRecorder
 
 PROJECT = "11111111-1111-4111-8111-111111111111"
@@ -47,8 +47,8 @@ def _result(tmp_path: Path) -> VideoResult:
 def test_t2v_project_name_reports_a_title_flow_did_not_keep(
     tmp_path: Path, unconfirmed: bool, fmt: str
 ) -> None:
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.cli import main
+    from supra.api.client import FlowApiClient
+    from supra.cli import main
 
     client = MagicMock(spec=FlowApiClient)
     client.create_project = AsyncMock(return_value=_project(unconfirmed))
@@ -56,11 +56,11 @@ def test_t2v_project_name_reports_a_title_flow_did_not_keep(
     args = ["video", "t2v", "a sunset", "--model", "veo-fast", "--project-name", "Wanted"]
     args += ["--json"] if fmt == "json" else []
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
-        patch("gflow_cli.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
-        patch("gflow_cli.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
+        patch("supra.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
+        patch("supra.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
     ):
         enter.return_value = client
         result = CliRunner().invoke(main, args)
@@ -110,8 +110,8 @@ class _ExtendClient:
     async def extend_video_migrated(self, **kwargs: Any) -> Any:
         if self.fail is not None:
             raise self.fail
-        from gflow_cli.api.transports.batchexecute import GenerationRecord
-        from gflow_cli.api.transports.migrated_extend import ExtendOutcome
+        from supra.api.transports.batchexecute import GenerationRecord
+        from supra.api.transports.migrated_extend import ExtendOutcome
 
         record = GenerationRecord(
             workflow_id="new-wf",
@@ -136,10 +136,10 @@ async def test_extend_reports_a_title_flow_did_not_keep(
     capsys: pytest.CaptureFixture[str],
     unconfirmed: bool,
 ) -> None:
-    from gflow_cli.cli_video import _extend_migrated_session
+    from supra.cli_video import _extend_migrated_session
 
     monkeypatch.setattr(
-        "gflow_cli.cli_video.FlowApiClient", lambda **_kw: _ExtendClient(_project(unconfirmed))
+        "supra.cli_video.FlowApiClient", lambda **_kw: _ExtendClient(_project(unconfirmed))
     )
     await _extend_migrated_session(
         profile_name="p",
@@ -168,8 +168,8 @@ async def test_edit_reports_a_title_flow_did_not_keep(
     capsys: pytest.CaptureFixture[str],
     unconfirmed: bool,
 ) -> None:
-    from gflow_cli import cli_video_edit
-    from gflow_cli.api.video import EditVideoRequest
+    from supra import cli_video_edit
+    from supra.api.video import EditVideoRequest
 
     client = MagicMock()
     client.__aenter__ = AsyncMock(return_value=client)
@@ -180,7 +180,7 @@ async def test_edit_reports_a_title_flow_did_not_keep(
     monkeypatch.setattr(cli_video_edit, "require_migrated_host", lambda *_a, **_k: None)
     monkeypatch.setattr(cli_video_edit, "validate_edit_inputs", AsyncMock())
     monkeypatch.setattr(
-        "gflow_cli.data.recorder.OperationRecorder.open", lambda *_a, **_k: FakeVideoRecorder()
+        "supra.data.recorder.OperationRecorder.open", lambda *_a, **_k: FakeVideoRecorder()
     )
     request = MagicMock(spec=EditVideoRequest)
     request.prompt = "make it night"
@@ -216,8 +216,8 @@ _PRIVATE = "private-detail"
 
 
 def _failure(unexpected: bool) -> Exception:
-    """A gflow error, or (#1820) one gflow did not classify, whose text must stay private."""
-    from gflow_cli.errors import FlowApiError
+    """A supra error, or (#1820) one supra did not classify, whose text must stay private."""
+    from supra.errors import FlowApiError
 
     return RuntimeError(f"browser gone {_PRIVATE}") if unexpected else FlowApiError("refused")
 
@@ -239,13 +239,13 @@ def _assert_failure_carries_the_warning(
     assert _PRIVATE not in output
 
 
-@pytest.mark.parametrize("unexpected", [False, True], ids=["gflow", "unexpected"])
+@pytest.mark.parametrize("unexpected", [False, True], ids=["supra", "unexpected"])
 @pytest.mark.parametrize("fmt", ["json", "table"])
 def test_t2v_failing_after_creating_its_project_still_reports_the_title(
     tmp_path: Path, fmt: str, unexpected: bool
 ) -> None:
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.cli import main
+    from supra.api.client import FlowApiClient
+    from supra.cli import main
 
     client = MagicMock(spec=FlowApiClient)
     client.create_project = AsyncMock(return_value=_project(True))
@@ -253,12 +253,12 @@ def test_t2v_failing_after_creating_its_project_still_reports_the_title(
     args = ["video", "t2v", "a sunset", "--model", "veo-fast", "--project-name", "Wanted"]
     args += ["--json"] if fmt == "json" else []
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
-        patch("gflow_cli.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
+        patch("supra.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
         # A truthy __aexit__ would swallow the submit error.
-        patch("gflow_cli.api.client.FlowApiClient.__aexit__", AsyncMock(return_value=False)),
+        patch("supra.api.client.FlowApiClient.__aexit__", AsyncMock(return_value=False)),
     ):
         enter.return_value = client
         result = CliRunner().invoke(main, args)
@@ -273,14 +273,14 @@ def test_extend_whose_catalog_write_fails_unexpectedly_still_reports_the_title(
 ) -> None:
     """The extend finished; an error other than DataStoreError from recording it keeps the
     warning (#1804)."""
-    from gflow_cli._cli_helpers import run_with_handlers
-    from gflow_cli.cli_video import _extend_migrated_session
+    from supra._cli_helpers import run_with_handlers
+    from supra.cli_video import _extend_migrated_session
 
     monkeypatch.setattr(
-        "gflow_cli.cli_video.FlowApiClient", lambda **_kw: _ExtendClient(_project(True))
+        "supra.cli_video.FlowApiClient", lambda **_kw: _ExtendClient(_project(True))
     )
     monkeypatch.setattr(
-        "gflow_cli.cli_video._record_migrated_extend",
+        "supra.cli_video._record_migrated_extend",
         lambda *_a, **_kw: (_ for _ in ()).throw(RuntimeError(f"catalog gone {_PRIVATE}")),
     )
     configure_logging()
@@ -306,7 +306,7 @@ def test_extend_whose_catalog_write_fails_unexpectedly_still_reports_the_title(
     _assert_failure_carries_the_warning(fmt, out, out, unexpected=True)
 
 
-@pytest.mark.parametrize("unexpected", [False, True], ids=["gflow", "unexpected"])
+@pytest.mark.parametrize("unexpected", [False, True], ids=["supra", "unexpected"])
 @pytest.mark.parametrize("fmt", ["json", "table"])
 def test_extend_failing_after_creating_its_project_still_reports_the_title(
     monkeypatch: pytest.MonkeyPatch,
@@ -315,11 +315,11 @@ def test_extend_failing_after_creating_its_project_still_reports_the_title(
     fmt: str,
     unexpected: bool,
 ) -> None:
-    from gflow_cli._cli_helpers import run_with_handlers
-    from gflow_cli.cli_video import _extend_migrated_session
+    from supra._cli_helpers import run_with_handlers
+    from supra.cli_video import _extend_migrated_session
 
     failing = _ExtendClient(_project(True), fail=_failure(unexpected))
-    monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", lambda **_kw: failing)
+    monkeypatch.setattr("supra.cli_video.FlowApiClient", lambda **_kw: failing)
     configure_logging()  # logs on stderr, as the CLI sets them up
     with pytest.raises(SystemExit) as exited:
         run_with_handlers(
@@ -344,7 +344,7 @@ def test_extend_failing_after_creating_its_project_still_reports_the_title(
     _assert_failure_carries_the_warning(fmt, out, out, unexpected)
 
 
-@pytest.mark.parametrize("unexpected", [False, True], ids=["gflow", "unexpected"])
+@pytest.mark.parametrize("unexpected", [False, True], ids=["supra", "unexpected"])
 @pytest.mark.parametrize("fmt", ["json", "table"])
 def test_edit_failing_after_creating_its_project_still_reports_the_title(
     monkeypatch: pytest.MonkeyPatch,
@@ -353,9 +353,9 @@ def test_edit_failing_after_creating_its_project_still_reports_the_title(
     fmt: str,
     unexpected: bool,
 ) -> None:
-    from gflow_cli import cli_video_edit
-    from gflow_cli._cli_helpers import run_with_handlers
-    from gflow_cli.api.video import EditVideoRequest
+    from supra import cli_video_edit
+    from supra._cli_helpers import run_with_handlers
+    from supra.api.video import EditVideoRequest
 
     client = MagicMock()
     client.__aenter__ = AsyncMock(return_value=client)
@@ -366,7 +366,7 @@ def test_edit_failing_after_creating_its_project_still_reports_the_title(
     monkeypatch.setattr(cli_video_edit, "require_migrated_host", lambda *_a, **_k: None)
     monkeypatch.setattr(cli_video_edit, "validate_edit_inputs", AsyncMock())
     monkeypatch.setattr(
-        "gflow_cli.data.recorder.OperationRecorder.open", lambda *_a, **_k: FakeVideoRecorder()
+        "supra.data.recorder.OperationRecorder.open", lambda *_a, **_k: FakeVideoRecorder()
     )
     request = MagicMock(spec=EditVideoRequest)
     request.prompt = "make it night"
@@ -396,7 +396,7 @@ def test_edit_failing_after_creating_its_project_still_reports_the_title(
     _assert_failure_carries_the_warning(fmt, out, out, unexpected)
 
 
-# --- #1804: the sequential image batch (`gflow run`, multi-prompt `image t2i`) ---
+# --- #1804: the sequential image batch (`supra run`, multi-prompt `image t2i`) ---
 
 
 @pytest.mark.parametrize("unconfirmed", [True, False])
@@ -404,10 +404,10 @@ def test_edit_failing_after_creating_its_project_still_reports_the_title(
 def test_image_batches_report_a_title_flow_did_not_keep(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str, unconfirmed: bool
 ) -> None:
-    from gflow_cli.cli import main
+    from supra.cli import main
     from tests.cli.test_cli_run import _patched_client_factory
 
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "example-profile")
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "example-profile")
     client = _patched_client_factory()
     client.create_project = AsyncMock(return_value=_project(unconfirmed))
     out = tmp_path / "out"
@@ -415,13 +415,13 @@ def test_image_batches_report_a_title_flow_did_not_keep(
         config = tmp_path / "flow.json"
         config.write_text(json.dumps({"prompts": [{"text": "p1"}]}), encoding="utf-8")
         args = ["run", "--config", str(config), "--output-dir", str(out)]
-        module = "gflow_cli.cli_run"
+        module = "supra.cli_run"
     else:
         args = ["image", "t2i", "p1", "p2", "--project-name", "Wanted", "--out", str(out)]
-        module = "gflow_cli.cli_image"
+        module = "supra.cli_image"
     with (
-        patch("gflow_cli.image_batch.FlowApiClient", return_value=client),
-        patch("gflow_cli.cli_run.FlowApiClient", return_value=client),
+        patch("supra.image_batch.FlowApiClient", return_value=client),
+        patch("supra.cli_run.FlowApiClient", return_value=client),
         patch(f"{module}._resolve_profile", return_value="example-profile"),
         patch(f"{module}._make_provider_dir", return_value=tmp_path / "profile"),
     ):
@@ -436,8 +436,8 @@ def test_t2v_id_output_keeps_stdout_bare_and_warns_on_stderr(tmp_path: Path) -> 
     """#1804: ``-o id`` prints only the media id; the title warning goes to stderr."""
     import inspect
 
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.cli import main
+    from supra.api.client import FlowApiClient
+    from supra.cli import main
 
     client = MagicMock(spec=FlowApiClient)
     client.create_project = AsyncMock(return_value=_project(True))
@@ -445,11 +445,11 @@ def test_t2v_id_output_keeps_stdout_bare_and_warns_on_stderr(tmp_path: Path) -> 
     split = {"mix_stderr": False} if "mix_stderr" in inspect.signature(CliRunner).parameters else {}
     args = ["video", "t2v", "a sunset", "--model", "veo-fast", "--project-name", "Wanted"]
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
-        patch("gflow_cli.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
-        patch("gflow_cli.api.client.FlowApiClient.__aexit__", AsyncMock(return_value=False)),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
+        patch("supra.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
+        patch("supra.api.client.FlowApiClient.__aexit__", AsyncMock(return_value=False)),
     ):
         enter.return_value = client
         result = CliRunner(**split).invoke(main, [*args, "-o", "id"])
@@ -463,8 +463,8 @@ def test_t2v_id_output_keeps_stdout_bare_and_warns_on_stderr(tmp_path: Path) -> 
 @pytest.mark.parametrize("fmt", ["json", "table"])
 def test_t2v_failing_to_save_its_file_still_reports_the_title(tmp_path: Path, fmt: str) -> None:
     """#1820: the save step runs after the client closes; its failure keeps the warning."""
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.cli import main
+    from supra.api.client import FlowApiClient
+    from supra.cli import main
 
     client = MagicMock(spec=FlowApiClient)
     client.create_project = AsyncMock(return_value=_project(True))
@@ -472,13 +472,13 @@ def test_t2v_failing_to_save_its_file_still_reports_the_title(tmp_path: Path, fm
     args = ["video", "t2v", "a sunset", "--model", "veo-fast", "--project-name", "Wanted"]
     args += ["--json"] if fmt == "json" else []
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
-        patch("gflow_cli.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
-        patch("gflow_cli.api.client.FlowApiClient.__aexit__", AsyncMock(return_value=False)),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
+        patch("supra.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
+        patch("supra.api.client.FlowApiClient.__aexit__", AsyncMock(return_value=False)),
         patch(
-            "gflow_cli.cli_video._relocate_and_record_completed_video",
+            "supra.cli_video._relocate_and_record_completed_video",
             side_effect=FileExistsError(f"blocker {_PRIVATE}"),
         ),
     ):
@@ -494,10 +494,10 @@ def test_an_image_batch_that_raises_still_reports_the_title(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
 ) -> None:
     """#1820: an unclassified error out of the batch prints the collected warning, then raises."""
-    from gflow_cli.cli import main
+    from supra.cli import main
     from tests.cli.test_cli_run import _patched_client_factory
 
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "example-profile")
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "example-profile")
     client = _patched_client_factory(
         image_for_prompt=AsyncMock(side_effect=RuntimeError(f"browser gone {_PRIVATE}"))
     )
@@ -507,13 +507,13 @@ def test_an_image_batch_that_raises_still_reports_the_title(
         config = tmp_path / "flow.json"
         config.write_text(json.dumps({"prompts": [{"text": "p1"}]}), encoding="utf-8")
         args = ["run", "--config", str(config), "--output-dir", str(out)]
-        module = "gflow_cli.cli_run"
+        module = "supra.cli_run"
     else:
         args = ["image", "t2i", "p1", "p2", "--project-name", "Wanted", "--out", str(out)]
-        module = "gflow_cli.cli_image"
+        module = "supra.cli_image"
     with (
-        patch("gflow_cli.image_batch.FlowApiClient", return_value=client),
-        patch("gflow_cli.cli_run.FlowApiClient", return_value=client),
+        patch("supra.image_batch.FlowApiClient", return_value=client),
+        patch("supra.cli_run.FlowApiClient", return_value=client),
         patch(f"{module}._resolve_profile", return_value="example-profile"),
         patch(f"{module}._make_provider_dir", return_value=tmp_path / "profile"),
     ):

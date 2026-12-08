@@ -10,10 +10,10 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.cli import main
-from gflow_cli.data.store import DataStore
-from gflow_cli.services.mentions import AssetIndex
+from supra import config
+from supra.cli import main
+from supra.data.store import DataStore
+from supra.services.mentions import AssetIndex
 
 scenarios("asset_tagging.feature")
 
@@ -45,10 +45,10 @@ def captured_calls() -> dict[str, list[Any]]:
 
 @pytest.fixture(autouse=True)
 def _patch_profile_and_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr("gflow_cli.cli_image._resolve_profile", lambda profile: "test")
-    monkeypatch.setattr("gflow_cli.cli_image._make_provider_dir", lambda name: tmp_path)
-    monkeypatch.setattr("gflow_cli.cli_video._resolve_profile", lambda profile: "test")
-    monkeypatch.setattr("gflow_cli.cli_video._make_provider_dir", lambda name: tmp_path)
+    monkeypatch.setattr("supra.cli_image._resolve_profile", lambda profile: "test")
+    monkeypatch.setattr("supra.cli_image._make_provider_dir", lambda name: tmp_path)
+    monkeypatch.setattr("supra.cli_video._resolve_profile", lambda profile: "test")
+    monkeypatch.setattr("supra.cli_video._make_provider_dir", lambda name: tmp_path)
 
 
 @pytest.fixture(autouse=True)
@@ -57,7 +57,7 @@ def _patch_mentions_index(monkeypatch: pytest.MonkeyPatch, active_index: dict[st
         return active_index["index"]
 
     monkeypatch.setattr(
-        "gflow_cli.services.mentions.AssetIndex.build_for_project", classmethod(_fake_build)
+        "supra.services.mentions.AssetIndex.build_for_project", classmethod(_fake_build)
     )
 
 
@@ -72,18 +72,18 @@ def _patch_client_lifecycle(
     async def _fake_aexit(self: Any, *args: Any) -> None:
         pass
 
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient.__aenter__", _fake_aenter)
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient.__aexit__", _fake_aexit)
+    monkeypatch.setattr("supra.api.client.FlowApiClient.__aenter__", _fake_aenter)
+    monkeypatch.setattr("supra.api.client.FlowApiClient.__aexit__", _fake_aexit)
 
     # Mock _resolve_project to avoid loading pages
-    from gflow_cli.api.dto import ProjectInfo
+    from supra.api.dto import ProjectInfo
 
     fake_project = ProjectInfo(project_id="proj-123", title="fake")
 
     async def _fake_resolve_project(*args: Any, **kwargs: Any) -> tuple[ProjectInfo, bool]:
         return fake_project, False
 
-    monkeypatch.setattr("gflow_cli.cli_image._resolve_project", _fake_resolve_project)
+    monkeypatch.setattr("supra.cli_image._resolve_project", _fake_resolve_project)
 
     # Mock _download_images as async function
     async def _fake_download_images(*args: Any, **kwargs: Any) -> list[Path]:
@@ -91,12 +91,12 @@ def _patch_client_lifecycle(
         saved.append(Path("/fake/path.png"))  # the real helper appends into the caller's list
         return saved
 
-    monkeypatch.setattr("gflow_cli.cli_image._download_images", _fake_download_images)
+    monkeypatch.setattr("supra.cli_image._download_images", _fake_download_images)
 
     # Intercept generate_image and generate_images_batch
     async def _fake_generate_image(self: Any, project_id: str, req: Any) -> Any:
         captured_calls["t2i"].append((project_id, req))
-        from gflow_cli.api.dto import GeneratedImage
+        from supra.api.dto import GeneratedImage
 
         return GeneratedImage(
             media_name="fake-img-uuid",
@@ -111,7 +111,7 @@ def _patch_client_lifecycle(
 
     async def _fake_generate_images_batch(self: Any, project_id: str, req: Any, count: int) -> Any:
         captured_calls["t2i"].append((project_id, req))
-        from gflow_cli.api.dto import GeneratedImage
+        from supra.api.dto import GeneratedImage
 
         return [
             GeneratedImage(
@@ -126,24 +126,24 @@ def _patch_client_lifecycle(
             )
         ]
 
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient.generate_image", _fake_generate_image)
+    monkeypatch.setattr("supra.api.client.FlowApiClient.generate_image", _fake_generate_image)
     monkeypatch.setattr(
-        "gflow_cli.api.client.FlowApiClient.generate_images_batch", _fake_generate_images_batch
+        "supra.api.client.FlowApiClient.generate_images_batch", _fake_generate_images_batch
     )
 
     # Intercept generate_video
     async def _fake_generate_video(self: Any, req: Any, **kwargs: Any) -> Any:
         captured_calls["t2v"].append((kwargs.get("project_id"), req))
         if "on_started" in kwargs and kwargs["on_started"] is not None:
-            from gflow_cli.api.video import VideoStarted
+            from supra.api.video import VideoStarted
 
             kwargs["on_started"](VideoStarted(media_id="fake-vid", operation_name="op-123"))
-        from gflow_cli.api.video import VideoResult, VideoStatus
+        from supra.api.video import VideoResult, VideoStatus
 
         status = VideoStatus(media_id="fake-vid", state="SUCCEEDED")
         return VideoResult(status=status, local_path=Path("/fake/path.mp4"))
 
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient.generate_video", _fake_generate_video)
+    monkeypatch.setattr("supra.api.client.FlowApiClient.generate_video", _fake_generate_video)
 
 
 @pytest.fixture(autouse=True)
@@ -165,7 +165,7 @@ def _no_assets(active_index: dict[str, Any]) -> None:
 
 @given("operation history is redacted")
 def _redacted_history(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_HISTORY_PROMPTS", "redacted")
+    monkeypatch.setenv("SUPRA_CLI_HISTORY_PROMPTS", "redacted")
     config.reset_settings()
 
 
@@ -219,13 +219,13 @@ def _character_and_media(active_index: dict[str, Any]) -> None:
 
 
 @when(parsers.parse("I run {command_line}"))
-def _run_gflow_command(
+def _run_supra_command(
     runner: CliRunner,
     cli_result_holder: dict[str, Any],
     command_line: str,
 ) -> None:
     parts = shlex.split(command_line)
-    assert parts[0] == "gflow"
+    assert parts[0] == "supra"
     args = parts[1:]
     cli_result_holder["result"] = runner.invoke(main, args)
 

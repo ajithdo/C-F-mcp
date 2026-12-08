@@ -3,7 +3,7 @@
 Binds ``tests/features/migrated_missing_character_mention.feature``. Selected by
 ``-m e2e_image``; see ``docs/E2E_TESTING.md`` § BDD-bound e2e::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
         uv run pytest -m e2e_image tests/e2e/test_migrated_missing_character_mention_bdd.py -v
 
 **Why an e2e.** The defect lived in the real picker: after an empty search its overlay
@@ -25,7 +25,7 @@ from typing import Any
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.mcp import tools as mcp_tools
+from supra.mcp import tools as mcp_tools
 from tests.e2e._redacted_env import RedactedEnv
 
 scenarios("../features/migrated_missing_character_mention.feature")
@@ -38,9 +38,9 @@ def world() -> dict[str, Any]:
 
 @given("a project on flow.google.com")
 def _project(world: dict[str, Any]) -> None:
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must be set (see the module docstring)")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must be set (see the module docstring)")
     world["project"] = project
 
 
@@ -52,7 +52,7 @@ def _cli(world: dict[str, Any], prompt: str, e2e_env: RedactedEnv, tmp_path: Pat
         [
             sys.executable,
             "-m",
-            "gflow_cli",
+            "supra",
             "image",
             "t2i",
             prompt,
@@ -81,7 +81,7 @@ def _cli_refused(world: dict[str, Any], name: str) -> None:
     output = proc.stdout + proc.stderr
     assert proc.returncode == 32, output[-3000:]
     # Rich wraps long lines, so compare with whitespace collapsed.
-    assert name in output and "gflow character list" in " ".join(output.split()), output[-3000:]
+    assert name in output and "supra character list" in " ".join(output.split()), output[-3000:]
     assert "Locator.click" not in output, output[-3000:]
     out = world["out"]
     assert not out.exists() or not [p for p in out.iterdir() if p.is_file()]
@@ -89,12 +89,12 @@ def _cli_refused(world: dict[str, Any], name: str) -> None:
 
 @when(parsers.parse('the MCP image tool generates "{prompt}"'))
 def _mcp(world: dict[str, Any], prompt: str, e2e_profile_dir: Path) -> None:
-    del e2e_profile_dir  # fixture selects the real authenticated gflow home
+    del e2e_profile_dir  # fixture selects the real authenticated supra home
     world["result"] = asyncio.run(
-        mcp_tools.gflow_generate_image(
+        mcp_tools.supra_generate_image(
             prompt=prompt,
             aspect="16:9",
-            profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
             project=world["project"],
             wait=True,
         )

@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.image import ImageRef
-from gflow_cli.api.transports import _mc_editor_gate, migrated_composer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+from supra.api.image import ImageRef
+from supra.api.transports import _mc_editor_gate, migrated_composer
+from supra.api.transports.ui_automation import UiAutomationTransport
 
 _PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 
@@ -49,8 +49,8 @@ async def test_flow_google_com_uploads_through_the_composer(
 async def test_labs_routing_leaves_the_upload_to_rest(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "labs.google")
-    from gflow_cli.config import reset_settings
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "labs.google")
+    from supra.config import reset_settings
 
     reset_settings()
     t = _transport("https://labs.google/fx/tools/flow/project/p", monkeypatch)
@@ -59,7 +59,7 @@ async def test_labs_routing_leaves_the_upload_to_rest(
 
 
 async def _client_with(transport: Any) -> Any:
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     client = FlowApiClient.__new__(FlowApiClient)
     client.transport = transport
@@ -122,7 +122,7 @@ async def test_an_upload_reloads_past_an_agent_only_composer(
 async def test_an_upload_is_refused_when_the_agent_only_composer_stays(  # #799: no blind click
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.errors import FlowHostMigratedError
 
     t = _transport("https://flow.google.com/project/p", monkeypatch)
     monkeypatch.setattr(_mc_editor_gate, "AGENT_ONLY_RELOAD_WAIT_S", 0)
@@ -143,7 +143,7 @@ async def test_a_failed_reload_still_refuses_with_exit_36(
     """Council on #1177: a reload that times out must not replace the refusal."""
     from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.errors import FlowHostMigratedError
 
     t = _transport("https://flow.google.com/project/p", monkeypatch)
     monkeypatch.setattr(_mc_editor_gate, "AGENT_ONLY_RELOAD_WAIT_S", 0)
@@ -162,7 +162,7 @@ async def test_a_slow_remount_after_a_reload_spends_the_attempt(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """CodeRabbit on #1177: drift on a re-check is not exit 23; the next reload still runs."""
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     t = _transport("https://flow.google.com/project/p", monkeypatch)
     monkeypatch.setattr(_mc_editor_gate, "AGENT_ONLY_RELOAD_WAIT_S", 0)
@@ -183,7 +183,7 @@ async def test_a_drift_during_an_upload_reports_nothing_charged(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """#1320: uploading a reference is never a billed generation."""
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     t = _transport("https://flow.google.com/project/p", monkeypatch)
     monkeypatch.setattr(

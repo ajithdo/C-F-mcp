@@ -12,12 +12,12 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.errors import WireFormatError
+from supra.errors import WireFormatError
 
 WF = "11111111-1111-4111-8111-111111111111"
 PROJ = "22222222-2222-4222-8222-222222222222"
 MEDIA = "33333333-3333-4333-8333-333333333333"
-PROMPT = "a teal origami crane on a wooden table gflowcanary0000000000"
+PROMPT = "a teal origami crane on a wooden table supracanary0000000000"
 VIDEO_URL = (
     "https://flow-content.google/v/abc.mp4?Expires=1&KeyName=labs-flow-prod-cdn-key&Signature=s"
 )
@@ -119,7 +119,7 @@ def poll_payload(status: int, **kw: Any) -> Any:
 
 
 def test_parse_frames_returns_rpcid_and_decoded_payload() -> None:
-    from gflow_cli.api.transports.batchexecute import parse_frames
+    from supra.api.transports.batchexecute import parse_frames
 
     frames = parse_frames(_envelope([("YhhmEf", submit_payload())]))
     assert [r for r, _ in frames] == ["YhhmEf"]
@@ -127,14 +127,14 @@ def test_parse_frames_returns_rpcid_and_decoded_payload() -> None:
 
 
 def test_parse_frames_handles_multiple_frames_and_ignores_length_lines() -> None:
-    from gflow_cli.api.transports.batchexecute import parse_frames
+    from supra.api.transports.batchexecute import parse_frames
 
     text = _envelope([("jwpduf", poll_payload(2)), ("WuwhI", [])])
     assert [r for r, _ in parse_frames(text)] == ["jwpduf", "WuwhI"]
 
 
 def test_parse_frames_on_non_envelope_text_is_empty() -> None:
-    from gflow_cli.api.transports.batchexecute import parse_frames
+    from supra.api.transports.batchexecute import parse_frames
 
     assert parse_frames("") == []
     assert parse_frames("<html>login</html>") == []
@@ -144,7 +144,7 @@ def test_parse_frames_on_non_envelope_text_is_empty() -> None:
 
 
 def test_submit_record_carries_ids_and_submitted_status() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     rec = generation_record("YhhmEf", submit_payload())
     assert (rec.workflow_id, rec.project_id, rec.media_id) == (WF, PROJ, MEDIA)
@@ -154,7 +154,7 @@ def test_submit_record_carries_ids_and_submitted_status() -> None:
 
 
 def test_poll_running_then_done_without_url() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     running = generation_record("jwpduf", poll_payload(2))
     assert running.is_running and running.size_bytes is None
@@ -163,7 +163,7 @@ def test_poll_running_then_done_without_url() -> None:
 
 
 def test_result_record_carries_signed_urls() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     rec = generation_record("as29s", _record(3, done_urls=True, size=2213107))
     assert rec.is_done
@@ -173,7 +173,7 @@ def test_result_record_carries_signed_urls() -> None:
 
 
 def test_unknown_status_is_failed_and_keeps_the_raw_value() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     rec = generation_record("jwpduf", poll_payload(7))
     assert rec.is_failed and not rec.is_done and not rec.is_running
@@ -182,7 +182,7 @@ def test_unknown_status_is_failed_and_keeps_the_raw_value() -> None:
 
 def test_failed_record_carries_flows_error_code_and_text() -> None:
     """#1111: the terminal record's status cell carries Flow's own error."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     rec = generation_record(
         "jwpduf",
@@ -197,7 +197,7 @@ def test_failed_record_carries_flows_error_code_and_text() -> None:
 
 
 def test_records_without_a_flow_error_have_no_error_fields() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     running = generation_record("jwpduf", poll_payload(2))
     assert (running.error_code, running.error_message) == (None, None)
@@ -220,7 +220,7 @@ def test_records_without_a_flow_error_have_no_error_fields() -> None:
 )
 def test_a_malformed_error_tail_keeps_the_bare_status(tail: list[Any]) -> None:
     """#1111: only ``[code, text]`` names Flow's error; any other tail falls back."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     payload = poll_payload(4)
     payload[2][0][0][5][8] = [4, *tail]
@@ -230,7 +230,7 @@ def test_a_malformed_error_tail_keeps_the_bare_status(tail: list[Any]) -> None:
 
 
 def test_drift_raises_wire_format_error_with_redacted_discovery_head() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     token = "0cAF" + "x" * 2400
     with pytest.raises(WireFormatError) as exc_info:
@@ -245,7 +245,7 @@ def test_a_token_cut_by_the_head_window_leaves_no_fragment() -> None:
     """The head was once sliced to 200 chars before the token regex ran, so a token
     starting near the cut survived as a fragment below that regex's 120-char floor.
     Placed so ~90 chars of it fall inside the window; none may reach the error."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     token = "0cAFcWe" + "Q7_x-" * 400
     payload = [None, 881, [["p" * 90, token]]]
@@ -259,7 +259,7 @@ def test_a_token_cut_by_the_head_window_leaves_no_fragment() -> None:
 def test_a_long_bearer_token_in_a_head_is_redacted_whole() -> None:
     """CodeRabbit on #1302: the generic token rule ran before the Bearer rule, so it
     replaced the first run and the Bearer rule could not reach the tail after the dot."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     payload = [None, 881, [["Bearer " + "A" * 150 + "." + "B" * 80]]]
     with pytest.raises(WireFormatError) as exc_info:
@@ -271,7 +271,7 @@ def test_a_token_cut_at_the_scrub_window_cannot_slide_into_the_head() -> None:
     """CodeRabbit on #1302: the head scrubs only the first 4 KB. A token cut there was
     a fragment below every floor, and once the long runs before it collapsed to
     `<token>`, it moved into the 200-char head."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     filler = ["Z" * 2000] * 2  # two long runs: ~4 KB that collapse to ~30 chars
     secret = "0cAFcWe" + "Q7_x-" * 400
@@ -286,7 +286,7 @@ def test_a_token_cut_at_the_scrub_window_cannot_slide_into_the_head() -> None:
 def test_an_at_value_cut_inside_its_timestamp_cannot_slide_into_the_head() -> None:
     """CodeRabbit on #1302: a cut through the 13-digit timestamp left `<28 chars>:` plus
     digits; stripping token chars stopped at the colon, so the XSRF prefix survived."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     secret = "A1b2C3d4E5f6G7h8I9j0K1l2M3n4"  # 28 chars, the measured `at` length
     # the 4 KB cut lands 12 digits into the timestamp
@@ -297,7 +297,7 @@ def test_an_at_value_cut_inside_its_timestamp_cannot_slide_into_the_head() -> No
 
 
 def test_a_head_that_json_cannot_encode_is_still_scrubbed() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     token = "0cAFcWe" + "Q7_x-" * 40
     payload = [None, 881, [[{1, 2}, token]]]  # a set: json.dumps raises, repr is used
@@ -314,7 +314,7 @@ def test_a_huge_unmatched_frame_builds_its_head_fast() -> None:
     measured)."""
     import time
 
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     payload = [None, 881, [["x@" + "a." * 20_000]]]  # HEAD before the fix: 7.6 s
     started = time.perf_counter()
@@ -325,7 +325,7 @@ def test_a_huge_unmatched_frame_builds_its_head_fast() -> None:
 
 def test_record_matches_by_shape_not_position() -> None:
     """A future wrapper that nests the record one level deeper must still resolve."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     rec = generation_record("YhhmEf", [[[[_record(2)]]]])
     assert rec.workflow_id == WF and rec.is_running
@@ -333,7 +333,7 @@ def test_record_matches_by_shape_not_position() -> None:
 
 def test_record_with_null_marker_is_still_a_record_948() -> None:
     """Measured 2026-10-06: Flow now sends null where "CAE" was, on submit and status."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     rec = _record(2)
     rec[3] = None
@@ -347,7 +347,7 @@ def test_record_with_null_marker_is_still_a_record_948() -> None:
 
 def test_a_wanted_id_skips_another_clips_record_listed_first() -> None:
     """A project-wide poll can list another clip first; first-match hid ours (#948 timeout)."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     other = _record(2)
     other[0] = "99999999-9999-4999-8999-999999999999"
@@ -360,7 +360,7 @@ def test_a_wanted_id_skips_another_clips_record_listed_first() -> None:
 
 def test_missing_record_warns_that_the_submit_may_be_billed_948() -> None:
     """A blind retry of a billed submit bills twice; the remediation must not invite it."""
-    from gflow_cli.api.transports.batchexecute import generation_record
+    from supra.api.transports.batchexecute import generation_record
 
     with pytest.raises(WireFormatError) as exc_info:
         generation_record("YhhmEf", [None, 881, [[MEDIA, None, None, ["t"], PROJ]]])
@@ -381,27 +381,27 @@ REFUSAL = (
 
 
 def test_rpc_errors_reads_the_status_and_reason_of_a_refusal() -> None:
-    from gflow_cli.api.transports.batchexecute import RpcError, rpc_errors
+    from supra.api.transports.batchexecute import RpcError, rpc_errors
 
     assert rpc_errors(REFUSAL) == [RpcError("ogiZ0b", 7, ("PUBLIC_ERROR_UNUSUAL_ACTIVITY",))]
 
 
 def test_a_refusal_yields_no_payload_frame() -> None:
-    from gflow_cli.api.transports.batchexecute import parse_frames
+    from supra.api.transports.batchexecute import parse_frames
 
     assert parse_frames(REFUSAL) == []
 
 
 def test_rpc_errors_on_a_bare_status_has_no_reason() -> None:
     """The #723 shape: Flow queued the job, the reply still says [5]."""
-    from gflow_cli.api.transports.batchexecute import RpcError, rpc_errors
+    from supra.api.transports.batchexecute import RpcError, rpc_errors
 
     body = ')]}\'\n[["wrb.fr","MZZa6b",null,null,null,[5],"generic"]]\n'
     assert rpc_errors(body) == [RpcError("MZZa6b", 5, ())]
 
 
 def test_rpc_errors_ignores_payload_frames_and_non_envelopes() -> None:
-    from gflow_cli.api.transports.batchexecute import rpc_errors
+    from supra.api.transports.batchexecute import rpc_errors
 
     ok = ')]}\'\n[["wrb.fr","YhhmEf","[1]",null,null,null,"generic"]]\n'
     assert rpc_errors(ok) == []
@@ -434,7 +434,7 @@ def _r2v_record(status: int, *, wf: str, media: str, ref: str | None) -> list[An
 def test_records_carrying_an_uploaded_id_skip_another_clip_and_the_image_1112() -> None:
     """A poll right after a lost submit listed an older clip and the uploaded image's own
     record beside ours (spike 2026-10-27); only ours carries our id in its request."""
-    from gflow_cli.api.transports.batchexecute import generation_records_carrying
+    from supra.api.transports.batchexecute import generation_records_carrying
 
     older = _r2v_record(3, wf="99999999-9999-4999-8999-999999999999", media=MEDIA, ref=None)
     ours = _r2v_record(2, wf=WF, media="55555555-5555-4555-8555-555555555555", ref=REF)
@@ -445,7 +445,7 @@ def test_records_carrying_an_uploaded_id_skip_another_clip_and_the_image_1112() 
 
 
 def test_an_id_only_in_the_prompt_chips_is_not_a_match_1112() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_records_carrying
+    from supra.api.transports.batchexecute import generation_records_carrying
 
     rec = _r2v_record(2, wf=WF, media=MEDIA, ref=REF)
     rec[5][6][1][1] = []  # the request no longer names it; the chip text still does
@@ -453,7 +453,7 @@ def test_an_id_only_in_the_prompt_chips_is_not_a_match_1112() -> None:
 
 
 def test_no_ids_match_nothing_1112() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_records_carrying
+    from supra.api.transports.batchexecute import generation_records_carrying
 
     rec = _r2v_record(2, wf=WF, media=MEDIA, ref=REF)
     assert generation_records_carrying("jwpduf", [None, None, [[rec]]], ()) == []
@@ -476,7 +476,7 @@ def test_no_ids_match_nothing_1112() -> None:
     ],
 )
 def test_asb_token_is_the_id_without_its_size_spec(url: str | None, token: str | None) -> None:
-    from gflow_cli.api.transports.batchexecute import asb_token
+    from supra.api.transports.batchexecute import asb_token
 
     assert asb_token(url) == token
 
@@ -490,7 +490,7 @@ def _poster_record(media: str, token: str, created: int, status: int = 3) -> lis
 
 
 def test_the_record_whose_poster_shares_the_tile_token_is_found_1354() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_record_by_poster
+    from supra.api.transports.batchexecute import generation_record_by_poster
 
     other = _poster_record("44444444-4444-4444-8444-444444444444", "ANqvOLD", 100)
     ours = _poster_record(MEDIA, "ANqvNEW", 200)
@@ -501,7 +501,7 @@ def test_the_record_whose_poster_shares_the_tile_token_is_found_1354() -> None:
 
 
 def test_no_record_with_the_token_is_none_1354() -> None:
-    from gflow_cli.api.transports.batchexecute import generation_record_by_poster
+    from supra.api.transports.batchexecute import generation_record_by_poster
 
     rec = _poster_record(MEDIA, "ANqvOLD", 100)
     assert generation_record_by_poster("Zzl0ze", [None, [[rec]]], "ANqvNEW") is None

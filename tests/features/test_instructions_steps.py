@@ -9,9 +9,9 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli import cli_instructions
-from gflow_cli.api.image import AgentInstruction, ProjectBrief
-from gflow_cli.cli import main
+from supra import cli_instructions
+from supra.api.image import AgentInstruction, ProjectBrief
+from supra.cli import main
 
 scenarios("instructions.feature")
 
@@ -114,7 +114,7 @@ def _project_active_card(
 
 
 @when(
-    "I run \"gflow instructions add 'Crayon style' "
+    "I run \"supra instructions add 'Crayon style' "
     "--text 'crayon drawing' "
     "--ref '44444444-4444-4444-4444-444444444444' "
     '--project proj-123"'
@@ -139,7 +139,7 @@ def _run_add_crayon_style(
     )
 
 
-@when("I run \"gflow instructions disable 'Watercolor' --project proj-123\"")
+@when("I run \"supra instructions disable 'Watercolor' --project proj-123\"")
 def _run_disable_watercolor(
     runner: CliRunner,
     cli_result_holder: dict[str, Any],
@@ -221,7 +221,7 @@ text = "dense fog"
 
 @when("I read the movie manifest")
 def _read_manifest(manifest_holder: dict[str, Any]) -> None:
-    from gflow_cli.movie_manifest import MovieManifest
+    from supra.movie_manifest import MovieManifest
 
     manifest_holder["manifest"] = MovieManifest.from_toml_path(manifest_holder["path"])
 

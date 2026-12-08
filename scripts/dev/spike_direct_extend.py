@@ -14,7 +14,7 @@ Phases (run the cheapest first):
               Nothing billed reaches Flow. One run per ``--durations`` entry (``0`` = no
               duration flag, the page's default).
   --spend     CREDITS. Sends ONE captured frame directly: fresh client uuids, a token
-              minted by gflow on the project page with the captured action, the captured
+              minted by supra on the project page with the captured action, the captured
               ``source-path``. Then ``jwpduf`` polling, ``as29s`` and the mp4 download.
               Credits are read (``nzlxg``) before and after. Never resent.
 
@@ -56,7 +56,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import spike_direct_video as sdv  # noqa: E402
 
-from gflow_cli.api.transports import migrated_extend as mx  # noqa: E402
+from supra.api.transports import migrated_extend as mx  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,
@@ -98,7 +98,7 @@ async def phase_capture(
 ) -> None:
     for d in durations:
         _SEEN.clear()
-        await page.evaluate("() => { window.__gflowActions = []; }")
+        await page.evaluate("() => { window.__supraActions = []; }")
         t0 = time.perf_counter()
         ended = "ok"
         try:
@@ -126,7 +126,7 @@ async def phase_capture(
             rpcids=q.get("rpcids"),
             source_path=(q.get("source-path") or [None])[0],
             query_keys=sorted(q),
-            actions=await page.evaluate("() => window.__gflowActions || null"),
+            actions=await page.evaluate("() => window.__supraActions || null"),
             frames=[{"rpcid": f["rpcid"], "frame": sdv._redact(f["frame"])} for f in frames],  # noqa: SLF001
             run_extend_ended=ended,
             s=round(time.perf_counter() - t0, 1),
@@ -219,7 +219,7 @@ async def main() -> None:
     profile_dir = resolve_profile_dir(args.profile)
     sdv._OUT = default_out_path(f"spike_direct_extend_{args.profile}", ".jsonl")  # noqa: SLF001
     step("OUTPUT", str(sdv._OUT))  # noqa: SLF001
-    os.environ["GFLOW_CLI_TRANSPORT"] = "ui_automation"
+    os.environ["SUPRA_CLI_TRANSPORT"] = "ui_automation"
     mx._release = _abort_and_record  # type: ignore[assignment]  # noqa: SLF001
     async with build_client(profile_dir, headless=args.headless) as client:
         page = client._page  # noqa: SLF001

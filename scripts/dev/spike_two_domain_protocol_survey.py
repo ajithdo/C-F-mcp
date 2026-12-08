@@ -44,7 +44,7 @@ PRE-REGISTERED READING — written before the run, so the result cannot be respu
     -> the wire is JSON-over-HTTPS on both. gRPC/websocket are ruled OUT for this
        surface and future work stops speculating about them.
   * Either host opens a WebSocket
-    -> a live channel gflow has never modelled. Polling may be replaceable; this is
+    -> a live channel supra has never modelled. Polling may be replaceable; this is
        a NEW capability lead, not a curiosity.
   * grpc-web or x-protobuf content-type on either host
     -> a binary wire exists beside the JSON one, the JSON path may be a fallback,

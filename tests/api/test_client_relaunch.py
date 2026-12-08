@@ -32,16 +32,16 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient, RelaunchFailed
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.errors import ConfigurationError, UiModeUnavailableError, is_retryable
+from supra.api.client import FlowApiClient, RelaunchFailed
+from supra.api.submit_policy import BrowserVisibility
+from supra.errors import ConfigurationError, UiModeUnavailableError, is_retryable
 
 
 def _probe_lease_subprocess(profile_dir: Path) -> bool:
     """Run try_acquire() in an isolated subprocess to bypass in-process registry."""
     code = (
         "import sys; from pathlib import Path; "
-        "from gflow_cli.profile_lease import ProfileLease; "
+        "from supra.profile_lease import ProfileLease; "
         "lease = ProfileLease(Path(sys.argv[1])); "
         "sys.exit(0 if lease.try_acquire() else 1)"
     )
@@ -56,7 +56,7 @@ def _probe_lease_subprocess(profile_dir: Path) -> bool:
 
 def _no_display(monkeypatch: pytest.MonkeyPatch) -> None:
     """Linux with no display server, scoped to the client's platform helper."""
-    monkeypatch.setattr("gflow_cli.api.client._on_linux", lambda: True)
+    monkeypatch.setattr("supra.api.client._on_linux", lambda: True)
     monkeypatch.delenv("DISPLAY", raising=False)
     monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
 
@@ -64,16 +64,14 @@ def _no_display(monkeypatch: pytest.MonkeyPatch) -> None:
 @contextlib.contextmanager
 def _launch_patches(pw: MagicMock, transport: MagicMock | None = None) -> Iterator[None]:
     with contextlib.ExitStack() as stack:
-        factory = stack.enter_context(patch("gflow_cli.api.client.async_playwright"))
+        factory = stack.enter_context(patch("supra.api.client.async_playwright"))
         factory.return_value.start = AsyncMock(return_value=pw)
         stack.enter_context(
-            patch("gflow_cli.api._flow_bootstrap.read_account_locale", return_value="en")
+            patch("supra.api._flow_bootstrap.read_account_locale", return_value="en")
         )
-        stack.enter_context(patch("gflow_cli.api.client.ensure_profile_hardened"))
+        stack.enter_context(patch("supra.api.client.ensure_profile_hardened"))
         if transport is not None:
-            stack.enter_context(
-                patch("gflow_cli.api.client.make_transport", return_value=transport)
-            )
+            stack.enter_context(patch("supra.api.client.make_transport", return_value=transport))
         yield
 
 
@@ -122,9 +120,9 @@ async def test_relaunch_keeps_the_same_lease_instance(
 ) -> None:
     pw, _ = mock_pw
     with (
-        patch("gflow_cli.api.client.async_playwright") as mock_pw_factory,
-        patch("gflow_cli.api._flow_bootstrap.read_account_locale", return_value="en"),
-        patch("gflow_cli.api.client.ensure_profile_hardened"),
+        patch("supra.api.client.async_playwright") as mock_pw_factory,
+        patch("supra.api._flow_bootstrap.read_account_locale", return_value="en"),
+        patch("supra.api.client.ensure_profile_hardened"),
     ):
         mock_pw_factory.return_value.start = AsyncMock(return_value=pw)
         client = FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADLESS)
@@ -146,9 +144,9 @@ async def test_relaunch_raises_no_profile_locked_in_process(
 ) -> None:
     pw, _ = mock_pw
     with (
-        patch("gflow_cli.api.client.async_playwright") as mock_pw_factory,
-        patch("gflow_cli.api._flow_bootstrap.read_account_locale", return_value="en"),
-        patch("gflow_cli.api.client.ensure_profile_hardened"),
+        patch("supra.api.client.async_playwright") as mock_pw_factory,
+        patch("supra.api._flow_bootstrap.read_account_locale", return_value="en"),
+        patch("supra.api.client.ensure_profile_hardened"),
     ):
         mock_pw_factory.return_value.start = AsyncMock(return_value=pw)
         client = FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADLESS)
@@ -165,9 +163,9 @@ async def test_other_process_still_sees_the_lock_during_relaunch(
     probe_mid_relaunch_result: list[bool] = []
 
     with (
-        patch("gflow_cli.api.client.async_playwright") as mock_pw_factory,
-        patch("gflow_cli.api._flow_bootstrap.read_account_locale", return_value="en"),
-        patch("gflow_cli.api.client.ensure_profile_hardened"),
+        patch("supra.api.client.async_playwright") as mock_pw_factory,
+        patch("supra.api._flow_bootstrap.read_account_locale", return_value="en"),
+        patch("supra.api.client.ensure_profile_hardened"),
     ):
         mock_pw_factory.return_value.start = AsyncMock(return_value=pw)
         client = FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADLESS)
@@ -218,10 +216,10 @@ async def test_relaunch_waits_for_checked_out_pages_and_quiesce(
     mock_transport.teardown = AsyncMock()
 
     with (
-        patch("gflow_cli.api.client.async_playwright") as mock_pw_factory,
-        patch("gflow_cli.api._flow_bootstrap.read_account_locale", return_value="en"),
-        patch("gflow_cli.api.client.ensure_profile_hardened"),
-        patch("gflow_cli.api.client.make_transport", return_value=mock_transport),
+        patch("supra.api.client.async_playwright") as mock_pw_factory,
+        patch("supra.api._flow_bootstrap.read_account_locale", return_value="en"),
+        patch("supra.api.client.ensure_profile_hardened"),
+        patch("supra.api.client.make_transport", return_value=mock_transport),
     ):
         mock_pw_factory.return_value.start = AsyncMock(return_value=pw)
         client = FlowApiClient(
@@ -271,9 +269,9 @@ async def test_failed_relaunch_keeps_lease_until_aexit(
 ) -> None:
     pw, _ = mock_pw
     with (
-        patch("gflow_cli.api.client.async_playwright") as mock_pw_factory,
-        patch("gflow_cli.api._flow_bootstrap.read_account_locale", return_value="en"),
-        patch("gflow_cli.api.client.ensure_profile_hardened"),
+        patch("supra.api.client.async_playwright") as mock_pw_factory,
+        patch("supra.api._flow_bootstrap.read_account_locale", return_value="en"),
+        patch("supra.api.client.ensure_profile_hardened"),
     ):
         mock_pw_factory.return_value.start = AsyncMock(return_value=pw)
         client = FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADLESS)
@@ -306,7 +304,7 @@ async def test_headed_launch_without_display_raises_before_playwright(
 ) -> None:
     _no_display(monkeypatch)
 
-    with patch("gflow_cli.api.client.async_playwright") as mock_pw_factory:
+    with patch("supra.api.client.async_playwright") as mock_pw_factory:
         client = FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADED)
         with pytest.raises(UiModeUnavailableError) as exc_info:
             async with client:
@@ -328,7 +326,7 @@ async def test_headed_launch_without_display_is_not_retryable(
     """A missing display does not change between runs: an agent told to retry would retry
     forever, so the error asks for the environment to be fixed instead."""
     _no_display(monkeypatch)
-    with patch("gflow_cli.api.client.async_playwright"):
+    with patch("supra.api.client.async_playwright"):
         with pytest.raises(UiModeUnavailableError) as exc_info:
             async with FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADED):
                 pass
@@ -348,9 +346,9 @@ async def test_headless_launch_needs_no_display(
     _no_display(monkeypatch)
 
     with (
-        patch("gflow_cli.api.client.async_playwright") as mock_pw_factory,
-        patch("gflow_cli.api._flow_bootstrap.read_account_locale", return_value="en"),
-        patch("gflow_cli.api.client.ensure_profile_hardened"),
+        patch("supra.api.client.async_playwright") as mock_pw_factory,
+        patch("supra.api._flow_bootstrap.read_account_locale", return_value="en"),
+        patch("supra.api.client.ensure_profile_hardened"),
     ):
         mock_pw_factory.return_value.start = AsyncMock(return_value=pw)
         client = FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADLESS)
@@ -379,10 +377,10 @@ async def test_relaunch_resets_transport_on_new_page(
     mock_transport.teardown = AsyncMock()
 
     with (
-        patch("gflow_cli.api.client.async_playwright") as mock_pw_factory,
-        patch("gflow_cli.api._flow_bootstrap.read_account_locale", return_value="en"),
-        patch("gflow_cli.api.client.ensure_profile_hardened"),
-        patch("gflow_cli.api.client.make_transport", return_value=mock_transport),
+        patch("supra.api.client.async_playwright") as mock_pw_factory,
+        patch("supra.api._flow_bootstrap.read_account_locale", return_value="en"),
+        patch("supra.api.client.ensure_profile_hardened"),
+        patch("supra.api.client.make_transport", return_value=mock_transport),
     ):
         pw.chromium.launch_persistent_context = AsyncMock(side_effect=lambda **kw: contexts.pop(0))
         mock_pw_factory.return_value.start = AsyncMock(return_value=pw)
@@ -516,7 +514,7 @@ async def test_relaunch_keeps_preread_cookie_snapshot(
     )
     with (
         _launch_patches(pw),
-        patch("gflow_cli.auth.cookies.get_chrome_cookie_snapshot", snapshot),
+        patch("supra.auth.cookies.get_chrome_cookie_snapshot", snapshot),
     ):
         client = FlowApiClient(profile_dir=tmp_path, visibility=BrowserVisibility.HEADLESS)
         async with client:

@@ -1,7 +1,7 @@
-"""`gflow mcp setup` — MCP client-config generator (issue #475).
+"""`supra mcp setup` — MCP client-config generator (issue #475).
 
 docs/MCP.md has promised this command since the stub shipped; it now writes
-(or non-destructively merges) the gflow server entry into the target client's
+(or non-destructively merges) the supra server entry into the target client's
 config file, with a backup of any pre-existing file.
 """
 
@@ -15,9 +15,9 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.mcp import setup as setup_mod
+from supra.cli import main
+from supra.errors import ConfigurationError
+from supra.mcp import setup as setup_mod
 
 _ANSI_SGR = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -89,32 +89,32 @@ class TestConfigPathFor:
 class TestMergeServerEntry:
     def test_creates_config_from_nothing(self) -> None:
         cfg = json.loads(setup_mod.merge_server_entry(None, target="claude-desktop"))
-        assert cfg["mcpServers"]["gflow"] == {"command": "gflow", "args": ["mcp", "run"]}
+        assert cfg["mcpServers"]["supra"] == {"command": "supra", "args": ["mcp", "run"]}
 
     def test_preserves_unrelated_keys_and_servers(self) -> None:
         existing = json.dumps({"theme": "dark", "mcpServers": {"other": {"command": "x"}}})
         cfg = json.loads(setup_mod.merge_server_entry(existing, target="claude-desktop"))
         assert cfg["theme"] == "dark"
         assert cfg["mcpServers"]["other"] == {"command": "x"}
-        assert cfg["mcpServers"]["gflow"]["command"] == "gflow"
+        assert cfg["mcpServers"]["supra"]["command"] == "supra"
 
     def test_existing_user_entry_is_never_rewritten(self) -> None:
-        """docs/MCP.md's local-clone block uses key 'gflow-cli' with a custom
+        """docs/MCP.md's local-clone block uses key 'supra' with a custom
         `uv --directory` command (+ possibly env) — setup must not clobber it
         or add a duplicate (council review)."""
-        custom = {"command": "uv", "args": ["--directory", "/x", "run", "gflow", "mcp", "run"]}
-        existing = json.dumps({"mcpServers": {"gflow-cli": custom}})
+        custom = {"command": "uv", "args": ["--directory", "/x", "run", "supra", "mcp", "run"]}
+        existing = json.dumps({"mcpServers": {"supra": custom}})
         assert setup_mod.merge_server_entry(existing, target="claude-desktop") is None
 
-    def test_existing_gflow_key_also_short_circuits(self) -> None:
-        existing = json.dumps({"mcpServers": {"gflow": {"command": "custom", "env": {"A": "1"}}}})
+    def test_existing_supra_key_also_short_circuits(self) -> None:
+        existing = json.dumps({"mcpServers": {"supra": {"command": "custom", "env": {"A": "1"}}}})
         assert setup_mod.merge_server_entry(existing, target="claude-desktop") is None
 
     def test_vscode_uses_servers_key_and_stdio_type(self) -> None:
         cfg = json.loads(setup_mod.merge_server_entry(None, target="vscode"))
-        assert cfg["servers"]["gflow"] == {
+        assert cfg["servers"]["supra"] == {
             "type": "stdio",
-            "command": "gflow",
+            "command": "supra",
             "args": ["mcp", "run"],
         }
 
@@ -139,9 +139,9 @@ class TestApplyAndCli:
 
         assert result.exit_code == 0, result.output
         cfg = json.loads(target_file.read_text(encoding="utf-8"))
-        assert cfg["mcpServers"]["gflow"]["args"] == ["mcp", "run"]
+        assert cfg["mcpServers"]["supra"]["args"] == ["mcp", "run"]
         assert cfg["mcpServers"]["other"] == {"command": "x"}
-        backup = target_file.with_name(target_file.name + ".gflow-backup")
+        backup = target_file.with_name(target_file.name + ".supra-backup")
         assert json.loads(backup.read_text(encoding="utf-8"))["mcpServers"] == {
             "other": {"command": "x"}
         }
@@ -157,8 +157,8 @@ class TestApplyAndCli:
         result = CliRunner().invoke(main, ["mcp", "setup", "--target", "cursor"])
 
         assert result.exit_code == 0, result.output
-        assert json.loads(target_file.read_text(encoding="utf-8"))["mcpServers"]["gflow"]
-        assert not target_file.with_name(target_file.name + ".gflow-backup").exists()
+        assert json.loads(target_file.read_text(encoding="utf-8"))["mcpServers"]["supra"]
+        assert not target_file.with_name(target_file.name + ".supra-backup").exists()
 
     def test_second_run_is_a_noop_and_backup_stays_pristine(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -178,7 +178,7 @@ class TestApplyAndCli:
         assert second.exit_code == 0
         assert "Already configured" in second.output
         assert target_file.read_text(encoding="utf-8") == merged_once
-        backup = target_file.with_name(target_file.name + ".gflow-backup")
+        backup = target_file.with_name(target_file.name + ".supra-backup")
         assert backup.read_text(encoding="utf-8") == original  # pristine v1
 
     def test_bom_config_is_accepted(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -191,7 +191,7 @@ class TestApplyAndCli:
 
         assert result.exit_code == 0, result.output
         cfg = json.loads(target_file.read_text(encoding="utf-8"))
-        assert cfg["mcpServers"]["gflow"]["command"] == "gflow"
+        assert cfg["mcpServers"]["supra"]["command"] == "supra"
 
     def test_backup_is_byte_identical_including_bom_and_crlf(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -204,7 +204,7 @@ class TestApplyAndCli:
         path, changed = setup_mod.apply("claude-desktop")
 
         assert changed is True
-        backup = target_file.with_name(target_file.name + ".gflow-backup")
+        backup = target_file.with_name(target_file.name + ".supra-backup")
         assert backup.read_bytes() == original_bytes
 
     def test_non_utf8_config_exits_11_without_traceback(

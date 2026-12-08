@@ -38,7 +38,7 @@ from pathlib import Path
 import structlog
 from playwright.async_api import Request, async_playwright
 
-from gflow_cli.auth import profile_dir
+from supra.auth import profile_dir
 
 log = structlog.get_logger(__name__)
 
@@ -104,7 +104,7 @@ async def run(profile_name: str, wait_seconds: int, out_path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", required=True, help="gflow profile name (e.g. my-profile)")
+    parser.add_argument("--profile", required=True, help="supra profile name (e.g. my-profile)")
     parser.add_argument("--wait", type=int, default=30, help="Seconds to keep capturing")
     parser.add_argument(
         "--out",

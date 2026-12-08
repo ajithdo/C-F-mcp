@@ -14,14 +14,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.dto import GenerationCheckpoint
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports.migrated_recover import RecoveredClip
-from gflow_cli.api.video import VideoResult, VideoStarted, VideoStatus
-from gflow_cli.composition import compose_prompt, resume_hash
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import UiSelectorDriftError
-from gflow_cli.movie_manifest import MovieManifest, MovieState, SceneState
+from supra.api.dto import GenerationCheckpoint
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports.migrated_recover import RecoveredClip
+from supra.api.video import VideoResult, VideoStarted, VideoStatus
+from supra.composition import compose_prompt, resume_hash
+from supra.config import reset_settings
+from supra.errors import UiSelectorDriftError
+from supra.movie_manifest import MovieManifest, MovieState, SceneState
 
 scenarios("movie_run_mcp.feature")
 
@@ -89,15 +89,15 @@ class _FakeClient:
 def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     out = tmp_path / "out"
     out.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out))
-    monkeypatch.setenv("GFLOW_CLI_MAX_CREDITS", "100")
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out))
+    monkeypatch.setenv("SUPRA_CLI_MAX_CREDITS", "100")
     reset_settings()
     return {"out": out, "submits": [], "fail": set(), "fetched": [], "results": []}
 
 
 def _call(world: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
-    from gflow_cli.mcp import movie_tools
-    from gflow_cli.services import movie_run
+    from supra.mcp import movie_tools
+    from supra.services import movie_run
 
     async def recover(page: object, **kw: Any) -> RecoveredClip:
         world["fetched"].append(kw["media_id"])
@@ -108,7 +108,7 @@ def _call(world: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
 
     reset_settings()
     with (
-        patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="bdd"),
+        patch("supra.mcp.tools._resolve_and_validate_profile", return_value="bdd"),
         patch.object(movie_run, "FlowApiClient", return_value=_FakeClient(world)),
         patch.object(movie_run, "OperationRecorder") as recorder,
         patch.object(
@@ -121,7 +121,7 @@ def _call(world: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
         patch("asyncio.sleep", new=AsyncMock()),
     ):
         recorder.open.return_value = MagicMock()
-        result = asyncio.run(movie_tools.gflow_movie_run(**kwargs))
+        result = asyncio.run(movie_tools.supra_movie_run(**kwargs))
     world["results"].append(result)
     return result
 
@@ -161,22 +161,22 @@ def given_billed_scene(world: dict[str, Any], sid: str, media_id: str) -> None:
 
 @given("the account is served flow.google.com")
 def given_flow_google_com(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "flow.google.com")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "flow.google.com")
 
 
 @given(parsers.parse('run id "{run_id}" is held by a running task'))
 def given_run_held(world: dict[str, Any], run_id: str, request: pytest.FixtureRequest) -> None:
-    from gflow_cli.services.movie_run import run_lock
+    from supra.services.movie_run import run_lock
 
     held = run_lock(world["out"] / "movies" / run_id / "movie.toml", "task-running")
     held.__enter__()
     request.addfinalizer(lambda: held.__exit__(None, None, None))
 
 
-@given("no GFLOW_CLI_MAX_CREDITS is configured")
+@given("no SUPRA_CLI_MAX_CREDITS is configured")
 def given_no_cap(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     # Requests `world` first: that fixture sets a cap, which this step then removes.
-    monkeypatch.delenv("GFLOW_CLI_MAX_CREDITS", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_MAX_CREDITS", raising=False)
 
 
 @given("the second scene's generation fails")
@@ -193,34 +193,34 @@ def given_three_scenes(world: dict[str, Any]) -> None:
 # --- When --------------------------------------------------------------------------------
 
 
-@when("gflow_movie_run is called with the manifest path")
+@when("supra_movie_run is called with the manifest path")
 def when_manifest_path(world: dict[str, Any]) -> None:
     _call(world, manifest_path=world["manifest_path"], max_credits=100)
 
 
-@when("gflow_movie_run is called with an inline manifest and no run id")
+@when("supra_movie_run is called with an inline manifest and no run id")
 def when_inline_no_run_id(world: dict[str, Any]) -> None:
     _call(world, manifest_toml=_manifest(), max_credits=100)
 
 
-@when(parsers.parse('gflow_movie_run is called with manifest path "{path}"'))
+@when(parsers.parse('supra_movie_run is called with manifest path "{path}"'))
 def when_bad_path(world: dict[str, Any], path: str) -> None:
     _call(world, manifest_path=path, max_credits=100)
 
 
-@when("gflow_movie_run is called with an inline manifest that has an instruction card")
+@when("supra_movie_run is called with an inline manifest that has an instruction card")
 def when_card(world: dict[str, Any]) -> None:
     _call(world, manifest_toml=_manifest(card=True), run_id="cards", max_credits=100)
 
 
-@when(parsers.parse('gflow_movie_run is called with an inline manifest and run id "{run_id}"'))
+@when(parsers.parse('supra_movie_run is called with an inline manifest and run id "{run_id}"'))
 def when_inline(world: dict[str, Any], run_id: str) -> None:
     _call(world, manifest_toml=_manifest(), run_id=run_id, max_credits=100)
 
 
 @when(
     parsers.parse(
-        'gflow_movie_run is called again with the same inline manifest and run id "{run_id}"'
+        'supra_movie_run is called again with the same inline manifest and run id "{run_id}"'
     )
 )
 def when_inline_again(world: dict[str, Any], run_id: str) -> None:
@@ -229,14 +229,14 @@ def when_inline_again(world: dict[str, Any], run_id: str) -> None:
 
 @when(
     parsers.parse(
-        'gflow_movie_run is called with an inline manifest, run id "{run_id}" and no max_credits'
+        'supra_movie_run is called with an inline manifest, run id "{run_id}" and no max_credits'
     )
 )
 def when_no_cap(world: dict[str, Any], run_id: str) -> None:
     _call(world, manifest_toml=_manifest(), run_id=run_id)
 
 
-@when(parsers.parse('gflow_movie_run is called with fail_fast true and run id "{run_id}"'))
+@when(parsers.parse('supra_movie_run is called with fail_fast true and run id "{run_id}"'))
 def when_fail_fast(world: dict[str, Any], run_id: str) -> None:
     manifest = _manifest(world.get("scene_ids", ("s1", "s2")))
     _call(world, manifest_toml=manifest, run_id=run_id, max_credits=100, fail_fast=True)
@@ -278,7 +278,7 @@ def then_fix_input(world: dict[str, Any]) -> None:
     assert result["error"]["next_action"] == "fix_input", result
 
 
-@then("the problem says gflow cannot drive instruction cards on flow.google.com yet")
+@then("the problem says supra cannot drive instruction cards on flow.google.com yet")
 def then_cards_message(world: dict[str, Any]) -> None:
     detail = world["results"][-1]["error"]["detail"]
     assert "instruction cards" in detail and "flow.google.com" in detail, detail

@@ -2,7 +2,7 @@
 name: issue-resolve
 version: "1.0"
 description: >
-  Use when an assessed gflow-cli issue (verdict CONFIRMED-BUG or LIKELY-BUG)
+  Use when an assessed supra issue (verdict CONFIRMED-BUG or LIKELY-BUG)
   has localized, verifiable scope and should be driven to a fix. Mutating and
   gated: it works in an isolated worktree, fixes test-first, and opens a DRAFT
   PR for human review. Built to run autonomously (hermes-ops) within a strict
@@ -24,7 +24,7 @@ browser, macOS-only, credits), say so in the PR and stop. (Memory:
 
 ## The Bug Lane — canonical here, cited everywhere
 
-**This is the chain a bug travels in gflow-cli.** It is written out once, in this
+**This is the chain a bug travels in supra.** It is written out once, in this
 file. `AGENTS.md`, `skills/spike`, `skills/scenario` and `docs/E2E_TESTING.md` all
 point here — none of them restate it, because a duplicated checklist drifts.
 
@@ -136,8 +136,8 @@ Allowed autonomously:
   when it opens, and a reply to the reporter.
 - ✅ Open a **draft** PR (push a `bugfix/`-prefixed branch off `develop`).
 - ✅ Run **browser-free / credit-free** verification (unit, lint, type, recording-verif, Gemini tool-path).
-- ✅ Run the council review (`/gflow:pr-council-review` / `/gflow:branch-review`), `/gflow:check`,
-  `/gflow:sonar`, `/gflow:doc-review` — **without asking.** These are mandated steps, not
+- ✅ Run the council review (`/supra:pr-council-review` / `/supra:branch-review`), `/supra:check`,
+  `/supra:sonar`, `/supra:doc-review` — **without asking.** These are mandated steps, not
   offers. A general "don't spawn subagents unless the user requested it" rule does **not**
   gate them: the user requested them by invoking this workflow. Stopping to ask makes the
   maintainer re-authorize the same step every issue, and it stalls the pipeline at exactly
@@ -189,7 +189,7 @@ fix without knowing:
 ### 2. Find the root cause — lane steps 0–2
 Apply **the surface gate** above, then:
 
-- **0 SPIKE** — `/gflow:spike` when the explanation involves what Flow does. A
+- **0 SPIKE** — `/supra:spike` when the explanation involves what Flow does. A
   selector that missed is evidence about the selector, never about the feature.
 - **1 DEBUG** — `superpowers:systematic-debugging`. Backtrack from the symptom to
   the line that causes it. The issue reports a symptom; the fix goes at the root,
@@ -197,10 +197,10 @@ Apply **the surface gate** above, then:
   shared path is a smaller diff than a guard per caller, and patching only the path
   the ticket names leaves every sibling still broken. State the root cause as
   `<file>:<line>` plus the evidence that pins it.
-- **2 SCENARIO** — `/gflow:scenario`. Write the reproduction as Gherkin **at the
+- **2 SCENARIO** — `/supra:scenario`. Write the reproduction as Gherkin **at the
   root cause**, not at the symptom. Two bugs with one root cause are one scenario.
 
-If the fix touches auth, a transport, selectors, or a schema, `/gflow:predict`
+If the fix touches auth, a transport, selectors, or a schema, `/supra:predict`
 runs here too.
 
 ### 3. Fix test-first — lane steps 3–5
@@ -226,7 +226,7 @@ extra reviewer **if available** (soft dependency, never blocks). Trivial
 one-line fixes skip the loop.
 
 ### 5. Check
-`/gflow:check` clean (ruff + pyright + tests) before the PR. Scope tests
+`/supra:check` clean (ruff + pyright + tests) before the PR. Scope tests
 locally (full `pytest --cov` OOMs — memory `full-test-suite-ooms`); trust CI.
 
 The engineering discipline in [`plan`](../plan/SKILL.md) § Engineering discipline applies to
@@ -241,8 +241,8 @@ heredoc — CLAUDE.md MCP rule). Include a **Verification status** section with
 checked/unchecked boxes, the red test's failure line from before the fix (or, when a named
 external blocker stopped the red run, that blocker in its place), and the metrics
 when step 5 recorded them; use `Refs #N` when a human must still verify,
-`Closes #N` only when fully verified here. Then run `/gflow:pr-council-review`
-(or `/gflow:branch-review` pre-push) — baseline D1–D5 **plus D14 over-engineering /
+`Closes #N` only when fully verified here. Then run `/supra:pr-council-review`
+(or `/supra:branch-review` pre-push) — baseline D1–D5 **plus D14 over-engineering /
 YAGNI**, which is the lens correctness and quality reviews do not apply. Apply the
 findings (or record why you declined each), then **STOP** — a human promotes and merges.
 
@@ -253,17 +253,17 @@ findings (or record why you declined each), then **STOP** — a human promotes a
 | Step | Tool |
 |---|---|
 | Worktree | `superpowers:using-git-worktrees` |
-| 0 Spike (live-surface claims) | `/gflow:spike` |
+| 0 Spike (live-surface claims) | `/supra:spike` |
 | 1 Debug → root cause | `superpowers:systematic-debugging` |
-| 2 Scenario (BDD at the root) | `/gflow:scenario` |
-| High-stakes gate | `/gflow:predict` |
+| 2 Scenario (BDD at the root) | `/supra:scenario` |
+| High-stakes gate | `/supra:predict` |
 | 3 TDD | `superpowers:test-driven-development` |
 | 5 Formalize (UI ⇒ e2e) | `docs/E2E_TESTING.md` § BDD-bound e2e |
-| Pre-commit | `/gflow:check` |
-| PR review | `/gflow:pr-council-review`, `/gflow:branch-review` |
+| Pre-commit | `/supra:check` |
+| PR review | `/supra:pr-council-review`, `/supra:branch-review` |
 | Verify discipline | `superpowers:verification-before-completion` |
 
-(Re-derive tool names from `ls skills/` + `ls .claude/commands/gflow/` — don't trust a stale list.)
+(Re-derive tool names from `ls skills/` + `ls .claude/commands/supra/` — don't trust a stale list.)
 
 ---
 
@@ -285,8 +285,8 @@ findings (or record why you declined each), then **STOP** — a human promotes a
 ### Pipeline Continuation (Next Step Handoff)
 
 Upon completing Issue Resolution:
-1. **PR Created, SonarCloud Gate 🟢 GREEN, and every bot review comment (CodeRabbit) answered.** CodeRabbit reviews *after* the PR opens, so a `/gflow:branch-review` run before creation cannot have seen it. Once CI settles, collect `BOT_REVIEWS` and decide on each finding per [`pr-council-review`](../pr-council-review/SKILL.md) § 5 step 7b. Post the decision on each thread (the council run only reports). A finding that appears only in a review body has no thread to answer: post one PR comment per bot review listing each such summary-only finding with its decision, so a review made after a later push gets its own comment. Step 6 opens a **draft**, and CodeRabbit skips drafts, so the first bot review arrives only after the PR is marked ready: whoever marks it ready re-collects `BOT_REVIEWS` and triages that review, and the merge handoff waits for it. If no review starts (the `CodeRabbit` check stays `skipping`), post `@coderabbitai review`, retry once a rate limit clears, and tell the maintainer if it still does not run. A reply does not close an accepted Must-fix: fix it, then wait for CI and the new review to pass again. Then: Proactively announce: **"PR created and SonarCloud gate green. Next step: Phase 10 Release Pipeline (`/gflow:release`) or merge to `develop`."**
-2. **SonarCloud Gate 🔴 FAILS:** Run `/gflow:sonar <PR#>` to resolve new code smells/coverage issues before merging.
+1. **PR Created, SonarCloud Gate 🟢 GREEN, and every bot review comment (CodeRabbit) answered.** CodeRabbit reviews *after* the PR opens, so a `/supra:branch-review` run before creation cannot have seen it. Once CI settles, collect `BOT_REVIEWS` and decide on each finding per [`pr-council-review`](../pr-council-review/SKILL.md) § 5 step 7b. Post the decision on each thread (the council run only reports). A finding that appears only in a review body has no thread to answer: post one PR comment per bot review listing each such summary-only finding with its decision, so a review made after a later push gets its own comment. Step 6 opens a **draft**, and CodeRabbit skips drafts, so the first bot review arrives only after the PR is marked ready: whoever marks it ready re-collects `BOT_REVIEWS` and triages that review, and the merge handoff waits for it. If no review starts (the `CodeRabbit` check stays `skipping`), post `@coderabbitai review`, retry once a rate limit clears, and tell the maintainer if it still does not run. A reply does not close an accepted Must-fix: fix it, then wait for CI and the new review to pass again. Then: Proactively announce: **"PR created and SonarCloud gate green. Next step: Phase 10 Release Pipeline (`/supra:release`) or merge to `develop`."**
+2. **SonarCloud Gate 🔴 FAILS:** Run `/supra:sonar <PR#>` to resolve new code smells/coverage issues before merging.
 
 ---
 

@@ -14,7 +14,7 @@ is one.
 |---|---|---|---|
 | 1a | Run-unique uploads + Frames-picker confirm (#792) | migrated **i2v** | ✅ $0 e2e, this tree |
 | 1b | The same shared upload leg (#792) | migrated **r2v** and **i2i** | ⚠️ **not driven** — see §1 |
-| 2 | `gflow credits` remediation at the 401 raise site (#795) | CLI + JSON envelope | ✅ $0, both surfaces |
+| 2 | `supra credits` remediation at the 401 raise site (#795) | CLI + JSON envelope | ✅ $0, both surfaces |
 | 3 | Agent-only composer exits 25 (#799) | migrated agent-only cohort | ❌ **named blocker** — no account in that cohort |
 | 4 | Sponsors section / hall of fame / PyPI funding (#809) | README, docs, CI workflow | n/a — touches no Flow surface |
 
@@ -66,7 +66,7 @@ closes on its own, so the branch would never execute against live Flow by accide
 test drives `FRAME_COMMIT_GRACE_S` to `0.001` so that the grace expires before Flow can
 auto-close, and **every** run therefore enters it. That is the difference between a named
 blocker and an unrun claim: the *stuck picker* is a cohort we are not in, but *"does the
-confirm gflow would click resolve, take a click, and leave the chip bound"* is answerable
+confirm supra would click resolve, take a click, and leave the chip bound"* is answerable
 here, and it was answered.
 
 | Layer | Evidence |
@@ -89,36 +89,36 @@ own attach path was driven to completion here.
   tier and this release needed no costed arm.
 - **`image i2i --ref` WAS attempted, twice, and failed both times** — exit 23, before
   reaching the upload leg at all. Both runs died at `ensure_editor`, because the
-  `--project` UUID came from `gflow project list`, which reads the **aisandbox** catalog,
+  `--project` UUID came from `supra project list`, which reads the **aisandbox** catalog,
   and those ids do not exist on `flow.google.com`: the app served
   `https://flow.google.com/404?reason=project` and the `.settings-trigger-button` probe
   then timed out at 30 s. **That is a harness error, not a product defect** — the wrong
   project id was supplied — and the run never got near the code under test. It is recorded
   because an attempt that failed is evidence, and "not re-run" would have been false.
 
-  It left a real finding behind, filed rather than fixed in a release branch: gflow lands
+  It left a real finding behind, filed rather than fixed in a release branch: supra lands
   on a URL whose own query string says `reason=project` and reports it as
   `UiSelectorDriftError` — *our* selectors blamed for Flow's 404. Same family as #799.
 
   A project id that does exist on the migrated host has to be read from that host (the home
   page's own `/project/<uuid>` links), not from `project list`. The i2v e2e above used one.
 
-## 2. `gflow credits` stops sending migrated accounts to re-login (#795)
+## 2. `supra credits` stops sending migrated accounts to re-login (#795)
 
 This account is in exactly the cohort the fix is for: `auth status` green, `credits` 401.
 Measured on this tree, $0, read-only.
 
 ```
-$ gflow auth status
+$ supra auth status
 Flow session verified as ffroliva@gmail.com.
 
-$ gflow credits user            # exit 3
+$ supra credits user            # exit 3
 aisandbox-pa authentication failed: credits endpoint returned 401
 -> Flow's labs.google session issued an API token and aisandbox-pa rejected it.
    Your Google sign-in is not the problem — minting that token is what proves it
    works. Most commonly Flow now serves this account from flow.google.com, where
    the aisandbox-pa read endpoints have not answered for us; generation keeps
-   working, and `gflow credits` has no equivalent there yet — check your balance
+   working, and `supra credits` has no equivalent there yet — check your balance
    in Flow. A 403 can also be an entitlement or region refusal. See issue #795.
 ```
 
@@ -127,14 +127,14 @@ Three things are being asserted, and all three are visible above:
 1. **The raise site is the right one.** `detail` reads `credits endpoint returned 401`
    with `"route": "credits"` — the #802 string. Through v0.73.2 this same state printed
    the class-default *"aisandbox-pa returned 401 after token refresh — SAPISID cookie
-   missing, expired, or unreadable. Re-run `gflow auth login`"*, every word of which is
+   missing, expired, or unreadable. Re-run `supra auth login`"*, every word of which is
    wrong here.
 2. **No browser was consulted.** The command returns immediately; the old path re-derived
    the verdict through a browser navigation before reporting it.
 3. **The advice is no longer harmful.** On a migrated account, re-login can roll
-   `.gflow_browser_strategy` back and start the #791 spiral. It no longer says to.
+   `.supra_browser_strategy` back and start the #791 spiral. It no longer says to.
 
-The multi-profile surface carries it too — `gflow credits list --json`, per profile:
+The multi-profile surface carries it too — `supra credits list --json`, per profile:
 
 ```json
 {
@@ -146,7 +146,7 @@ The multi-profile surface carries it too — `gflow credits list --json`, per pr
 ```
 
 That `remediation_hint` is the change: it rendered only the class title before, so the
-multi-profile surface — and the `gflow_get_credits(all_profiles=true)` MCP envelope, which
+multi-profile surface — and the `supra_get_credits(all_profiles=true)` MCP envelope, which
 reads the same field — lost the diagnosis entirely.
 
 **Still true and still open:** `credits` does not work on migrated accounts. The balance
@@ -169,7 +169,7 @@ that 25 is `FlowAgentUiError` and that the migrated agent-only raise site passes
 `retryable=False` per-instance while the class stays in `RETRYABLE_ERRORS` for the labs
 flapping cohort.
 
-#799 stays open: gflow still has no driver for that composer. This release only changed
+#799 stays open: supra still has no driver for that composer. This release only changed
 what it says when it meets one.
 
 ## 4. Sponsors (#809) — out of scope, stated rather than left blank
@@ -198,7 +198,7 @@ which every profile reads as *"Unable to get key for cookie decryption"* and the
 would have looked uniformly dead. **That script is not in the repo** and no longer exists;
 it lived in that session's scratchpad, so the method is written out here rather than cited
 as a path a reader cannot open. What *this* release re-confirmed independently is only the
-profile count: `gflow credits list --json` returns `"count": 9`. Cited rather than re-run,
+profile count: `supra credits list --json` returns `"count": 9`. Cited rather than re-run,
 and labelled so a reader can tell the difference.
 
 An oracle that decides `AUTHENTICATED` on a fail-open path is the one thing this project

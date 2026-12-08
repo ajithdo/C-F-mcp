@@ -14,7 +14,7 @@ and POST it (Bearer REST, ``_post_json``) into an EXISTING project, carrying
 stamps ``workflows[0].parentEntityId == <our entityId>`` and keeps
 ``workflows[0].projectId == <the existing project>`` (NOT a new one), and that the
 entity's ``imageReferences[]`` are AUTO-LINKED by ``entityContext`` (we do NOT set
-them in the save PATCH). It reuses ONLY gflow's reCAPTCHA-mint + Bearer machinery,
+them in the save PATCH). It reuses ONLY supra's reCAPTCHA-mint + Bearer machinery,
 never its new-project navigation.
 
 It reuses V1's CORRECT helpers verbatim: ``_create_entity`` (tRPC ``flow.createEntity``),
@@ -60,17 +60,17 @@ Credit safety:
 Run command (from the worktree root, using the worktree venv):
 
     # PowerShell
-    $env:GFLOW_SPIKE_PROJECT_ID = "<an existing Flow project UUID on denon82>"
+    $env:SUPRA_SPIKE_PROJECT_ID = "<an existing Flow project UUID on denon82>"
     .venv\Scripts\python.exe scripts\dev\character_create_spike_v2.py --profile denon82
 
     # bash
-    GFLOW_SPIKE_PROJECT_ID=<project-uuid> \
+    SUPRA_SPIKE_PROJECT_ID=<project-uuid> \
       .venv/Scripts/python.exe scripts/dev/character_create_spike_v2.py --profile denon82
 
 Required environment / args (same as V1):
-  - profile: ``denon82`` (Chrome-strategy profile; --profile flag or GFLOW_CLI_PROFILE).
+  - profile: ``denon82`` (Chrome-strategy profile; --profile flag or SUPRA_CLI_PROFILE).
     Real-browser auth is mandatory for the credited image step ([[real-browser-auth-mandatory]]).
-  - GFLOW_SPIKE_PROJECT_ID (or --project): an EXISTING Flow project UUID on that account.
+  - SUPRA_SPIKE_PROJECT_ID (or --project): an EXISTING Flow project UUID on that account.
   - --headless: optional; default headed (reCAPTCHA scores headed sessions higher).
 
 Cost: ~1 credit (the single face image). Everything else is free REST.
@@ -93,16 +93,16 @@ from urllib.parse import quote
 import structlog
 
 # Resolve the worktree's ``src`` onto sys.path so the spike runs against THIS
-# worktree's gflow_cli, mirroring how scripts/dev/*.py compute ROOT.
+# worktree's supra, mirroring how scripts/dev/*.py compute ROOT.
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
 if SRC.exists() and str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from gflow_cli import auth as auth_mod  # noqa: E402
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra import auth as auth_mod  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.submit_policy import BrowserVisibility
 
 logger = structlog.get_logger("character_create_spike_v2")
 
@@ -113,7 +113,7 @@ PROJECT_INITIAL_DATA_URL = f"{routes.LABS_TRPC_BASE}/flow.projectInitialData"
 # aisandbox Bearer REST — entities collection PATCH (save the character).
 FLOW_ENTITIES_URL = f"{routes.FLOW_API_BASE}/flow/entities"
 
-# Wire constants — mirrored from gflow_cli.api.image (_CLIENT_TOOL / _RECAPTCHA_APP_TYPE).
+# Wire constants — mirrored from supra.api.image (_CLIENT_TOOL / _RECAPTCHA_APP_TYPE).
 CLIENT_TOOL = "PINHOLE"
 RECAPTCHA_APP_TYPE = "RECAPTCHA_APPLICATION_TYPE_WEB"
 # image.py::generate_image defaults recaptcha_action="imageGeneration"; mirror it so the
@@ -183,7 +183,7 @@ async def _create_entity(client: FlowApiClient, project_id: str) -> str:
 
 
 def _client_context(*, project_id: str, recaptcha_token: str, session_id: str) -> dict[str, Any]:
-    """Mirror gflow_cli.api.image._client_context (used at root AND per-request)."""
+    """Mirror supra.api.image._client_context (used at root AND per-request)."""
     return {
         "recaptchaContext": {
             "token": recaptcha_token,
@@ -200,7 +200,7 @@ def _build_character_batch_body(
 ) -> dict[str, Any]:
     """Build the batchGenerateImages body OURSELVES — the Option A core.
 
-    Mirrors gflow_cli.api.image._build_batch_generate_images_body but ADDS
+    Mirrors supra.api.image._build_batch_generate_images_body but ADDS
     ``mediaGenerationContext.entityContext`` (the field generate_image cannot
     inject) and pins ``projectId`` to the EXISTING project. imageInputs is empty
     (fresh face slot). See docs/CHARACTER.md § 6.2.
@@ -247,7 +247,7 @@ async def _generate_face_with_entity_context(
 
     # Step 2 — build + POST our own body with entityContext into the EXISTING project.
     batch_id = str(uuid.uuid4())
-    session_id = f";{int(time.time() * 1000)}"  # same format gflow transports use
+    session_id = f";{int(time.time() * 1000)}"  # same format supra transports use
     body = _build_character_batch_body(
         project_id=project_id,
         entity_id=entity_id,
@@ -453,13 +453,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--profile",
-        default=os.environ.get("GFLOW_CLI_PROFILE", "denon82"),
-        help="Profile name (Chrome-strategy). Default: denon82 / GFLOW_CLI_PROFILE.",
+        default=os.environ.get("SUPRA_CLI_PROFILE", "denon82"),
+        help="Profile name (Chrome-strategy). Default: denon82 / SUPRA_CLI_PROFILE.",
     )
     parser.add_argument(
         "--project",
-        default=os.environ.get("GFLOW_SPIKE_PROJECT_ID"),
-        help="Existing Flow project UUID. Default: $GFLOW_SPIKE_PROJECT_ID.",
+        default=os.environ.get("SUPRA_SPIKE_PROJECT_ID"),
+        help="Existing Flow project UUID. Default: $SUPRA_SPIKE_PROJECT_ID.",
     )
     parser.add_argument(
         "--headless",
@@ -471,7 +471,7 @@ def main(argv: list[str] | None = None) -> int:
     project_id = args.project
     if not project_id:
         print(
-            "[spike-v2] ERROR: no project id. Set GFLOW_SPIKE_PROJECT_ID or pass --project <uuid>.",
+            "[spike-v2] ERROR: no project id. Set SUPRA_SPIKE_PROJECT_ID or pass --project <uuid>.",
             file=sys.stderr,
         )
         return 2
@@ -480,7 +480,7 @@ def main(argv: list[str] | None = None) -> int:
     if not profile_dir.exists():
         print(
             f"[spike-v2] ERROR: no session for profile '{args.profile}'. "
-            "Run `gflow auth login --profile denon82` first.",
+            "Run `supra auth login --profile denon82` first.",
             file=sys.stderr,
         )
         return 2

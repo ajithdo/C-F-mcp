@@ -9,7 +9,7 @@ the product noticed.
 
 This compares INTENT against SERVER TRUTH via `flow.projectInitialData`, which
 carries `modelNameType` / `seed` / `aspectRatio` for BOTH arms keyed by the media
-UUID — through a fetcher gflow already has (~0.5s, cookie auth, no credits).
+UUID — through a fetcher supra already has (~0.5s, cookie auth, no credits).
 
     uv run python scripts/dev/verify_model_attribution.py \
         --profile denon82 --project <pid> --media <uuid> --expected GEM_PIX_2
@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from gflow_cli.services.catalog_sync import parse_media_attribution  # noqa: E402
+from supra.services.catalog_sync import parse_media_attribution  # noqa: E402
 
 
 async def main() -> int:
@@ -72,7 +72,7 @@ async def main() -> int:
             for u, got in mismatched:
                 print(f"  MISMATCH  : {u} generated with {got!r}, not {args.expected!r}")
             print("\n  The catalog records the REQUEST on the agentic arm, so this")
-            print("  mismatch is invisible in `gflow data list images`.")
+            print("  mismatch is invisible in `supra data list images`.")
             return 1
         print("  all media match the requested model")
     return 0

@@ -19,17 +19,17 @@ here**: several items below are migrated-host-specific.
 
 ---
 
-## 1. `gflow character create --voice` / `--personality` — VERIFIED ✅
+## 1. `supra character create --voice` / `--personality` — VERIFIED ✅
 
 The headline item, and the one that had never been exercised once: a repo-wide grep for
 `--voice` across `tests/e2e/` matched **nothing** before this release.
 
 | layer | evidence |
 |---|---|
-| command | `gflow character create --voice Charon --personality "<accented, unique marker>" --json` |
+| command | `supra character create --voice Charon --personality "<accented, unique marker>" --json` |
 | exit code | `0` |
 | structlog invariants | `character` op row written; create payload carried a non-empty `voice` |
-| read-back from Flow | `gflow character show --json` → `voice` present and non-null |
+| read-back from Flow | `supra character show --json` → `voice` present and non-null |
 | **user-confirmable artifact** | `[voice-case-evidence] sent='Charon' stored='Charon' identical=True` |
 | runtime | `1 passed in 227.92s` |
 
@@ -37,10 +37,10 @@ The headline item, and the one that had never been exercised once: a repo-wide g
 other on the wire case — Capitalized vs `"gacrux"` lowercase — with CHARACTER.md flagging it
 UNVERIFIED. The Capitalized canonical form round-trips unchanged. Both docs corrected.
 
-**Deliberately not asserted:** whether a *lowercase* id is also accepted. gflow never sends
+**Deliberately not asserted:** whether a *lowercase* id is also accepted. supra never sends
 one (it normalises before the PATCH), so the question is untested rather than answered.
 
-Independently visible in `gflow character list`:
+Independently visible in `supra character list`:
 
 ```
 castprobe7f3a          57ac6373…  voice Algenib
@@ -94,7 +94,7 @@ SHA rather than by ancestry — the retracted `raise FlowHostMigratedError` is *
 `button:has(.google-symbols:text-is('add'))` is **present**.
 
 > This release contains a mistake and its retraction. #739 asserted the migrated gallery
-> renders no "+ New project" control gflow can drive; a $0 run created a project there in one
+> renders no "+ New project" control supra can drive; a $0 run created a project there in one
 > click. The true summary is: **the CTA is now anchored structurally on `add` instead of by
 > English text**, which also fixes a non-EN migrated profile.
 

@@ -1,7 +1,7 @@
 @e2e @e2e_auth
 Feature: A reCAPTCHA mint failure is a typed error whose retry flag matches what a retry does
   `RecaptchaError` used to be a bare RuntimeError: exit 1 with no Problem Details, and it
-  ended a batch past --continue-on-error (#915). It is now a GFlowError, retryable only
+  ended a batch past --continue-on-error (#915). It is now a SupraError, retryable only
   where a live measurement showed a retry recovers. Free: tokens are minted and discarded.
 
   Scenario: A mint on a page with no reCAPTCHA script is typed and not retryable

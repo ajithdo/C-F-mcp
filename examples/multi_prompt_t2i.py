@@ -1,15 +1,15 @@
 """Run a shell-friendly multi-prompt image batch via Google Flow.
 
-Wrapper around ``gflow image t2i`` showing the v0.6 shell-multi-prompt
+Wrapper around ``supra image t2i`` showing the v0.6 shell-multi-prompt
 surface — N different prompts in one Flow session without authoring a
-JSON config. The same code path that ``gflow run --config`` uses powers
+JSON config. The same code path that ``supra run --config`` uses powers
 this; the difference is only the ergonomics of how prompts are supplied.
 
 The CLI accepts three equivalent input surfaces:
 
-1. **Positional variadic** — ``gflow image t2i "p1" "p2" "p3"``
-2. **--prompts-file** — ``gflow image t2i --prompts-file prompts.txt``
-3. **--stdin** — ``cat prompts.txt | gflow image t2i --stdin``
+1. **Positional variadic** — ``supra image t2i "p1" "p2" "p3"``
+2. **--prompts-file** — ``supra image t2i --prompts-file prompts.txt``
+3. **--stdin** — ``cat prompts.txt | supra image t2i --stdin``
 
 This script demonstrates ``--prompts-file`` against the bundled
 ``examples/sample_prompts.txt``. ``--aspect``, ``--model``, and
@@ -19,13 +19,13 @@ prompts in the batch.
 Requirements
 ------------
 - Active **Google AI Pro or Ultra subscription**.
-- A profile signed in via ``gflow auth login --profile <name>``.
+- A profile signed in via ``supra auth login --profile <name>``.
 
 Usage
 -----
 Default prompts file (``examples/sample_prompts.txt``) + profile from env::
 
-    GFLOW_EXAMPLE_PROFILE=<your-profile> python examples/multi_prompt_t2i.py
+    SUPRA_EXAMPLE_PROFILE=<your-profile> python examples/multi_prompt_t2i.py
 
 Custom prompts file + explicit profile::
 
@@ -35,7 +35,7 @@ Custom prompts file + explicit profile::
         --aspect 9:16
 
 For per-prompt overrides (different aspect / model / seed per prompt),
-use ``gflow run --config`` and see ``examples/batch_from_config.py``.
+use ``supra run --config`` and see ``examples/batch_from_config.py``.
 """
 
 from __future__ import annotations
@@ -51,11 +51,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--profile",
-        default=os.getenv("GFLOW_EXAMPLE_PROFILE"),
+        default=os.getenv("SUPRA_EXAMPLE_PROFILE"),
         help=(
             "Profile name (must be signed in via "
-            "`gflow auth login --profile <name>`). "
-            "Defaults to $GFLOW_EXAMPLE_PROFILE."
+            "`supra auth login --profile <name>`). "
+            "Defaults to $SUPRA_EXAMPLE_PROFILE."
         ),
     )
     parser.add_argument(
@@ -78,7 +78,7 @@ def main() -> None:
         "--output-dir",
         type=Path,
         default=None,
-        help="Output directory. Defaults to gflow-cli's per-batch default.",
+        help="Output directory. Defaults to supra's per-batch default.",
     )
     parser.add_argument(
         "--fail-fast",
@@ -89,8 +89,8 @@ def main() -> None:
 
     if not args.profile:
         print(
-            "error: --profile is required (or set GFLOW_EXAMPLE_PROFILE). "
-            "Run `gflow auth login --profile <name>` first to create one.",
+            "error: --profile is required (or set SUPRA_EXAMPLE_PROFILE). "
+            "Run `supra auth login --profile <name>` first to create one.",
             file=sys.stderr,
         )
         sys.exit(2)
@@ -101,7 +101,7 @@ def main() -> None:
     cmd: list[str] = [
         sys.executable,
         "-m",
-        "gflow_cli",
+        "supra",
         "image",
         "t2i",
         "--prompts-file",

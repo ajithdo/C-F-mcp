@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.scene import ConcatInput
-from gflow_cli.errors import SceneConcatError, TransportTimeoutError
+from supra.api.client import FlowApiClient
+from supra.api.scene import ConcatInput
+from supra.errors import SceneConcatError, TransportTimeoutError
 
 
 class _FakeResp:
@@ -98,7 +98,7 @@ async def test_create_scene_posts_ordered_workflow_ids():
 async def test_update_scene_workflows_sends_trims_and_order():
     import json as _json
 
-    from gflow_cli.api.scene import SceneWorkflow, SceneWorkflowMetadata
+    from supra.api.scene import SceneWorkflow, SceneWorkflowMetadata
 
     page = _FakePage(_FakeResp(200, "{}"))
     c = _client_with(page)
@@ -228,7 +228,7 @@ async def test_concatenate_scene_raises_when_success_has_no_video(tmp_path):
 
 
 async def test_concatenate_scene_enforces_size_cap(tmp_path, monkeypatch):
-    monkeypatch.setattr("gflow_cli.api._flow_workspace.MAX_CONCAT_B64_LEN", 4)
+    monkeypatch.setattr("supra.api._flow_workspace.MAX_CONCAT_B64_LEN", 4)
     c = _client_seq([_CONCAT_OP, _ok(_FAKE_MP4_B64)], tmp_path)
     with pytest.raises(SceneConcatError, match="size cap"):
         await c.concatenate_scene(_INPUTS, out_path=tmp_path / "x.mp4", poll_interval=0)
@@ -243,12 +243,12 @@ async def test_concatenate_scene_rejects_undecodable_base64(tmp_path):
 
 async def test_a_failed_render_write_is_free_and_fixable(tmp_path):
     """#1201 review: a scene render spends nothing, so a disk failure is no/fix_input."""
-    from gflow_cli.errors import GFlowError
+    from supra.errors import SupraError
 
     c = _client_seq([_CONCAT_OP, _ok(_FAKE_MP4_B64)], tmp_path)
     taken = tmp_path / "x.mp4"
     taken.mkdir()  # the output path is a directory, so the write itself fails
-    with pytest.raises(GFlowError) as info:
+    with pytest.raises(SupraError) as info:
         await c.concatenate_scene(_INPUTS, out_path=taken, poll_interval=0)
     pd = info.value.to_problem_details()
     assert (pd["charged"], pd["next_action"]) == ("no", "fix_input")

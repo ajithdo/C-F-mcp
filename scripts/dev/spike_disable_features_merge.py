@@ -30,8 +30,8 @@ from typing import Any
 
 from playwright.async_api import async_playwright
 
-from gflow_cli.auth.internal_chromium import login_launch_kwargs
-from gflow_cli.browser_manager import disable_features_args
+from supra.auth.internal_chromium import login_launch_kwargs
+from supra.browser_manager import disable_features_args
 
 _URL = "http://example.com/"
 _CLOSE_LIMIT_S = 45.0

@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from gflow_cli.api.client import _raise_for_non_retryable
-from gflow_cli.errors import (
+from supra.api.client import _raise_for_non_retryable
+from supra.errors import (
     AuthExpiredError,
     ContentPolicyError,
     CreditCapExceededError,
@@ -34,9 +34,9 @@ def test_credit_cap_exit_code_is_45_in_all_modes(
     monkeypatch: pytest.MonkeyPatch, mode: str | None
 ) -> None:
     if mode is None:
-        monkeypatch.delenv("GFLOW_CLI_EXIT_CODES", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_EXIT_CODES", raising=False)
     else:
-        monkeypatch.setenv("GFLOW_CLI_EXIT_CODES", mode)
+        monkeypatch.setenv("SUPRA_CLI_EXIT_CODES", mode)
     assert exit_code_for(CreditCapExceededError(quoted=8, max_credits=4)) == 45
 
 
@@ -172,7 +172,7 @@ def test_classify_content_safety_handles_multiple_details() -> None:
 
 
 class TestPerInstanceRetryability:
-    """`GFlowError.retryable` overrides the class answer at a raise site.
+    """`SupraError.retryable` overrides the class answer at a raise site.
 
     It began on `FlowAppError` (exit 31), which covers two shapes with different retry
     semantics: Flow's client-side crash page, where a retry genuinely works, and its
@@ -187,12 +187,12 @@ class TestPerInstanceRetryability:
     """
 
     def test_class_answer_is_unchanged_when_no_override(self) -> None:
-        from gflow_cli.errors import FlowAppError, is_retryable
+        from supra.errors import FlowAppError, is_retryable
 
         assert is_retryable(FlowAppError(detail="the React error boundary rendered")) is True
 
     def test_instance_override_wins(self) -> None:
-        from gflow_cli.errors import FlowAppError, is_retryable
+        from supra.errors import FlowAppError, is_retryable
 
         assert is_retryable(FlowAppError(detail="/about", retryable=False)) is False
 
@@ -207,7 +207,7 @@ class TestPerInstanceRetryability:
         does not. So the flag moved to the base, exactly as `FlowAppError`'s own
         comment specified, and the guard is rewritten rather than deleted.
         """
-        from gflow_cli.errors import FlowAgentUiError, UiSelectorDriftError, is_retryable
+        from supra.errors import FlowAgentUiError, UiSelectorDriftError, is_retryable
 
         # The class answer still rules when no raise site overrode it.
         assert is_retryable(UiSelectorDriftError(detail="drift")) is False
@@ -229,15 +229,15 @@ class TestPerInstanceRetryability:
         silent drop: a swallowed `retryable=False` hands a caller a doomed retry with
         nothing to explain it.
         """
-        from gflow_cli import errors
-        from gflow_cli.errors import is_retryable
+        from supra import errors
+        from supra.errors import is_retryable
 
         accepts = {
             name
             for name, obj in vars(errors).items()
             if isinstance(obj, type)
-            and issubclass(obj, errors.GFlowError)
-            and obj is not errors.GFlowError
+            and issubclass(obj, errors.SupraError)
+            and obj is not errors.SupraError
             and "__init__" not in obj.__dict__
         }
         # A class inheriting the base __init__ accepts it...
@@ -260,8 +260,8 @@ class TestPerInstanceRetryability:
         whose query carries `code=` and `state=`. This message is what users paste
         into issues (council D3).
         """
-        from gflow_cli.api.transports._common import raise_if_known_landing
-        from gflow_cli.errors import AuthExpiredError
+        from supra.api.transports._common import raise_if_known_landing
+        from supra.errors import AuthExpiredError
 
         url = "https://labs.google/fx/api/auth/callback/google?state=s3cr3t&code=4/0Aabc"
         page = type("P", (), {"url": url})()
@@ -280,8 +280,8 @@ class TestPerInstanceRetryability:
         "+ New project" CTA on Google's sign-in page, with the OAuth `state` and
         `code_challenge` interpolated into the message.
         """
-        from gflow_cli.api.transports._common import raise_if_known_landing
-        from gflow_cli.errors import EXIT_CODE_MAP, FlowAccountChooserError
+        from supra.api.transports._common import raise_if_known_landing
+        from supra.errors import EXIT_CODE_MAP, FlowAccountChooserError
 
         url = (
             "https://accounts.google.com/v3/signin/accountchooser"
@@ -304,8 +304,8 @@ class TestPerInstanceRetryability:
         Pins the non-claim: this shape raised exit 23 before (already non-retryable),
         so routing it to exit 31 must not quietly flip consumers into retrying it.
         """
-        from gflow_cli.api.transports._common import raise_if_known_landing
-        from gflow_cli.errors import EXIT_CODE_MAP, FlowAppError, is_retryable
+        from supra.api.transports._common import raise_if_known_landing
+        from supra.errors import EXIT_CODE_MAP, FlowAppError, is_retryable
 
         page = type("P", (), {"url": "https://flow.google.com/about"})()
         with pytest.raises(FlowAppError) as exc_info:
@@ -330,7 +330,7 @@ class TestPerInstanceRetryability:
         """
         from unittest.mock import MagicMock
 
-        from gflow_cli.errors import is_retryable
+        from supra.errors import is_retryable
 
         mock_exc = MagicMock()
         assert not isinstance(mock_exc.retryable, bool), "precondition: not a bool"

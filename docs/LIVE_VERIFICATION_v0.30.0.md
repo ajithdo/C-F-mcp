@@ -6,7 +6,7 @@ user-confirmable artifact). Credit-free wherever possible.
 
 ## Scope of v0.30.0
 
-- **Added:** MCP `gflow_generate_video` model/duration/count parameters (CLI↔MCP parity, #125).
+- **Added:** MCP `supra_generate_video` model/duration/count parameters (CLI↔MCP parity, #125).
 - **Fixed:** agentic character-recorder idempotency (DataIntegrityError); `prefer_classic`
   WARNING→INFO on the server-gated agentic cohort.
 
@@ -34,7 +34,7 @@ cohort) as part of the parable image-consistency spike. Image generation is **cr
 - **User-confirmable artifact:** the side-by-side still gallery + scorecard recorded in the
   consuming project's spike results (`out/spike/…` + `docs/superpowers/specs/2026-07-09-parable-image-consistency-spike-results.md`).
 
-## 2. MCP `gflow_generate_video` params (#125) — deferred this cycle, unit-test-covered ⚠️
+## 2. MCP `supra_generate_video` params (#125) — deferred this cycle, unit-test-covered ⚠️
 
 This feature is exercised only by **video generation**, which **costs Veo credits**, and the
 consuming pipeline's explicit goal this cycle is **stills-only (skip video generation)**. Per the

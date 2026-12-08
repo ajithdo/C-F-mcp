@@ -29,10 +29,10 @@ import pytest
 from playwright.async_api import Route, async_playwright
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.transports import _ui_navigation, _video_editor_mode
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.errors import (
+from supra.api.transports import _ui_navigation, _video_editor_mode
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.errors import (
     AuthExpiredError,
     FlowAccessUnavailableError,
     FlowAppError,
@@ -257,10 +257,10 @@ def _no_relogin_loop(world: dict[str, Any]) -> None:
     """The defect this scenario exists for.
 
     Every wrong answer this state produced pointed back at sign-in. Measured
-    2026-09-15 on a real unentitled account: `gflow auth login` exited 8 with "the
+    2026-09-15 on a real unentitled account: `supra auth login` exited 8 with "the
     Flow app sign-in wasn't completed. Re-run ... until the Flow editor loads", and
-    `gflow image t2i` without a project exited 3 with "Authentication expired -> Run
-    `gflow auth login`". Both instruct a retry that can never terminate, because the
+    `supra image t2i` without a project exited 3 with "Authentication expired -> Run
+    `supra auth login`". Both instruct a retry that can never terminate, because the
     editor does not exist for this account at any price short of a subscription. On
     the route this scenario covers the old answer was different and worse (exit 23,
     "file a frontend bug"), so the assertion is the union: nothing here may send the
@@ -303,7 +303,7 @@ def _not_drift(world: dict[str, Any]) -> None:
 
 @then("the failure does not assert why the redirect happened")
 def _no_unmeasured_cause(world: dict[str, Any]) -> None:
-    # #756: `gflow auth status` reports the session verified while this happens,
+    # #756: `supra auth status` reports the session verified while this happens,
     # so naming a cause we have not measured would be a second wrong diagnosis.
     text = str(world["error"]).lower()
     for claim in ("expired", "signed out", "sign in again", "not authenticated"):

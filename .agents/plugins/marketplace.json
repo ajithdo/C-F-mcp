@@ -1,14 +1,14 @@
 {
-  "name": "gflow-cli",
+  "name": "supra",
   "interface": {
-    "displayName": "gflow-cli"
+    "displayName": "supra"
   },
   "plugins": [
     {
-      "name": "gflow",
+      "name": "supra",
       "source": {
         "source": "local",
-        "path": "./plugins/gflow"
+        "path": "./plugins/supra"
       },
       "policy": {
         "installation": "AVAILABLE",

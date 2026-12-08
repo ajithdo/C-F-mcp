@@ -26,7 +26,7 @@ records any attempt in ``submits_aborted``; nothing is uploaded or created.
 
 PRE-REGISTERED READING:
   * images are listed under ``@`` (b or c)              -> the clip editor does take ``@``
-    image references; gflow's name match or ingest wait is what is wrong
+    image references; supra's name match or ingest wait is what is wrong
   * only videos are listed, and an add-reference control in (d) opens a project-asset
     picker or a file chooser                            -> references attach through that
     control, not ``@``
@@ -78,14 +78,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 
-from gflow_cli.api.transports._mc_common import (  # noqa: E402
+from supra.api.transports._mc_common import (  # noqa: E402
     _CARET_TO_END_JS,  # pyright: ignore[reportPrivateUsage]
     IMAGE_SUBMIT_RPC,
     SUBMIT_RPCS,
     request_body,
 )
-from gflow_cli.api.transports.batchexecute import parse_frames  # noqa: E402
-from gflow_cli.api.transports.migrated_extend import (  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames  # noqa: E402
+from supra.api.transports.migrated_extend import (  # noqa: E402
     EXTEND_PROMPT,
     EXTEND_SUBMIT_RPC,
     _anchor,  # pyright: ignore[reportPrivateUsage]
@@ -93,7 +93,7 @@ from gflow_cli.api.transports.migrated_extend import (  # noqa: E402
     batch_rpcids,
     url_rpcids,
 )
-from gflow_cli.api.transports.migrated_video_edit import EDIT_SUBMIT_RPC  # noqa: E402
+from supra.api.transports.migrated_video_edit import EDIT_SUBMIT_RPC  # noqa: E402
 
 _HELD = frozenset(SUBMIT_RPCS) | {IMAGE_SUBMIT_RPC, EXTEND_SUBMIT_RPC, EDIT_SUBMIT_RPC}
 _PROMPT_BOX = "flow-edit-video-prompt-box"
@@ -274,7 +274,7 @@ async def _fresh_upload_probe(  # noqa: PLR0915
     Every step is recorded and flushed to disk as soon as it ends, and a failing step is
     recorded and skipped rather than ending the run.
     """
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     composer = MigratedComposer()
     step("fresh", "upload on the project page, as the edit path does")
@@ -372,9 +372,9 @@ async def _image_name(profile: str, image: str, override: str | None) -> str | N
     """The image's display name: the flag, else the local catalog's file name."""
     if override:
         return override
-    from gflow_cli.config import get_settings
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    from supra.config import get_settings
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
     with DataStore.open(get_settings().resolved_db_path()) as store:
         asset = DataRepository(store).get_asset_by_flow_media_id(profile, image)

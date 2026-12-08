@@ -1,6 +1,6 @@
 r"""Why does the character editor's readiness gate time out while a textbox is on the page? ($0)
 
-On 2026-09-07 ``gflow character create --profile promo-denon82`` failed with
+On 2026-09-07 ``supra character create --profile promo-denon82`` failed with
 ``Character editor not ready: prompt textbox not visible within 20 s`` — the exact
 signature that produced the false "character create is labs-only, ever" claim on
 2026-09-06. The incident bundle's ``ui.json`` disagreed with the message: it reported

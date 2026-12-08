@@ -21,8 +21,8 @@ Usage:
         --out-dir tmp/i2v_frame_dom
 
 Environment variables (override args):
-    GFLOW_CLI_LOCALE      — sets the Chrome locale; default unset (en-US).
-    GFLOW_CLI_PROFILE     — fallback profile name if ``--profile`` omitted.
+    SUPRA_CLI_LOCALE      — sets the Chrome locale; default unset (en-US).
+    SUPRA_CLI_PROFILE     — fallback profile name if ``--profile`` omitted.
 """
 
 from __future__ import annotations
@@ -37,13 +37,13 @@ from pathlib import Path
 # Add ``src/`` to ``sys.path`` so this script works without ``pip install -e``.
 sys.path.append(str(Path(__file__).parent.parent.parent / "src"))
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.client import FlowApiClient
+from supra.api.transports.ui_automation_video import (
     FRAME_SLOTS_STRUCT,
     VideoGenerationMixin,
 )
-from gflow_cli.paths import default_home, profile_subdir
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra.paths import default_home, profile_subdir
+from supra.api.submit_policy import BrowserVisibility
 
 # PR #70's original anchor — kept inline for forensic comparison. It was removed
 # from production code by #63 because it matched zero elements (the `swap_horiz`
@@ -56,9 +56,9 @@ async def capture(profile_name: str, out_dir: Path) -> int:
     if not profile_dir.exists():
         sys.exit(f"Profile dir does not exist: {profile_dir}")
     out_dir.mkdir(parents=True, exist_ok=True)
-    locale = os.environ.get("GFLOW_CLI_LOCALE", "<unset>")
+    locale = os.environ.get("SUPRA_CLI_LOCALE", "<unset>")
     print(f"Profile: {profile_name}  ({profile_dir})")
-    print(f"GFLOW_CLI_LOCALE: {locale}")
+    print(f"SUPRA_CLI_LOCALE: {locale}")
     print(f"Out dir: {out_dir}")
 
     async with FlowApiClient(profile_dir=profile_dir, visibility=BrowserVisibility.HEADED) as client:
@@ -179,8 +179,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--profile",
-        default=os.environ.get("GFLOW_CLI_PROFILE", "ffroliva"),
-        help="Chromium profile name (default: env GFLOW_CLI_PROFILE or 'ffroliva')",
+        default=os.environ.get("SUPRA_CLI_PROFILE", "ffroliva"),
+        help="Chromium profile name (default: env SUPRA_CLI_PROFILE or 'ffroliva')",
     )
     parser.add_argument(
         "--out-dir",

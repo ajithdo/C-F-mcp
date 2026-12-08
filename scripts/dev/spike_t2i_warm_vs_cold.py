@@ -1,4 +1,4 @@
-r"""How much of a `gflow image t2i` run is startup, and how much is Flow generating?
+r"""How much of a `supra image t2i` run is startup, and how much is Flow generating?
 
 Cost: image quota only (no credits). Each arm generates one 1-image t2i per sample, so a run
 spends 3 * N images of the profile's daily image cap. One project is created per
@@ -10,7 +10,7 @@ worker) remove enough of a t2i run to be worth building?
 Arms, run in blocks (not interleaved: the warm arm holds the profile lease, so a subprocess on
 the same profile would be refused with ProfileLockedError):
 
-- cold_create : `gflow image t2i` as a subprocess with no --project. Wall clock of the whole
+- cold_create : `supra image t2i` as a subprocess with no --project. Wall clock of the whole
                 command: interpreter start, imports, lease, Chrome, Flow load, project create,
                 generate, download, catalog write, teardown. What a user pays today.
 - cold_reuse  : the same subprocess with --project <the project cold_create made first>.
@@ -48,9 +48,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.image import GenerateImageRequest  # noqa: E402
-from gflow_cli.paths import default_home, profile_subdir  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.image import GenerateImageRequest  # noqa: E402
+from supra.paths import default_home, profile_subdir  # noqa: E402
 
 PROMPT = "a plain white ceramic mug on a wooden table, soft daylight"
 
@@ -60,7 +60,7 @@ def median(xs: list[float]) -> float | None:
 
 
 def cold(profile: str, out: Path, project: str | None) -> tuple[float, str | None, int]:
-    argv = ["uv", "run", "--quiet", "gflow", "image", "t2i", PROMPT, "--profile", profile]
+    argv = ["uv", "run", "--quiet", "supra", "image", "t2i", PROMPT, "--profile", profile]
     argv += ["--count", "1", "--out", str(out), "--json"]
     if project:
         argv += ["--project", project]

@@ -2,7 +2,7 @@
 
 The spike ``scripts/dev/spike_direct_image_upscale.py`` measured the direct 2K upscale at 0
 credits on two accounts. These tests upscale the profile's newest catalogued image through the
-CLI and through ``gflow_upscale_image`` and assert:
+CLI and through ``supra_upscale_image`` and assert:
 
 * ``route == "direct"`` and the transport's ``direct.image_upscale`` event (no download menu);
 * a 2K-class image (long side >= 2000 px) in a JPEG or PNG file;
@@ -12,7 +12,7 @@ CLI and through ``gflow_upscale_image`` and assert:
 
 4K is never sent (Ultra only; it may spend credits).
 
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_image -o faulthandler_timeout=0 \\
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_image -o faulthandler_timeout=0 \\
         tests/e2e/test_direct_image_upscale_e2e.py -v
 """
 
@@ -29,9 +29,9 @@ import pytest
 import structlog
 from PIL import Image
 
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.queries import list_images
-from gflow_cli.mcp import tools as mcp_tools
+from supra.config import get_settings, reset_settings
+from supra.data.queries import list_images
+from supra.mcp import tools as mcp_tools
 from tests.e2e._visibility import OUTER_VISIBILITY
 
 if TYPE_CHECKING:
@@ -44,12 +44,12 @@ _2K_LONG_SIDE_FLOOR = 2000
 
 def _newest_image(env: RedactedEnv, monkeypatch: pytest.MonkeyPatch) -> tuple[str, str]:
     """The profile's newest catalogued image with a project: ``(media_id, project_id)``."""
-    profile = env["GFLOW_CLI_PROFILE"]
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
-    if home := env.get("GFLOW_CLI_HOME"):
-        monkeypatch.setenv("GFLOW_CLI_HOME", home)
+    profile = env["SUPRA_CLI_PROFILE"]
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
+    if home := env.get("SUPRA_CLI_HOME"):
+        monkeypatch.setenv("SUPRA_CLI_HOME", home)
     else:
-        monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
     reset_settings()
     rows = list_images(
         db_path=get_settings().resolved_db_path(), profile=profile, limit=20, offset=0
@@ -61,24 +61,24 @@ def _newest_image(env: RedactedEnv, monkeypatch: pytest.MonkeyPatch) -> tuple[st
     return row.media_id, row.project_id
 
 
-def _gflow(env: RedactedEnv, *args: str) -> subprocess.CompletedProcess[str]:
+def _supra(env: RedactedEnv, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         check=False,
         env=env
         | {
-            "GFLOW_CLI_TRANSPORT": "direct_http",
-            "GFLOW_CLI_BROWSER_VISIBILITY": OUTER_VISIBILITY,
-            "GFLOW_CLI_LOG_LEVEL": "INFO",
+            "SUPRA_CLI_TRANSPORT": "direct_http",
+            "SUPRA_CLI_BROWSER_VISIBILITY": OUTER_VISIBILITY,
+            "SUPRA_CLI_LOG_LEVEL": "INFO",
         },
     )
 
 
 def _balance(env: RedactedEnv) -> int:
-    proc = _gflow(env, "credits", "user", "--json")
-    assert proc.returncode == 0, f"gflow credits failed (exit {proc.returncode})"
+    proc = _supra(env, "credits", "user", "--json")
+    assert proc.returncode == 0, f"supra credits failed (exit {proc.returncode})"
     return int(json.loads(proc.stdout)["credits"])
 
 
@@ -107,7 +107,7 @@ def test_cli_image_upscale_2k_goes_direct(
 ) -> None:
     media_id, project_id = _newest_image(e2e_env, monkeypatch)
     before = _balance(e2e_env)
-    proc = _gflow(
+    proc = _supra(
         e2e_env,
         *("image", "upscale", media_id, "--scale", "2k", "--json"),
         *("--project", project_id, "--out", str(tmp_path)),
@@ -127,21 +127,21 @@ def test_mcp_image_upscale_2k_goes_direct(
     monkeypatch: pytest.MonkeyPatch,
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
-    del e2e_profile_dir  # selects the real authenticated gflow home
+    del e2e_profile_dir  # selects the real authenticated supra home
     media_id, project_id = _newest_image(e2e_env, monkeypatch)
     before = _balance(e2e_env)
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR"):
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR"):
         monkeypatch.setenv(key, e2e_env[key])
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "direct_http")
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_VISIBILITY", OUTER_VISIBILITY)
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "direct_http")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_VISIBILITY", OUTER_VISIBILITY)
     reset_settings()
     try:
         result = asyncio.run(
-            mcp_tools.gflow_upscale_image(
+            mcp_tools.supra_upscale_image(
                 media_id=media_id,
                 scale="2k",
                 project=project_id,
-                profile=e2e_env["GFLOW_CLI_PROFILE"],
+                profile=e2e_env["SUPRA_CLI_PROFILE"],
             )
         )
     finally:

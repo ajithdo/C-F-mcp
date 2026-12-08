@@ -22,9 +22,9 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.extend_chain import ExtendChainResult, run_extend_chain
-from gflow_cli.api.video_extend import ExtendStarted
-from gflow_cli.errors import WafRejectionError, WireFormatError, is_retryable
+from supra.api.extend_chain import ExtendChainResult, run_extend_chain
+from supra.api.video_extend import ExtendStarted
+from supra.errors import WafRejectionError, WireFormatError, is_retryable
 
 MEDIA = "b9458021-fc2d-4d95-ab53-cf844c6f1079"
 PROJECT = "7d3d6bd9-a39f-4c2d-b772-146e73e539cf"
@@ -177,7 +177,7 @@ async def test_resume_continues_at_the_given_position() -> None:
 @pytest.mark.asyncio
 async def test_a_failed_poll_names_the_in_flight_segment() -> None:
     """#1201: the submitted segment remains uncertain, but its id survives a poll failure."""
-    from gflow_cli.errors import FlowApiError
+    from supra.errors import FlowApiError
 
     class _PollFails(_FakeClient):
         async def poll_video_status(self, media_id: str, **_k: Any) -> Any:
@@ -196,7 +196,7 @@ async def test_a_failed_poll_names_the_in_flight_segment() -> None:
 @pytest.mark.asyncio
 async def test_a_retryable_poll_failure_after_submit_says_reconcile() -> None:
     """#1201: a 429 that outlasts the poll's retries must not advise re-running a billed segment."""
-    from gflow_cli.errors import RateLimitError
+    from supra.errors import RateLimitError
 
     class _PollRateLimited(_FakeClient):
         async def poll_video_status(self, media_id: str, **_k: Any) -> Any:
@@ -213,7 +213,7 @@ async def test_a_retryable_poll_failure_after_submit_says_reconcile() -> None:
 
 @pytest.mark.asyncio
 async def test_pre_submit_failure_after_a_completed_segment_is_not_retryable() -> None:
-    from gflow_cli.errors import UiSelectorDriftError, is_retryable
+    from supra.errors import UiSelectorDriftError, is_retryable
 
     class _SecondSubmitDrifts(_FakeClient):
         async def extend_video(self, **kwargs: Any) -> ExtendStarted:
@@ -251,7 +251,7 @@ async def test_pre_submit_failure_after_a_completed_segment_is_not_retryable() -
 async def test_poll_failure_preserves_non_retry_advice_and_segment_hint(
     error_type: str, action: str
 ) -> None:
-    from gflow_cli.errors import AuthExpiredError, AuthMissingError, ContentPolicyError
+    from supra.errors import AuthExpiredError, AuthMissingError, ContentPolicyError
 
     error = {
         "content": ContentPolicyError("unsafe prompt"),
@@ -281,13 +281,13 @@ async def test_poll_failure_preserves_non_retry_advice_and_segment_hint(
 
 @pytest.mark.asyncio
 async def test_poll_failure_after_a_finished_segment_is_charged() -> None:
-    from gflow_cli.errors import GFlowError
+    from supra.errors import SupraError
 
     class _SecondPollFails(_FakeClient):
         async def poll_video_status(self, media_id: str, **_k: Any) -> Any:
             self.events.append(f"poll-{media_id}")
             if media_id == "media-2":
-                raise GFlowError("poll failed", charged="no")
+                raise SupraError("poll failed", charged="no")
             return object()
 
     result = await run_extend_chain(
@@ -308,7 +308,7 @@ async def test_poll_failure_after_a_finished_segment_is_charged() -> None:
 
 @pytest.mark.asyncio
 async def test_value_error_after_a_finished_segment_reports_prior_charge() -> None:
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     class _SecondSubmitValueError(_FakeClient):
         async def extend_video(self, **kwargs: Any) -> ExtendStarted:
@@ -399,7 +399,7 @@ async def test_a_failing_on_submitted_keeps_the_segments_and_the_spend_1761() ->
 
 @pytest.mark.asyncio
 async def test_first_submit_wire_error_does_not_claim_completed_segments() -> None:
-    from gflow_cli.errors import WireFormatError
+    from supra.errors import WireFormatError
 
     class _MalformedSubmit(_FakeClient):
         async def extend_video(self, **_kwargs: Any) -> ExtendStarted:
@@ -417,7 +417,7 @@ async def test_first_submit_wire_error_does_not_claim_completed_segments() -> No
 
 @pytest.mark.asyncio
 async def test_invalid_first_segment_prompt_is_pre_submit() -> None:
-    from gflow_cli.errors import ConfigurationError
+    from supra.errors import ConfigurationError
 
     class _ValidatingClient(_FakeClient):
         async def extend_video(self, **kwargs: Any) -> ExtendStarted:

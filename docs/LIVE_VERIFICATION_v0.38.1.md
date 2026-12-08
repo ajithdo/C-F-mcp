@@ -9,7 +9,7 @@ canonicalization). Verified against live Flow on the profile that was
 
 ## Run 1 — release-branch code WITHOUT the readiness wait: gate CAUGHT a flaw
 
-`uv run gflow image t2i "a single ripe mango …" --model nano-pro --aspect 9:16
+`uv run supra image t2i "a single ripe mango …" --model nano-pro --aspect 9:16
 --ui-mode classic --profile denon82 --project f6caf027…` (correlation
 `884bb065-2…`):
 

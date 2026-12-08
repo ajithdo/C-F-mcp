@@ -14,7 +14,7 @@ import pytest
 
 @pytest.mark.asyncio
 async def test_mcp_guide_names_real_video_params() -> None:
-    from gflow_cli.mcp.resources import mcp_guide
+    from supra.mcp.resources import mcp_guide
 
     text = await mcp_guide()
     assert "image_path" not in text, "#495: image_path is not a real parameter"

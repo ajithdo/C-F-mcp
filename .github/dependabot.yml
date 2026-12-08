@@ -62,10 +62,10 @@ updates:
       # red-lighted the whole grouped weekly batch.
       #
       # PATCH bumps stay allowed on purpose: the 1.61.x headroom exists so a
-      # driver CVE fix does not require a gflow release. Raising a MINOR is a
+      # driver CVE fix does not require a supra release. Raising a MINOR is a
       # deliberate, live-verified act (AGENTS.md "verify before you act") and
       # also means hand-editing SUPPORTED_PLAYWRIGHT_RANGE in
-      # src/gflow_cli/api/transports/_video_common.py, which no bot can
+      # src/supra/api/transports/_video_common.py, which no bot can
       # do -- so a bot-authored minor bump can never be mergeable here anyway.
       # The weekly `deps-watch` workflow reports how far behind the pin has
       # drifted so it does not freeze unnoticed.
@@ -95,8 +95,8 @@ updates:
   # This covers the FROM line and nothing else. Dependabot has no view into packages
   # installed by a RUN, so `google-chrome-stable` is NOT tracked here: it is pulled
   # unpinned from Google's apt repo, which keeps only the current build, and a rebuild
-  # is what picks up a newer Chrome. The gflow-cli version is pinned separately via
-  # `ARG GFLOW_VERSION` and gated by tests/test_dockerfile_version_pin.py, so between
+  # is what picks up a newer Chrome. The supra version is pinned separately via
+  # `ARG SUPRA_VERSION` and gated by tests/test_dockerfile_version_pin.py, so between
   # the three of them every input to the image has a named owner.
   - package-ecosystem: "docker"
     directory: "/docker"

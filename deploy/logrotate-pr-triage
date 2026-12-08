@@ -1,7 +1,7 @@
 # logrotate config for the PR-Triage Autopilot log.
 #
 # Install on the VPS as root:
-#   install -m 644 /opt/gflow-cli/deploy/logrotate-pr-triage /etc/logrotate.d/pr-triage
+#   install -m 644 /opt/supra/deploy/logrotate-pr-triage /etc/logrotate.d/pr-triage
 #   logrotate --debug /etc/logrotate.d/pr-triage   # dry-run to verify
 #
 # Scoped to pr_triage.log alone, not /var/log/hermes/*.log: the rest of that

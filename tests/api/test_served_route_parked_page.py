@@ -8,9 +8,9 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.config import Settings
-from gflow_cli.profile_store import read_observed_host
+from supra.api.client import FlowApiClient
+from supra.config import Settings
+from supra.profile_store import read_observed_host
 
 
 def _client(tmp_path: Path, url: str, parked: bool, flow_host: str = "auto") -> FlowApiClient:

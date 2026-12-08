@@ -11,10 +11,10 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.transports import migrated_extend as mx
-from gflow_cli.api.transports import migrated_upscale as mu
-from gflow_cli.api.transports import migrated_video_upscale as mvu
-from gflow_cli.errors import ConfigurationError
+from supra.api.transports import migrated_extend as mx
+from supra.api.transports import migrated_upscale as mu
+from supra.api.transports import migrated_video_upscale as mvu
+from supra.errors import ConfigurationError
 
 _LANDING = "https://flow.google.com/404?reason=project"
 _MEDIA = "11111111-1111-1111-1111-111111111111"
@@ -93,7 +93,7 @@ async def test_extend_listing_timeout_on_a_live_project_keeps_the_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The probe only replaces the diagnosis on the landing; otherwise exit 9 stands."""
-    from gflow_cli.errors import TransportTimeoutError
+    from supra.errors import TransportTimeoutError
 
     monkeypatch.setattr(mx, "LISTING_BUDGET_S", 0.01)
     page = _LandedPage(landing="https://flow.google.com/project/p")

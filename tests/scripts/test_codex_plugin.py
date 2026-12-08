@@ -19,32 +19,32 @@ def _load_json(path: Path) -> dict[str, Any]:
     return payload
 
 
-def test_plugin_manifest_packages_canonical_skills_under_gflow_namespace() -> None:
+def test_plugin_manifest_packages_canonical_skills_under_supra_namespace() -> None:
     manifest = _load_json(ROOT / ".codex-plugin" / "plugin.json")
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
 
-    assert manifest["name"] == "gflow"
+    assert manifest["name"] == "supra"
     assert manifest["version"] == project["version"]
     # Was `./skills/`, which shipped all eighteen skills — `release`, `check`,
     # `pr-council-review`, `sonar`, `doc-review` included — to every Codex user. Those drive
     # *this* repo's development lifecycle; an agent that reads `release/SKILL.md` will try to
     # cut a release of whatever project it is pointed at. The manifest now points at the
     # curated two-skill payload, generated from `skills/` and drift-gated in CI.
-    assert manifest["skills"] == "./plugins/gflow/skills/"
-    assert manifest["interface"]["displayName"] == "gflow-cli"
+    assert manifest["skills"] == "./plugins/supra/skills/"
+    assert manifest["interface"]["displayName"] == "supra"
 
 
 def test_repo_marketplace_exposes_the_curated_plugin() -> None:
     marketplace = _load_json(ROOT / ".agents" / "plugins" / "marketplace.json")
 
-    assert marketplace["name"] == "gflow-cli"
-    assert marketplace["interface"]["displayName"] == "gflow-cli"
+    assert marketplace["name"] == "supra"
+    assert marketplace["interface"]["displayName"] == "supra"
     # `path: "./"` published the entire repository tree as the plugin body, with the same
     # maintainer-only-skill consequence as the Codex manifest above.
     assert marketplace["plugins"] == [
         {
-            "name": "gflow",
-            "source": {"source": "local", "path": "./plugins/gflow"},
+            "name": "supra",
+            "source": {"source": "local", "path": "./plugins/supra"},
             "policy": {
                 "installation": "AVAILABLE",
                 "authentication": "ON_INSTALL",

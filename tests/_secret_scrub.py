@@ -29,18 +29,18 @@ _MIN_SECRET_LENGTH = 8
 _CHUNK_SIZE = 16
 _MIN_CHUNK_SECRET_LENGTH = 32
 
-# Allowlist of real secret variables defined or read across gflow-cli
+# Allowlist of real secret variables defined or read across supra
 _EXPLICIT_SECRETS: frozenset[str] = frozenset(
     {
         "AWS_ACCESS_KEY_ID",
         "AWS_SECRET_ACCESS_KEY",
         "GEMINI_API_KEY",
-        "GFLOW_CI_SESSION_TOKEN",
-        "GFLOW_CLI_DAEMON_TOKEN",
-        "GFLOW_CLI_GEMINI_API_KEY",
-        "GFLOW_CLI_GEMINI_TTS_API_KEY",
-        "GFLOW_CLI_LLM_API_KEY",
-        "GFLOW_DAEMON_TOKEN",
+        "SUPRA_CI_SESSION_TOKEN",
+        "SUPRA_CLI_DAEMON_TOKEN",
+        "SUPRA_CLI_GEMINI_API_KEY",
+        "SUPRA_CLI_GEMINI_TTS_API_KEY",
+        "SUPRA_CLI_LLM_API_KEY",
+        "SUPRA_DAEMON_TOKEN",
         "GH_COMMENT_TOKEN",
         "GH_TOKEN",
         "GITHUB_TOKEN",
@@ -58,7 +58,7 @@ _EXPLICIT_SECRETS: frozenset[str] = frozenset(
 )
 
 # Segment-anchored pattern: must end with one of these segments preceded by start or underscore.
-# Excludes substrings like AUTHOR, KEYRING, *_SESSION_ID, GFLOW_CLI_AUTH_BROWSER.
+# Excludes substrings like AUTHOR, KEYRING, *_SESSION_ID, SUPRA_CLI_AUTH_BROWSER.
 _SECRET_NAME_PATTERN: re.Pattern[str] = re.compile(
     r"(?:^|_)(?:API_KEY|APIKEY|TOKEN|SECRET|PASSWORD|PASSWD|PASS|COOKIE|CREDENTIALS?|CREDS|DSN|PAT)$",
     re.IGNORECASE,

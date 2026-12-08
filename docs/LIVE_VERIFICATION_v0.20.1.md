@@ -2,14 +2,14 @@
 
 Feature under test:
 - **Aspect ratio overrides in Agentic & Classic cohorts** ([#193](https://github.com/ffroliva/gflow-cli/issues/193)).
-- **`GFLOW_CLI_PREFER_CLASSIC`** config option (`prefer_classic` setting).
+- **`SUPRA_CLI_PREFER_CLASSIC`** config option (`prefer_classic` setting).
 
 ## Live Verification Status
 
 Live verification was **not run this cycle** (skipped honestly per the release protocol).
 
 ### Reason
-The release prep was executed in an automated agent sandbox environment where live Google Flow credentials (`GFLOW_LIVE` and `GFLOW_CLI_E2E_PROFILE`) are not configured.
+The release prep was executed in an automated agent sandbox environment where live Google Flow credentials (`SUPRA_LIVE` and `SUPRA_CLI_E2E_PROFILE`) are not configured.
 
 ### Local Verification
 To ensure no regressions, the following local verification checks were executed:

@@ -1,4 +1,4 @@
-"""The `gflow_generate_audio` MCP twin of `gflow audio generate` (#1797)."""
+"""The `supra_generate_audio` MCP twin of `supra audio generate` (#1797)."""
 
 from __future__ import annotations
 
@@ -10,17 +10,17 @@ from typing import Any
 import httpx
 import pytest
 
-from gflow_cli import config
-from gflow_cli.mcp import server as mcp_server_module
-from gflow_cli.mcp.audio_tools import gflow_generate_audio
-from gflow_cli.services.sound_generators import elevenlabs
+from supra import config
+from supra.mcp import server as mcp_server_module
+from supra.mcp.audio_tools import supra_generate_audio
+from supra.services.sound_generators import elevenlabs
 
 _KEY = "sk-mcp-secret-key-5555"
 
 
 @pytest.fixture
 def output_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path))
     monkeypatch.setenv("ELEVENLABS_API_KEY", _KEY)
     config.reset_settings()
     yield tmp_path
@@ -61,7 +61,7 @@ def _plan(folder: Path, *sounds: tuple[str, float]) -> str:
 
 @pytest.mark.asyncio
 async def test_a_plan_is_generated_and_recorded(output_dir: Path, provider: dict[str, Any]) -> None:
-    response = await gflow_generate_audio(_plan(output_dir, ("door", 2), ("wind", 1)))
+    response = await supra_generate_audio(_plan(output_dir, ("door", 2), ("wind", 1)))
     assert response["status"] == "ok"
     assert [s["status"] for s in response["sounds"]] == ["made", "made"]
     assert response["spent"] == 30
@@ -71,7 +71,7 @@ async def test_a_plan_is_generated_and_recorded(output_dir: Path, provider: dict
 
 @pytest.mark.asyncio
 async def test_a_dry_run_sends_nothing(output_dir: Path, provider: dict[str, Any]) -> None:
-    response = await gflow_generate_audio(_plan(output_dir, ("door", 2)), dry_run=True)
+    response = await supra_generate_audio(_plan(output_dir, ("door", 2)), dry_run=True)
     assert response["status"] == "ok"
     assert response["expected_cost"] == 20
     assert provider["requests"] == 0
@@ -82,11 +82,13 @@ async def test_force_and_the_cap_reach_the_use_case(
     output_dir: Path, provider: dict[str, Any]
 ) -> None:
     plan = _plan(output_dir, ("door", 2), ("wind", 3))
-    await gflow_generate_audio(plan)
-    response = await gflow_generate_audio(plan, force=True, max_credits=25)
+    await supra_generate_audio(plan)
+    response = await supra_generate_audio(plan, force=True, max_credits=25)
     assert [s["status"] for s in response["sounds"]] == ["made", "skipped"]
     assert response["status"] == "error"
-    assert response["error"]["type"] == "https://gflow-cli.dev/errors/credit-cap-exceeded"
+    assert (
+        response["error"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/credit-cap-exceeded"
+    )
     assert response["error"]["exit_code"] == 45
     assert provider["requests"] == 3
 
@@ -96,7 +98,7 @@ async def test_a_quota_refusal_is_a_typed_error_without_the_key(
     output_dir: Path, provider: dict[str, Any]
 ) -> None:
     provider["status"] = 401
-    response = await gflow_generate_audio(_plan(output_dir, ("door", 2), ("wind", 3)))
+    response = await supra_generate_audio(_plan(output_dir, ("door", 2), ("wind", 3)))
     assert response["status"] == "error"
     assert response["error"]["title"] == "Insufficient provider credits"
     assert [s["status"] for s in response["sounds"]] == ["failed", "skipped"]
@@ -105,41 +107,41 @@ async def test_a_quota_refusal_is_a_typed_error_without_the_key(
 
 @pytest.mark.asyncio
 async def test_a_plan_outside_the_output_directory_is_refused(output_dir: Path) -> None:
-    response = await gflow_generate_audio("../plan.toml")
+    response = await supra_generate_audio("../plan.toml")
     assert response["status"] == "error"
     assert "outside the configured output directory" in json.dumps(response)
 
 
 @pytest.mark.asyncio
 async def test_a_missing_plan_is_refused(output_dir: Path) -> None:
-    response = await gflow_generate_audio("nope.toml")
+    response = await supra_generate_audio("nope.toml")
     assert response["status"] == "error"
     assert "does not exist" in json.dumps(response)
 
 
 @pytest.mark.asyncio
 async def test_a_negative_cap_is_refused(output_dir: Path) -> None:
-    response = await gflow_generate_audio(_plan(output_dir, ("door", 2)), max_credits=-1)
+    response = await supra_generate_audio(_plan(output_dir, ("door", 2)), max_credits=-1)
     assert response["status"] == "error"
 
 
 @pytest.mark.asyncio
 async def test_an_invalid_plan_is_a_configuration_error(output_dir: Path) -> None:
     (output_dir / "plan.toml").write_text('[[sounds]]\nid = "x"\n', encoding="utf-8")
-    response = await gflow_generate_audio("plan.toml")
-    assert response["error"]["type"] == "https://gflow-cli.dev/errors/configuration"
+    response = await supra_generate_audio("plan.toml")
+    assert response["error"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/configuration"
 
 
 def test_the_tool_spends_and_is_hidden_by_no_spend(mcp_server: Any) -> None:
-    assert "gflow_generate_audio" in mcp_server_module._SPEND_TOOLS
-    tool = mcp_server._tool_manager._tools["gflow_generate_audio"]
+    assert "supra_generate_audio" in mcp_server_module._SPEND_TOOLS
+    tool = mcp_server._tool_manager._tools["supra_generate_audio"]
     assert "ELEVENLABS_API_KEY" in tool.description
     assert "no Flow credits" in tool.description
 
 
 @pytest.fixture
 def empty_bucket(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.mcp import tools as common
+    from supra.mcp import tools as common
 
     async def refuse() -> bool:
         return False
@@ -152,16 +154,16 @@ def empty_bucket(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_a_billed_run_passes_the_generation_rate_limit(
     output_dir: Path, provider: dict[str, Any]
 ) -> None:
-    response = await gflow_generate_audio(_plan(output_dir, ("door", 2)))
+    response = await supra_generate_audio(_plan(output_dir, ("door", 2)))
     assert response["status"] == "rate_limited"
-    assert response["error"]["type"] == "https://gflow-cli.dev/errors/rate-limit"
+    assert response["error"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/rate-limit"
     assert provider["requests"] == 0
 
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("empty_bucket")
 async def test_a_dry_run_is_not_rate_limited(output_dir: Path, provider: dict[str, Any]) -> None:
-    response = await gflow_generate_audio(_plan(output_dir, ("door", 2)), dry_run=True)
+    response = await supra_generate_audio(_plan(output_dir, ("door", 2)), dry_run=True)
     assert response["status"] == "ok"
 
 
@@ -172,21 +174,21 @@ def test_a_halted_run_is_an_mcp_failure_with_the_cli_exit_code_and_problem_type(
 
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
-    from gflow_cli.errors import ProviderCreditsError
-    from gflow_cli.mcp.envelope_status import is_failure
-    from gflow_cli.services.sound_generation import SoundOutcome, SoundReport
-    from gflow_cli.services.sound_plan import Sound
+    from supra.cli import main
+    from supra.errors import ProviderCreditsError
+    from supra.mcp.envelope_status import is_failure
+    from supra.services.sound_generation import SoundOutcome, SoundReport
+    from supra.services.sound_plan import Sound
 
     plan = output_dir / _plan(output_dir, ("door", 2))
     report = SoundReport(plan, output_dir / "sounds", dry_run=False, spent=20)
     door = Sound("door", "door", 2.0)
     report.outcomes = [SoundOutcome(door, output_dir / "sounds" / "door.mp3", "failed")]
     report.halted = ProviderCreditsError("quota spent")
-    for surface in ("gflow_cli.cli_audio", "gflow_cli.mcp.audio_tools"):
+    for surface in ("supra.cli_audio", "supra.mcp.audio_tools"):
         monkeypatch.setattr(f"{surface}.generate_sounds", lambda *_a, **_k: report)
 
-    mcp = asyncio.run(gflow_generate_audio("plan.toml"))
+    mcp = asyncio.run(supra_generate_audio("plan.toml"))
     cli = CliRunner().invoke(main, ["audio", "generate", str(plan), "--json"])
 
     assert cli.exit_code == 37
@@ -195,7 +197,7 @@ def test_a_halted_run_is_an_mcp_failure_with_the_cli_exit_code_and_problem_type(
     assert mcp["error"]["exit_code"] == cli_error["exit_code"] == 37
     assert mcp["error"]["type"] == cli_error["type"]
     assert mcp["error"]["message"].startswith("[ProviderCreditsError]")
-    assert mcp["error"]["docs"].startswith("gflow://docs/")
+    assert mcp["error"]["docs"].startswith("supra://docs/")
     assert [s["status"] for s in mcp["sounds"]] == ["failed"]
     assert mcp["spent"] == 20
 
@@ -204,7 +206,7 @@ def test_a_halted_run_is_an_mcp_failure_with_the_cli_exit_code_and_problem_type(
 async def test_an_invalid_plan_is_refused_before_a_rate_limit_token_is_taken(
     output_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.mcp import tools as common
+    from supra.mcp import tools as common
 
     taken: list[bool] = []
 
@@ -214,8 +216,8 @@ async def test_an_invalid_plan_is_refused_before_a_rate_limit_token_is_taken(
 
     monkeypatch.setattr(common._rate_limiter, "acquire", take)
     (output_dir / "plan.toml").write_text('[[sounds]]\nid = "x"\n', encoding="utf-8")
-    response = await gflow_generate_audio("plan.toml")
-    assert response["error"]["type"] == "https://gflow-cli.dev/errors/configuration"
+    response = await supra_generate_audio("plan.toml")
+    assert response["error"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/configuration"
     assert taken == []
 
 
@@ -231,7 +233,7 @@ async def test_an_invalid_plan_is_refused_before_a_rate_limit_token_is_taken(
 async def test_a_refused_out_folder_or_limit_takes_no_rate_limit_token(
     output_dir: Path, provider: dict[str, Any], monkeypatch: pytest.MonkeyPatch, body: str
 ) -> None:
-    from gflow_cli.mcp import tools as common
+    from supra.mcp import tools as common
 
     taken: list[bool] = []
 
@@ -241,8 +243,8 @@ async def test_a_refused_out_folder_or_limit_takes_no_rate_limit_token(
 
     monkeypatch.setattr(common._rate_limiter, "acquire", take)
     (output_dir / "plan.toml").write_text(body, encoding="utf-8")
-    response = await gflow_generate_audio("plan.toml")
-    assert response["error"]["type"] == "https://gflow-cli.dev/errors/configuration"
+    response = await supra_generate_audio("plan.toml")
+    assert response["error"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/configuration"
     assert taken == []
     assert provider["requests"] == 0
     assert not (output_dir / "sounds").exists()

@@ -1,4 +1,4 @@
-"""Live E2E for `gflow image upload` on the host Flow serves (#1200).
+"""Live E2E for `supra image upload` on the host Flow serves (#1200).
 
 The upload is the same write a local `image i2i --ref` file takes (`maseQ` on
 flow.google.com, the REST upload on labs.google), and its id is only useful if a
@@ -8,7 +8,7 @@ Costs zero credits: two uploads and one image generation (daily image quota).
 
 Opt in with::
 
-    GFLOW_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e_image -v \\
+    SUPRA_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e_image -v \\
         tests/e2e/test_image_upload_e2e.py
 """
 
@@ -19,8 +19,8 @@ from typing import TYPE_CHECKING
 import pytest
 from PIL import Image
 
-from gflow_cli.api.video import is_media_uuid
-from tests.e2e.test_image_uuid_ref_e2e import _events, _json_payload, _run_gflow
+from supra.api.video import is_media_uuid
+from tests.e2e.test_image_uuid_ref_e2e import _events, _json_payload, _run_supra
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -35,7 +35,7 @@ _UPLOAD_EVENTS = {"direct.upload", "migrated.reference_uploaded"}
 
 def _upload(env: RedactedEnv, path: Path, *extra: str) -> tuple[dict[str, object], set[str]]:
     """Run one upload; return its JSON payload and the names of the events it logged."""
-    proc = _run_gflow(["image", "upload", str(path), "--json", *extra], env)
+    proc = _run_supra(["image", "upload", str(path), "--json", *extra], env)
     assert proc.returncode == 0, proc.stderr[-2000:]
     payload = _json_payload(proc.stdout)
     assert payload["status"] == "ok"
@@ -62,7 +62,7 @@ def test_e2e_upload_returns_an_id_that_ref_binds_in_the_same_project(
     assert into["project_id"] == project
     assert into["media_id"] != created["media_id"]
 
-    proc = _run_gflow(
+    proc = _run_supra(
         [
             "image",
             "i2i",

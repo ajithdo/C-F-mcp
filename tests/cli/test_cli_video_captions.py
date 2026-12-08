@@ -8,15 +8,15 @@ from unittest.mock import patch
 
 from click.testing import CliRunner
 
-from gflow_cli.cli_video import video
-from gflow_cli.services.video_captions import CaptionsResult, TranscribeResult
+from supra.cli_video import video
+from supra.services.video_captions import CaptionsResult, TranscribeResult
 
 
 def test_video_captions_json_and_id_output(tmp_path: Path) -> None:
     output = tmp_path / "captioned.mp4"
     srt = tmp_path / "clip.srt"
     result = CaptionsResult(tmp_path / "clip.mp4", output, srt, 2.0, 20, 5, 1234)
-    with patch("gflow_cli.cli_video_captions.caption_video", return_value=result):
+    with patch("supra.cli_video_captions.caption_video", return_value=result):
         response = CliRunner().invoke(
             video, ["captions", str(result.source_file), "--srt", str(srt), "--json"]
         )
@@ -26,7 +26,7 @@ def test_video_captions_json_and_id_output(tmp_path: Path) -> None:
 
 def test_transcribe_reports_srt_path_for_id_output(tmp_path: Path) -> None:
     result = TranscribeResult(tmp_path / "clip.mp4", tmp_path / "clip.srt", "en", 2.0, ())
-    with patch("gflow_cli.cli_video_captions.transcribe_video", return_value=result):
+    with patch("supra.cli_video_captions.transcribe_video", return_value=result):
         response = CliRunner().invoke(video, ["transcribe", str(result.source_file), "-o", "id"])
     assert response.exit_code == 0, response.output
     assert response.output.strip() == str(result.srt_file)
@@ -42,7 +42,7 @@ def test_video_captions_table_escapes_bracketed_output_paths(tmp_path: Path) -> 
 
     source = tmp_path / "clip.mp4"
     result = CaptionsResult(source, "[/x].mp4", tmp_path / "captions.srt", 1.0, 10, 2, 500)
-    with patch("gflow_cli.cli_video_captions.caption_video", return_value=result):
+    with patch("supra.cli_video_captions.caption_video", return_value=result):
         output = CliRunner().invoke(video, ["captions", str(source), "--srt", "captions.srt"])
     assert output.exit_code == 0, output.exception
     assert output.exit_code == 0
@@ -53,11 +53,11 @@ def test_cli_caption_commands_refuse_explicit_out_file_under_cloud_storage(
 ) -> None:
     import pytest
 
-    from gflow_cli.cli import main
-    from gflow_cli.config import reset_settings
+    from supra.cli import main
+    from supra.config import reset_settings
 
     mp = pytest.MonkeyPatch()
-    mp.setenv("GFLOW_CLI_STORAGE_URI", "s3://bucket/output")
+    mp.setenv("SUPRA_CLI_STORAGE_URI", "s3://bucket/output")
     reset_settings()
     source = tmp_path / "clip.mp4"
     srt = tmp_path / "captions.srt"
@@ -65,8 +65,8 @@ def test_cli_caption_commands_refuse_explicit_out_file_under_cloud_storage(
     transcribe_res = TranscribeResult(source, srt, "en", 1.0, ())
     try:
         with (
-            patch("gflow_cli.cli_video_captions.transcribe_video", return_value=transcribe_res),
-            patch("gflow_cli.cli_video_captions.caption_video", return_value=caption_res),
+            patch("supra.cli_video_captions.transcribe_video", return_value=transcribe_res),
+            patch("supra.cli_video_captions.caption_video", return_value=caption_res),
         ):
             for args in (
                 [
@@ -91,7 +91,7 @@ def test_cli_caption_commands_refuse_explicit_out_file_under_cloud_storage(
                 response = CliRunner().invoke(main, args)
                 assert response.exit_code == 11, response.stdout
                 error = json.loads(response.stdout)["error"]
-                assert "GFLOW_CLI_STORAGE_URI" in error["detail"]
+                assert "SUPRA_CLI_STORAGE_URI" in error["detail"]
                 assert error["charged"] == "no"
 
             plain = CliRunner().invoke(

@@ -1,12 +1,12 @@
 ---
-description: "How gflow-cli limits account risk when it automates Google Flow: human-like pacing, loud failures instead of retries, and honest reports when Google blocks."
+description: "How supra limits account risk when it automates Google Flow: human-like pacing, loud failures instead of retries, and honest reports when Google blocks."
 ---
 
-# Account safety: gflow-cli and your Google account
+# Account safety: supra and your Google account
 
-> **The short answer.** gflow-cli automates Google Flow on your own Google
+> **The short answer.** supra automates Google Flow on your own Google
 > account, and that carries real account risk that nothing on this page removes.
-> What gflow-cli does is avoid looking like a bot *by not behaving like one*, fail
+> What supra does is avoid looking like a bot *by not behaving like one*, fail
 > loudly instead of hammering a surface that pushed back, and tell you the truth
 > when Google blocks it. What it does **not** do is hide from Google.
 >
@@ -14,7 +14,7 @@ description: "How gflow-cli limits account risk when it automates Google Flow: h
 > five files, so a reasonable person could not find it before deciding to install
 > ([#602](https://github.com/ffroliva/gflow-cli/issues/602)).
 
-Read [DISCLAIMER.md](https://github.com/ffroliva/gflow-cli/blob/develop/DISCLAIMER.md) first — it is the legal statement. This
+Read [DISCLAIMER.md](https://github.com/ajithdo/C-F-mcp/blob/develop/DISCLAIMER.md) first — it is the legal statement. This
 page is the operational one.
 
 ## Two different things people mean by "will I get banned?"
@@ -23,7 +23,7 @@ They have different answers, so separate them:
 
 | | What it is | What it costs | How it shows up |
 |---|---|---|---|
-| **Rate limiting / quota** | Daily/per-minute model quota reached, or HTTP 429 throttling (including speech/transcription endpoints) | Nothing — you wait for the quota or throttle to reset (or switch models when a generation quota is hit) | Exit **4** (**40** with `GFLOW_CLI_EXIT_CODES=2`), `RateLimitError` |
+| **Rate limiting / quota** | Daily/per-minute model quota reached, or HTTP 429 throttling (including speech/transcription endpoints) | Nothing — you wait for the quota or throttle to reset (or switch models when a generation quota is hit) | Exit **4** (**40** with `SUPRA_CLI_EXIT_CODES=2`), `RateLimitError` |
 | **A WAF / reCAPTCHA block** | Google's bot-scoring decided a *profile* looks automated | Nothing directly, but that profile is unusable until the score decays | Exit **10**, `WafRejectionError`, `PUBLIC_ERROR_UNUSUAL_ACTIVITY` |
 
 Neither is an account ban. **We have never observed an account ban**, on any of
@@ -34,29 +34,29 @@ evidence of absence, and Google's terms are Google's to enforce.
 The cost model matters too: **credits are only spent on Veo video.** Images and
 composition operations bill against a per-model daily quota rather than credits,
 so most failure modes cost you nothing but time — see the cost note in the
-[README](https://github.com/ffroliva/gflow-cli/blob/develop/README.md#why-gflow-cli).
+[README](https://github.com/ajithdo/C-F-mcp/blob/develop/README.md#why-supra).
 
-## What gflow-cli does to stay unremarkable
+## What supra does to stay unremarkable
 
 None of this is stealth. It is the difference between "software using a browser"
 and "software that obviously is not a human".
 
-**It uses system Chrome, and only where it must.** Every browser gflow starts is
+**It uses system Chrome, and only where it must.** Every browser supra starts is
 system Chrome (`channel=chrome`) on the saved profile; a silent downgrade to bundled
 Chromium is treated as a **fatal error**, not a fallback (#222). For the measured
 request shapes, Chrome runs headless only to mint the reCAPTCHA token, and the request
 goes to Flow over direct HTTP. The commands that still drive Flow's interface run it
 headed, except `video extend` on flow.google.com, the page fallback of `media trash` /
-`media restore`, the video download-menu upscales (4K unmeasured), image-to-image from one local `--ref` file in an existing project on an otherwise direct request, a credit-capped text-to-video of an explicit measured key, reference-to-video from one local image, and a `movie run` with no characters and no instruction cards, which run headless under `auto` (`GFLOW_CLI_TRANSPORT=ui_automation` keeps them headed); `GFLOW_CLI_BROWSER_VISIBILITY=headed` shows the window for every command. The
+`media restore`, the video download-menu upscales (4K unmeasured), image-to-image from one local `--ref` file in an existing project on an otherwise direct request, a credit-capped text-to-video of an explicit measured key, reference-to-video from one local image, and a `movie run` with no characters and no instruction cards, which run headless under `auto` (`SUPRA_CLI_TRANSPORT=ui_automation` keeps them headed); `SUPRA_CLI_BROWSER_VISIBILITY=headed` shows the window for every command. The
 per-command list is in [BROWSER_MODES](BROWSER_MODES.md). The headless mint was
 measured as accepted on two accounts on Windows
-([spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-11-27-direct-video-and-headless-mint.md)); macOS,
+([spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-11-27-direct-video-and-headless-mint.md)); macOS,
 Linux and accounts Flow serves on labs.google are unmeasured.
 
-**Except credit reads.** On Windows and Linux, `gflow credits` and `gflow_get_credits` send
-the profile's saved Google session from gflow's own HTTP client by default, with no browser
+**Except credit reads.** On Windows and Linux, `supra credits` and `supra_get_credits` send
+the profile's saved Google session from supra's own HTTP client by default, with no browser
 (see [KNOWN_ISSUES](KNOWN_ISSUES.md#the-direct-credits-read-uses-the-profiles-saved-google-session-outside-chrome)).
-`GFLOW_CLI_WIRE_READS=0` turns it off.
+`SUPRA_CLI_WIRE_READS=0` turns it off.
 
 **Every interaction delay is randomised.** Individual clicks, panel waits and
 type actions are jittered by ±25% around their base value, specifically to break
@@ -64,7 +64,7 @@ the perfectly-uniform timing signature that deterministic Playwright automation
 produces. This is always on and is not configurable.
 
 **Submissions are paced.** Every multi-prompt path — `image batch`,
-`image t2i` with `--prompts-file` / `--stdin` / multiple prompts, and `gflow run`
+`image t2i` with `--prompts-file` / `--stdin` / multiple prompts, and `supra run`
 image batches — inserts a **random 0.5–1.5 s pause between submissions** by
 default. This is the knob you can widen; see below. Note this is *between
 prompts*, and is a different mechanism from the ±25% per-interaction jitter above.
@@ -72,9 +72,9 @@ prompts*, and is a different mechanism from the ±25% per-interaction jitter abo
 **One project per run, not one per prompt.** Repeated `project.createProject`
 calls between generations add to the bot-like signature, so multi-prompt runs
 create a single shared project, and `--project` lets repeated runs reuse a standing
-one — single-prompt `t2i`/`i2i`, multi-prompt `t2i`, and `gflow run` then create none.
+one — single-prompt `t2i`/`i2i`, multi-prompt `t2i`, and `supra run` then create none.
 
-**Each account gets its own isolated browser profile** under `GFLOW_CLI_HOME`.
+**Each account gets its own isolated browser profile** under `SUPRA_CLI_HOME`.
 The tool never touches your everyday Chrome profile, and profiles do not share
 cookies or WAF heat.
 
@@ -88,17 +88,17 @@ auto-retry, because retrying only inflates per-profile heat.**
 ## What it deliberately does not do
 
 - **No IP rotation, and no proxy unless you set one.** By default your requests come from
-  your connection. [`GFLOW_CLI_BROWSER_PROXY`](CONFIGURATION.md#gflow_cli_browser_proxy)
+  your connection. [`SUPRA_CLI_BROWSER_PROXY`](CONFIGURATION.md#supra_cli_browser_proxy)
   routes the browser through **one** proxy you choose, for networks where Google is
   reachable only that way. Google watches where a session comes from, so: sign in, renew
   and generate through the **same** proxy; point `HTTPS_PROXY` at the same exit, so
-  gflow's own HTTP calls do not leave from a second IP; and remember that a shared or
+  supra's own HTTP calls do not leave from a second IP; and remember that a shared or
   commercial proxy IP carries other people's reputation, which can trigger "Confirm it's
   you" checks or reCAPTCHA refusals on your account.
 - **No fingerprint spoofing**, beyond the opt-in patched engine below. No canvas
   noise, no UA lying, no timezone games.
 - **No stealth headless mode.** The headless browser announces itself as
-  `HeadlessChrome` in its user agent; gflow does not hide that. The patchright option
+  `HeadlessChrome` in its user agent; supra does not hide that. The patchright option
   is not a headless disguise either.
 - **No pretence that it is not automation.** It drives a browser; Google can see a
   browser being driven.
@@ -113,9 +113,9 @@ pacing is defensible; a stealth feature that fails silently in six months is not
 
 | Knob | When to reach for it |
 |---|---|
-| `--jitter 10-30` / [`GFLOW_CLI_JITTER_RANGE`](CONFIGURATION.md#gflow_cli_jitter_range) | After a 403, or before a large batch. Widens the between-submission pause. `--jitter 0` disables pacing entirely (don't) |
-| `--project <id>` | Repeated runs (`t2i`, `i2i`, multi-prompt `t2i`, `gflow run`) — avoids project churn |
-| [`GFLOW_CLI_BROWSER_ENGINE=patchright`](CONFIGURATION.md#gflow_cli_browser_engine) | Opt-in patched Playwright that avoids the `Runtime.enable` CDP leak, for stronger reCAPTCHA-Enterprise evasion on the **headed** path. Install separately (`pip install 'gflow-cli[patchright]'`). Not a headless unlock |
+| `--jitter 10-30` / [`SUPRA_CLI_JITTER_RANGE`](CONFIGURATION.md#supra_cli_jitter_range) | After a 403, or before a large batch. Widens the between-submission pause. `--jitter 0` disables pacing entirely (don't) |
+| `--project <id>` | Repeated runs (`t2i`, `i2i`, multi-prompt `t2i`, `supra run`) — avoids project churn |
+| [`SUPRA_CLI_BROWSER_ENGINE=patchright`](CONFIGURATION.md#supra_cli_browser_engine) | Opt-in patched Playwright that avoids the `Runtime.enable` CDP leak, for stronger reCAPTCHA-Enterprise evasion on the **headed** path. Install separately (`pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'`). Not a headless unlock |
 | `--profile <name>` | Spread work across profiles; a profile that has been driven hard is the "hottest" |
 
 ## Field data — what actually triggers a block
@@ -136,7 +136,7 @@ You will see `WafRejectionError` (exit 10) and `PUBLIC_ERROR_UNUSUAL_ACTIVITY`.
 It is **per profile, not per account** — the same code path on a different
 profile of the same account has succeeded the same day.
 
-gflow retries a refused submit **once**, from a new headless browser process: a page
+supra retries a refused submit **once**, from a new headless browser process: a page
 Flow has refused stayed refused for about 20 minutes in measurement, while a fresh
 browser process was accepted. A second refusal is final and not charged; its message
 points here.
@@ -144,7 +144,7 @@ points here.
 A refused **video upscale** may not be a bot check at all: on one account whose download menu
 did not offer the scale, Flow refused every upscale request the same way, and waits of up to an
 hour did not clear it. Check the clip's download options in Flow before waiting
-([DIRECT_TRANSPORT § Refusals observed](https://github.com/ffroliva/gflow-cli/blob/develop/docs/DIRECT_TRANSPORT.md#refusals-observed)).
+([DIRECT_TRANSPORT § Refusals observed](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/DIRECT_TRANSPORT.md#refusals-observed)).
 
 1. **Stop.** Each rejected request can raise the score further.
 2. **Cool down** 30–60 min, then probe with a single small generation before

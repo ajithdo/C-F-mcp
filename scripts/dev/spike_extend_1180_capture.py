@@ -19,11 +19,11 @@ import asyncio
 import re
 from typing import Any
 
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.api.transports import migrated_extend as mx
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
-from gflow_cli.errors import GFlowError
+from supra.api.transports import migrated_composer as mc
+from supra.api.transports import migrated_extend as mx
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
+from supra.errors import SupraError
 
 KEYISH = re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+){2,}\b")
 LOG: list[dict[str, Any]] = []
@@ -65,7 +65,7 @@ async def main() -> None:
             aspect=None,
             poll_timeout_s=60.0,
         )
-    except GFlowError as exc:
+    except SupraError as exc:
         print("run_extend ended:", type(exc).__name__)
     finally:
         await transport.teardown()

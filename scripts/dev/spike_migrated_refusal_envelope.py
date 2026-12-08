@@ -1,14 +1,14 @@
 """Spike: does flow.google.com put a generation refusal ON THE WIRE, and do we drop it?
 
 **Question (#873 / #906 / #907).** On the migrated host a refusal ("unusual activity",
-"couldn't generate") surfaces to gflow as a 60 s video `TransportTimeoutError` or an image
+"couldn't generate") surfaces to supra as a 60 s video `TransportTimeoutError` or an image
 `WireFormatError("returned no ogiZ0b frame")`, while Flow's grid shows a failure tile.
 Two PRs tried to scrape that tile's text. Hypothesis: the reason is in the batchexecute
 reply, and `batchexecute.parse_frames` discards it — it keeps a `wrb.fr` frame only when
 `item[2]` is a string, and an error envelope carries a null payload
 (`["wrb.fr","MZZa6b",null,null,null,[5],"generic"]`, measured 2026-09-07).
 
-**Method.** `FlowApiClient.generate_image` (lease held, gflow's own path), one image, a
+**Method.** `FlowApiClient.generate_image` (lease held, supra's own path), one image, a
 benign prompt, a context route on `ogiZ0b`:
 
 - arm `abort`: every `ogiZ0b` submit is `route.abort()`ed — never reaches Google.
@@ -17,7 +17,7 @@ benign prompt, a context route on `ogiZ0b`:
   any retry is aborted, so at most one bad token reaches Google.
 
 Recorded per arm: HTTP status + raw reply of the submit, `requestfailed`, what
-`parse_frames` returns for that reply, the error gflow raised (class, exit code,
+`parse_frames` returns for that reply, the error supra raised (class, exit code,
 retryable, detail), and a structural inventory of failure tiles in the grid.
 
 **Cost.** Zero credits (image path). At most one image of daily quota if the tampered token
@@ -62,9 +62,9 @@ from _spike_common import (  # noqa: E402, isort: skip
     step,
 )
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest  # noqa: E402
-from gflow_cli.api.transports import migrated_composer as mc  # noqa: E402
-from gflow_cli.api.transports.batchexecute import parse_frames  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest  # noqa: E402
+from supra.api.transports import migrated_composer as mc  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames  # noqa: E402
 
 PROMPT = "a calm lake at dawn, gentle mist"
 ARM_TIMEOUT_S = 420.0

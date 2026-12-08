@@ -9,8 +9,8 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.cli import main
+from supra import config
+from supra.cli import main
 
 scenarios("auth_login.feature")
 
@@ -32,8 +32,8 @@ def cli_result_holder() -> dict[str, Any]:
 
 @pytest.fixture(autouse=True)
 def _isolate_profile_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.delenv("GFLOW_CLI_PROFILE", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.delenv("SUPRA_CLI_PROFILE", raising=False)
     config.reset_settings()
     yield
     config.reset_settings()
@@ -46,10 +46,8 @@ def _no_live_browser(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _noop_login(self: object, profile_dir: Path, headless: bool) -> None:
         return None
 
-    monkeypatch.setattr("gflow_cli.auth.real_chrome.RealChromeStrategy.login", _noop_login)
-    monkeypatch.setattr(
-        "gflow_cli.auth.internal_chromium.InternalChromiumStrategy.login", _noop_login
-    )
+    monkeypatch.setattr("supra.auth.real_chrome.RealChromeStrategy.login", _noop_login)
+    monkeypatch.setattr("supra.auth.internal_chromium.InternalChromiumStrategy.login", _noop_login)
 
 
 # ---------------------------------------------------------------------------
@@ -59,12 +57,12 @@ def _no_live_browser(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @given("Chrome is installed on the system")
 def _chrome_installed(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("gflow_cli.browser_manager.is_chrome_available", lambda: True)
+    monkeypatch.setattr("supra.browser_manager.is_chrome_available", lambda: True)
 
 
 @given("Chrome is NOT installed on the system")
 def _chrome_not_installed(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("gflow_cli.browser_manager.is_chrome_available", lambda: False)
+    monkeypatch.setattr("supra.browser_manager.is_chrome_available", lambda: False)
 
 
 @given("the profile root is empty")
@@ -77,17 +75,17 @@ def _empty_profile_root(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-@when('I run "gflow auth login --browser chrome"')
+@when('I run "supra auth login --browser chrome"')
 def _run_login_chrome(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(main, ["auth", "login", "--browser", "chrome"])
 
 
-@when('I run "gflow auth login --browser internal"')
+@when('I run "supra auth login --browser internal"')
 def _run_login_internal(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(main, ["auth", "login", "--browser", "internal"])
 
 
-@when('I run "gflow auth login --browser auto"')
+@when('I run "supra auth login --browser auto"')
 def _run_login_auto(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(main, ["auth", "login", "--browser", "auto"])
 

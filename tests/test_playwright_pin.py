@@ -2,10 +2,10 @@
 transport shows users must stay in step with it.
 
 Why this is worth a test: playwright is not an ordinary dependency here — it
-ships the browser driver, and every gflow generation is automation through it,
+ships the browser driver, and every supra generation is automation through it,
 so an untested playwright minor is an untested product. On 2026-08-03 an
 install that resolved 1.62.0 against a project locked to 1.59.0 made every
-`gflow video i2v` run hang SILENTLY right after the frame upload (browser
+`supra video i2v` run hang SILENTLY right after the frame upload (browser
 alive, no error, no timeout). `uv tool install <path>` ignores `uv.lock`, so
 the pyproject range is the only thing standing between a user and an untested
 driver. A future edit that relaxes the bound would silently re-open that.
@@ -22,7 +22,7 @@ from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.transports.ui_automation_video import (
     PINNED_PLAYWRIGHT,
     SUPPORTED_PLAYWRIGHT_RANGE,
 )
@@ -89,7 +89,7 @@ def test_dependabot_ignores_playwright_minor_bumps() -> None:
     and drags the whole grouped weekly batch red on its way out.
 
     Patch bumps stay allowed deliberately: the 1.61.x headroom exists so a driver
-    CVE fix does not require a gflow release.
+    CVE fix does not require a supra release.
     """
     ignored = _dependabot_uv_ignores().get("playwright", set())
     assert "version-update:semver-minor" in ignored, (
@@ -124,7 +124,7 @@ def test_dependabot_ignores_driver_engine_bumps() -> None:
 
 
 def test_transport_constants_match_pyproject() -> None:
-    """The remediation gflow prints must match what the package actually allows.
+    """The remediation supra prints must match what the package actually allows.
 
     Compared as parsed specifier sets, not strings — packaging normalises the
     clause order, so `>=1.59.0,<1.60.0` and `<1.60.0,>=1.59.0` are the same

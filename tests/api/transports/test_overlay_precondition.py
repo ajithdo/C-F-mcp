@@ -22,7 +22,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.transports.ui_automation import (
+from supra.api.transports.ui_automation import (
     OVERLAY_CLOSE_BUTTON_SELECTORS,
     UiAutomationTransport,
 )
@@ -240,7 +240,7 @@ class TestProbeRecoversFromALateModal:
 
     async def test_blocked_probe_dismisses_and_retries_once(self, monkeypatch) -> None:  # noqa: ANN001
         dismiss = self._stub(monkeypatch, blocked=True, announcement=True)
-        from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
+        from supra.api.transports.ui_automation_video import VideoGenerationMixin
 
         found = await VideoGenerationMixin._probe_selector_cascade(  # type: ignore[attr-defined]
             _probe_page(fail_first=1), "image_mode_tab", ("i.google-symbols",), timeout_ms=1
@@ -258,7 +258,7 @@ class TestProbeRecoversFromALateModal:
         the #395 failure shape, rediscovered through a different door.
         """
         dismiss = self._stub(monkeypatch, blocked=True, announcement=False)
-        from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
+        from supra.api.transports.ui_automation_video import VideoGenerationMixin
 
         found = await VideoGenerationMixin._probe_selector_cascade(  # type: ignore[attr-defined]
             _probe_page(fail_first=99), "duration_tab", ("i.google-symbols",), timeout_ms=1
@@ -270,7 +270,7 @@ class TestProbeRecoversFromALateModal:
     async def test_unblocked_miss_is_still_a_miss(self, monkeypatch) -> None:  # noqa: ANN001
         """No overlay → a genuine miss stays a miss; the control really is gone."""
         dismiss = self._stub(monkeypatch, blocked=False, announcement=True)
-        from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
+        from supra.api.transports.ui_automation_video import VideoGenerationMixin
 
         found = await VideoGenerationMixin._probe_selector_cascade(  # type: ignore[attr-defined]
             _probe_page(fail_first=99), "image_mode_tab", ("i.google-symbols",), timeout_ms=1
@@ -282,7 +282,7 @@ class TestProbeRecoversFromALateModal:
     async def test_retry_does_not_recurse(self, monkeypatch) -> None:  # noqa: ANN001
         """A still-covered control after dismissal returns None — one retry, not a loop."""
         dismiss = self._stub(monkeypatch, blocked=True, announcement=True)
-        from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
+        from supra.api.transports.ui_automation_video import VideoGenerationMixin
 
         found = await VideoGenerationMixin._probe_selector_cascade(  # type: ignore[attr-defined]
             _probe_page(fail_first=99), "image_mode_tab", ("i.google-symbols",), timeout_ms=1
@@ -302,7 +302,7 @@ class TestPersistentBlockFailsLoudly:
         Everything downstream is doomed once the app cannot receive a click, so the
         honest move is to stop before submitting rather than hang on actionability.
         """
-        from gflow_cli.errors import EXIT_CODE_MAP, UiSelectorDriftError
+        from supra.errors import EXIT_CODE_MAP, UiSelectorDriftError
 
         page = _page_with_pointer_events("none")
         t = UiAutomationTransport()
@@ -403,8 +403,8 @@ class TestBatchInterPromptBoundary:
     """
 
     async def test_blocked_page_aborts_before_configuring(self, tmp_path: Path) -> None:
-        from gflow_cli.api.image import GenerateImageRequest
-        from gflow_cli.errors import UiSelectorDriftError
+        from supra.api.image import GenerateImageRequest
+        from supra.errors import UiSelectorDriftError
 
         page = _page_with_pointer_events("none")
         ui_driver = MagicMock()
@@ -429,7 +429,7 @@ class TestBatchInterPromptBoundary:
 
     async def test_clear_page_configures_as_before(self, tmp_path: Path) -> None:
         """No overlay → the guard is one probe and the cycle proceeds."""
-        from gflow_cli.api.image import GenerateImageRequest
+        from supra.api.image import GenerateImageRequest
 
         page = _page_with_pointer_events("auto")
         ui_driver = MagicMock()

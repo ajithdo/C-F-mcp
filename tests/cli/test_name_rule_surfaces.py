@@ -15,7 +15,7 @@ import pytest
 import structlog
 from click.testing import CliRunner, Result
 
-from gflow_cli.api.client import FlowApiClient
+from supra.api.client import FlowApiClient
 
 MARKER = "SEEDED-MARKER-1808"
 #: Refused for its U+202E override; the marker shows whether the value leaked.
@@ -125,10 +125,10 @@ _JSON_SURFACES = [s for s in _SURFACES if s != "movie run"]
 
 
 def _invoke(args: list[str], env: dict[str, str | None] | None = None) -> tuple[Result, str]:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     # main's configure_logging() would replace capture_logs' processors and capture nothing.
-    with patch("gflow_cli.cli.configure_logging"), structlog.testing.capture_logs() as logs:
+    with patch("supra.cli.configure_logging"), structlog.testing.capture_logs() as logs:
         result = CliRunner().invoke(main, args, env=env, catch_exceptions=False)
     return result, repr(logs)
 
@@ -149,7 +149,7 @@ def test_a_refused_value_is_bad_parameter_under_json(
 
     assert result.exit_code == 2, result.output
     error = json.loads(result.stdout)["error"]
-    assert error["type"] == "https://gflow-cli.dev/errors/bad-parameter"
+    assert error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/bad-parameter"
     assert (error["charged"], error["next_action"], error["exit_code"]) == ("no", "fix_input", 2)
     assert error["errors"] == [{"field": field, "rule": "forbidden_character", "limit": None}]
     assert "U+202E" in error["detail"]
@@ -187,7 +187,7 @@ def test_project_name_from_the_environment_that_creates_a_project_is_refused(
 ) -> None:
     result, logs = _invoke(
         ["video", "t2v", "a cat", "--profile", "probe", "--json"],
-        env={"GFLOW_CLI_PROJECT_NAME": BAD, "GFLOW_CLI_PROJECT": None},
+        env={"SUPRA_CLI_PROJECT_NAME": BAD, "SUPRA_CLI_PROJECT": None},
     )
     assert result.exit_code == 2, result.output
     assert json.loads(result.stdout)["error"]["errors"][0]["field"] == "project_name"
@@ -198,26 +198,26 @@ def test_project_name_from_the_environment_naming_the_pinned_project_is_a_lookup
     tmp_path: Path,
 ) -> None:
     with (
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video.run_with_handlers") as run,
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video.run_with_handlers") as run,
     ):
         result, _ = _invoke(
             ["video", "t2v", "a cat", "--profile", "probe"],
-            env={"GFLOW_CLI_PROJECT_NAME": BAD, "GFLOW_CLI_PROJECT": _PROJECT_ID},
+            env={"SUPRA_CLI_PROJECT_NAME": BAD, "SUPRA_CLI_PROJECT": _PROJECT_ID},
         )
     assert result.exit_code == 0, result.output
     run.assert_called_once()
 
 
 def test_an_explicit_project_with_a_display_name_is_a_lookup() -> None:
-    from gflow_cli._cli_helpers import default_project
+    from supra._cli_helpers import default_project
 
     assert default_project(_PROJECT_ID, BAD, "probe") == _PROJECT_ID
 
 
 def test_an_explicit_project_with_a_blank_display_name_is_refused() -> None:
-    from gflow_cli._cli_helpers import default_project
-    from gflow_cli.display_names import NameRuleError
+    from supra._cli_helpers import default_project
+    from supra.display_names import NameRuleError
 
     with pytest.raises(NameRuleError) as info:
         default_project(_PROJECT_ID, "   ", "probe")
@@ -227,8 +227,8 @@ def test_an_explicit_project_with_a_blank_display_name_is_refused() -> None:
 @pytest.mark.parametrize("verb", ["show", "rm"])
 def test_a_character_lookup_accepts_a_name_the_rule_refuses(verb: str, tmp_path: Path) -> None:
     with (
-        patch("gflow_cli.cli_character._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_character.run_with_handlers") as run,
+        patch("supra.cli_character._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_character.run_with_handlers") as run,
     ):
         result, _ = _invoke(
             ["character", verb, "--project", _PROJECT_ID, "--name", BAD, "--profile", "probe"]
@@ -254,7 +254,7 @@ def test_video_extend_refuses_the_name_before_asking_to_submit(
     tmp_path: Path, image: Path, no_flow: None
 ) -> None:
     args, _field = _surfaces(tmp_path, image)["video extend"]
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = CliRunner().invoke(main, [a for a in args if a != "--yes"], input="y\n")
 
@@ -265,9 +265,9 @@ def test_video_extend_refuses_the_name_before_asking_to_submit(
 def test_a_t2i_batch_refuses_the_name_before_any_tool_rewrite(
     tmp_path: Path, image: Path, no_flow: None
 ) -> None:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
-    with patch("gflow_cli.cli_image._apply_tools_to_batch_prompts") as rewrite:
+    with patch("supra.cli_image._apply_tools_to_batch_prompts") as rewrite:
         result = CliRunner().invoke(
             main,
             ["image", "t2i", "a", "b", "--tool", "creative-director", "--project-name", BAD]

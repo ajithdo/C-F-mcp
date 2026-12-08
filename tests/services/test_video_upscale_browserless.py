@@ -8,17 +8,17 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api import _flow_media_edit, flow_wire
-from gflow_cli.api._flow_media_edit import (
+from supra.api import _flow_media_edit, flow_wire
+from supra.api._flow_media_edit import (
     listed_row_scope,
     remember_listed_row,
     upscale_catalog_row,
 )
-from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
-from gflow_cli.api.generation_route import catalog_workflow_id
-from gflow_cli.config import get_settings
-from gflow_cli.errors import RateLimitError
-from gflow_cli.services.video_upscale import upscale_without_browser
+from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
+from supra.api.generation_route import catalog_workflow_id
+from supra.config import get_settings
+from supra.errors import RateLimitError
+from supra.services.video_upscale import upscale_without_browser
 from tests.api.transports.test_direct_http_upscale import _GIF, _SOURCE, _catalog
 from tests.api.transports.test_direct_http_upscale_browserless import _listing
 from tests.api.transports.test_direct_http_video import _PROJECT, _WF, _frame
@@ -30,7 +30,7 @@ _GIF_REPLY = _frame("QZasKb", [base64.b64encode(_GIF).decode()])
 def _clean(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_flow_media_edit, "_listed_rows", {})
     monkeypatch.setattr(flow_wire, "proxy_configured", lambda: False)
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")  # tests/conftest.py turns it off
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")  # tests/conftest.py turns it off
 
 
 @pytest.fixture
@@ -179,7 +179,7 @@ async def test_the_ui_automation_kill_switch_sends_nothing_without_the_browser(
     monkeypatch: pytest.MonkeyPatch, profile_dir: Path, tmp_path: Path
 ) -> None:
     _catalog()
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "ui_automation")
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "ui_automation")
     sent = _replies(monkeypatch, {"QZasKb": _GIF_REPLY})
 
     assert await _run(profile_dir, tmp_path) is None
@@ -232,7 +232,7 @@ async def test_a_saved_read_is_written_as_uncharged(
     monkeypatch: pytest.MonkeyPatch, profile_dir: Path, tmp_path: Path
 ) -> None:
     """A 0-credit read: nothing to reconcile; a failed save is a local path to fix."""
-    from gflow_cli.services import video_upscale
+    from supra.services import video_upscale
 
     seen: dict[str, object] = {}
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""`gflow capabilities --json` on the real binary path agrees with `capabilities://self`.
+"""`supra capabilities --json` on the real binary path agrees with `capabilities://self`.
 
-Zero credits, no browser, no Flow call: the command reads GFLOW_CLI_FLOW_HOST and any
+Zero credits, no browser, no Flow call: the command reads SUPRA_CLI_FLOW_HOST and any
 host observation recorded on disk for the profile (``host_observed``, ``--profile``, #1212;
 an unobserved profile reports ``null``). The
 subprocess pass proves stdout carries one JSON document and nothing else (no Rich or log
@@ -27,10 +27,10 @@ pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 async def test_e2e_capabilities_json_matches_the_mcp_resource(
     host: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    env = RedactedEnv({**os.environ, "GFLOW_CLI_FLOW_HOST": host})
-    env.pop("GFLOW_MCP_NO_SPEND", None)
+    env = RedactedEnv({**os.environ, "SUPRA_CLI_FLOW_HOST": host})
+    env.pop("SUPRA_MCP_NO_SPEND", None)
     proc = subprocess.run(
-        [sys.executable, "-m", "gflow_cli", "capabilities", "--json"],
+        [sys.executable, "-m", "supra", "capabilities", "--json"],
         capture_output=True,
         text=True,
         check=False,
@@ -41,12 +41,12 @@ async def test_e2e_capabilities_json_matches_the_mcp_resource(
 
     from mcp import Client
 
-    import gflow_cli.mcp.resources  # noqa: F401  (registers the resource)
-    from gflow_cli.config import reset_settings
-    from gflow_cli.mcp.server import server
+    import supra.mcp.resources  # noqa: F401  (registers the resource)
+    from supra.config import reset_settings
+    from supra.mcp.server import server
 
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", host)
-    monkeypatch.delenv("GFLOW_MCP_NO_SPEND", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", host)
+    monkeypatch.delenv("SUPRA_MCP_NO_SPEND", raising=False)
     reset_settings()
     async with Client(server, mode="2026-07-28") as client:
         read = await client.read_resource("capabilities://self")

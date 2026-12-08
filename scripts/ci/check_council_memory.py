@@ -25,7 +25,7 @@ Fenced blocks and HTML comments are stripped before scanning, but **inline code
 spans are not**: the Dimension → Slugs table writes its citations inside
 backticks, and stripping inline code erased 46 of 50 real citations while this
 gate was being written. That leaves one collision — TOML array-of-tables syntax
-uses the same brackets, and `skills/gflow-cli/SKILL.md` documents
+uses the same brackets, and `skills/supra/SKILL.md` documents
 ``[[scene.instructions.card]]`` inline. A heuristic to separate them (has dots?
 resolves?) would misfire on the real slug ``data-layer-v0.9.0-bugs``, so the
 exceptions are named explicitly instead. One named exception beats a clever rule.

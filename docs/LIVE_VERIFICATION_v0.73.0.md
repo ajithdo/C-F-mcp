@@ -26,7 +26,7 @@ page, two not verified — with reasons.** Nothing is left blank.
 
 ## 1. Chooser boundary → exit 38, URL stripped — VERIFIED ✅
 
-A real `gflow image t2i --profile <name>` on a profile parked at Google's account
+A real `supra image t2i --profile <name>` on a profile parked at Google's account
 chooser, run twice. Both exited **38** (`FlowAccountChooserError`) and named the landing
 page — scheme + host + path only.
 
@@ -59,7 +59,7 @@ were wrong, every generation on the migrated host would break, so the happy path
 load-bearing regression risk.
 
 ```
-gflow image t2i "a single matte grey cube on a plain white studio backdrop" \
+supra image t2i "a single matte grey cube on a plain white studio backdrop" \
   --profile ci-probe --project 1e4efe0d-… --json
 ```
 
@@ -78,7 +78,7 @@ migrated.navigate → migrated.editor_ready → migrated.image_model_selected
 | Magic bytes | JPEG, downloaded from a signed `flow-content.google` URL |
 | Size | 367 135 bytes |
 | Structlog invariants | `image_settings_applied` and `prompt_typed` both present — i.e. `_open_pane` and `send_prompt` both clicked successfully through the new helper |
-| User-confirmable artifact | `…/Downloads/gflow-cli/images/2026-09-10/45726039-…_1.jpg` |
+| User-confirmable artifact | `…/Downloads/supra/images/2026-09-10/45726039-…_1.jpg` |
 
 **Three of the four converted sites are covered by this run** — `_open_pane`,
 `send_prompt`, and `submit_images_and_observe`. The fourth,
@@ -128,7 +128,7 @@ anything structural — simply missed, and recorded rather than dropped.
 successful selection.
 
 Re-running the success path needs a profile parked at a chooser with a matching
-`.gflow_account`, and `denon82` — the account that reaches a chooser — is currently behind
+`.supra_account`, and `denon82` — the account that reaches a chooser — is currently behind
 a Google password challenge that needs a human sign-in. Follow-up hardening is tracked in
 [#773](https://github.com/ffroliva/gflow-cli/issues/773), items 3–5 of which remain open.
 

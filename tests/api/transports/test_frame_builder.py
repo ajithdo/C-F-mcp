@@ -7,8 +7,8 @@ from urllib.parse import parse_qs
 
 import pytest
 
-from gflow_cli.api.image import Aspect
-from gflow_cli.api.transports.frame_builder import build_ogiz0b_body
+from supra.api.image import Aspect
+from supra.api.transports.frame_builder import build_ogiz0b_body
 
 
 def _decode_body(body: str) -> tuple[str, list[object], str]:
@@ -192,7 +192,7 @@ def test_multi_image_character_repeats_slot_10_and_chip_on_every_entry() -> None
 def test_an_upload_body_matches_flows_own_maseq_frame() -> None:
     """Captured 2026-11-23 from Flow's own upload: ctx with the token, inline base64 bytes,
     MIME type, 1, four nulls, the display name, null, two client UUIDs."""
-    from gflow_cli.api.transports.frame_builder import build_maseq_body
+    from supra.api.transports.frame_builder import build_maseq_body
 
     body = build_maseq_body(
         project_id="project-123",

@@ -1,6 +1,6 @@
-r"""#997: where is the caret when gflow types the 4th ``@``, and does the picker open? ($0)
+r"""#997: where is the caret when supra types the 4th ``@``, and does the picker open? ($0)
 
-The reporter (external, gflow 0.83.1, macOS) says that on flow.google.com the 4th and
+The reporter (external, supra 0.83.1, macOS) says that on flow.google.com the 4th and
 later references never attach: before every ``@``, ``_mention_by_token`` /
 ``_mention_by_name`` click the CENTRE of the composer (``page.locator(COMPOSER).first
 .click()``); with three chips the first line is full, the centre click lands the caret
@@ -75,8 +75,8 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.image import GenerateImageRequest  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.image import GenerateImageRequest  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     _OPTION_TITLES_JS,
     _OPTION_TOKENS_JS,
     COMPOSER,

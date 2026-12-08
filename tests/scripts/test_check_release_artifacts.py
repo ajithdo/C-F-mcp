@@ -1,4 +1,4 @@
-"""check_release_artifacts: the /gflow:release documentation-artifact guard."""
+"""check_release_artifacts: the /supra:release documentation-artifact guard."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from check_release_artifacts import find_violations  # noqa: E402
 
 
 def _repo(tmp_path: Path, version: str = "1.2.3", *, complete: bool = True) -> Path:
-    (tmp_path / "src" / "gflow_cli").mkdir(parents=True)
+    (tmp_path / "src" / "supra").mkdir(parents=True)
     (tmp_path / "docs").mkdir()
     (tmp_path / "pyproject.toml").write_text(
         f'[project]\nversion = "{version}"\n', encoding="utf-8"
     )
-    (tmp_path / "src" / "gflow_cli" / "__init__.py").write_text(
+    (tmp_path / "src" / "supra" / "__init__.py").write_text(
         f'__version__ = "{version}"\n', encoding="utf-8"
     )
     footer = (
@@ -108,9 +108,7 @@ def test_project_status_version_elsewhere_does_not_satisfy_the_gate(tmp_path: Pa
 @pytest.mark.unit
 def test_version_mismatch_fails(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    (root / "src" / "gflow_cli" / "__init__.py").write_text(
-        '__version__ = "9.9.9"\n', encoding="utf-8"
-    )
+    (root / "src" / "supra" / "__init__.py").write_text('__version__ = "9.9.9"\n', encoding="utf-8")
     violations = find_violations(root)
     assert any("__version__" in v for v in violations)
 

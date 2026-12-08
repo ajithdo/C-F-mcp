@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#1605 spike ($0): what does the clip editor show when ``gflow video edit MEDIA_ID`` times out?
+"""#1605 spike ($0): what does the clip editor show when ``supra video edit MEDIA_ID`` times out?
 
 Opens ``/project/<pid>/edit/<media id>`` through the production launcher, with every billed
 ``batchexecute`` request aborted before it leaves the browser (the guard of
@@ -71,7 +71,7 @@ _LINKS_JS = r"""() => [...document.querySelectorAll('a[href]')]
 
 
 async def probe(page: Any, project: str, media: str) -> dict[str, Any]:
-    from gflow_cli.api.transports.migrated_video_edit import (
+    from supra.api.transports.migrated_video_edit import (
         CLIP_EDITOR_BOX,
         CLIP_EDITOR_MODEL_TRIGGER,
     )
@@ -129,8 +129,8 @@ async def probe(page: Any, project: str, media: str) -> dict[str, Any]:
 
 async def drive(page: Any, project: str, media: str) -> dict[str, Any]:
     """Run the production ``run_video_edit`` (billed submit aborted) and record its error chain."""
-    from gflow_cli.api.transports.migrated_video_edit import run_video_edit
-    from gflow_cli.api.video import EditVideoRequest
+    from supra.api.transports.migrated_video_edit import run_video_edit
+    from supra.api.video import EditVideoRequest
 
     async def save(_name: str, _data: bytes) -> Path:
         raise AssertionError("nothing should be downloaded")
@@ -161,9 +161,9 @@ async def drive(page: Any, project: str, media: str) -> dict[str, Any]:
 
 
 async def main() -> int:
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.submit_policy import BrowserVisibility
-    from gflow_cli.config import get_settings
+    from supra.api.client import FlowApiClient
+    from supra.api.submit_policy import BrowserVisibility
+    from supra.config import get_settings
 
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--profile", required=True)

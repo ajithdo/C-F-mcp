@@ -24,7 +24,7 @@ reported, the standard way to read a timing sample whose noise is one-sided.
     uv run python scripts/dev/measure_locale_probe.py denon82 ffroliva
     uv run python scripts/dev/measure_locale_probe.py --rounds 5 ffroliva
 
-The only side effect is the ``.gflow_locale`` file this feature exists to write.
+The only side effect is the ``.supra_locale`` file this feature exists to write.
 """
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.profile_store import (  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.profile_store import (  # noqa: E402
     LOCALE_FILE,
     PROVISIONAL,
     read_account_locale,

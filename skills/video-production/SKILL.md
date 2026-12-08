@@ -3,7 +3,7 @@ name: video-production
 version: "2.0"
 skillopt_epoch: 1
 description: >
-  Use when the user wants a finished video out of gflow rather than a single clip — a scripted scene, a talking-head or dialogue piece, an explainer, a product montage, a story sequence, an audition or rehearsal reference, a short film — or asks for consistent actors, a consistent location, a specific prop that must not change, several camera angles, captions or subtitles, or joining clips into one file. Also use when clips came back wrong: a film-strip border, a room that changes between shots, a prop that morphs, rushed or cut-off speech, audio out of sync, a person-policy refusal, or exit 36 / RecaptchaError on a generation.
+  Use when the user wants a finished video out of supra rather than a single clip — a scripted scene, a talking-head or dialogue piece, an explainer, a product montage, a story sequence, an audition or rehearsal reference, a short film — or asks for consistent actors, a consistent location, a specific prop that must not change, several camera angles, captions or subtitles, or joining clips into one file. Also use when clips came back wrong: a film-strip border, a room that changes between shots, a prop that morphs, rushed or cut-off speech, audio out of sync, a person-policy refusal, or exit 36 / RecaptchaError on a generation.
 optimization_notes: |
   Known weak spots, each observed in a scored rollout. Targets for epoch 2+ (#685 —
   the four below are MEASURED, not guessed: the tail 5 tasks scored 1/5 avg 0.280 on
@@ -19,7 +19,7 @@ optimization_notes: |
     in none, so a rollout recited "reference cap is 0" and still picked that model.
     Step 4 now routes to omni-flash (omni-1.2 since #1375). Controlled A/B, one model: 0.00 -> 0.90.
   - Multi-angle sets generated as N independent `t2i` calls, then drift accepted as unavoidable
-  - "There is no `gflow project create`" — agents mint a project by burning a placeholder generation
+  - "There is no `supra project create`" — agents mint a project by burning a placeholder generation
   - `nano-pro` used for bulk image work; it is daily-capped, `nano2` is the batch model
   - Silent-video assumption: Veo always generates audio, a "silent" clip carries invented room tone
   - No acceptance gate after generation — clips judged by looking at frame 0 only
@@ -31,7 +31,7 @@ optimization_notes: |
 
 **Core principle: control is everything.** Every guard-rail you put in front of the engine is drift you do not pay for later. Lock the shape, the cast, the location and the words before spending, then gate every clip on evidence rather than impression.
 
-This skill covers **composing gflow into a finished video**. It does not restate the command surface — that is the [`gflow-cli` skill](../gflow-cli/SKILL.md), which owns per-command syntax, flags and single-shot recipes. Load that one for "how do I call `t2v`", this one for "how do I turn a script into a film that holds together".
+This skill covers **composing supra into a finished video**. It does not restate the command surface — that is the [`supra` skill](../supra/SKILL.md), which owns per-command syntax, flags and single-shot recipes. Load that one for "how do I call `t2v`", this one for "how do I turn a script into a film that holds together".
 
 ## How to read the claims in this skill
 
@@ -46,17 +46,17 @@ Every non-obvious statement is tagged. **This is one calibrated approach, not th
 
 ## When NOT to use this skill
 
-A single clip with no continuity requirement, one image, or a pure command-syntax question — use the `gflow-cli` skill. Editing or grading existing footage — this is generation, not post. Any engine that is not Flow.
+A single clip with no continuity requirement, one image, or a pure command-syntax question — use the `supra` skill. Editing or grading existing footage — this is generation, not post. Any engine that is not Flow.
 
 ## Prerequisites
 
-**Everything gflow** — Python 3.11+, `uv`, an installed `gflow`, Playwright Chromium, a signed-in profile, Flow access — belongs to the [`gflow-cli` skill](../gflow-cli/SKILL.md)'s Prerequisites. Run its checks; do not restate them.
+**Everything supra** — Python 3.11+, `uv`, an installed `supra`, Playwright Chromium, a signed-in profile, Flow access — belongs to the [`supra` skill](../supra/SKILL.md)'s Prerequisites. Run its checks; do not restate them.
 
 This skill adds three:
 
 1. **`ffmpeg` and `ffprobe` on PATH, 5.0 or newer** — `ffmpeg -version`. The assembly step uses `-fps_mode`, which does not exist before 5.0.
 2. **An ffmpeg carrying `libass` and `libfreetype`** — the same banner lists enabled libraries. Burned subtitles (`subtitles`) and title cards (`drawtext`) are absent from minimal or "essentials" builds. Usual Windows trip.
-3. **`faster-whisper`, only if you want the transcript gate** — `python -c "import faster_whisper"`. **Nothing in gflow installs it.** First run pulls `base.en`, ~75 MB, once. Without it you lose the word-hit check and keep every other gate.
+3. **`faster-whisper`, only if you want the transcript gate** — `python -c "import faster_whisper"`. **Nothing in supra installs it.** First run pulls `base.en`, ~75 MB, once. Without it you lose the word-hit check and keep every other gate.
 
 `clip_qa.py`, beside this file, needs **only ffmpeg, ffprobe and the standard library** — so the fluidity, lip-sync and A/V-drift gates still run where the transcript gate cannot.
 
@@ -88,19 +88,19 @@ Load `https://labs.google/fx/tools/flow/project/<id>` in the profile's Chrome an
 | `flow.google.com/project/…` | **B, partial** | `video t2v --project`, `video i2v` with local `--initial-frame` / `--end-frame` files (#639) or captioned image UUIDs catalogued in the same `--project` (#1542, zero upload), **`video r2v --ref <local file> --project`** (ported in v0.70.0, #683; a named character with `--reference-entity` + `--reference-entity-name` since v0.91.0, #723), **`image t2i` / `image i2i`** with local `--ref` files or same-`--project` captioned image UUIDs (#639, #995), and **`video extend` for ONE segment** (#882; `-n` > 1, `--scene`/`--resume-from`, `--seed` and an `--aspect` other than the source's exit 36). `character create` worked there from v0.70.0 until its labs route was retired: since 2026-10-14 it exits 7 on a profile served flow.google.com. Everything else — `image batch`, multi-segment `extend`, `scene create`, `movie run`, r2v by unpaired `--reference-entity`, cross-project or un-captioned i2v UUIDs, and Imagen 4 — exits 36 **[CONSTRAINT]** (`video r2v` by `@Name` exits 29 when the mention index fails) |
 
 Lane B grows as forms are ported, so **confirm the row rather than trusting it**: the
-maintained list is [CONFIGURATION § `GFLOW_CLI_FLOW_HOST`](../../docs/CONFIGURATION.md#gflow_cli_flow_host)
+maintained list is [CONFIGURATION § `SUPRA_CLI_FLOW_HOST`](../../docs/CONFIGURATION.md#supra_cli_flow_host)
 and the [#639 entry in KNOWN_ISSUES](../../KNOWN_ISSUES.md). Exit 36 on a form the table
 says is ported is a regression worth filing, not the environment.
 
 An unported command on lane B exits **36**, non-retryable, with a message naming the
-migration. A `RecaptchaError` instead means one of two other things: on gflow ≤ 0.68.0 the
+migration. A `RecaptchaError` instead means one of two other things: on supra ≤ 0.68.0 the
 migration guard ran *after* the reCAPTCHA mint on the image path, so image commands died
-as exit 1 there (gflow-cli#673, fixed); on any build, a `RecaptchaError` right after
-`gflow auth login` is the cookie harvest keyed on the old host (gflow-cli#644). Either
+as exit 1 there (supra#673, fixed); on any build, a `RecaptchaError` right after
+`supra auth login` is the cookie harvest keyed on the old host (supra#644). Either
 way the first move is the same: **read the final host URL before anything else.** Do not
 plan entities or plates before this check.
 
-**There is a `gflow project create` [CONSTRAINT].** `gflow project create --name <piece> --json > out.json`, redirected to a file, never piped through `head`, which truncates the process before the JSON prints. Do not mint a project by burning a placeholder generation, and do not scrape the id from a browser URL.
+**There is a `supra project create` [CONSTRAINT].** `supra project create --name <piece> --json > out.json`, redirected to a file, never piped through `head`, which truncates the process before the JSON prints. Do not mint a project by burning a placeholder generation, and do not scrape the id from a browser URL.
 
 ## Step 3 — the production shape
 
@@ -143,10 +143,10 @@ shot, naming the blocker. "I used an image" is not a record; "rung 2, because
 `--reference-entity` on t2v exits 36 on this host (#716)" is.
 
 > **Written from a run that skipped its own ladder.** On 2026-09-07 a five-shot film created
-> two real character entities and then anchored every shot on rung 2, because gflow refuses
+> two real character entities and then anchored every shot on rung 2, because supra refuses
 > entity references on the migrated host. The refusal was never questioned — and a $0 probe
 > the same day showed the host takes an entity mention perfectly well
-> (`data-reference-type="entity"` with the real `entity_id`); it is gflow that has not ported
+> (`data-reference-type="entity"` with the real `entity_id`); it is supra that has not ported
 > the gesture. The run went a rung lower than it had to and recorded it only in passing.
 
 ### 4b. Entity beats media when a name matches both [CONSTRAINT]
@@ -172,19 +172,19 @@ the voice.
 
 So if anyone speaks more than once, you need rung 1. Here is the whole path.
 
-**1 — pick the voice before you create anyone.** `gflow character voices` lists 30 presets.
+**1 — pick the voice before you create anyone.** `supra character voices` lists 30 presets.
 Each has a public sample you can actually listen to, so audition rather than trust the
 descriptor — five of the 29 descriptors measured so far disagree with the measured pitch of their own sample (Enceladus, in the catalog since 2026-10-16, has not been measured):
 
 ```bash
-gflow character voices --json
+supra character voices --json
 # every voice has: https://gstatic.com/aitestkitchen/voices/samples/<Name>.wav
 ```
 
 **2 — create the character with the voice bound.** Face, body and voice in one call:
 
 ```bash
-gflow character create --project "$PROJECT" \
+supra character create --project "$PROJECT" \
   --name    "<UniqueName>" \
   --face-prompt "a man, <face description with a GENDER WORD>" \
   --body-prompt "<outfit; no print, no logo>" \
@@ -208,7 +208,7 @@ Three traps, each measured:
 **3 — attach the character to every shot they appear in.**
 
 ```bash
-gflow video t2v "<prompt>" --project "$PROJECT" \
+supra video t2v "<prompt>" --project "$PROJECT" \
   --reference-entity      "<entity_id>" \
   --reference-entity-name "<UniqueName>" \
   --aspect 16:9 --duration 8
@@ -220,10 +220,10 @@ the 88 Hz stranger above: the beat bound the silent actor, so the speaker fell t
 
 **4 — expect the submit to outlive your patience, and do not read a timeout as a failure.**
 Flow allows **five concurrent generations** and throttles per-minute throughput after heavy
-daily use, so a queued job routinely outlives gflow's submit-reply budget. An
+daily use, so a queued job routinely outlives supra's submit-reply budget. An
 entity-bound run can exit **9 `TransportTimeoutError`** while the video is rendering
 normally — the job is in Flow's queue and will finish. Check the project before you
-re-submit, or you will double-spend on a generation you already have. (gflow-cli #723,
+re-submit, or you will double-spend on a generation you already have. (supra #723,
 #741.)
 
 **5 — verify the voice actually landed, relatively.** Never assert an absolute band: a
@@ -271,7 +271,7 @@ Full method in **[`consistency.md`](consistency.md)**. The rest of the short for
 - **Locations and props** have no entity type **[CONSTRAINT]** — they are images attached per shot with `--ref`. Look.
 - **One face-bearing reference per generation [CONSTRAINT].** A second entity, or an entity plus a portrait, returns HTTP 400 reported as a wire-format error. Carry other people as role nouns in prose.
 - **Multi-angle locations must be chained, not generated in parallel [CALIBRATED]** — anchor angle by `t2i`, every other angle by `i2i --ref <anchor>`. Independent calls from the same paragraph produce different rooms.
-- **The reference count picks the model, before quality does [CONSTRAINT].** Caps are per model and the entity counts against the same pool: `omni-flash` and `omni-1.2-flash` 7, `veo-lite` / `veo-fast` / `veo-lite-lp` 3, **`veo-quality` 0 — it accepts no references at all**. So a shot carrying any `--ref` or entity cannot use `veo-quality` however much you want its quality. For a **single** generation needing references and quality together, that makes `omni-1.2` (`omni-1.2-flash`) the pick (`omni-flash`, `veo-fast` and `veo-quality` leave Flow on 2026-12-07, #1375; `gflow models` shows the date); a `veo-lite` variant when 3 refs is enough. **`video chain` is the exception [CONSTRAINT]** — it refuses both Omni models outright (its i2v is wire-verified for single generations only) and exits with a model/mode incompatibility, so chained links take a Veo 3.1 model and its cap of 3. Full table, image models included: [`consistency.md`](consistency.md).
+- **The reference count picks the model, before quality does [CONSTRAINT].** Caps are per model and the entity counts against the same pool: `omni-flash` and `omni-1.2-flash` 7, `veo-lite` / `veo-fast` / `veo-lite-lp` 3, **`veo-quality` 0 — it accepts no references at all**. So a shot carrying any `--ref` or entity cannot use `veo-quality` however much you want its quality. For a **single** generation needing references and quality together, that makes `omni-1.2` (`omni-1.2-flash`) the pick (`omni-flash`, `veo-fast` and `veo-quality` leave Flow on 2026-12-07, #1375; `supra models` shows the date); a `veo-lite` variant when 3 refs is enough. **`video chain` is the exception [CONSTRAINT]** — it refuses both Omni models outright (its i2v is wire-verified for single generations only) and exits with a model/mode incompatibility, so chained links take a Veo 3.1 model and its cap of 3. Full table, image models included: [`consistency.md`](consistency.md).
 - Attaching by media UUID buys asset identity, never scene coherence.
 
 ## Step 5 — beat sheet
@@ -433,4 +433,4 @@ python scripts/dev/skillopt/harness.py --skill skills/video-production/SKILL.md 
 - **[`failure-modes.md`](failure-modes.md)** — symptom to cause to fix
 - **[`clip_qa.py`](clip_qa.py)** — the gates
 - **[`tasks.json`](tasks.json)** — the scored set
-- **[Avatar video recipe](https://github.com/ffroliva/gflow-cli/blob/main/docs/AVATAR_VIDEO_RECIPE.md)** — a worked example of these rules end to end: one character, three takes from three angles, the sync gate and the joined cut
+- **[Avatar video recipe](https://github.com/ajithdo/C-F-mcp/blob/main/docs/AVATAR_VIDEO_RECIPE.md)** — a worked example of these rules end to end: one character, three takes from three angles, the sync gate and the joined cut

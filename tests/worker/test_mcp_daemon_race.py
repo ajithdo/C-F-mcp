@@ -23,9 +23,9 @@ from unittest.mock import patch
 
 import pytest
 
-from gflow_cli.data.store import DataStore
-from gflow_cli.worker.daemon import FlowWorker
-from gflow_cli.worker.queue import QueueRepository
+from supra.data.store import DataStore
+from supra.worker.daemon import FlowWorker
+from supra.worker.queue import QueueRepository
 
 
 def _seed(tmp_path: Path) -> Path:

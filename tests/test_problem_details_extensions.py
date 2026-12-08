@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.errors import (
+from supra.errors import (
     CHARGED_VALUES,
     EXIT_CODE_MAP,
     NEXT_ACTION_VALUES,
@@ -24,28 +24,28 @@ from gflow_cli.errors import (
     RETRYABLE_ERRORS,
     ChainPartialError,
     CreditCapExceededError,
-    GFlowError,
     MediaAttributionError,
     MediaDownloadError,
     RateLimitError,
+    SupraError,
     TransportTimeoutError,
     is_retryable,
 )
-from gflow_cli.json_output import error_payload, exit_code_for, unexpected_payload
+from supra.json_output import error_payload, exit_code_for, unexpected_payload
 from tests._error_classes import all_error_classes
 
 _DOC = Path(__file__).resolve().parents[1] / "docs" / "ERRORS.md"
 
 
-def _bare(cls: type[GFlowError], retryable: bool | None) -> GFlowError:
+def _bare(cls: type[SupraError], retryable: bool | None) -> SupraError:
     """An instance of *cls* built through the base constructor, so classes with their own
     required arguments (``BatchPartialError``…) can be checked the same way."""
     exc = cls.__new__(cls)
-    GFlowError.__init__(exc, "detail", retryable=retryable)
+    SupraError.__init__(exc, "detail", retryable=retryable)
     return exc
 
 
-_SUBCLASSES = [c for c in all_error_classes() if c is not GFlowError]
+_SUBCLASSES = [c for c in all_error_classes() if c is not SupraError]
 
 
 def test_the_walk_sees_error_classes_defined_outside_errors_py() -> None:
@@ -55,7 +55,7 @@ def test_the_walk_sees_error_classes_defined_outside_errors_py() -> None:
 
 
 @pytest.mark.parametrize("cls", _SUBCLASSES, ids=lambda c: c.__name__)
-def test_every_subclass_declares_its_own_defaults(cls: type[GFlowError]) -> None:
+def test_every_subclass_declares_its_own_defaults(cls: type[SupraError]) -> None:
     # Own __dict__, not inheritance: a class added without a decision fails here.
     assert cls.__dict__.get("charged") in CHARGED_VALUES, cls.__name__
     assert cls.__dict__.get("next_action") in NEXT_ACTION_VALUES, cls.__name__
@@ -70,7 +70,7 @@ def test_credit_cap_problem_details_contains_quote_and_limit() -> None:
     assert (
         details.items()
         >= {
-            "type": "https://gflow-cli.dev/errors/credit-cap-exceeded",
+            "type": "https://ajithdo.github.io/C-F-mcp/errors/credit-cap-exceeded",
             "title": "Credit cap exceeded",
             "status": 422,
             "detail": "Flow quoted 8 credits, exceeding the maximum of 4.",
@@ -89,14 +89,14 @@ def test_credit_cap_problem_details_keeps_unreadable_quote() -> None:
 
 
 @pytest.mark.parametrize("cls", _SUBCLASSES, ids=lambda c: c.__name__)
-def test_declared_next_action_agrees_with_retryable_errors(cls: type[GFlowError]) -> None:
+def test_declared_next_action_agrees_with_retryable_errors(cls: type[SupraError]) -> None:
     """The resolver cannot hide a bad declaration: the class default itself must agree."""
     assert (cls.next_action in RETRY_ACTIONS) is issubclass(cls, RETRYABLE_ERRORS), cls.__name__
 
 
 @pytest.mark.parametrize("cls", all_error_classes(), ids=lambda c: c.__name__)
 @pytest.mark.parametrize("retryable", [None, True, False])
-def test_retryable_agrees_with_next_action(cls: type[GFlowError], retryable: bool | None) -> None:
+def test_retryable_agrees_with_next_action(cls: type[SupraError], retryable: bool | None) -> None:
     exc = _bare(cls, retryable)
     pd = exc.to_problem_details()
     assert pd["charged"] in CHARGED_VALUES
@@ -147,18 +147,18 @@ def test_media_attribution_is_not_assumed_billed() -> None:
 
 
 def test_profile_lock_says_wait() -> None:
-    from gflow_cli.errors import ProfileLockedError
+    from supra.errors import ProfileLockedError
 
     assert ProfileLockedError.next_action == "wait"
 
 
 @pytest.mark.asyncio
 async def test_a_failed_asset_write_after_generation_is_reconciled(tmp_path: Path) -> None:
-    from gflow_cli.storage import write_asset_async
+    from supra.storage import write_asset_async
 
     blocker = tmp_path / "file"
     blocker.write_bytes(b"")
-    with pytest.raises(GFlowError) as info:
+    with pytest.raises(SupraError) as info:
         await write_asset_async(blocker / "sub" / "out.mp4", b"data")  # parent is a file
     pd = info.value.to_problem_details()
     assert (pd["charged"], pd["next_action"]) == ("maybe", "reconcile")
@@ -173,7 +173,7 @@ class TestMediaDownload:
         assert (pd["charged"], pd["next_action"], pd["operation_id"]) == ("yes", "reconcile", "m-1")
 
     def test_free_recovery_read_stays_a_plain_retry(self) -> None:
-        """`gflow data download` builds it without `retryable`: nothing is billed there."""
+        """`supra data download` builds it without `retryable`: nothing is billed there."""
         pd = MediaDownloadError(media_id="m-1", detail="reset").to_problem_details()
         assert (pd["charged"], pd["next_action"], pd["operation_id"]) == ("no", "retry", "m-1")
 
@@ -184,34 +184,34 @@ class TestCliJson:
         assert err["charged"] == "no"
         assert err["next_action"] == "retry_after"
         assert err["retryable"] is True
-        assert err["docs"] == "gflow docs account-safety"
+        assert err["docs"] == "supra docs account-safety"
 
     def test_unexpected_payload_carries_the_members(self) -> None:
         err = unexpected_payload()["error"]
         assert (err["charged"], err["next_action"]) == ("maybe", "none")
-        assert err["docs"] == "gflow docs debugging"
+        assert err["docs"] == "supra docs debugging"
 
 
 class TestMcp:
-    def test_gflow_error_dict_carries_the_same_members(self) -> None:
-        from gflow_cli.mcp.tools import _gflow_error_dict  # pyright: ignore[reportPrivateUsage]
+    def test_supra_error_dict_carries_the_same_members(self) -> None:
+        from supra.mcp.tools import _supra_error_dict  # pyright: ignore[reportPrivateUsage]
 
         exc = MediaDownloadError(media_id="m-1", retryable=False)
-        mcp = _gflow_error_dict(exc)
+        mcp = _supra_error_dict(exc)
         cli = error_payload(exc)["error"]
         for key in ("charged", "next_action", "operation_id", "retryable"):
             assert mcp[key] == cli[key], key
-        assert cli["docs"] == "gflow docs errors"
-        assert mcp["docs"] == "gflow://docs/errors"
+        assert cli["docs"] == "supra docs errors"
+        assert mcp["docs"] == "supra://docs/errors"
 
     def test_masked_unexpected_dict_carries_the_members(self) -> None:
-        from gflow_cli.mcp.tools import (
+        from supra.mcp.tools import (
             _masked_unexpected_dict,  # pyright: ignore[reportPrivateUsage]
         )
 
         masked: dict[str, Any] = _masked_unexpected_dict(RuntimeError("boom"))
         assert (masked["charged"], masked["next_action"]) == ("maybe", "none")
-        assert masked["docs"] == "gflow://docs/debugging"
+        assert masked["docs"] == "supra://docs/debugging"
 
 
 def _doc_rows() -> dict[str, tuple[str, str, str]]:
@@ -219,7 +219,7 @@ def _doc_rows() -> dict[str, tuple[str, str, str]]:
     return {
         m[1]: (m[2], m[3], m[4])
         for m in re.finditer(
-            r"^\| `(https://gflow-cli\.dev/errors/[a-z0-9-]+)` \| [^|]+ \| (\S+) \| "
+            r"^\| `(https://ajithdo\.github\.io/C-F-mcp/errors/[a-z0-9-]+)` \| [^|]+ \| (\S+) \| "
             r"`(\w+)` \| `(\w+)` \|$",
             _DOC.read_text(encoding="utf-8"),
             flags=re.MULTILINE,
@@ -240,7 +240,7 @@ def test_errors_doc_lists_every_type_uri() -> None:
 @pytest.mark.parametrize(
     "cls", [c for c in _SUBCLASSES if c.problem_type != "about:blank"], ids=lambda c: c.__name__
 )
-def test_errors_doc_row_matches_what_the_class_emits(cls: type[GFlowError]) -> None:
+def test_errors_doc_row_matches_what_the_class_emits(cls: type[SupraError]) -> None:
     exc = _bare(cls, None)
     pd = exc.to_problem_details()
     expected = (str(exit_code_for(exc)), pd["charged"], pd["next_action"])
@@ -248,11 +248,11 @@ def test_errors_doc_row_matches_what_the_class_emits(cls: type[GFlowError]) -> N
 
 
 def _hand_built_envelopes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[dict[str, Any]]:
-    """Every envelope built by hand instead of from a GFlowError (MCP, worker queue)."""
-    from gflow_cli.data.store import DataStore
-    from gflow_cli.mcp import tools
-    from gflow_cli.profile_store import NoDefaultProfileError, NoProfilesError
-    from gflow_cli.worker.queue import _recovery_error  # pyright: ignore[reportPrivateUsage]
+    """Every envelope built by hand instead of from a SupraError (MCP, worker queue)."""
+    from supra.data.store import DataStore
+    from supra.mcp import tools
+    from supra.profile_store import NoDefaultProfileError, NoProfilesError
+    from supra.worker.queue import _recovery_error  # pyright: ignore[reportPrivateUsage]
 
     missing_db = tmp_path / "missing_task.db"
     with DataStore.open(missing_db):
@@ -285,7 +285,7 @@ def _hand_built_envelopes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> li
     resolved = tools._resolve_and_validate_profile("ghost")  # pyright: ignore[reportPrivateUsage]
     out.append(resolved["error"])
     # The CLI's --json twins of the same failures (#1589).
-    from gflow_cli.json_output import preflight_payload
+    from supra.json_output import preflight_payload
 
     for kind in ("no-profile", "no-default-profile", "bad-parameter"):
         out.append(preflight_payload("x", kind=kind, cls="X")["error"])
@@ -293,20 +293,20 @@ def _hand_built_envelopes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> li
 
 
 _EXPECTED_HAND_BUILT = {
-    "https://gflow-cli.dev/errors/unknown": ("maybe", "none"),
-    "https://gflow-cli.dev/errors/bad-parameter": ("no", "fix_input"),
-    "https://gflow-cli.dev/errors/indeterminate-outcome": ("maybe", "reconcile"),
-    "https://gflow-cli.dev/errors/daemon-recovery": ("no", "retry"),
-    "https://gflow-cli.dev/errors/cancelled": ("no", "none"),
-    "https://gflow-cli.dev/errors/no-profile": ("no", "reauth"),
-    "https://gflow-cli.dev/errors/no-default-profile": ("no", "fix_input"),
+    "https://ajithdo.github.io/C-F-mcp/errors/unknown": ("maybe", "none"),
+    "https://ajithdo.github.io/C-F-mcp/errors/bad-parameter": ("no", "fix_input"),
+    "https://ajithdo.github.io/C-F-mcp/errors/indeterminate-outcome": ("maybe", "reconcile"),
+    "https://ajithdo.github.io/C-F-mcp/errors/daemon-recovery": ("no", "retry"),
+    "https://ajithdo.github.io/C-F-mcp/errors/cancelled": ("no", "none"),
+    "https://ajithdo.github.io/C-F-mcp/errors/no-profile": ("no", "reauth"),
+    "https://ajithdo.github.io/C-F-mcp/errors/no-default-profile": ("no", "fix_input"),
 }
 
 
 def test_hand_built_envelopes_carry_the_members_and_their_doc_rows(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli import docs_catalog
+    from supra import docs_catalog
 
     rows = _doc_rows()
     envelopes = _hand_built_envelopes(monkeypatch, tmp_path)
@@ -319,18 +319,18 @@ def test_hand_built_envelopes_carry_the_members_and_their_doc_rows(
         assert env["type"] in rows, env["type"]
         assert rows[env["type"]][1:] == got, env["type"]
         docs_ptr = env.get("docs", "")
-        assert docs_ptr.startswith(("gflow docs ", "gflow://docs/")), env
-        topic_slug = docs_ptr.removeprefix("gflow docs ").removeprefix("gflow://docs/")
+        assert docs_ptr.startswith(("supra docs ", "supra://docs/")), env
+        topic_slug = docs_ptr.removeprefix("supra docs ").removeprefix("supra://docs/")
         assert docs_catalog.resolve(topic_slug).slug == topic_slug
 
 
 @pytest.mark.parametrize(
     ("uri", "expected"),
     [
-        ("https://gflow-cli.dev/errors/profile-marker-missing", ("no", "reauth")),
-        ("https://gflow-cli.dev/errors/cookie-store-unreadable", ("no", "reauth")),
-        ("https://gflow-cli.dev/errors/profile-unavailable", ("no", "retry")),
-        ("https://gflow-cli.dev/errors/verification-error", ("no", "retry")),
+        ("https://ajithdo.github.io/C-F-mcp/errors/profile-marker-missing", ("no", "reauth")),
+        ("https://ajithdo.github.io/C-F-mcp/errors/cookie-store-unreadable", ("no", "reauth")),
+        ("https://ajithdo.github.io/C-F-mcp/errors/profile-unavailable", ("no", "retry")),
+        ("https://ajithdo.github.io/C-F-mcp/errors/verification-error", ("no", "retry")),
     ],
 )
 def test_auth_status_uris_are_documented(uri: str, expected: tuple[str, str]) -> None:
@@ -344,8 +344,8 @@ def test_attached_submit_evidence_reaches_the_envelope() -> None:
     accepted media on ``completed_media_ids``; the envelope must carry those ids too, or a
     caller told to reconcile has nothing to reconcile against.
     """
-    from gflow_cli.api.transports.migrated_composer import attach_submit_evidence
-    from gflow_cli.errors import WafRejectionError
+    from supra.api.transports.migrated_composer import attach_submit_evidence
+    from supra.errors import WafRejectionError
 
     exc = TransportTimeoutError("poll timed out")
     started_ids = ["media-1"]
@@ -371,7 +371,7 @@ def test_envelope_omits_completed_media_ids_without_accepted_media() -> None:
 
 
 def test_attached_submit_evidence_keeps_a_user_action() -> None:
-    from gflow_cli.api.transports.migrated_composer import attach_submit_evidence
+    from supra.api.transports.migrated_composer import attach_submit_evidence
 
     exc = TransportTimeoutError("x", next_action="reauth")
     attach_submit_evidence(exc, quoted_credits=None, started_ids=["media-1"])
@@ -381,7 +381,7 @@ def test_attached_submit_evidence_keeps_a_user_action() -> None:
 
 
 def test_attached_submit_evidence_without_accepted_media_changes_nothing() -> None:
-    from gflow_cli.api.transports.migrated_composer import attach_submit_evidence
+    from supra.api.transports.migrated_composer import attach_submit_evidence
 
     exc = TransportTimeoutError("x")
     before = exc.to_problem_details()
@@ -391,11 +391,11 @@ def test_attached_submit_evidence_without_accepted_media_changes_nothing() -> No
 
 
 def test_task_payload_rewrites_worker_cli_docs_pointer_to_mcp(tmp_path: Path) -> None:
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
-    from gflow_cli.mcp.tools import task_payload
-    from gflow_cli.worker.daemon import _error_payload_for  # pyright: ignore[reportPrivateUsage]
-    from gflow_cli.worker.queue import QueueRepository
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
+    from supra.mcp.tools import task_payload
+    from supra.worker.daemon import _error_payload_for  # pyright: ignore[reportPrivateUsage]
+    from supra.worker.queue import QueueRepository
 
     db_path = tmp_path / "worker.db"
     with DataStore.open(db_path) as store:
@@ -408,18 +408,18 @@ def test_task_payload_rewrites_worker_cli_docs_pointer_to_mcp(tmp_path: Path) ->
             payload={"prompt": "test"},
         )
         worker_err = _error_payload_for(RateLimitError("429"))
-        assert worker_err["docs"] == "gflow docs account-safety"
+        assert worker_err["docs"] == "supra docs account-safety"
         repo.update_task_status("t-1", status="failed", error=worker_err)
     res = task_payload("default", "t-1", db_path)
     assert res["status"] == "failed"
-    assert res["error"]["docs"] == "gflow://docs/account-safety"
+    assert res["error"]["docs"] == "supra://docs/account-safety"
 
 
 @pytest.mark.asyncio
 async def test_auth_status_and_media_trash_envelopes_carry_mcp_docs_pointer() -> None:
-    from gflow_cli.auth.verification import FlowSessionOutcome
-    from gflow_cli.mcp.auth_status_errors import auth_status_error
-    from gflow_cli.mcp.media_trash_tools import gflow_media_trash
+    from supra.auth.verification import FlowSessionOutcome
+    from supra.mcp.auth_status_errors import auth_status_error
+    from supra.mcp.media_trash_tools import supra_media_trash
 
     for outcome in (
         FlowSessionOutcome.PROFILE_MARKER_MISSING,
@@ -429,33 +429,33 @@ async def test_auth_status_and_media_trash_envelopes_carry_mcp_docs_pointer() ->
     ):
         env = auth_status_error(SimpleNamespace(outcome=outcome, detail="probe detail"))
         assert env is not None
-        assert env["docs"] == "gflow://docs/authentication"
+        assert env["docs"] == "supra://docs/authentication"
 
-    trash_res = await gflow_media_trash(media_id="m-1", confirm=False)
+    trash_res = await supra_media_trash(media_id="m-1", confirm=False)
     assert trash_res["status"] == "error"
-    assert trash_res["error"]["docs"] == "gflow://docs/errors"
+    assert trash_res["error"]["docs"] == "supra://docs/errors"
 
 
 @pytest.mark.asyncio
 async def test_all_mcp_error_envelope_producers_emit_valid_mcp_docs_pointer(
     tmp_path: Path,
 ) -> None:
-    from gflow_cli.auth.verification import FlowSessionOutcome
-    from gflow_cli.errors import AuthExpiredError
-    from gflow_cli.mcp import generation_params
-    from gflow_cli.mcp.auth_status_errors import auth_status_error
-    from gflow_cli.mcp.media_trash_tools import gflow_media_trash
-    from gflow_cli.mcp.resources import MCP_DOC_SLUGS
-    from gflow_cli.mcp.tools import (
+    from supra.auth.verification import FlowSessionOutcome
+    from supra.errors import AuthExpiredError
+    from supra.mcp import generation_params
+    from supra.mcp.auth_status_errors import auth_status_error
+    from supra.mcp.media_trash_tools import supra_media_trash
+    from supra.mcp.resources import MCP_DOC_SLUGS
+    from supra.mcp.tools import (
         _error_payload,
-        _gflow_error_dict,
         _masked_unexpected_dict,
         _rate_limited_envelope,
+        _supra_error_dict,
         task_payload,
     )
 
     envelopes: list[tuple[str, dict[str, Any]]] = [
-        ("gflow_error", _error_payload(_gflow_error_dict(AuthExpiredError("expired")))["error"]),
+        ("supra_error", _error_payload(_supra_error_dict(AuthExpiredError("expired")))["error"]),
         ("unexpected", _error_payload(_masked_unexpected_dict(RuntimeError("boom")))["error"]),
         ("bad_param", generation_params.bad_param("Bad Param", "bad")["error"]),
         (
@@ -472,15 +472,15 @@ async def test_all_mcp_error_envelope_producers_emit_valid_mcp_docs_pointer(
     )
     assert auth_env is not None
     envelopes.append(("auth_status", auth_env))
-    trash_res = await gflow_media_trash(media_id="m-1", confirm=False)
+    trash_res = await supra_media_trash(media_id="m-1", confirm=False)
     envelopes.append(("media_trash", trash_res["error"]))
 
     for label, err in envelopes:
         docs_val = err.get("docs")
-        assert isinstance(docs_val, str) and docs_val.startswith("gflow://docs/"), (
-            f"{label}: expected gflow://docs/<topic>, got {docs_val!r}"
+        assert isinstance(docs_val, str) and docs_val.startswith("supra://docs/"), (
+            f"{label}: expected supra://docs/<topic>, got {docs_val!r}"
         )
-        slug = docs_val.removeprefix("gflow://docs/")
+        slug = docs_val.removeprefix("supra://docs/")
         assert slug in MCP_DOC_SLUGS, f"{label}: {slug!r} not in MCP_DOC_SLUGS"
 
 
@@ -491,18 +491,18 @@ async def test_mcp_server_call_tool_normalizes_missing_or_cli_docs_fail_closed()
     import pydantic_core
     from mcp.types import TextContent
 
-    from gflow_cli.mcp.server import GflowMCPServer
+    from supra.mcp.server import SupraMCPServer
 
-    probe_server = GflowMCPServer(name="docs-normalizer-probe", version="0.0.0")
+    probe_server = SupraMCPServer(name="docs-normalizer-probe", version="0.0.0")
 
     @probe_server.tool(name="dummy_cli_docs")
     async def dummy_cli_docs() -> dict[str, Any]:
         return {
             "status": "error",
             "error": {
-                "type": "https://gflow-cli.dev/errors/rate-limit",
+                "type": "https://ajithdo.github.io/C-F-mcp/errors/rate-limit",
                 "detail": "Limite atingido — réessayez",
-                "docs": "gflow docs account-safety",
+                "docs": "supra docs account-safety",
             },
         }
 
@@ -510,16 +510,19 @@ async def test_mcp_server_call_tool_normalizes_missing_or_cli_docs_fail_closed()
     async def dummy_missing_docs() -> dict[str, Any]:
         return {
             "status": "failed",
-            "error": {"type": "https://gflow-cli.dev/errors/auth-expired"},
+            "error": {"type": "https://ajithdo.github.io/C-F-mcp/errors/auth-expired"},
         }
 
     @probe_server.tool(name="dummy_ok_with_error_field")
     async def dummy_ok_with_error_field() -> dict[str, Any]:
-        return {"status": "completed", "error": {"type": "https://gflow-cli.dev/errors/x"}}
+        return {
+            "status": "completed",
+            "error": {"type": "https://ajithdo.github.io/C-F-mcp/errors/x"},
+        }
 
     for tool_name, expected_docs in (
-        ("dummy_cli_docs", "gflow://docs/account-safety"),
-        ("dummy_missing_docs", "gflow://docs/authentication"),
+        ("dummy_cli_docs", "supra://docs/account-safety"),
+        ("dummy_missing_docs", "supra://docs/authentication"),
     ):
         res = await probe_server.call_tool(tool_name, {})
         assert res.is_error is True
@@ -536,5 +539,5 @@ async def test_mcp_server_call_tool_normalizes_missing_or_cli_docs_fail_closed()
     assert ok.is_error is False
     assert ok.structured_content == {
         "status": "completed",
-        "error": {"type": "https://gflow-cli.dev/errors/x"},
+        "error": {"type": "https://ajithdo.github.io/C-F-mcp/errors/x"},
     }

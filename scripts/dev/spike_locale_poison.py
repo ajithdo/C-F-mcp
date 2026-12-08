@@ -43,9 +43,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.profile_store import (  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.profile_store import (  # noqa: E402
     LOCALE_FILE,
     read_account_locale,
     write_account_locale,

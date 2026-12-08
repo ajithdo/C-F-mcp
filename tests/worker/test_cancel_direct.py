@@ -1,7 +1,7 @@
 """A cancel while a direct submit or its UI fallback runs reports ``abandoned`` (exit 22).
 
 Row 13: the retry loop writes ``submit_attempted`` through the #1198 gate immediately before
-the billed POST (direct route) and before the UI submit (fallback), so ``gflow cancel``
+the billed POST (direct route) and before the UI submit (fallback), so ``supra cancel``
 landing after that point sees a submitted job: ``abandoned``, ``charged: maybe``, exit 22.
 """
 
@@ -13,19 +13,19 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api._flow_retry import run_with_retry
-from gflow_cli.api.dto import GenerationCheckpoint
-from gflow_cli.api.submit_policy import (
+from supra.api._flow_retry import run_with_retry
+from supra.api.dto import GenerationCheckpoint
+from supra.api.submit_policy import (
     BrowserVisibility,
     DirectAttemptEnded,
     NotSent,
     VisibilitySetting,
 )
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import ServerCancelUnavailableError, TaskCancelledError
-from gflow_cli.json_output import exit_code_for
-from gflow_cli.worker.daemon import FlowWorker
-from gflow_cli.worker.queue import QueueRepository, abort_task
+from supra.data.store import DataStore
+from supra.errors import ServerCancelUnavailableError, TaskCancelledError
+from supra.json_output import exit_code_for
+from supra.worker.daemon import FlowWorker
+from supra.worker.queue import QueueRepository, abort_task
 
 _CLAIMANT = "worker:profile:1"
 

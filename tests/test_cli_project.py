@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Unit tests for `gflow project` CLI subcommands (list, show, create, rename)."""
+"""Unit tests for `supra project` CLI subcommands (list, show, create, rename)."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.cli import main
-from gflow_cli.data.models import ProjectRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.api.dto import ProjectInfo
+from supra.cli import main
+from supra.data.models import ProjectRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ def db_path(tmp_path: Path) -> Path:
                 profile_name="default",
                 flow_project_id="proj-100",
                 title="Initial Title",
-                source="gflow-cli",
+                source="supra",
             )
         )
     return p
@@ -43,7 +43,7 @@ def db_path(tmp_path: Path) -> Path:
 def test_project_list_text(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     result = runner.invoke(main, ["project", "list"])
     assert result.exit_code == 0
     assert "proj-100" in result.output
@@ -53,7 +53,7 @@ def test_project_list_text(
 def test_project_list_json(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     result = runner.invoke(main, ["project", "list", "--json"])
     assert result.exit_code == 0
     payload = json.loads(result.output)
@@ -66,7 +66,7 @@ def test_project_list_json(
 def test_project_show_text(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     result = runner.invoke(main, ["project", "show", "proj-100"])
     assert result.exit_code == 0
     assert "Project ID: proj-100" in result.output
@@ -76,7 +76,7 @@ def test_project_show_text(
 def test_project_show_json(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     result = runner.invoke(main, ["project", "show", "proj-100", "--json"])
     assert result.exit_code == 0
     payload = json.loads(result.output)
@@ -88,7 +88,7 @@ def test_project_show_json(
 def test_project_show_not_found(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     result = runner.invoke(main, ["project", "show", "proj-missing"])
     assert result.exit_code == 1
     assert "Project not found" in result.output
@@ -97,7 +97,7 @@ def test_project_show_not_found(
 def test_project_show_not_found_json(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     result = runner.invoke(main, ["project", "show", "proj-missing", "--json"])
     assert result.exit_code == 1
     payload = json.loads(result.output)
@@ -108,7 +108,7 @@ def test_project_show_not_found_json(
 def test_project_create_dual_side(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
 
     mock_client = AsyncMock()
     mock_client.create_project.return_value = ProjectInfo(
@@ -117,9 +117,9 @@ def test_project_create_dual_side(
     mock_client.__aenter__.return_value = mock_client
 
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=mock_client),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
+        patch("supra.cli_project.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
     ):
         result = runner.invoke(main, ["project", "create", "--name", "My New Project"])
         assert result.exit_code == 0, result.output
@@ -137,7 +137,7 @@ def test_project_create_dual_side(
 def test_project_create_json(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
 
     mock_client = AsyncMock()
     mock_client.create_project.return_value = ProjectInfo(
@@ -146,9 +146,9 @@ def test_project_create_json(
     mock_client.__aenter__.return_value = mock_client
 
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=mock_client),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
+        patch("supra.cli_project.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
     ):
         result = runner.invoke(main, ["project", "create", "--name", "JSON Project", "--json"])
         assert result.exit_code == 0, result.output
@@ -161,16 +161,16 @@ def test_project_create_json(
 def test_project_create_json_warns_when_flow_keeps_another_title(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     mock_client = AsyncMock()
     mock_client.create_project.return_value = ProjectInfo(
         project_id="proj-202", title="Flow default", title_unconfirmed=True
     )
     mock_client.__aenter__.return_value = mock_client
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=mock_client),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
+        patch("supra.cli_project.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
     ):
         result = runner.invoke(main, ["project", "create", "--name", "Requested", "--json"])
     payload = json.loads(result.output)
@@ -181,16 +181,16 @@ def test_project_create_json_warns_when_flow_keeps_another_title(
 def test_project_rename_dual_side(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
 
     mock_client = AsyncMock()
     mock_client.rename_project.return_value = ProjectInfo("proj-100", "Renamed Project Title")
     mock_client.__aenter__.return_value = mock_client
 
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=mock_client),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
+        patch("supra.cli_project.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
     ):
         result = runner.invoke(main, ["project", "rename", "proj-100", "Renamed Project Title"])
         assert result.exit_code == 0, result.output
@@ -207,16 +207,16 @@ def test_project_rename_dual_side(
 def test_project_rename_json(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
 
     mock_client = AsyncMock()
     mock_client.rename_project.return_value = ProjectInfo("proj-100", "JSON Renamed")
     mock_client.__aenter__.return_value = mock_client
 
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=mock_client),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
+        patch("supra.cli_project.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
     ):
         result = runner.invoke(main, ["project", "rename", "proj-100", "JSON Renamed", "--json"])
         assert result.exit_code == 0, result.output
@@ -232,9 +232,9 @@ def test_project_rename_stores_and_reports_the_title_flow_kept(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch, as_json: bool
 ) -> None:
     """#1804: Flow's title, not the requested one, is catalogued, and the request is flagged."""
-    from gflow_cli.api.image import describe_result_warning
+    from supra.api.image import describe_result_warning
 
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     kept = ProjectInfo("proj-100", "Flow kept this", title_unconfirmed=True)
     mock_client = AsyncMock()
     mock_client.rename_project.return_value = kept
@@ -242,9 +242,9 @@ def test_project_rename_stores_and_reports_the_title_flow_kept(
     args = ["project", "rename", "proj-100", "Requested", *(["--json"] if as_json else [])]
 
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=mock_client),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
+        patch("supra.cli_project.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
     ):
         result = runner.invoke(main, args)
 
@@ -266,10 +266,10 @@ def test_a_catalog_failure_after_flow_saved_still_reports_the_title(
     db_path: Path, monkeypatch: pytest.MonkeyPatch, command: str, as_json: bool
 ) -> None:
     """#1804: Flow's write completed, so a failing catalog write keeps the title warning."""
-    from gflow_cli.api.image import describe_result_warning
-    from gflow_cli.errors import DataStoreError
+    from supra.api.image import describe_result_warning
+    from supra.errors import DataStoreError
 
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     kept = ProjectInfo("proj-100", "Flow kept this", title_unconfirmed=True)
     mock_client = AsyncMock()
     mock_client.create_project.return_value = kept
@@ -283,10 +283,10 @@ def test_a_catalog_failure_after_flow_saved_still_reports_the_title(
     )
 
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=mock_client),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
-        patch("gflow_cli.cli_project.DataStore.open", side_effect=DataStoreError("catalog locked")),
+        patch("supra.cli_project.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
+        patch("supra.cli_project.DataStore.open", side_effect=DataStoreError("catalog locked")),
     ):
         result = _split_runner().invoke(main, [*args, *(["--json"] if as_json else [])])
 
@@ -319,9 +319,9 @@ def test_project_id_output_keeps_stdout_bare_and_warns_on_stderr(
     db_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
 ) -> None:
     """#1804: ``-o id`` prints only the id; a title Flow did not keep goes to stderr."""
-    from gflow_cli.api.image import describe_result_warning
+    from supra.api.image import describe_result_warning
 
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     kept = ProjectInfo("proj-100", "Flow kept this", title_unconfirmed=True)
     mock_client = AsyncMock()
     mock_client.create_project.return_value = kept
@@ -334,9 +334,9 @@ def test_project_id_output_keeps_stdout_bare_and_warns_on_stderr(
     )
 
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=mock_client),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
+        patch("supra.cli_project.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
     ):
         result = _split_runner().invoke(main, [*args, "-o", "id"])
 
@@ -349,15 +349,15 @@ def test_project_create_prints_a_title_with_brackets_literally(
     runner: CliRunner, db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A title is text, not Rich markup."""
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     mock_client = AsyncMock()
     mock_client.create_project.return_value = ProjectInfo("proj-200", "[draft] cut")
     mock_client.__aenter__.return_value = mock_client
 
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=mock_client),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
+        patch("supra.cli_project.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=db_path.parent / "profile"),
     ):
         result = runner.invoke(main, ["project", "create", "--name", "[draft] cut"])
 

@@ -20,7 +20,7 @@ Billing guard (belt and braces):
 * ``Route.continue_`` is wrapped with the same predicate, because a production page route
   that ends in ``continue_()`` (``_guard_image_submit``, i2i only) bypasses a context route;
 * a tripwire: any response to a request carrying a billed id is a LEAK, exit 3;
-* the caller reads ``gflow credits user`` before, between paths and after, with no
+* the caller reads ``supra credits user`` before, between paths and after, with no
   browser open, and stops on any drop.
 
 Cost: navigation, uploads (``maseQ``, i2v only) and reCAPTCHA mints are free. Nothing
@@ -291,13 +291,13 @@ def frame_png(path: Path) -> Path:
 
 
 async def drive(path: str, page: Any, ids: dict[str, str], tmp: Path) -> None:
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.image_upscale import TargetResolution
-    from gflow_cli.api.transports import migrated_composer as mc
-    from gflow_cli.api.transports import migrated_extend as mx
-    from gflow_cli.api.transports.migrated_upscale import upscale_image_migrated
-    from gflow_cli.api.transports.migrated_video_upscale import upscale_video_migrated
-    from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+    from supra.api.image import GenerateImageRequest
+    from supra.api.image_upscale import TargetResolution
+    from supra.api.transports import migrated_composer as mc
+    from supra.api.transports import migrated_extend as mx
+    from supra.api.transports.migrated_upscale import upscale_image_migrated
+    from supra.api.transports.migrated_video_upscale import upscale_video_migrated
+    from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
 
     prompt = "a slow dolly across a quiet harbour at dawn"
 
@@ -352,7 +352,7 @@ async def drive(path: str, page: Any, ids: dict[str, str], tmp: Path) -> None:
 
 
 async def one_run(path: str, profile_dir: Path, ids: dict[str, str], n: int) -> dict[str, Any]:
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+    from supra.api.transports.ui_automation import UiAutomationTransport
 
     guard = Guard()
     transport = UiAutomationTransport()
@@ -414,7 +414,7 @@ async def main() -> int:
     selftest()
     if a.selftest:
         return 0
-    from gflow_cli.config import get_settings
+    from supra.config import get_settings
 
     ids = json.loads(a.config.read_text())
     profile_dir = get_settings().profile_subdir(a.profile)

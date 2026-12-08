@@ -1,6 +1,6 @@
-"""Probe whether a gflow profile lands Flow in agent mode (manual, headed).
+"""Probe whether a supra profile lands Flow in agent mode (manual, headed).
 
-Takes the profile by NAME and resolves it through gflow's own profile store,
+Takes the profile by NAME and resolves it through supra's own profile store,
 so the script runs on any machine and any account. It used to hardcode one
 developer's absolute Windows path — unrunnable for anyone else, and a
 repo-hygiene violation caught by scripts/ci/check_repo_hygiene.py the moment
@@ -23,7 +23,7 @@ from _spike_common import resolve_profile_dir  # noqa: E402
 
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", nargs="?", default="default", help="gflow profile name")
+    parser.add_argument("profile", nargs="?", default="default", help="supra profile name")
     args = parser.parse_args()
 
     profile_dir = str(resolve_profile_dir(args.profile))

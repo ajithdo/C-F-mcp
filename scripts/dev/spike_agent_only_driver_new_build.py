@@ -36,10 +36,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-from gflow_cli.api.transports._mc_common import MIGRATED_PROJECT_URL
-from gflow_cli.api.transports.agent_only_composer import SETTINGS_BUTTON, AgentOnlyComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
+from supra.api.transports._mc_common import MIGRATED_PROJECT_URL
+from supra.api.transports.agent_only_composer import SETTINGS_BUTTON, AgentOnlyComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
 
 OUT_ROOT = Path(__file__).parent / "_spike_out"
 TOGGLE = "button.agent-mode-chip, flow-agent-mode-switch button.switch"

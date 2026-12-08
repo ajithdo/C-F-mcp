@@ -7,13 +7,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from gflow_cli.api._retry import (
+from supra.api._retry import (
     MAX_ATTEMPTS,
     RETRY_AFTER_CAP_SECONDS,
     parse_retry_after,
     post_with_retry,
 )
-from gflow_cli.errors import (
+from supra.errors import (
     AuthExpiredError,
     NetworkError,
     RateLimitError,
@@ -33,7 +33,7 @@ async def test_5xx_retried_3_times_then_raises_NetworkError():  # noqa: N802 —
     """3 attempts on 5xx, original exception reraised (no RetryError). Zero-wait
     via `_make_retrying(wait_seconds=lambda _: 0)` so the test runs in <50ms
     instead of incurring 1+2+4=7s of real backoff."""
-    from gflow_cli.api._retry import _make_retrying
+    from supra.api._retry import _make_retrying
 
     attempts = {"n": 0}
 
@@ -56,7 +56,7 @@ async def test_5xx_retried_3_times_then_raises_NetworkError():  # noqa: N802 —
 @pytest.mark.asyncio
 async def test_429_retried_then_RateLimitError():  # noqa: N802 — class name in test ID
     """Zero-wait variant — same rationale as the 5xx test above."""
-    from gflow_cli.api._retry import _make_retrying
+    from supra.api._retry import _make_retrying
 
     attempts = {"n": 0}
 
@@ -140,7 +140,7 @@ async def test_event_gated_retry_does_not_block_real_time():
         return _resp(503)
 
     # Use a custom retry config with near-zero wait for the test only.
-    from gflow_cli.api._retry import _make_retrying
+    from supra.api._retry import _make_retrying
 
     retrying = _make_retrying(wait_seconds=lambda _attempt: 0)
     with pytest.raises(NetworkError):
@@ -162,7 +162,7 @@ async def test_playwright_error_retried():
     """
     from playwright.async_api import Error as PlaywrightError
 
-    from gflow_cli.api._retry import _make_retrying
+    from supra.api._retry import _make_retrying
 
     attempts = {"n": 0}
 
@@ -183,7 +183,7 @@ async def test_playwright_timeout_error_retried():
     """Spec C2: :class:`playwright.async_api.TimeoutError` is in the retry set."""
     from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-    from gflow_cli.api._retry import _make_retrying
+    from supra.api._retry import _make_retrying
 
     attempts = {"n": 0}
 
@@ -210,7 +210,7 @@ async def test_patchright_timeout_error_retried():
     pytest.importorskip("patchright")
     from patchright.async_api import TimeoutError as PatchrightTimeoutError  # type: ignore[import]
 
-    from gflow_cli.api._retry import _make_retrying
+    from supra.api._retry import _make_retrying
 
     attempts = {"n": 0}
 
@@ -233,7 +233,7 @@ def test_jittered_exponential_wait_default_schedule():
     ``_JitteredExponentialWait.__call__`` stays 0% executed — pulling the
     module under the 80% coverage floor. Pins schedule: 1s, 2s, 4s ±25%.
     """
-    from gflow_cli.api._retry import _JitteredExponentialWait
+    from supra.api._retry import _JitteredExponentialWait
 
     waiter = _JitteredExponentialWait()
     # Tenacity passes a RetryCallState. We only need outcome (None → use
@@ -255,7 +255,7 @@ def test_jittered_exponential_wait_default_schedule():
 def test_jittered_exponential_wait_honors_retry_after_cap():
     """If previous attempt raised :class:`RateLimitError` with ``retry_after``,
     that value (capped at 60s) wins over the exponential schedule."""
-    from gflow_cli.api._retry import _JitteredExponentialWait
+    from supra.api._retry import _JitteredExponentialWait
 
     waiter = _JitteredExponentialWait()
     state = MagicMock()
@@ -269,7 +269,7 @@ def test_jittered_exponential_wait_honors_retry_after_cap():
 
 def test_jittered_exponential_wait_honors_retry_after_uncapped():
     """RateLimitError with small ``retry_after`` (under the cap) is used directly."""
-    from gflow_cli.api._retry import _JitteredExponentialWait
+    from supra.api._retry import _JitteredExponentialWait
 
     waiter = _JitteredExponentialWait()
     state = MagicMock()

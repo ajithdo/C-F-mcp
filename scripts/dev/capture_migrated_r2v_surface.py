@@ -32,7 +32,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     COMPOSER,
     MigratedComposer,
 )
@@ -164,7 +164,7 @@ async def _probe(page: Any, project_id: str) -> dict[str, Any]:
     # Phase 3: the add-menu turned out to be the LIBRARY (upload / collection / character
     # / scene), not a composer slot, and Ingredients adds no visible control. On a
     # ProseMirror composer the remaining candidate is an `@` mention, which is also how
-    # gflow already names characters on labs. Type one and see what opens.
+    # supra already names characters on labs. Type one and see what opens.
     try:
         await page.locator(COMPOSER).first.click(timeout=5000)
         await page.keyboard.insert_text("@")

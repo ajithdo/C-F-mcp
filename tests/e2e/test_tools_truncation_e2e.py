@@ -1,4 +1,4 @@
-"""`gflow tools run` against a loopback stub whose reply stops at the token limit (#1793).
+"""`supra tools run` against a loopback stub whose reply stops at the token limit (#1793).
 
 Runs the console script as a user would, with the LLM endpoint pointed at a loopback stub, so it
 needs no Flow account, no browser, no network and no credits. The control arm returns a complete
@@ -53,7 +53,7 @@ def _stub(finish_reason: str) -> type[BaseHTTPRequestHandler]:
 
 @pytest.fixture
 def run_tool(tmp_path: Path) -> Iterator[object]:
-    exe = shutil.which("gflow", path=str(Path(sys.executable).parent))
+    exe = shutil.which("supra", path=str(Path(sys.executable).parent))
     assert exe is not None
     servers: list[ThreadingHTTPServer] = []
 
@@ -61,14 +61,14 @@ def run_tool(tmp_path: Path) -> Iterator[object]:
         server = ThreadingHTTPServer(("127.0.0.1", 0), _stub(finish_reason))
         servers.append(server)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GFLOW_CLI_")}
+        env = {k: v for k, v in os.environ.items() if not k.startswith("SUPRA_CLI_")}
         env |= {
-            "GFLOW_CLI_HOME": str(tmp_path / "home"),
-            "GFLOW_CLI_LLM_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
-            "GFLOW_CLI_LLM_API_KEY": "stub-key",
-            "GFLOW_CLI_LLM_MODEL": "stub-model",
-            "GFLOW_CLI_UPDATE_CHECK": "0",
-            "GFLOW_CLI_TELEMETRY": "0",
+            "SUPRA_CLI_HOME": str(tmp_path / "home"),
+            "SUPRA_CLI_LLM_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
+            "SUPRA_CLI_LLM_API_KEY": "stub-key",
+            "SUPRA_CLI_LLM_MODEL": "stub-model",
+            "SUPRA_CLI_UPDATE_CHECK": "0",
+            "SUPRA_CLI_TELEMETRY": "0",
             "NO_PROXY": "127.0.0.1",
             "no_proxy": "127.0.0.1",
         }

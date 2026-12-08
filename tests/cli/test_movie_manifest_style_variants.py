@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.composition import resume_hash
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.movie_manifest import MovieManifest, SceneState
+from supra.composition import resume_hash
+from supra.errors import ConfigurationError
+from supra.movie_manifest import MovieManifest, SceneState
 
 
 def _write_toml(tmp_path: Path, content: str) -> Path:

@@ -20,7 +20,7 @@ Costs 2 image generations (zero credits) (seed + referencing generation).
 
 Opt in with::
 
-    GFLOW_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e_image -v \\
+    SUPRA_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e_image -v \\
         tests/e2e/test_refresh_on_miss_e2e.py
 """
 
@@ -32,13 +32,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
-from .test_image_uuid_ref_e2e import _events, _json_payload, _run_gflow, _served
+from .test_image_uuid_ref_e2e import _events, _json_payload, _run_supra, _served
 
 if TYPE_CHECKING:
-    from gflow_cli.data.models import AssetLookup
+    from supra.data.models import AssetLookup
 
 pytestmark = pytest.mark.e2e
 
@@ -46,8 +46,8 @@ _STALE_NAME = "Deliberately stale wrong name"
 
 
 def _catalog_asset(env: dict[str, str], media_id: str) -> AssetLookup | None:
-    profile_name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
-    with DataStore.open(Path(env["GFLOW_CLI_DB_PATH"])) as store:
+    profile_name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
+    with DataStore.open(Path(env["SUPRA_CLI_DB_PATH"])) as store:
         return DataRepository(store).get_asset_by_flow_media_id(profile_name, media_id)
 
 
@@ -57,7 +57,7 @@ def test_e2e_stale_catalog_name_self_heals_on_picker_miss(
 ) -> None:
     """A corrupted catalog name still attaches in the picker and is healed."""
     out = tmp_path / "out"
-    profile_name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile_name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
 
     # 1. Seed. Flow computes the caption asynchronously server-side, so a
     # fresh generation sometimes records no display_name — bounded retry.
@@ -65,7 +65,7 @@ def test_e2e_stale_catalog_name_self_heals_on_picker_miss(
     seed_media_id = ""
     project_id = ""
     for attempt in range(2):
-        seed = _run_gflow(
+        seed = _run_supra(
             [
                 "image",
                 "t2i",
@@ -104,14 +104,14 @@ def test_e2e_stale_catalog_name_self_heals_on_picker_miss(
 
     # 2. Corrupt the catalog name — the exact stale-cache condition
     # refresh-on-miss heals (deterministic; no Flow-UI rename automation).
-    with DataStore.open(Path(e2e_env["GFLOW_CLI_DB_PATH"])) as store:
+    with DataStore.open(Path(e2e_env["SUPRA_CLI_DB_PATH"])) as store:
         assert DataRepository(store).set_asset_display_name(
             profile_name, seed_media_id, _STALE_NAME, source="e2e_corruption"
         ), "failed to corrupt the catalog name"
 
     # 3. i2i in the SAME project: the picker search misses on the stale name,
     # the resolver supplies the current one, and the retry attaches the tile.
-    ref_run = _run_gflow(
+    ref_run = _run_supra(
         [
             "image",
             "i2i",

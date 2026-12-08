@@ -16,7 +16,7 @@ bad token reaches Google per run.
 **Cost and opt-in.** Zero credits; at most one image of daily quota if the token were
 somehow accepted. But a refused token can raise the profile's WAF score for hours and make
 the NEXT image test in the same session fail, so this runs only with
-``GFLOW_CLI_E2E_RUN_REFUSAL=1`` — use a probe profile, not your working one.
+``SUPRA_CLI_E2E_RUN_REFUSAL=1`` — use a probe profile, not your working one.
 """
 
 from __future__ import annotations
@@ -31,15 +31,15 @@ from urllib.parse import parse_qsl, urlencode
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.errors import WafRejectionError
+from supra.api.client import FlowApiClient
+from supra.api.image import GenerateImageRequest
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports import migrated_composer as mc
+from supra.errors import WafRejectionError
 
 scenarios("../features/migrated_refusal_live.feature")
 
-_RUN_REFUSAL_ENV = "GFLOW_CLI_E2E_RUN_REFUSAL"
+_RUN_REFUSAL_ENV = "SUPRA_CLI_E2E_RUN_REFUSAL"
 _TOKEN = re.compile(r"[A-Za-z0-9_\-]{1500,}")
 
 
@@ -82,7 +82,7 @@ def _armed(world: dict[str, Any]) -> None:
     world["route"] = route
 
 
-@when("gflow generates the image on the migrated host")
+@when("supra generates the image on the migrated host")
 def _generate(world: dict[str, Any]) -> None:
     async def run() -> None:
         async with FlowApiClient(
@@ -100,7 +100,7 @@ def _generate(world: dict[str, Any]) -> None:
     asyncio.run(run())
 
 
-@then("gflow raises a WAF rejection naming PUBLIC_ERROR_UNUSUAL_ACTIVITY")
+@then("supra raises a WAF rejection naming PUBLIC_ERROR_UNUSUAL_ACTIVITY")
 def _refused(world: dict[str, Any]) -> None:
     err = world.get("error")
     if not world["submits"]:

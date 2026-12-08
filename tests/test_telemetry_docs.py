@@ -3,8 +3,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from gflow_cli.telemetry import NOTICE_TEXT, NOTICE_TEXT_CONSENT, NOTICE_VERSION
-from gflow_cli.telemetry_upload import _ENDPOINT
+from supra.telemetry import NOTICE_TEXT, NOTICE_TEXT_CONSENT, NOTICE_VERSION
+from supra.telemetry_upload import _ENDPOINT
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC_PATHS = (
@@ -79,4 +79,7 @@ def test_consent_notice_copy_matches_the_doc() -> None:
 def test_endpoint_matches_code() -> None:
     notice = (ROOT / "docs" / "TELEMETRY.md").read_text(encoding="utf-8")
 
-    assert _ENDPOINT in notice
+    if _ENDPOINT:
+        assert _ENDPOINT in notice
+    else:
+        assert "no upload endpoint is configured" in notice

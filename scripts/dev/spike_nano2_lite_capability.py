@@ -77,8 +77,8 @@ from _spike_common import (  # noqa: E402, isort: skip
     step,
 )
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest  # noqa: E402
-from gflow_cli.api.image import Model as ImageModel  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest  # noqa: E402
+from supra.api.image import Model as ImageModel  # noqa: E402
 
 
 #: Resolved by NAME, not by attribute: `HARBOR_SEAL` exists only on the branch that adds

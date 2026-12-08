@@ -1,4 +1,4 @@
-"""Click-runner tests for `gflow video chain` (Task 8).
+"""Click-runner tests for `supra video chain` (Task 8).
 
 These pin the CLI flag/gate behavior with NO network and NO credits: the
 orchestrator (`run_chain`) and the data recorder are mocked, so the cost gate,
@@ -22,7 +22,7 @@ import structlog
 from click.testing import CliRunner
 from packaging.requirements import Requirement
 
-from gflow_cli.cli_video import video
+from supra.cli_video import video
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -49,7 +49,7 @@ def _manifest(tmp_path: Path, n: int) -> Path:
 
 
 def _fake_link_result(index: int, tmp_path: Path) -> Any:
-    from gflow_cli.chain import ChainLinkResult
+    from supra.chain import ChainLinkResult
 
     clip = tmp_path / f"link{index}.mp4"
     clip.touch()
@@ -86,10 +86,10 @@ def _patches(tmp_path: Path):
     fake_recorder = MagicMock()
     fake_recorder.completed_links.return_value = []
     return (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
         patch(
-            "gflow_cli.data.chain_repo.ChainLinkRecorder.open",
+            "supra.data.chain_repo.ChainLinkRecorder.open",
             return_value=fake_recorder,
         ),
         fake_recorder,
@@ -119,9 +119,9 @@ def test_chain_dry_run_reports_pending_operations_and_variable_cost(tmp_path: Pa
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video._apply_tools_to_chain_links") as mock_apply_tools,
-        patch("gflow_cli.chain.run_chain", new_callable=AsyncMock) as mock_run,
-        patch("gflow_cli.api.client.FlowApiClient.__init__") as mock_client_init,
+        patch("supra.cli_video._apply_tools_to_chain_links") as mock_apply_tools,
+        patch("supra.chain.run_chain", new_callable=AsyncMock) as mock_run,
+        patch("supra.api.client.FlowApiClient.__init__") as mock_client_init,
     ):
         result = runner.invoke(
             video,
@@ -151,14 +151,14 @@ def test_chain_resumed_dry_run_counts_only_remaining_operations(tmp_path: Path) 
     fake_recorder.completed_links.return_value = _done_links(tmp_path, 2)
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
         patch(
-            "gflow_cli.data.chain_repo.ChainLinkRecorder.open",
+            "supra.data.chain_repo.ChainLinkRecorder.open",
             return_value=fake_recorder,
         ),
-        patch("gflow_cli.chain.run_chain", new_callable=AsyncMock) as mock_run,
-        patch("gflow_cli.api.client.FlowApiClient.__init__") as mock_client_init,
+        patch("supra.chain.run_chain", new_callable=AsyncMock) as mock_run,
+        patch("supra.api.client.FlowApiClient.__init__") as mock_client_init,
     ):
         result = runner.invoke(
             video,
@@ -183,16 +183,16 @@ def test_chain_resume_with_all_links_completed_returns_before_external_work(
     fake_recorder.completed_links.return_value = _done_links(tmp_path, 3)
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
         patch(
-            "gflow_cli.data.chain_repo.ChainLinkRecorder.open",
+            "supra.data.chain_repo.ChainLinkRecorder.open",
             return_value=fake_recorder,
         ),
-        patch("gflow_cli.cli_video.click.confirm") as mock_confirm,
-        patch("gflow_cli.cli_video._apply_tools_to_chain_links") as mock_apply_tools,
-        patch("gflow_cli.cli_video.FlowApiClient") as mock_client,
-        patch("gflow_cli.chain.run_chain", new_callable=AsyncMock) as mock_run,
+        patch("supra.cli_video.click.confirm") as mock_confirm,
+        patch("supra.cli_video._apply_tools_to_chain_links") as mock_apply_tools,
+        patch("supra.cli_video.FlowApiClient") as mock_client,
+        patch("supra.chain.run_chain", new_callable=AsyncMock) as mock_run,
     ):
         result = runner.invoke(
             video,
@@ -216,9 +216,9 @@ def test_chain_declined_confirmation_performs_no_external_work(tmp_path: Path) -
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video._apply_tools_to_chain_links") as mock_apply_tools,
-        patch("gflow_cli.cli_video.FlowApiClient") as mock_client,
-        patch("gflow_cli.chain.run_chain", new_callable=AsyncMock) as mock_run,
+        patch("supra.cli_video._apply_tools_to_chain_links") as mock_apply_tools,
+        patch("supra.cli_video.FlowApiClient") as mock_client,
+        patch("supra.chain.run_chain", new_callable=AsyncMock) as mock_run,
     ):
         result = runner.invoke(
             video,
@@ -244,8 +244,8 @@ def test_chain_max_links_rejects_overlong_manifest(tmp_path: Path) -> None:
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.chain.run_chain", new_callable=AsyncMock) as mock_run,
-        patch("gflow_cli.api.client.FlowApiClient.__init__") as mock_client_init,
+        patch("supra.chain.run_chain", new_callable=AsyncMock) as mock_run,
+        patch("supra.api.client.FlowApiClient.__init__") as mock_client_init,
     ):
         result = runner.invoke(video, ["chain", str(manifest), "--max-links", "3", "--yes"])
 
@@ -280,10 +280,8 @@ def test_chain_happy_path_calls_run_chain_with_links_and_recorder(tmp_path: Path
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video.FlowApiClient", return_value=fake_client),
-        patch(
-            "gflow_cli.chain.run_chain", new_callable=AsyncMock, return_value=results
-        ) as mock_run,
+        patch("supra.cli_video.FlowApiClient", return_value=fake_client),
+        patch("supra.chain.run_chain", new_callable=AsyncMock, return_value=results) as mock_run,
     ):
         result = runner.invoke(video, ["chain", str(manifest), "--yes"])
 
@@ -293,7 +291,7 @@ def test_chain_happy_path_calls_run_chain_with_links_and_recorder(tmp_path: Path
     assert list(kwargs["links"]) and len(kwargs["links"]) == 2
     assert kwargs["recorder"] is fake_recorder
     # Model defaulted to veo-lite and resolved to the interpolation-capable enum.
-    from gflow_cli.api.video import VideoModel
+    from supra.api.video import VideoModel
 
     assert kwargs["model"] is VideoModel.VEO_3_1_LITE
 
@@ -312,9 +310,9 @@ def test_chain_yes_json_preserves_success_schema_and_bypasses_prompt(tmp_path: P
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video.FlowApiClient", return_value=fake_client),
-        patch("gflow_cli.cli_video.click.confirm") as mock_confirm,
-        patch("gflow_cli.chain.run_chain", new_callable=AsyncMock, return_value=results),
+        patch("supra.cli_video.FlowApiClient", return_value=fake_client),
+        patch("supra.cli_video.click.confirm") as mock_confirm,
+        patch("supra.chain.run_chain", new_callable=AsyncMock, return_value=results),
     ):
         result = runner.invoke(video, ["chain", str(manifest), "--yes", "--json"])
 
@@ -352,7 +350,7 @@ def test_chain_wires_operation_recorder_and_records_each_link(tmp_path: Path) ->
     Uses the REAL run_chain so the per-link hooks actually fire; only the
     transport (FlowApiClient.generate_video) is mocked, so no network/credits.
     """
-    from gflow_cli.api.video import (
+    from supra.api.video import (
         GenerateVideoRequest,
         Mode,
         VideoResult,
@@ -392,7 +390,7 @@ def test_chain_wires_operation_recorder_and_records_each_link(tmp_path: Path) ->
     # Avoid real frame extraction (no ffmpeg / real mp4): stub the extractor.
     # The CLI does not pass `extractor=`, so run_chain falls back to its
     # def-time default kwdefault — patch that binding directly.
-    from gflow_cli.chain import run_chain as _real_run_chain
+    from supra.chain import run_chain as _real_run_chain
 
     def _fake_extract(src: Path, dst: Path, *, offset_ms: int = 0) -> Path:
         dst.write_bytes(b"\xff\xd8\xff\xd9")
@@ -403,8 +401,8 @@ def test_chain_wires_operation_recorder_and_records_each_link(tmp_path: Path) ->
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video.FlowApiClient", return_value=fake_client),
-        patch("gflow_cli.cli_video.OperationRecorder.open", return_value=op_recorder),
+        patch("supra.cli_video.FlowApiClient", return_value=fake_client),
+        patch("supra.cli_video.OperationRecorder.open", return_value=op_recorder),
         patch.dict(_real_run_chain.__kwdefaults__, {"extractor": _fake_extract}),
     ):
         result = runner.invoke(video, ["chain", str(manifest), "--yes"])
@@ -440,7 +438,7 @@ def test_chain_partial_error_exits_21_with_resume_hint(tmp_path: Path) -> None:
     manifest = _manifest(tmp_path, 3)
     p_resolve, p_provider, p_rec, _ = _patches(tmp_path)
 
-    from gflow_cli.errors import ChainPartialError
+    from supra.errors import ChainPartialError
 
     done_clip = tmp_path / "link0.mp4"
     done_clip.touch()
@@ -456,8 +454,8 @@ def test_chain_partial_error_exits_21_with_resume_hint(tmp_path: Path) -> None:
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video.FlowApiClient", return_value=fake_client),
-        patch("gflow_cli.chain.run_chain", side_effect=_boom),
+        patch("supra.cli_video.FlowApiClient", return_value=fake_client),
+        patch("supra.chain.run_chain", side_effect=_boom),
     ):
         result = runner.invoke(video, ["chain", str(manifest), "--yes"])
 
@@ -480,16 +478,14 @@ def test_chain_resume_skips_completed_links(tmp_path: Path) -> None:
     results = [_fake_link_result(0, tmp_path), _fake_link_result(1, tmp_path)]
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
         patch(
-            "gflow_cli.data.chain_repo.ChainLinkRecorder.open",
+            "supra.data.chain_repo.ChainLinkRecorder.open",
             return_value=fake_recorder,
         ),
-        patch("gflow_cli.cli_video.FlowApiClient", return_value=fake_client),
-        patch(
-            "gflow_cli.chain.run_chain", new_callable=AsyncMock, return_value=results
-        ) as mock_run,
+        patch("supra.cli_video.FlowApiClient", return_value=fake_client),
+        patch("supra.chain.run_chain", new_callable=AsyncMock, return_value=results) as mock_run,
     ):
         result = runner.invoke(
             video, ["chain", str(manifest), "--resume-from", "chain-abc", "--yes"]
@@ -511,7 +507,7 @@ def test_chain_partial_json_emits_single_parseable_document(tmp_path: Path) -> N
     manifest = _manifest(tmp_path, 3)
     p_resolve, p_provider, p_rec, _ = _patches(tmp_path)
 
-    from gflow_cli.errors import ChainPartialError
+    from supra.errors import ChainPartialError
 
     done_clip = tmp_path / "link0.mp4"
     done_clip.touch()
@@ -527,8 +523,8 @@ def test_chain_partial_json_emits_single_parseable_document(tmp_path: Path) -> N
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video.FlowApiClient", return_value=fake_client),
-        patch("gflow_cli.chain.run_chain", side_effect=_boom),
+        patch("supra.cli_video.FlowApiClient", return_value=fake_client),
+        patch("supra.chain.run_chain", side_effect=_boom),
     ):
         result = runner.invoke(video, ["chain", str(manifest), "--yes", "--json"])
 
@@ -545,7 +541,7 @@ def test_chain_help_states_cost_and_scene_followup() -> None:
     assert result.exit_code == 0
     out = result.output.lower()
     assert "credit" in out
-    assert "gflow scene" in out
+    assert "supra scene" in out
     assert "duration" in out
     assert "4" in out and "6" in out and "8" in out
     assert "omni-flash" in out or "omni_flash" in out
@@ -576,8 +572,8 @@ def test_chain_dry_run_rejects_a_manifest_duration(tmp_path: Path) -> None:
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.chain.run_chain", new_callable=AsyncMock) as mock_run,
-        patch("gflow_cli.api.client.FlowApiClient.__init__") as mock_client_init,
+        patch("supra.chain.run_chain", new_callable=AsyncMock) as mock_run,
+        patch("supra.api.client.FlowApiClient.__init__") as mock_client_init,
     ):
         result = runner.invoke(video, ["chain", str(manifest), "--dry-run"])
 
@@ -600,8 +596,8 @@ def test_chain_dry_run_rejects_a_per_link_omni_flash_override(tmp_path: Path) ->
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.chain.run_chain", new_callable=AsyncMock) as mock_run,
-        patch("gflow_cli.api.client.FlowApiClient.__init__") as mock_client_init,
+        patch("supra.chain.run_chain", new_callable=AsyncMock) as mock_run,
+        patch("supra.api.client.FlowApiClient.__init__") as mock_client_init,
     ):
         result = runner.invoke(video, ["chain", str(manifest), "--dry-run"])
 
@@ -612,12 +608,12 @@ def test_chain_dry_run_rejects_a_per_link_omni_flash_override(tmp_path: Path) ->
 
 
 # ---------------------------------------------------------------------------
-# #813 — `gflow video chain` on a clean `gflow-cli[chain]` install
+# #813 — `supra video chain` on a clean `supra[chain]` install
 # ---------------------------------------------------------------------------
 #
 # The extra installs `av` but not Pillow, while `media.py` imports `PIL` at
 # module level — so the very first statement of `_run_chain`
-# (`from gflow_cli import chain as chain_mod`) raises a bare ImportError.
+# (`from supra import chain as chain_mod`) raises a bare ImportError.
 # `run_with_handlers` cannot classify it, so a clean install fails
 # `chain --dry-run` with exit 1 and a generic "Unexpected error ... file a bug",
 # after the user installed the documented extra. Reproduced against the released
@@ -646,19 +642,19 @@ def _plain(output: str) -> str:
 
 
 def _break_chain_dependency(monkeypatch: pytest.MonkeyPatch, dep: str) -> None:
-    """Make ``import <dep>`` fail for a RE-EXECUTED ``gflow_cli.chain``/``media``.
+    """Make ``import <dep>`` fail for a RE-EXECUTED ``supra.chain``/``media``.
 
     Blocking the dependency alone is not enough, and it fails silently. The
     import under test is function-local, so by the time a test runs both modules
     are already in ``sys.modules`` and the statement is a cache hit that never
     re-executes: ``sys.modules["PIL"] = None`` on its own passes with OR without
     the fix. Evicting ``sys.modules`` is also not enough on its own, because
-    ``from gflow_cli import chain`` is satisfied by the attribute still bound on
+    ``from supra import chain`` is satisfied by the attribute still bound on
     the package object and never reaches the finder. Measured on this tree before
     these tests were written: naive -> PASSED (false green), evict-only ->
     PASSED (false green), evict + delattr -> ImportError (correct red).
 
-    ``gflow_cli.cli_video`` is deliberately NOT evicted: it holds no reference to
+    ``supra.cli_video`` is deliberately NOT evicted: it holds no reference to
     either module (the import is inside ``_run_chain``), and evicting it would
     swap out the very ``video`` group and patch targets the test drives.
 
@@ -668,19 +664,19 @@ def _break_chain_dependency(monkeypatch: pytest.MonkeyPatch, dep: str) -> None:
     string-target patch may import its module, and importing one under a blocked
     dependency would fail the test for the wrong reason.
     """
-    import gflow_cli
+    import supra
 
-    for name in ("gflow_cli.chain", "gflow_cli.media"):
+    for name in ("supra.chain", "supra.media"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     for attr in ("chain", "media"):
-        monkeypatch.delattr(gflow_cli, attr, raising=False)
+        monkeypatch.delattr(supra, attr, raising=False)
     monkeypatch.setitem(sys.modules, dep, None)
 
 
 def _assert_names_the_chain_extra(text: str) -> None:
     """The remediation must name the extra and its required packages."""
     flat = _plain(text)
-    assert "gflow-cli[chain]" in flat, f"remediation must name the extra: {flat!r}"
+    assert "supra[chain]" in flat, f"remediation must name the extra: {flat!r}"
     assert re.search(r"\bav\b", flat, re.IGNORECASE), f"remediation must name av: {flat!r}"
     assert "pillow" in flat.lower(), f"remediation must name pillow: {flat!r}"
 
@@ -703,7 +699,7 @@ def test_chain_dry_run_without_chain_extra_exits_20_and_launches_nothing(
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video.FlowApiClient") as mock_client,
+        patch("supra.cli_video.FlowApiClient") as mock_client,
     ):
         _break_chain_dependency(monkeypatch, dep)
         result = runner.invoke(video, ["chain", str(manifest), "--dry-run"])
@@ -735,8 +731,8 @@ def test_chain_without_chain_extra_aborts_before_the_confirmation_prompt(
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video.click.confirm") as mock_confirm,
-        patch("gflow_cli.cli_video.FlowApiClient") as mock_client,
+        patch("supra.cli_video.click.confirm") as mock_confirm,
+        patch("supra.cli_video.FlowApiClient") as mock_client,
     ):
         _break_chain_dependency(monkeypatch, dep)
         result = runner.invoke(video, ["chain", str(manifest)], input="y\n")
@@ -770,7 +766,7 @@ def test_chain_dependency_guard_runs_before_the_manifest_is_read(
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video.FlowApiClient") as mock_client,
+        patch("supra.cli_video.FlowApiClient") as mock_client,
     ):
         _break_chain_dependency(monkeypatch, dep)
         result = runner.invoke(video, ["chain", str(missing), "--dry-run"])
@@ -795,7 +791,7 @@ def test_chain_dependency_failure_json_is_typed_and_not_retryable(
         p_resolve,
         p_provider,
         p_rec,
-        patch("gflow_cli.cli_video.FlowApiClient"),
+        patch("supra.cli_video.FlowApiClient"),
     ):
         _break_chain_dependency(monkeypatch, "PIL")
         result = runner.invoke(video, ["chain", str(manifest), "--dry-run", "--json"])
@@ -804,7 +800,7 @@ def test_chain_dependency_failure_json_is_typed_and_not_retryable(
     payload = json.loads(result.output)
     assert payload["status"] == "fail"
     error = payload["error"]
-    assert error["type"] == "https://gflow-cli.dev/errors/frame-extraction"
+    assert error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/frame-extraction"
     assert error["class"] == "FrameExtractionError"
     assert error["exit_code"] == 20
     assert error["retryable"] is False
@@ -812,7 +808,7 @@ def test_chain_dependency_failure_json_is_typed_and_not_retryable(
 
 
 def test_media_imports_av_at_module_level(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``av`` must fail where ``PIL`` fails — at ``import gflow_cli.media``.
+    """``av`` must fail where ``PIL`` fails — at ``import supra.media``.
 
     While ``import av`` sits inside ``_decode_frame``, a missing ``av`` survives
     every pre-flight gate and only surfaces between links — that is, after the
@@ -822,11 +818,11 @@ def test_media_imports_av_at_module_level(monkeypatch: pytest.MonkeyPatch) -> No
     """
     _break_chain_dependency(monkeypatch, "av")
     with pytest.raises(ImportError):
-        importlib.import_module("gflow_cli.media")
+        importlib.import_module("supra.media")
 
 
 def test_chain_extra_declares_pillow_alongside_av() -> None:
-    """``gflow-cli[chain]`` must install everything ``media.py`` imports.
+    """``supra[chain]`` must install everything ``media.py`` imports.
 
     The extra shipped ``av`` alone while media.py imported ``PIL``
     unconditionally, so the documented install command produced a CLI that could
@@ -839,7 +835,7 @@ def test_chain_extra_declares_pillow_alongside_av() -> None:
     assert "av" in requirements, f"the chain extra must keep av: {extra}"
     assert "numpy" not in requirements
     assert "pillow" in requirements, (
-        "media.py imports PIL at module level, so `gflow-cli[chain]` must install "
+        "media.py imports PIL at module level, so `supra[chain]` must install "
         f"pillow; the extra declares only {sorted(requirements)} (#813)"
     )
     operators = {spec.operator for spec in requirements["pillow"].specifier}

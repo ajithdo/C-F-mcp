@@ -4,7 +4,7 @@ Usage:
     uv run python scripts/smoke_image.py [--prompt "..."] [--profile NAME] \\
         [--model narwhal] [--aspect 9:16] [-n 1]
 
-Pre-reqs: `gflow auth login` must have been run for the profile in question.
+Pre-reqs: `supra auth login` must have been run for the profile in question.
 The script burns ~1 image credit per result (so `-n 4` burns ~4 credits).
 
 Mirrors `scripts/smoke_e2e.py`, but for the synchronous image-generation
@@ -22,12 +22,12 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
-from gflow_cli import auth as auth_mod
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.config import get_settings
-from gflow_cli.paths import image_output_path
-from gflow_cli._cli_helpers import client_visibility
+from supra import auth as auth_mod
+from supra.api.client import FlowApiClient
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.config import get_settings
+from supra.paths import image_output_path
+from supra._cli_helpers import client_visibility
 
 console = Console()
 
@@ -78,7 +78,7 @@ async def main() -> int:
     if not pdir.exists():
         console.print(
             f"[red]No session for profile '{escape(profile_name)}'.[/red] "
-            f"Run [bold]gflow auth login[/bold] first."
+            f"Run [bold]supra auth login[/bold] first."
         )
         return 2
 
@@ -87,7 +87,7 @@ async def main() -> int:
         f"(model={args.model}, aspect={args.aspect}, count={args.count})"
     )
     async with FlowApiClient(profile_dir=pdir, visibility=client_visibility(settings)) as client:
-        project = await client.create_project(title="gflow-cli smoke image")
+        project = await client.create_project(title="supra smoke image")
         console.print(f"  Project: [dim]{escape(project.project_id)}[/dim]")
 
         req = GenerateImageRequest(

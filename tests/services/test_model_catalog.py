@@ -12,19 +12,19 @@ from typing import Any
 
 import pytest
 
-from gflow_cli import profile_store, winsec
-from gflow_cli.api import flow_wire
-from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
-from gflow_cli.api.model_catalog import (
+from supra import profile_store, winsec
+from supra.api import flow_wire
+from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
+from supra.api.model_catalog import (
     CatalogSnapshot,
     CatalogSource,
     FamilySnapshot,
     parse_htrjv_families,
 )
-from gflow_cli.api.video import VideoModel
-from gflow_cli.config import Settings, get_settings
-from gflow_cli.errors import RateLimitError, SecurityError
-from gflow_cli.services import model_catalog as svc
+from supra.api.video import VideoModel
+from supra.config import Settings, get_settings
+from supra.errors import RateLimitError, SecurityError
+from supra.services import model_catalog as svc
 
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "flow_htrjv_model_families.json"
 _T0 = datetime(2026, 12, 3, 21, 0, 0, tzinfo=UTC)
@@ -418,4 +418,4 @@ def test_local_lookup_never_calls_wire_and_reads_fresh_snapshot(
     assert svc.retires_on_local(
         VideoModel.VEO_3_1_FAST, profile_dir=pdir, now=_T0 + timedelta(hours=25)
     ) == date(2026, 12, 7)
-    assert os.environ.get("GFLOW_CLI_WIRE_READS") == "0"
+    assert os.environ.get("SUPRA_CLI_WIRE_READS") == "0"

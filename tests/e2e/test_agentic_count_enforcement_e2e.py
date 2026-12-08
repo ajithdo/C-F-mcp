@@ -2,12 +2,12 @@
 panel has a STICKY "Image generation default" count that can silently
 override the requested count if left mismatched. Runs real image generation, zero credits (free
 — image generation costs 0 Flow credits, only video does). Skipped by
-default; opt in with ``GFLOW_CLI_E2E_PROFILE=<agentic profile>`` and
+default; opt in with ``SUPRA_CLI_E2E_PROFILE=<agentic profile>`` and
 ``-m e2e_image``.
 
 Setup: deliberately drive the count to a MISMATCHED value via raw Playwright
 (mirroring the manual verification done during PR #325 / its rework), then
-request a DIFFERENT count through the real ``gflow`` agentic generation path
+request a DIFFERENT count through the real ``supra`` agentic generation path
 and assert exactly that count comes back — this is the actual bug class
 issue #313 reported (mocks can't represent Flow's own persisted UI state, so
 only a real browser against real Flow can catch a regression here).
@@ -22,11 +22,11 @@ import pytest
 import structlog
 from playwright.async_api import Error as PlaywrightError
 
-from gflow_cli.api import routes
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.api.transports._common import raise_if_migrated
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api import routes
+from supra.api.client import FlowApiClient
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.api.transports._common import raise_if_migrated
+from supra.api.transports.ui_automation_video import (
     COMPOSER_AGENT_TOGGLE_SELECTOR,
     VideoGenerationMixin,
 )
@@ -34,7 +34,7 @@ from tests.e2e.conftest import skip_on_migrated_host
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_image]
 
-_E2E_PROFILE_ENV = "GFLOW_CLI_E2E_PROFILE"
+_E2E_PROFILE_ENV = "SUPRA_CLI_E2E_PROFILE"
 
 _TUNE_BUTTON_SELECTOR = "button:has(i.google-symbols:text-is('tune'))"
 
@@ -177,24 +177,24 @@ async def test_requested_count_overrides_mismatched_sticky_default(
     """LIVE: a project's Agent settings count is deliberately left mismatched;
     requesting ``count`` images must still return exactly ``count``, with the
     agentic driver bound and no MediaAttributionError."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / f"e2e_count_{count}.db"))
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / f"e2e_count_{count}.db"))
     # Force the agentic composer deterministically regardless of the
-    # server-side A/B cohort flap (GFLOW_CLI_FORCE_AGENT_UI is deprecated —
+    # server-side A/B cohort flap (SUPRA_CLI_FORCE_AGENT_UI is deprecated —
     # use the current UI-mode setting).
-    monkeypatch.setenv("GFLOW_CLI_UI_MODE", "agentic")
+    monkeypatch.setenv("SUPRA_CLI_UI_MODE", "agentic")
     reset_settings()
 
     name = os.environ.get(_E2E_PROFILE_ENV, "").strip()
     if not name:
         pytest.skip(f"set {_E2E_PROFILE_ENV} to a logged-in agentic profile, run with -m e2e_image")
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
+    from supra.auth import profile_dir as _resolve_profile_dir
 
     profile = _resolve_profile_dir(name)
     if not profile.exists():
-        pytest.skip(f"profile not found: {profile} — run `gflow auth login --profile {name}`")
+        pytest.skip(f"profile not found: {profile} — run `supra auth login --profile {name}`")
 
     # Always mismatched: pick any label different from the requested count.
     wrong_count = (count % 4) + 1
@@ -206,7 +206,7 @@ async def test_requested_count_overrides_mismatched_sticky_default(
     )
 
     async with FlowApiClient(profile_dir=profile, out_dir=tmp_path) as client:
-        project = await client.create_project(title=f"gflow-cli e2e count-{count}")
+        project = await client.create_project(title=f"supra e2e count-{count}")
         await _set_mismatched_sticky_count(
             client, project_id=project.project_id, wrong_count=wrong_count
         )

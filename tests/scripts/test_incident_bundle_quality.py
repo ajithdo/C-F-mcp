@@ -32,7 +32,7 @@ def _ui_failure_bundle(root: Path, *, extra: dict[str, object] | None = None) ->
     b = root / "ui-bundle"
     b.mkdir()
     manifest = {
-        "schema": "gflow-incident-v1",
+        "schema": "supra-incident-v1",
         "incident_id": "corr-abc123",
         "cli_version": "0.44.0",
         "python_version": "3.13.7",
@@ -41,7 +41,7 @@ def _ui_failure_bundle(root: Path, *, extra: dict[str, object] | None = None) ->
         "transport": "ui_automation",
         "error": {
             "class": "FlowAppError",
-            "problem_type": "https://gflow-cli.dev/errors/flow-app",
+            "problem_type": "https://ajithdo.github.io/C-F-mcp/errors/flow-app",
             "exit_code": 31,
             "retryable": True,
             "route": "/fx/tools/flow",
@@ -101,7 +101,7 @@ def _waf_bundle(root: Path) -> Path:
         b,
         "manifest.json",
         {
-            "schema": "gflow-incident-v1",
+            "schema": "supra-incident-v1",
             "incident_id": "corr-waf42",
             "cli_version": "0.44.0",
             "python_version": "3.13.7",
@@ -110,7 +110,7 @@ def _waf_bundle(root: Path) -> Path:
             "transport": "ui_automation",
             "error": {
                 "class": "WafRejectionError",
-                "problem_type": "https://gflow-cli.dev/errors/waf-rejection",
+                "problem_type": "https://ajithdo.github.io/C-F-mcp/errors/waf-rejection",
                 "exit_code": 10,
                 "retryable": True,
                 "route": "/v1/projects/{id}/flowMedia:batchGenerateImages",
@@ -165,7 +165,7 @@ def _contention_bundle(root: Path) -> Path:
         b,
         "manifest.json",
         {
-            "schema": "gflow-incident-v1",
+            "schema": "supra-incident-v1",
             "incident_id": "corr-lock99",
             "cli_version": "0.44.0",
             "python_version": "3.13.7",

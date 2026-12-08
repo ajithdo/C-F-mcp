@@ -12,10 +12,10 @@ from typing import Any
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports._mc_upload_consent import VIDEO_CONSENT_KEY
-from gflow_cli.auth import upload_terms
-from gflow_cli.errors import (
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports._mc_upload_consent import VIDEO_CONSENT_KEY
+from supra.auth import upload_terms
+from supra.errors import (
     AuthExpiredError,
     ConfigurationError,
     ProfileLockedError,
@@ -120,7 +120,7 @@ async def test_it_opens_the_profile_headed_whatever_the_setting(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Scenario 14: headless persistence is unmeasured, so the visibility is explicit."""
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_VISIBILITY", "headless")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_VISIBILITY", "headless")
     await _accept(monkeypatch, _Page())
     assert _Client.opened == [
         {"profile_dir": Path("profile_dir"), "visibility": BrowserVisibility.HEADED}

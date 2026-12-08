@@ -1,10 +1,10 @@
-site_name: gflow-cli
+site_name: supra
 site_description: >-
   MCP server and CLI for Google Flow: generate Veo 3.1 and Omni video and
   Nano Banana images from Claude, Cursor, Codex or the terminal.
-site_url: https://ffroliva.github.io/gflow-cli/docs/
-repo_url: https://github.com/ffroliva/gflow-cli
-repo_name: ffroliva/gflow-cli
+site_url: https://ajithdo.github.io/C-F-mcp/docs/
+repo_url: https://github.com/ajithdo/C-F-mcp
+repo_name: ajithdo/C-F-mcp
 copyright: >-
   Not affiliated with Google · MIT-licensed · your credits, your account, your risk.
 docs_dir: docs
@@ -61,7 +61,7 @@ markdown_extensions:
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
 nav:
-  - Home ↗: https://ffroliva.github.io/gflow-cli/
+  - Home ↗: https://ajithdo.github.io/C-F-mcp/
   - Getting started:
       - Introduction: index.md
       - Onboarding: onboarding.md
@@ -105,6 +105,6 @@ plugins:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/ffroliva/gflow-cli
+      link: https://github.com/ajithdo/C-F-mcp
     - icon: fontawesome/brands/youtube
       link: https://www.youtube.com/shorts/SyJb2jfLMrw

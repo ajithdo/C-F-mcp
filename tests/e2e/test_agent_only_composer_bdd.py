@@ -1,14 +1,14 @@
-"""E2E for #799: gflow drives Flow's agent-only composer (text-to-image, text-to-video).
+"""E2E for #799: supra drives Flow's agent-only composer (text-to-image, text-to-video).
 
 Binds ``tests/features/agent_only_composer_live.feature`` — see ``docs/E2E_TESTING.md``
 § BDD-bound e2e. Needs a profile whose project is served the agent-only composer::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
         uv run pytest -m e2e_image tests/e2e/test_agent_only_composer_bdd.py -v
-    GFLOW_CLI_E2E_RUN_VIDEO=1 ... -m e2e_video ...    # one 4 s clip, ~7 credits measured
+    SUPRA_CLI_E2E_RUN_VIDEO=1 ... -m e2e_video ...    # one 4 s clip, ~7 credits measured
 
 Every scenario skips when the project renders the classic composer — that account is covered
-by ``test_migrated_host_e2e.py``. The CLI scenarios run the real ``gflow`` in a subprocess;
+by ``test_migrated_host_e2e.py``. The CLI scenarios run the real ``supra`` in a subprocess;
 the MCP scenario calls the tool with ``wait=True`` so the queued worker path runs too.
 """
 
@@ -26,14 +26,14 @@ from typing import Any
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.mcp import tools as mcp_tools
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.mcp import tools as mcp_tools
 from tests.e2e._redacted_env import RedactedEnv
 
 scenarios("../features/agent_only_composer_live.feature")
 
-_PROJECT_ENV = "GFLOW_CLI_E2E_PROJECT"
+_PROJECT_ENV = "SUPRA_CLI_E2E_PROJECT"
 _PROMPT = "a small blue paper boat on a calm pond, soft morning light"
 
 
@@ -42,15 +42,15 @@ def world() -> dict[str, Any]:
     return {}
 
 
-def _gflow(args: list[str], env: RedactedEnv, timeout: int) -> subprocess.CompletedProcess[str]:
+def _supra(args: list[str], env: RedactedEnv, timeout: int) -> subprocess.CompletedProcess[str]:
     # `e2e_env` fixture already restores the real profile home (#745).
     return subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         check=False,
         timeout=timeout,
-        env=env | {"GFLOW_CLI_LOG_FORMAT": "json", "GFLOW_CLI_LOG_LEVEL": "INFO"},
+        env=env | {"SUPRA_CLI_LOG_FORMAT": "json", "SUPRA_CLI_LOG_LEVEL": "INFO"},
     )
 
 
@@ -107,10 +107,10 @@ def _agent_only_project(world: dict[str, Any], e2e_profile_dir: Path) -> None:
 # ---------------------------------------------------------------------------- when
 
 
-@when("`gflow image t2i` runs with aspect 3:4 and count 2")
+@when("`supra image t2i` runs with aspect 3:4 and count 2")
 def _cli_t2i(world: dict[str, Any], e2e_env: RedactedEnv, tmp_path: Path) -> None:
     out = tmp_path / "out"
-    world["proc"] = _gflow(
+    world["proc"] = _supra(
         [
             "image",
             "t2i",
@@ -130,31 +130,31 @@ def _cli_t2i(world: dict[str, Any], e2e_env: RedactedEnv, tmp_path: Path) -> Non
     )
 
 
-@when("the MCP tool gflow_generate_image runs with aspect 1:1 and count 1")
+@when("the MCP tool supra_generate_image runs with aspect 1:1 and count 1")
 def _mcp_t2i(world: dict[str, Any]) -> None:
     world["mcp"] = asyncio.run(
-        mcp_tools.gflow_generate_image(
+        mcp_tools.supra_generate_image(
             prompt=_PROMPT,
             aspect="1:1",
             count=1,
-            profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
             project=world["project"],
             wait=True,
         )
     )
 
 
-@when("the MCP tool gflow_generate_video runs t2v for 4 seconds at 9:16")
+@when("the MCP tool supra_generate_video runs t2v for 4 seconds at 9:16")
 def _mcp_t2v(world: dict[str, Any]) -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend credits on the agent-only t2v e2e")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend credits on the agent-only t2v e2e")
     world["mcp"] = asyncio.run(
-        mcp_tools.gflow_generate_video(
+        mcp_tools.supra_generate_video(
             prompt=_PROMPT,
             mode="t2v",
             aspect="9:16",
             duration=4,
-            profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
             project=world["project"],
             wait=True,
         )
@@ -169,12 +169,12 @@ def _mcp_video_completed(world: dict[str, Any]) -> None:
     assert len(files) == 1 and files[0].read_bytes()[4:8] == b"ftyp", files
 
 
-@when("`gflow video t2v` runs for 4 seconds at 9:16")
+@when("`supra video t2v` runs for 4 seconds at 9:16")
 def _cli_t2v(world: dict[str, Any], e2e_env: RedactedEnv, tmp_path: Path) -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend credits on the agent-only t2v e2e")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend credits on the agent-only t2v e2e")
     out = tmp_path / "out"
-    world["proc"] = _gflow(
+    world["proc"] = _supra(
         [
             "video",
             "t2v",

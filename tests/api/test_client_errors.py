@@ -6,20 +6,20 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.client import (
+from supra.api.client import (
     FlowApiClient,
     _extract_provider_error_message,
     _raise_for_non_retryable,
     _unwrap_trpc,
 )
-from gflow_cli.config import Settings
-from gflow_cli.errors import (
+from supra.config import Settings
+from supra.errors import (
     AuthExpiredError,
     ContentPolicyError,
     RateLimitError,
     WireFormatError,
 )
-from gflow_cli.redaction import redact_sensitive_text
+from supra.redaction import redact_sensitive_text
 
 
 def test_extract_provider_error_message_shapes() -> None:
@@ -121,7 +121,7 @@ def test_raise_for_non_retryable_wire_format() -> None:
 
 # --- #875: a retired labs tRPC route must not blame the payload or the prompt ---
 
-#: The body Flow actually returned, captured 2026-09-20 on `gflow character list`
+#: The body Flow actually returned, captured 2026-09-20 on `supra character list`
 #: (profile denon82, healthy session) — HTTP 404 on `projectInitialData`, exit 7.
 _RETIRED_BODY = (
     '{"error": {"json": {"message": "Flow RPCs have been deprecated and disabled. '
@@ -148,7 +148,7 @@ def test_retired_labs_rpc_does_not_tell_the_user_to_simplify_a_prompt() -> None:
     assert "character list" in hint
     assert "has not ported this read" not in hint
     assert "no working path today" not in hint
-    assert "GFLOW_CLI_FLOW_HOST" not in hint
+    assert "SUPRA_CLI_FLOW_HOST" not in hint
 
 
 def test_retired_labs_rpc_is_detected_by_body_not_by_route_or_host() -> None:
@@ -176,8 +176,8 @@ def test_an_ordinary_4xx_keeps_the_class_default_remediation() -> None:
 
 def test_retired_labs_rpc_reports_charged_no_and_next_action_none() -> None:
     """A retired route did nothing, and nothing a caller does revives it."""
-    from gflow_cli.errors import is_retryable
-    from gflow_cli.json_output import error_payload
+    from supra.errors import is_retryable
+    from supra.json_output import error_payload
 
     resp = MagicMock(status=404)
 

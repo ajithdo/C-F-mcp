@@ -1,8 +1,8 @@
 """Capture Flow DOM attributes across locales to identify stable selectors.
 
 Environment:
-  GFLOW_CLI_E2E_PROFILE: authenticated Chrome-strategy profile name.
-  GFLOW_CLI_LOCALES: optional comma-separated BCP 47 tags; defaults to
+  SUPRA_CLI_E2E_PROFILE: authenticated Chrome-strategy profile name.
+  SUPRA_CLI_LOCALES: optional comma-separated BCP 47 tags; defaults to
     ``en-US,pt-BR,es-ES``.
 
 Run:
@@ -22,14 +22,14 @@ from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from playwright.async_api import async_playwright
 
-from gflow_cli.auth import profile_dir as resolve_auth_profile_dir
-from gflow_cli.browser_manager import channel_for_profile
-from gflow_cli.profile_lease import ProfileLease
+from supra.auth import profile_dir as resolve_auth_profile_dir
+from supra.browser_manager import channel_for_profile
+from supra.profile_lease import ProfileLease
 
 DEFAULT_LOCALES = ("en-US", "pt-BR", "es-ES")
 FLOW_URL = "https://labs.google/fx/tools/flow"
-LOCALES_ENV = "GFLOW_CLI_LOCALES"
-PROFILE_ENV = "GFLOW_CLI_E2E_PROFILE"
+LOCALES_ENV = "SUPRA_CLI_LOCALES"
+PROFILE_ENV = "SUPRA_CLI_E2E_PROFILE"
 OUTPUT_PATH = Path("tmp/locale_discovery.json")
 
 ElementMeta = dict[str, str | None]
@@ -39,7 +39,7 @@ Summary = dict[str, list[str]]
 
 
 def _parse_locales(raw: str | None) -> list[str]:
-    """Parse ``GFLOW_CLI_LOCALES`` while keeping a useful default."""
+    """Parse ``SUPRA_CLI_LOCALES`` while keeping a useful default."""
     if raw is None or not raw.strip():
         return list(DEFAULT_LOCALES)
     locales = [part.strip() for part in raw.split(",") if part.strip()]
@@ -61,7 +61,7 @@ def _resolve_profile_dir(
     profile_name = environ.get(PROFILE_ENV, "").strip()
     if not profile_name:
         raise SystemExit(
-            f"{PROFILE_ENV} is required. Run `gflow auth login --browser chrome "
+            f"{PROFILE_ENV} is required. Run `supra auth login --browser chrome "
             "--profile <name>` first, then set "
             f"`{PROFILE_ENV}=<name>` and re-run this script."
         )
@@ -70,7 +70,7 @@ def _resolve_profile_dir(
     if not candidate.exists():
         raise SystemExit(
             f"Profile directory not found: {candidate}. "
-            f"Run `gflow auth login --browser chrome --profile {profile_name}` "
+            f"Run `supra auth login --browser chrome --profile {profile_name}` "
             "to create it."
         )
     return candidate

@@ -2,8 +2,8 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.transports.agent_only_composer import gate_quoted_credits
-from gflow_cli.flow_selectors.registry import SELECTORS
+from supra.api.transports.agent_only_composer import gate_quoted_credits
+from supra.flow_selectors.registry import SELECTORS
 
 
 def test_credit_quote_is_not_registered_on_the_always_loaded_editor_surface() -> None:
@@ -20,7 +20,7 @@ def test_agent_gate_quote_is_strict_and_unambiguous() -> None:
 
 @pytest.mark.asyncio
 async def test_agent_gate_waits_for_a_stable_complete_title() -> None:
-    from gflow_cli.api.transports.agent_only_composer import AgentOnlyComposer, _Run
+    from supra.api.transports.agent_only_composer import AgentOnlyComposer, _Run
 
     class Title:
         def __init__(self, page):
@@ -66,8 +66,8 @@ async def test_agent_gate_cap_refuses_an_over_limit_quote_even_when_reject_fails
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.transports.agent_only_composer import AgentOnlyComposer, _Run
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.api.transports.agent_only_composer import AgentOnlyComposer, _Run
+    from supra.errors import CreditCapExceededError
 
     composer = AgentOnlyComposer()
     reject = AsyncMock(return_value=False)
@@ -118,8 +118,8 @@ async def test_agent_gate_waits_until_settle_before_refusing_missing_quote(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.transports import agent_only_composer as agent
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.api.transports import agent_only_composer as agent
+    from supra.errors import CreditCapExceededError
 
     composer = agent.AgentOnlyComposer()
     run = agent._Run("video", 60, 1e20, 0, 1, 0, max_credits=10, gate_seen_at=100)
@@ -143,8 +143,8 @@ async def test_migrated_submit_refuses_a_missing_or_changed_second_quote(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.transports import _mc_settings_pane, migrated_composer
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.api.transports import _mc_settings_pane, migrated_composer
+    from supra.errors import CreditCapExceededError
 
     read = AsyncMock(return_value=fresh)
     monkeypatch.setattr(_mc_settings_pane, "_read_credit_quote", read)
@@ -159,7 +159,7 @@ async def test_migrated_submit_refuses_a_missing_or_changed_second_quote(
 async def test_unset_cap_skips_the_quote_read(monkeypatch: pytest.MonkeyPatch) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.transports import _mc_settings_pane, migrated_composer
+    from supra.api.transports import _mc_settings_pane, migrated_composer
 
     read = AsyncMock(side_effect=AssertionError("an unset cap should not read a quote"))
     monkeypatch.setattr(_mc_settings_pane, "_read_credit_quote", read)
@@ -173,9 +173,9 @@ async def test_migrated_video_reads_quote_again_after_settings_before_submit(
 ) -> None:
     from unittest.mock import AsyncMock, MagicMock
 
-    from gflow_cli.api.transports import _mc_settings_pane, migrated_composer
-    from gflow_cli.api.transports.batchexecute import STATUS_DONE, GenerationRecord
-    from gflow_cli.api.video import GenerateVideoRequest
+    from supra.api.transports import _mc_settings_pane, migrated_composer
+    from supra.api.transports.batchexecute import STATUS_DONE, GenerationRecord
+    from supra.api.video import GenerateVideoRequest
 
     read = AsyncMock(side_effect=[8, 8])
     monkeypatch.setattr(_mc_settings_pane, "_read_credit_quote", read)
@@ -228,9 +228,9 @@ async def test_agent_video_cap_requires_confirmation_when_user_disabled_it(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.transports import agent_only_composer as agent
-    from gflow_cli.api.video import GenerateVideoRequest
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.api.transports import agent_only_composer as agent
+    from supra.api.video import GenerateVideoRequest
+    from supra.errors import CreditCapExceededError
 
     monkeypatch.setattr(agent, "_confirm_setting", lambda: "never")
     apply = AsyncMock()
@@ -255,8 +255,8 @@ async def test_agent_video_cap_forces_confirm_always(
 ) -> None:
     from unittest.mock import AsyncMock, MagicMock
 
-    from gflow_cli.api.transports import agent_only_composer as agent
-    from gflow_cli.api.video import GenerateVideoRequest
+    from supra.api.transports import agent_only_composer as agent
+    from supra.api.video import GenerateVideoRequest
 
     monkeypatch.setattr(agent, "_confirm_setting", lambda: current)
     apply = AsyncMock(return_value=MagicMock())
@@ -285,9 +285,9 @@ async def test_agent_video_cap_restores_confirm_setting_on_error(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.transports import agent_only_composer as agent
-    from gflow_cli.api.video import GenerateVideoRequest
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.api.transports import agent_only_composer as agent
+    from supra.api.video import GenerateVideoRequest
+    from supra.errors import CreditCapExceededError
 
     monkeypatch.setattr(agent, "_confirm_setting", lambda: "account")
     snapshot = agent.DefaultsSnapshot("video", 0, 0, "model", confirm_value="2")
@@ -319,7 +319,7 @@ async def test_agent_defaults_restore_original_confirm_value(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.transports import agent_only_composer as agent
+    from supra.api.transports import agent_only_composer as agent
 
     class Radio:
         async def count(self) -> int:
@@ -350,8 +350,8 @@ async def test_agent_video_with_media_but_no_approved_gate_is_maybe_charged(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.transports import agent_only_composer as agent
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.api.transports import agent_only_composer as agent
+    from supra.errors import CreditCapExceededError
 
     composer = agent.AgentOnlyComposer()
     monkeypatch.setattr(agent, "_video_uuids", lambda _state: ["orphan-media"])
@@ -375,8 +375,8 @@ async def test_agent_video_with_pending_clip_but_no_approved_gate_stops_immediat
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.transports import agent_only_composer as agent
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.api.transports import agent_only_composer as agent
+    from supra.errors import CreditCapExceededError
 
     composer = agent.AgentOnlyComposer()
     monkeypatch.setattr(agent, "_video_uuids", lambda _state: [])
@@ -400,7 +400,7 @@ async def test_agent_video_failure_after_the_quote_keeps_the_quote_1761(
     """A failure after the gate quoted the run still reports that quote (#1761)."""
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.transports import agent_only_composer as agent
+    from supra.api.transports import agent_only_composer as agent
 
     composer = agent.AgentOnlyComposer()
     monkeypatch.setattr(composer, "_open_chat", AsyncMock())

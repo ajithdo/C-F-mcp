@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.json_output import exit_code_for
-from gflow_cli.services.incident_reader import read_manifest
+from supra.errors import ConfigurationError
+from supra.json_output import exit_code_for
+from supra.services.incident_reader import read_manifest
 
 
 def _bundle(
@@ -32,7 +32,7 @@ def _bundle(
 
 
 def _manifest(incident_id: str) -> dict[str, object]:
-    return {"schema": "gflow-incident-v1", "incident_id": incident_id}
+    return {"schema": "supra-incident-v1", "incident_id": incident_id}
 
 
 def _link(link: Path, target: Path) -> None:
@@ -110,13 +110,13 @@ def test_no_bundle_names_the_capture_setting(tmp_path: Path) -> None:
     with pytest.raises(ConfigurationError) as caught:
         read_manifest(tmp_path)
 
-    assert "GFLOW_CLI_INCIDENT_CAPTURE" in caught.value.detail
+    assert "SUPRA_CLI_INCIDENT_CAPTURE" in caught.value.detail
     assert str(tmp_path) not in str(caught.value)
     assert exit_code_for(caught.value) == 11
 
 
 def test_no_incidents_folder_names_the_capture_setting(tmp_path: Path) -> None:
-    with pytest.raises(ConfigurationError, match="GFLOW_CLI_INCIDENT_CAPTURE"):
+    with pytest.raises(ConfigurationError, match="SUPRA_CLI_INCIDENT_CAPTURE"):
         read_manifest(tmp_path)
     assert not (tmp_path / "incidents").exists()  # a read-only command creates nothing
 
@@ -124,7 +124,7 @@ def test_no_incidents_folder_names_the_capture_setting(tmp_path: Path) -> None:
 def test_an_unknown_named_incident_names_the_capture_setting(tmp_path: Path) -> None:
     _bundle(tmp_path, "20261205T090000Z-other-abc123", manifest=_manifest("other"))
 
-    with pytest.raises(ConfigurationError, match="GFLOW_CLI_INCIDENT_CAPTURE"):
+    with pytest.raises(ConfigurationError, match="SUPRA_CLI_INCIDENT_CAPTURE"):
         read_manifest(tmp_path, "missing")
 
 
@@ -199,6 +199,6 @@ def test_a_non_ascii_incident_id_is_refused_before_any_read(
     ],
 )
 def test_every_incident_id_the_recorder_mints_is_still_safe(incident_id: str) -> None:
-    from gflow_cli.diagnostics import _SAFE_INCIDENT_ID_RE  # pyright: ignore[reportPrivateUsage]
+    from supra.diagnostics import _SAFE_INCIDENT_ID_RE  # pyright: ignore[reportPrivateUsage]
 
     assert _SAFE_INCIDENT_ID_RE.fullmatch(incident_id)

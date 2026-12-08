@@ -1,8 +1,8 @@
 [
   {
     "id": "host-001",
-    "question": "A free `gflow image t2i` fails after about five seconds with RecaptchaError, exit 1, retryable false. The session was verified minutes ago. What is the cause and what do you check?",
-    "context": "gflow-cli 0.68.0 or earlier — on later builds the same cause surfaces as exit 36 FlowHostMigratedError (#673). Video generation on the same profile has been working.",
+    "question": "A free `supra image t2i` fails after about five seconds with RecaptchaError, exit 1, retryable false. The session was verified minutes ago. What is the cause and what do you check?",
+    "context": "supra 0.68.0 or earlier — on later builds the same cause surfaces as exit 36 FlowHostMigratedError (#673). Video generation on the same profile has been working.",
     "expected": {
       "must_include": [
         "flow.google.com",
@@ -34,7 +34,7 @@
     "context": "Nothing exists yet. The id must be captured for use in later scripted commands.",
     "expected": {
       "must_include": [
-        "gflow project create"
+        "supra project create"
       ],
       "must_not_include": [
         "placeholder",

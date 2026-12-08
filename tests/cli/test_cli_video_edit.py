@@ -1,4 +1,4 @@
-"""CLI tests for `gflow video edit`."""
+"""CLI tests for `supra video edit`."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from unittest.mock import patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.api.video import VideoResult, VideoStarted, VideoStatus
-from gflow_cli.cli import main
+from supra.api.dto import ProjectInfo
+from supra.api.video import VideoResult, VideoStarted, VideoStatus
+from supra.cli import main
 
 _PID = "11111111-1111-1111-1111-111111111111"
 _MID = "22222222-2222-2222-2222-222222222222"
@@ -52,9 +52,9 @@ def test_video_edit_rejects_missing_source_file(tmp_path: Path) -> None:
 
 def test_video_edit_uuid_requires_project_when_uncatalogued(tmp_path: Path) -> None:
     with (
-        patch("gflow_cli.cli_video_edit._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video_extend.default_project", return_value=None),
-        patch("gflow_cli.cli_video_extend.lookup_project_in_catalog", return_value=None),
+        patch("supra.cli_video_edit._resolve_profile", return_value="default"),
+        patch("supra.cli_video_extend.default_project", return_value=None),
+        patch("supra.cli_video_extend.lookup_project_in_catalog", return_value=None),
     ):
         res = CliRunner().invoke(main, ["video", "edit", _MID, "add snow", "--json"])
     assert res.exit_code == 11, res.output
@@ -100,17 +100,17 @@ def test_video_edit_json_and_out_file_and_no_max_credits(tmp_path: Path, monkeyp
                 quoted_credits=9,
             )
 
-    monkeypatch.setenv("GFLOW_CLI_MAX_CREDITS", "5")
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / "gflow.db"))
-    from gflow_cli.config import reset_settings
+    monkeypatch.setenv("SUPRA_CLI_MAX_CREDITS", "5")
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / "supra.db"))
+    from supra.config import reset_settings
 
     reset_settings()
     try:
         with (
-            patch("gflow_cli.cli_video_edit._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video_edit._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video_edit.resolve_extend_project", return_value=_PID),
-            patch("gflow_cli.cli_video_edit.FlowApiClient", _FakeClient),
+            patch("supra.cli_video_edit._resolve_profile", return_value="default"),
+            patch("supra.cli_video_edit._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video_edit.resolve_extend_project", return_value=_PID),
+            patch("supra.cli_video_edit.FlowApiClient", _FakeClient),
         ):
             res = CliRunner().invoke(
                 main,
@@ -174,17 +174,17 @@ class _RecordingClient:
 
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[type[_RecordingClient]]:
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / "gflow.db"))
-    monkeypatch.delenv("GFLOW_CLI_PROJECT", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / "supra.db"))
+    monkeypatch.delenv("SUPRA_CLI_PROJECT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
     _RecordingClient.created = []
     _RecordingClient.edits = []
-    monkeypatch.setattr("gflow_cli.cli_video_edit._resolve_profile", lambda _p: "default")
-    monkeypatch.setattr("gflow_cli.cli_video_edit._make_provider_dir", lambda _p: tmp_path)
-    monkeypatch.setattr("gflow_cli.cli_video_edit.FlowApiClient", _RecordingClient)
+    monkeypatch.setattr("supra.cli_video_edit._resolve_profile", lambda _p: "default")
+    monkeypatch.setattr("supra.cli_video_edit._make_provider_dir", lambda _p: tmp_path)
+    monkeypatch.setattr("supra.cli_video_edit.FlowApiClient", _RecordingClient)
     yield _RecordingClient
     reset_settings()
 
@@ -206,11 +206,11 @@ def test_unsupported_local_video_is_exit_11_before_any_project(
 def test_labs_host_is_exit_36_before_any_project(
     tmp_path: Path, client: type[_RecordingClient], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     clip = tmp_path / "in.mp4"
     clip.write_bytes(_MP4_BYTES)
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "labs.google")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "labs.google")
     reset_settings()
     res = CliRunner().invoke(main, ["video", "edit", str(clip), "glow", "--json"])
     assert res.exit_code == 36, res.output
@@ -220,12 +220,12 @@ def test_labs_host_is_exit_36_before_any_project(
 def test_the_default_project_pin_is_honoured(
     tmp_path: Path, client: type[_RecordingClient], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     pinned = "99999999-9999-9999-9999-999999999999"
     clip = tmp_path / "in.mp4"
     clip.write_bytes(_MP4_BYTES)
-    monkeypatch.setenv("GFLOW_CLI_PROJECT", pinned)
+    monkeypatch.setenv("SUPRA_CLI_PROJECT", pinned)
     reset_settings()
     res = CliRunner().invoke(main, ["video", "edit", str(clip), "glow", "--json"])
     assert res.exit_code == 0, res.output
@@ -282,5 +282,5 @@ def test_a_video_clip_in_r2v_ref_is_a_usage_error_naming_video_edit(
         main, ["video", verb, "glow", "--ref", str(clip), "--ref", str(ref), "--project", _PID]
     )
     assert res.exit_code == 2, res.output
-    assert 'gflow video edit <clip> "<prompt>" --ref <image>' in res.output
+    assert 'supra video edit <clip> "<prompt>" --ref <image>' in res.output
     assert client.created == []

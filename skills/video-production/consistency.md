@@ -37,10 +37,10 @@ The two reference mechanisms are not interchangeable. This is the distinction pe
 ### Building one
 
 ```bash
-gflow character create --project <id> --name <Name> \
+supra character create --project <id> --name <Name> \
   --face-prompt "<unchangeable features, plain background>" \
   --body-prompt "<wardrobe, plain, no print>" \
-  --voice <preset>            # gflow character voices — lists presets with samples
+  --voice <preset>            # supra character voices — lists presets with samples
 ```
 
 The face prompt generates the first reference image. The body prompt is wrapped into a front/side/back triptych seeded by that face, so one generation yields all three angles on-model.
@@ -65,7 +65,7 @@ every prompt.
 - **Pin garments as plain, no print [CALIBRATED].** "A band t-shirt" rendered a misspelled logo on every clip of a six-clip scene. Whatever carries text invents text.
 - **No age words [CONSTRAINT].** One age phrasing failed eight generations running; a relational noun passed immediately, same references, same scene. Minors are refused outright — cast young roles as adults.
 - **One face-bearing reference per generation [CONSTRAINT].** Two entities, or an entity plus a portrait image, returns HTTP 400 surfaced as a wire-format error whose remediation text ("simplify the prompt") is misleading. This matches the documented single-subject reference design.
-- **Voice rides on the entity**, not on prose. Voice consistency across clips comes from the character, and presets are listed by `gflow character voices`.
+- **Voice rides on the entity**, not on prose. Voice consistency across clips comes from the character, and presets are listed by `supra character voices`.
 
 ### Two people in one scene
 
@@ -87,13 +87,13 @@ It is fixable.
 
 ```bash
 # 1. the anchor angle — geometry only, no people, from text
-gflow image t2i "<room, furniture left to right, light source, materials>" \
+supra image t2i "<room, furniture left to right, light source, materials>" \
   --aspect 16:9 --project <id> --out-file plate_wide.png            # free
 
 # 2. every other angle, chained off the anchor — never a second t2i
-gflow image i2i "<same room, reverse angle from the door>" \
+supra image i2i "<same room, reverse angle from the door>" \
   --ref <ANCHOR_UUID> --aspect 16:9 --project <id> --out-file plate_reverse.png
-gflow image i2i "<same room, close angle on the bench>" \
+supra image i2i "<same room, close angle on the bench>" \
   --ref <ANCHOR_UUID> --aspect 16:9 --project <id> --out-file plate_bench.png
 ```
 

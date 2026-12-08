@@ -141,7 +141,7 @@ async def main() -> None:
     ap.add_argument("--click", default=None, help="CSS selector to click (mode 2)")
     ap.add_argument("--settle", type=float, default=8.0)
     ap.add_argument("--rename-project", default=None, help="mode 3: project id to rename")
-    ap.add_argument("--rename-to", default="gflow-spike-864-renamed")
+    ap.add_argument("--rename-to", default="supra-spike-864-renamed")
     args = ap.parse_args()
     if args.rename_project:
         await _rename(args)

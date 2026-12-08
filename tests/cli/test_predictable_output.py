@@ -1,10 +1,10 @@
 """Tests for explicit predictable output flag (--output / -o) on generation commands.
 
 Covers:
-- `gflow image t2i` with single asset (--output res.png) and multi asset (--count 2)
-- `gflow image i2i` with --output res.png
-- `gflow video t2v` with --output clip.mp4
-- `gflow video i2v` with --output clip.mp4
+- `supra image t2i` with single asset (--output res.png) and multi asset (--count 2)
+- `supra image i2i` with --output res.png
+- `supra video t2v` with --output clip.mp4
+- `supra video i2v` with --output clip.mp4
 - Auto-creation of nested parent directories
 """
 
@@ -18,8 +18,8 @@ import pytest
 from click.testing import CliRunner
 from rich.console import Console
 
-from gflow_cli.api.dto import GeneratedImage, ProjectInfo
-from gflow_cli.api.video import VideoResult, VideoStatus
+from supra.api.dto import GeneratedImage, ProjectInfo
+from supra.api.video import VideoResult, VideoStatus
 
 
 @pytest.fixture
@@ -58,16 +58,16 @@ class TestPredictableOutputFlag:
         client.download_image = AsyncMock(side_effect=_mock_download_image)
 
         with (
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
             patch(
-                "gflow_cli.cli_image._resolve_project",
+                "supra.cli_image._resolve_project",
                 AsyncMock(return_value=(ProjectInfo(project_id="proj-123", title="t"), False)),
             ),
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image.OperationRecorder"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image.OperationRecorder"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             res = runner.invoke(
                 main,
@@ -99,16 +99,16 @@ class TestPredictableOutputFlag:
         client.download_image = AsyncMock(side_effect=_mock_download_image)
 
         with (
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
             patch(
-                "gflow_cli.cli_image._resolve_project",
+                "supra.cli_image._resolve_project",
                 AsyncMock(return_value=(ProjectInfo(project_id="proj-123", title="t"), False)),
             ),
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image.OperationRecorder"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image.OperationRecorder"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             res = runner.invoke(
                 main,
@@ -139,17 +139,17 @@ class TestPredictableOutputFlag:
         client.download_image = AsyncMock(side_effect=_mock_download_image)
 
         with (
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
             patch(
-                "gflow_cli.cli_image._resolve_project",
+                "supra.cli_image._resolve_project",
                 AsyncMock(return_value=(ProjectInfo(project_id="proj-123", title="t"), False)),
             ),
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image.OperationRecorder"),
-            patch("gflow_cli.cli_image.console", Console(file=(out := io.StringIO()), width=200)),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image.OperationRecorder"),
+            patch("supra.cli_image.console", Console(file=(out := io.StringIO()), width=200)),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             res = runner.invoke(
                 main,
@@ -180,16 +180,16 @@ class TestPredictableOutputFlag:
         client.download_image = AsyncMock(side_effect=_mock_download_image)
 
         with (
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
             patch(
-                "gflow_cli.cli_image._resolve_project",
+                "supra.cli_image._resolve_project",
                 AsyncMock(return_value=(ProjectInfo(project_id="proj-123", title="t"), False)),
             ),
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image.OperationRecorder"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image.OperationRecorder"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             res = runner.invoke(
                 main,
@@ -219,16 +219,16 @@ class TestPredictableOutputFlag:
         client.download_image = AsyncMock(side_effect=_mock_download_image)
 
         with (
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
             patch(
-                "gflow_cli.cli_image._resolve_project",
+                "supra.cli_image._resolve_project",
                 AsyncMock(return_value=(ProjectInfo(project_id="proj-123", title="t"), False)),
             ),
-            patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_image.OperationRecorder"),
+            patch("supra.cli_image.FlowApiClient", return_value=client),
+            patch("supra.cli_image.OperationRecorder"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             res = runner.invoke(
                 main,
@@ -266,12 +266,12 @@ class TestPredictableOutputFlag:
         client.generate_video = AsyncMock(side_effect=_mock_generate_video)
 
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_video.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_video.OperationRecorder"),
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_video.FlowApiClient", return_value=client),
+            patch("supra.cli_video.OperationRecorder"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             res = runner.invoke(
                 main,
@@ -304,12 +304,12 @@ class TestPredictableOutputFlag:
         client.generate_video = AsyncMock(side_effect=_mock_generate_video)
 
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path / "prof"),
-            patch("gflow_cli.cli_video.FlowApiClient", return_value=client),
-            patch("gflow_cli.cli_video.OperationRecorder"),
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path / "prof"),
+            patch("supra.cli_video.FlowApiClient", return_value=client),
+            patch("supra.cli_video.OperationRecorder"),
         ):
-            from gflow_cli.cli import main
+            from supra.cli import main
 
             res = runner.invoke(
                 main,
@@ -329,8 +329,8 @@ class TestPredictableOutputFlag:
             assert target_file.read_bytes() == b"video_data_2"
 
     def test_relocate_video_output_multi_count(self, tmp_path: Path) -> None:
-        from gflow_cli.api.video import VideoResult, VideoStatus
-        from gflow_cli.paths import relocate_video_output
+        from supra.api.video import VideoResult, VideoStatus
+        from supra.paths import relocate_video_output
 
         v1_temp = tmp_path / "temp_1.mp4"
         v2_temp = tmp_path / "temp_2.mp4"
@@ -362,8 +362,8 @@ class TestPredictableOutputFlag:
         import errno
         import os
 
-        from gflow_cli.api.video import VideoResult, VideoStatus
-        from gflow_cli.paths import relocate_video_output
+        from supra.api.video import VideoResult, VideoStatus
+        from supra.paths import relocate_video_output
 
         def cross_device(src: object, dst: object, *a: object, **k: object) -> None:
             raise OSError(errno.EXDEV, "Invalid cross-device link")

@@ -3,10 +3,10 @@ design spec §5). Complements tests/test_profile_lease.py's in-process suite.
 
 D1's own report flags why in-process tests cannot prove this: the
 process-local registry (a plain dict keyed by canonical path, in
-gflow_cli.profile_lease._registry) lives in ONE interpreter. A second real
+supra.profile_lease._registry) lives in ONE interpreter. A second real
 OS process never sees it -- only the kernel advisory lock (msvcrt on
 Windows, fcntl on POSIX) can reject it. So this file launches two REAL
-subprocesses sharing GFLOW_CLI_HOME and the same profile_dir argument (both
+subprocesses sharing SUPRA_CLI_HOME and the same profile_dir argument (both
 canonicalize to the same lock file under locks_dir()) and observes their
 process exit codes.
 
@@ -32,7 +32,7 @@ import sys
 import time
 from pathlib import Path
 
-from gflow_cli.errors import EXIT_CODE_MAP, ProfileLockedError
+from supra.errors import EXIT_CODE_MAP, ProfileLockedError
 
 _READY_TIMEOUT = 30.0  # Windows CI is slow; bounded, not sleep-and-hope.
 _EXIT_TIMEOUT = 30.0
@@ -56,7 +56,7 @@ import sys
 import time
 from pathlib import Path
 
-from gflow_cli.profile_lease import ProfileLease
+from supra.profile_lease import ProfileLease
 
 profile_dir = Path(sys.argv[1])
 ready_marker = Path(sys.argv[2])
@@ -85,8 +85,8 @@ _CONTENDER_SCRIPT = """\
 import sys
 from pathlib import Path
 
-from gflow_cli.errors import EXIT_CODE_MAP
-from gflow_cli.profile_lease import ProfileLease
+from supra.errors import EXIT_CODE_MAP
+from supra.profile_lease import ProfileLease
 
 profile_dir = Path(sys.argv[1])
 lease = ProfileLease(profile_dir)
@@ -118,10 +118,10 @@ def _write_script(tmp_path: Path, name: str, content: str) -> Path:
 
 def _subprocess_env(home: Path) -> dict[str, str]:
     """Both processes must resolve the SAME canonical lock file, so
-    GFLOW_CLI_HOME is pinned explicitly here rather than relying on whatever
+    SUPRA_CLI_HOME is pinned explicitly here rather than relying on whatever
     the parent test process's own environment happens to resolve to."""
     env = dict(os.environ)
-    env["GFLOW_CLI_HOME"] = str(home)
+    env["SUPRA_CLI_HOME"] = str(home)
     return env
 
 
@@ -169,7 +169,7 @@ def test_holder_wins_and_second_process_fails_fast(tmp_path: Path) -> None:
     the in-process registry, which a second real process never shares)
     rejects the second opener."""
     profile_dir = tmp_path / "profile"
-    env = _subprocess_env(tmp_path / "gflow_home")
+    env = _subprocess_env(tmp_path / "supra_home")
     holder, ready_marker, stop_marker = _launch_holder(tmp_path, profile_dir, env)
     try:
         _wait_for(ready_marker, timeout=_READY_TIMEOUT)
@@ -203,7 +203,7 @@ def test_process_exit_releases_kernel_lock(tmp_path: Path) -> None:
     release_does_not_unlink_lock_file was never even reached) does not block
     reacquisition."""
     profile_dir = tmp_path / "profile"
-    env = _subprocess_env(tmp_path / "gflow_home")
+    env = _subprocess_env(tmp_path / "supra_home")
     holder, ready_marker, _stop_marker = _launch_holder(tmp_path, profile_dir, env)
     try:
         _wait_for(ready_marker, timeout=_READY_TIMEOUT)

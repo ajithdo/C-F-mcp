@@ -7,7 +7,7 @@ with the auth or image step modules (proven by
 
 Mocking strategy (zero credits, zero network): mirror the proven Click-runner
 approach in ``tests/cli/test_cli_video_chain.py``. The orchestrator
-``gflow_cli.chain.run_chain`` is patched (it is the seam every link generation
+``supra.chain.run_chain`` is patched (it is the seam every link generation
 flows through), ``FlowApiClient`` is replaced with an async-context-manager
 double, and ``ChainLinkRecorder.open`` returns a ``MagicMock`` so no SQLite
 recorder or browser is ever touched. We assert *observable* outcomes — exit
@@ -27,9 +27,9 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.cli_video import video
-from gflow_cli.errors import ChainPartialError, WireFormatError
+from supra import config
+from supra.cli_video import video
+from supra.errors import ChainPartialError, WireFormatError
 
 scenarios("video_chain.feature")
 
@@ -69,8 +69,8 @@ def chain_state() -> dict[str, Any]:
 def _patch_chain_profile_resolution(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Bypass profile resolution + provider-dir checks so the command reaches
     the patched ``run_chain`` instead of bailing during profile discovery."""
-    monkeypatch.setattr("gflow_cli.cli_video._resolve_profile", lambda profile: "default")
-    monkeypatch.setattr("gflow_cli.cli_video._make_provider_dir", lambda name: tmp_path)
+    monkeypatch.setattr("supra.cli_video._resolve_profile", lambda profile: "default")
+    monkeypatch.setattr("supra.cli_video._make_provider_dir", lambda name: tmp_path)
 
 
 @pytest.fixture(autouse=True)
@@ -88,7 +88,7 @@ def _fake_async_client() -> MagicMock:
 
 
 def _fake_link_result(index: int, tmp_path: Path) -> Any:
-    from gflow_cli.chain import ChainLinkResult
+    from supra.chain import ChainLinkResult
 
     clip = tmp_path / f"link{index}.mp4"
     clip.touch()
@@ -146,8 +146,8 @@ def _mock_chain_aborts(
         raise error
 
     mock_run = AsyncMock(side_effect=_boom)
-    monkeypatch.setattr("gflow_cli.chain.run_chain", mock_run)
-    monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", lambda **_kw: _fake_async_client())
+    monkeypatch.setattr("supra.chain.run_chain", mock_run)
+    monkeypatch.setattr("supra.cli_video.FlowApiClient", lambda **_kw: _fake_async_client())
     chain_state["run_chain"] = mock_run
 
 
@@ -165,9 +165,7 @@ def _recorder_completed(
 ) -> None:
     recorder = MagicMock(name="ChainLinkRecorder")
     recorder.completed_links.return_value = [_done_link(tmp_path, i) for i in range(n)]
-    monkeypatch.setattr(
-        "gflow_cli.data.chain_repo.ChainLinkRecorder.open", lambda *_a, **_kw: recorder
-    )
+    monkeypatch.setattr("supra.data.chain_repo.ChainLinkRecorder.open", lambda *_a, **_kw: recorder)
     chain_state["recorder"] = recorder
     chain_state["completed"] = n
 
@@ -185,9 +183,7 @@ def _recorder_completed_no_seed(
     for link in completed:
         link.seed_frame_path = None  # extraction never completed
     recorder.completed_links.return_value = completed
-    monkeypatch.setattr(
-        "gflow_cli.data.chain_repo.ChainLinkRecorder.open", lambda *_a, **_kw: recorder
-    )
+    monkeypatch.setattr("supra.data.chain_repo.ChainLinkRecorder.open", lambda *_a, **_kw: recorder)
     chain_state["recorder"] = recorder
     chain_state["completed"] = n
 
@@ -199,8 +195,8 @@ def _mock_chain_completes(
     remaining = chain_state["link_count"] - chain_state["completed"]
     results = [_fake_link_result(i, tmp_path) for i in range(remaining)]
     mock_run = AsyncMock(return_value=results)
-    monkeypatch.setattr("gflow_cli.chain.run_chain", mock_run)
-    monkeypatch.setattr("gflow_cli.cli_video.FlowApiClient", lambda **_kw: _fake_async_client())
+    monkeypatch.setattr("supra.chain.run_chain", mock_run)
+    monkeypatch.setattr("supra.cli_video.FlowApiClient", lambda **_kw: _fake_async_client())
     chain_state["run_chain"] = mock_run
 
 
@@ -229,7 +225,7 @@ def _run_chain_dry_run(
     tripwire ``run_chain`` that fails the test if awaited, then assert it was
     never called (proving zero generation work)."""
     mock_run = AsyncMock(side_effect=AssertionError("run_chain must not run on --dry-run"))
-    monkeypatch.setattr("gflow_cli.chain.run_chain", mock_run)
+    monkeypatch.setattr("supra.chain.run_chain", mock_run)
     chain_state["run_chain"] = mock_run
     cli_result_holder["result"] = runner.invoke(
         video, ["chain", str(chain_state["manifest"]), "--dry-run"]
@@ -244,7 +240,7 @@ def _resume_chain_dry_run(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     mock_run = AsyncMock(side_effect=AssertionError("run_chain must not run on --dry-run"))
-    monkeypatch.setattr("gflow_cli.chain.run_chain", mock_run)
+    monkeypatch.setattr("supra.chain.run_chain", mock_run)
     chain_state["run_chain"] = mock_run
     cli_result_holder["result"] = runner.invoke(
         video,

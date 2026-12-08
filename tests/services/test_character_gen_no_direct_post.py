@@ -36,11 +36,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-import gflow_cli.api._flow_characters as client_mod
-from gflow_cli.api.character import CharacterImageRequest
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.services.character_create import character_create
+import supra.api._flow_characters as client_mod
+from supra.api.character import CharacterImageRequest
+from supra.api.client import FlowApiClient
+from supra.api.dto import GeneratedImage
+from supra.services.character_create import character_create
 
 # ---------------------------------------------------------------------------
 # Load the LIVE character-gen fixture (same one the api-layer test uses)

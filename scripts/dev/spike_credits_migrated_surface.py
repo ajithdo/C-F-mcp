@@ -1,4 +1,4 @@
-r"""Can gflow read per-model credit prices and the credit balance on flow.google.com? ($0)
+r"""Can supra read per-model credit prices and the credit balance on flow.google.com? ($0)
 
 QUESTION. The spend-cap workstream (community-feedback-uplift WS2) wants to refuse a paid
 run whose cost exceeds a cap. On labs, `trpc/flow.projectInitialData` carries both the
@@ -48,7 +48,7 @@ hit was `cPZSdc`, a promotional banner. Two blind spots were then named, not spu
   (b) the cost line lives in the settings pane, which run 1 never opened.
 
 V2 ADDENDUM (written before run 2):
-  * `--open-settings`: click gflow's own READY_ANCHOR `.settings-trigger-button`, read the
+  * `--open-settings`: click supra's own READY_ANCHOR `.settings-trigger-button`, read the
     visible `.cdk-overlay-pane` text, record responses fired while it is open, close with two
     Escapes (PANE_CLOSE_ESCAPES). Opening a pane is free; nothing is selected or submitted.
   * batchexecute bodies >= 1 KB are saved to the gitignored capture, and each is searched for
@@ -86,7 +86,7 @@ from _spike_common import (  # noqa: E402, isort: skip
     resolve_profile_dir,
     step,
 )
-from gflow_cli.api.transports.migrated_composer import COMPOSER  # noqa: E402
+from supra.api.transports.migrated_composer import COMPOSER  # noqa: E402
 
 MIGRATED_ROOT = "https://flow.google.com/"
 _WATCHED = ("flow.google.com", "labs.google", "aisandbox-pa.googleapis.com")

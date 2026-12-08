@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.errors import BatchIntegrityError, BatchPartialError, ConfigurationError
-from gflow_cli.image_batch import (
+from supra.api.dto import GeneratedImage
+from supra.errors import BatchIntegrityError, BatchPartialError, ConfigurationError
+from supra.image_batch import (
     MAX_BATCH_PROMPTS,
     BatchPromptItem,
     parse_json_manifest,
@@ -45,7 +45,7 @@ class FakeRecorder:
         idx = len(self.generated)
         self.generated.append(kwargs)
         if self.fail_index is not None and idx == self.fail_index:
-            from gflow_cli.errors import DataStoreError
+            from supra.errors import DataStoreError
 
             raise DataStoreError(detail="boom", route="test")
 
@@ -56,7 +56,7 @@ class FakeRecorder:
         self, *, profile_name: str, images: Sequence[GeneratedImage]
     ) -> None:
         """Mirrors ``OperationRecorder.verify_media_attribution`` (issue #283)."""
-        from gflow_cli.errors import MediaAttributionError
+        from supra.errors import MediaAttributionError
 
         already_recorded = [
             img.media_name
@@ -264,8 +264,8 @@ def _make_batch_factory(
     ``fail_on_idx``: if set, the BatchSubmissionResult at that index will have
     status='fail'. This exercises the _download_results fail-row path.
     """
-    from gflow_cli.api.dto import BatchSubmissionResult, GeneratedImage
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+    from supra.api.dto import BatchSubmissionResult, GeneratedImage
+    from supra.api.transports.ui_automation import UiAutomationTransport
 
     fake_image = GeneratedImage(
         media_name="m1",
@@ -401,7 +401,7 @@ class TestRunManifestImageBatch:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Fewer saved files than images Flow returned is a delivery loss."""
-        from gflow_cli import image_batch
+        from supra import image_batch
 
         real = image_batch._download_item_images  # pyright: ignore[reportPrivateUsage]
 
@@ -503,8 +503,8 @@ def _make_recorder_batch_factory(
     ``fail_download_on_idx``: if set, ``download_image`` raises on that row index
     to exercise the partial-results + recorder path.
     """
-    from gflow_cli.api.dto import BatchSubmissionResult, GeneratedImage
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+    from supra.api.dto import BatchSubmissionResult, GeneratedImage
+    from supra.api.transports.ui_automation import UiAutomationTransport
 
     fake_image = GeneratedImage(
         media_name="m1",
@@ -588,7 +588,7 @@ class TestRunManifestImageBatchRecorder:
             assert rec["operation_kind"] == "t2i"
             assert rec["input_media_ids"] == []
             assert rec["project"].project_id == "flow-project-batch"
-            assert rec["project"].title == "gflow-cli image batch"
+            assert rec["project"].title == "supra image batch"
 
     @pytest.mark.asyncio
     async def test_run_manifest_image_batch_records_partial_results_before_re_raise(
@@ -609,8 +609,8 @@ class TestRunManifestImageBatchRecorder:
         # which is NOT caught as BatchPartialError — that path is only for transport failures.
         # For this test, we simulate a transport-level BatchPartialError.
 
-        from gflow_cli.api.dto import BatchSubmissionResult, GeneratedImage
-        from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+        from supra.api.dto import BatchSubmissionResult, GeneratedImage
+        from supra.api.transports.ui_automation import UiAutomationTransport
 
         fake_image = GeneratedImage(
             media_name="m1",
@@ -692,7 +692,7 @@ class TestRunManifestImageBatchAttributionGuard:
         self, tmp_path: Path
     ) -> None:
         """continue_on_error=False: the guard must still abort the whole batch."""
-        from gflow_cli.errors import MediaAttributionError
+        from supra.errors import MediaAttributionError
 
         recorder = FakeRecorder()
         recorder.recorded_media_ids = {"m1"}
@@ -781,7 +781,7 @@ class TestRunManifestImageBatchAttributionGuard:
         DataIntegrityError on the persistence write must surface as
         MediaAttributionError, not a silent warning — and still abort the
         whole batch when continue_on_error is False."""
-        from gflow_cli.errors import DataIntegrityError, MediaAttributionError
+        from supra.errors import DataIntegrityError, MediaAttributionError
 
         class _RaisingRecorder(FakeRecorder):
             def record_generated_images(self, **kwargs: object) -> None:
@@ -817,7 +817,7 @@ class TestRunManifestImageBatchAttributionGuard:
     ) -> None:
         """Same Layer-3 collision escalation as above, but continue_on_error=True
         (Fix #281/#282 review): must NOT propagate — becomes a 'fail' outcome."""
-        from gflow_cli.errors import DataIntegrityError
+        from supra.errors import DataIntegrityError
 
         class _RaisingRecorder(FakeRecorder):
             def record_generated_images(self, **kwargs: object) -> None:
@@ -863,8 +863,8 @@ class TestRunManifestImageBatchContinueOnErrorMultiRow:
         """Like ``_make_recorder_batch_factory`` but each row's image gets a
         UNIQUE ``media_name`` (``f"m{idx}"``) instead of sharing one fake
         image — needed so only ONE row of a multi-row batch collides."""
-        from gflow_cli.api.dto import BatchSubmissionResult, GeneratedImage
-        from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+        from supra.api.dto import BatchSubmissionResult, GeneratedImage
+        from supra.api.transports.ui_automation import UiAutomationTransport
 
         class _FakeTransport(UiAutomationTransport):
             def __init__(self) -> None:
@@ -949,7 +949,7 @@ class TestRunManifestImageBatchContinueOnErrorMultiRow:
     async def test_middle_row_collision_still_aborts_when_continue_on_error_false(
         self, tmp_path: Path
     ) -> None:
-        from gflow_cli.errors import MediaAttributionError
+        from supra.errors import MediaAttributionError
 
         recorder = FakeRecorder()
         recorder.recorded_media_ids = {"m1"}

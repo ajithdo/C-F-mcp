@@ -1,4 +1,4 @@
-"""Subprocess-level smoke of the ``gflow mcp run`` stdio transport.
+"""Subprocess-level smoke of the ``supra mcp run`` stdio transport.
 
 The in-process client used elsewhere cannot catch stream-routing or
 registration bugs: a real MCP client (Claude Desktop, Cursor) reads JSON-RPC
@@ -39,7 +39,7 @@ _REQUESTS = [
 
 def test_mcp_run_serves_jsonrpc_on_stdout() -> None:
     proc = subprocess.Popen(
-        [sys.executable, "-m", "gflow_cli", "mcp", "run"],
+        [sys.executable, "-m", "supra", "mcp", "run"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

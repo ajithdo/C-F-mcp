@@ -56,7 +56,7 @@ if ($state) {
 }
 
 if (-not $Session) {
-    $Session = "gflow-cdp-spike"
+    $Session = "supra-cdp-spike"
 }
 
 if (-not $HarPath) {

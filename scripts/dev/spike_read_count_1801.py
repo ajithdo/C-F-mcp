@@ -1,13 +1,13 @@
-"""Count every request gflow and Flow's page make, per command (#1801).
+"""Count every request supra and Flow's page make, per command (#1801).
 
-Measures; ships nothing. Runs ``gflow`` commands in this process with three counters:
+Measures; ships nothing. Runs ``supra`` commands in this process with three counters:
 
-- ``gflow:httpx``: every ``httpx`` send (the direct wire in ``flow_wire``, the
+- ``supra:httpx``: every ``httpx`` send (the direct wire in ``flow_wire``, the
   ``direct_http`` gateway, any other direct HTTP).
-- ``gflow:apireq``: every Playwright ``APIRequestContext`` call (``page.request.*`` and
+- ``supra:apireq``: every Playwright ``APIRequestContext`` call (``page.request.*`` and
   ``context.request.*``). ``page.route`` and page listeners never see these.
-- ``page``: a ``request`` listener on every browser context gflow opens. It sees what the
-  page sends, including navigations gflow starts and in-page ``fetch`` it evaluates.
+- ``page``: a ``request`` listener on every browser context supra opens. It sees what the
+  page sends, including navigations supra starts and in-page ``fetch`` it evaluates.
 
 Keys are ``batchexecute:<rpcid>``, one per ``f.req`` frame as sent (a POST that carries
 the same rpc twice counts twice; the URL's ``rpcids`` are the fallback when the body does
@@ -19,7 +19,7 @@ passes only when every rpc it names is a measured read (or the free upload ``mas
 an aisandbox ``generate``/``upsample``/``batchAsync*`` call never passes; a request
 carrying ``--marker`` (put it in the prompt) never passes. Every sender is guarded:
 ``httpx`` (async and sync) and ``APIRequestContext`` raise before the send, the page
-aborts in a route. The page guard is re-registered on top of every route gflow installs,
+aborts in a route. The page guard is re-registered on top of every route supra installs,
 so a production handler that calls ``continue_()`` cannot pass a submit under it.
 Commands take their own ``ProfileLease``; this script launches no browser of its own.
 The patches cover ``playwright.async_api`` only, so the script refuses to run under the
@@ -58,8 +58,8 @@ from urllib.parse import unquote_plus, urlencode, urlsplit
 import httpx
 from playwright.async_api import APIRequestContext, Browser, BrowserContext, BrowserType, Page
 
-from gflow_cli import winsec
-from gflow_cli.api.transports._mc_common import _at, _frames, request_body, url_rpcids
+from supra import winsec
+from supra.api.transports._mc_common import _at, _frames, request_body, url_rpcids
 
 _OUT = Path(__file__).resolve().parent / "_spike_out"
 _JSONL = _OUT / "read_count_1801.jsonl"
@@ -181,9 +181,9 @@ def _guard_httpx(request: httpx.Request) -> None:
     """Count one httpx send; raise before it when the guard stops it."""
     url, body = str(request.url), _httpx_body(request)
     if _blocked(url, body):
-        _record("gflow:httpx", request.method, url, body, aborted=True)
+        _record("supra:httpx", request.method, url, body, aborted=True)
         raise SubmitBlockedError("spike guard: submit stopped before send")
-    _record("gflow:httpx", request.method, url, body)
+    _record("supra:httpx", request.method, url, body)
 
 
 def _wrap_sync_send(real: Any) -> Any:
@@ -209,9 +209,9 @@ def _wrap_apireq(real: Any, name: str) -> Any:
         body = _apireq_body(kw)
         method = kw.get("method", "GET") if name == "fetch" else name
         if _blocked(target, body):
-            _record("gflow:apireq", method, target, body, aborted=True)
+            _record("supra:apireq", method, target, body, aborted=True)
             raise SubmitBlockedError("spike guard: submit stopped before send")
-        _record("gflow:apireq", method, target, body)
+        _record("supra:apireq", method, target, body)
         return await real(self, url, *a, **kw)
 
     return call
@@ -384,7 +384,7 @@ def _split(argv: list[str]) -> list[list[str]]:
 def cmd_run(args: argparse.Namespace) -> int:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     har = str(Path(args.har).resolve()) if args.har else None
     _cfg.update(abort=args.abort_submits, marker=args.marker, har=har)
@@ -393,7 +393,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     seq = 0
     for _ in range(args.repeat):
-        for command in _split(args.gflow):
+        for command in _split(args.supra):
             seq += 1
             _cfg["seq"] = seq
             _cfg["har_context"] = None
@@ -424,19 +424,19 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def cmd_mcp_credits(args: argparse.Namespace) -> int:
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
     run_id = uuid.uuid4().hex[:8]
     for seq in range(1, args.repeat + 1):
         start, began = len(events), time.perf_counter()
         _cfg["apireq_calls_start"] = int(_cfg.get("apireq_calls", 0))
-        envelope = asyncio.run(tools.gflow_get_credits(profile=args.profile))
+        envelope = asyncio.run(tools.supra_get_credits(profile=args.profile))
         ok = isinstance(envelope, dict) and "error" not in envelope
         _emit(
             {
                 "run": run_id,
                 "seq": seq,
-                "label": "mcp gflow_get_credits",
+                "label": "mcp supra_get_credits",
                 "exit": 0 if ok else 1,
                 "ms": round((time.perf_counter() - began) * 1000),
                 **_summary(start),
@@ -469,7 +469,7 @@ def compare(from_har: Counter[str], page: Counter[str], worker: Counter[str]) ->
     """Every key whose HAR count differs from the page's, less service-worker requests,
     plus ``TOTAL`` if the totals differ. A HAR lists requests still open or failed at close
     (measured), so those are not subtracted. ``APIRequestContext`` calls are not in a HAR
-    (measured), so ``gflow:apireq`` is checked against Playwright's api log instead."""
+    (measured), so ``supra:apireq`` is checked against Playwright's api log instead."""
     sent = page.copy()
     sent.subtract(worker)
     bad = [k for k in sorted(set(from_har) | set(sent)) if from_har[k] != sent[k]]
@@ -491,7 +491,7 @@ def cmd_har_check(args: argparse.Namespace) -> int:
     page = Counter(record.get("har_counts", {}).get("page", {}))
     unfinished = Counter(record["counts"].get("page-unfinished", {}))
     failed = Counter(record["counts"].get("page-failed", {}))
-    apireq = Counter(record["counts"].get("gflow:apireq", {}))
+    apireq = Counter(record["counts"].get("supra:apireq", {}))
     worker = Counter(record.get("har_counts", {}).get("page-sw", {}))
     bad = compare(from_har, page, worker)
     print(f"run {record['run']} #{record['seq']} {record['label']}")
@@ -628,7 +628,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--abort-submits", action="store_true")
     run.add_argument("--marker")
     run.add_argument("--har", nargs="?", const=str(_HAR), help=f"default {_HAR}")
-    run.add_argument("gflow", nargs=argparse.REMAINDER)
+    run.add_argument("supra", nargs=argparse.REMAINDER)
     mcp = sub.add_parser("mcp-credits")
     mcp.add_argument("--profile", required=True)
     mcp.add_argument("--repeat", type=int, default=2)
@@ -642,14 +642,14 @@ def main(argv: list[str] | None = None) -> int:
         print("self-check: OK")
         return 0
     if args.cmd in ("run", "mcp-credits"):
-        os.environ["GFLOW_CLI_TELEMETRY"] = "0"  # a stopped submit is not a crash to report
-        from gflow_cli.config import BrowserEngine, get_settings
+        os.environ["SUPRA_CLI_TELEMETRY"] = "0"  # a stopped submit is not a crash to report
+        from supra.config import BrowserEngine, get_settings
 
         if get_settings().browser_engine != BrowserEngine.PLAYWRIGHT:
-            parser.error("the patches cover playwright only; unset GFLOW_CLI_BROWSER_ENGINE")
+            parser.error("the patches cover playwright only; unset SUPRA_CLI_BROWSER_ENGINE")
     if args.cmd == "run":
-        if args.gflow[:1] == ["--"]:
-            args.gflow = args.gflow[1:]
+        if args.supra[:1] == ["--"]:
+            args.supra = args.supra[1:]
         if args.abort_submits and not args.marker:
             parser.error("--abort-submits needs --marker, and the prompt must carry it")
         _install()

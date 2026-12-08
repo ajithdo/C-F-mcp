@@ -21,7 +21,7 @@ import pytest
 
 @pytest.fixture()
 def wip_src(monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Import gflow_cli from THIS checkout, not the installed venv copy."""
+    """Import supra from THIS checkout, not the installed venv copy."""
     src = Path(__file__).resolve().parents[1] / "src"
     monkeypatch.syspath_prepend(str(src))
     return src
@@ -29,7 +29,7 @@ def wip_src(monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.mark.asyncio()
 async def test_ensure_editor_dismisses_cookie_bar_before_ready_wait(wip_src):
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = MagicMock()
     page.url = "https://flow.google.com/project/p-1"
@@ -65,7 +65,7 @@ async def test_ensure_editor_dismisses_cookie_bar_before_ready_wait(wip_src):
 async def test_cookie_reject_button_dismisses_the_bar(wip_src):
     from playwright.async_api import async_playwright
 
-    from gflow_cli.api.transports.migrated_composer import (
+    from supra.api.transports.migrated_composer import (
         COOKIE_BAR,
         COOKIE_BAR_REJECT,
         MigratedComposer,
@@ -105,15 +105,15 @@ class _SelectorDriftImageTransport:
 
     async def generate_images(self, **_: Any) -> list[Any]:
         self.calls += 1
-        from gflow_cli.errors import UiSelectorDriftError
+        from supra.errors import UiSelectorDriftError
 
         raise UiSelectorDriftError(detail="migrated host: deterministic selector drift")
 
 
 async def test_client_does_not_retry_typed_selector_drift():
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.api.client import FlowApiClient
+    from supra.api.image import GenerateImageRequest
+    from supra.errors import UiSelectorDriftError
 
     transport = _SelectorDriftImageTransport()
     client = FlowApiClient.__new__(FlowApiClient)
@@ -133,8 +133,8 @@ async def test_client_does_not_retry_typed_selector_drift():
 async def test_pre_submit_gate_rejects_an_unexpected_pointer_blocker(wip_src):
     from playwright.async_api import async_playwright
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.errors import UiSelectorDriftError
 
     async with async_playwright() as playwright:
         try:
@@ -162,13 +162,13 @@ async def test_pre_submit_gate_rejects_an_unexpected_pointer_blocker(wip_src):
 
 
 def _plain_request():
-    from gflow_cli.api.image import GenerateImageRequest
+    from supra.api.image import GenerateImageRequest
 
     return GenerateImageRequest(prompt="a blue cup")
 
 
 def test_migrated_images_prefer_servable_request_from_bootstrap(wip_src):
-    from gflow_cli.api.transports.migrated_composer import migrated_images_prefer
+    from supra.api.transports.migrated_composer import migrated_images_prefer
 
     assert (
         migrated_images_prefer(
@@ -181,8 +181,8 @@ def test_migrated_images_prefer_servable_request_from_bootstrap(wip_src):
 
 
 def test_migrated_images_prefer_refuses_unported_forms(wip_src):
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports.migrated_composer import migrated_images_prefer
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports.migrated_composer import migrated_images_prefer
 
     base = "https://labs.google/fx/tools/flow?hl=en"
     assert (
@@ -206,7 +206,7 @@ def test_migrated_images_prefer_refuses_unported_forms(wip_src):
 
 
 def test_migrated_images_prefer_keeps_project_less_runs_on_labs(wip_src):
-    from gflow_cli.api.transports.migrated_composer import migrated_images_prefer
+    from supra.api.transports.migrated_composer import migrated_images_prefer
 
     # Pins the predicate's totality only. No production caller passes None:
     # `generate_image` creates the project BEFORE the transport routes, so a
@@ -224,7 +224,7 @@ def test_migrated_images_prefer_keeps_project_less_runs_on_labs(wip_src):
 
 
 def test_migrated_images_prefer_follows_the_served_editor(wip_src):
-    from gflow_cli.api.transports.migrated_composer import migrated_images_prefer
+    from supra.api.transports.migrated_composer import migrated_images_prefer
 
     # Already inside an editor the served host rules — assuming migrated here
     # would skip the mint a labs editor genuinely needs.
@@ -247,13 +247,13 @@ class _SelectorDriftImageTransport:
 
     async def generate_images(self, **_: Any) -> list[Any]:
         self.calls += 1
-        from gflow_cli.errors import UiSelectorDriftError
+        from supra.errors import UiSelectorDriftError
 
         raise UiSelectorDriftError(detail="migrated host: deterministic selector drift")
 
 
 def _drive_client(transport: Any):
-    from gflow_cli.api.client import FlowApiClient
+    from supra.api.client import FlowApiClient
 
     client = FlowApiClient.__new__(FlowApiClient)
     client.transport = transport  # type: ignore[assignment]
@@ -268,8 +268,8 @@ async def test_drive_never_mints_for_a_page_owning_transport():
     mint raises a misleading RecaptchaError instead of the transport's exit 36."""
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.api.image import GenerateImageRequest
+    from supra.errors import UiSelectorDriftError
 
     transport = _SelectorDriftImageTransport()
     client = _drive_client(transport)
@@ -289,7 +289,7 @@ async def test_drive_never_mints_for_a_page_owning_transport():
 async def test_drive_skips_mint_for_servable_request():
     from unittest.mock import AsyncMock
 
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     transport = _SelectorDriftImageTransport()
     client = _drive_client(transport)

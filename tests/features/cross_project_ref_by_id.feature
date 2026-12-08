@@ -1,7 +1,7 @@
 @e2e @e2e_image
 Feature: An image from another project is referenced by its media id
   Flow's media picker is scoped to one project, so the composer cannot select an image that
-  lives elsewhere, and gflow refused such a --ref with exit 36. Flow's own image request
+  lives elsewhere, and supra refused such a --ref with exit 36. Flow's own image request
   (ogiZ0b) names a reference by media id alone and accepts an id from another project of
   the same account, so one such reference goes over direct HTTP (#933).
 

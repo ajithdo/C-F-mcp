@@ -1,4 +1,4 @@
-"""Offline BDD coverage for ``gflow feedback`` and ``gflow_feedback`` (#1803)."""
+"""Offline BDD coverage for ``supra feedback`` and ``supra_feedback`` (#1803)."""
 
 from __future__ import annotations
 
@@ -21,14 +21,14 @@ import structlog
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli import diagnostics, telemetry
-from gflow_cli.cli import main
-from gflow_cli.config import Settings, reset_settings
-from gflow_cli.diagnostics import IncidentRecorder
-from gflow_cli.errors import UiSelectorDriftError
-from gflow_cli.mcp.feedback_tools import gflow_feedback
-from gflow_cli.services import incident_reader
-from gflow_cli.services.config_keys import is_gflow_key
+from supra import diagnostics, telemetry
+from supra.cli import main
+from supra.config import Settings, reset_settings
+from supra.diagnostics import IncidentRecorder
+from supra.errors import UiSelectorDriftError
+from supra.mcp.feedback_tools import supra_feedback
+from supra.services import incident_reader
+from supra.services.config_keys import is_supra_key
 
 scenarios("feedback.feature")
 
@@ -50,15 +50,15 @@ LEAK_PROBES = (*SECRETS, "alice", "bob", "Maria", "fox", "Users")
 
 @pytest.fixture
 def case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
-    """An empty gflow home with the gflow environment scrubbed."""
+    """An empty supra home with the supra environment scrubbed."""
     for name in list(os.environ):
-        if is_gflow_key(name):
+        if is_supra_key(name):
             monkeypatch.delenv(name)
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
-    monkeypatch.setenv("GFLOW_CLI_UPDATE_CHECK", "0")
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_UPDATE_CHECK", "0")
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
     reset_settings()
     # Tripwires record before raising: a best-effort ``except Exception`` could swallow the
     # raise, so every command and tool call below also asserts this list is empty.
@@ -104,7 +104,7 @@ def seeded_incident(case: dict[str, Any], command_line: str) -> None:
     _capture(case["home"], command_line)
 
 
-@given("an empty gflow home")
+@given("an empty supra home")
 def empty_home(case: dict[str, Any]) -> None:
     assert not (case["home"] / "incidents").exists()
 
@@ -178,15 +178,15 @@ def run_command(case: dict[str, Any], command: str) -> None:
     assert not case["blocked"]
 
 
-@when("an agent calls gflow_feedback with no arguments")
+@when("an agent calls supra_feedback with no arguments")
 def call_tool(case: dict[str, Any]) -> None:
-    case["tool"] = asyncio.run(gflow_feedback())
+    case["tool"] = asyncio.run(supra_feedback())
     assert not case["blocked"]
 
 
-@when(parsers.parse('an agent calls gflow_feedback with the incident id "{incident_id}"'))
+@when(parsers.parse('an agent calls supra_feedback with the incident id "{incident_id}"'))
 def call_tool_with_id(case: dict[str, Any], incident_id: str) -> None:
-    case["tool"] = asyncio.run(gflow_feedback(incident_id=incident_id))
+    case["tool"] = asyncio.run(supra_feedback(incident_id=incident_id))
     assert not case["blocked"]
 
 
@@ -214,13 +214,13 @@ def no_secrets(case: dict[str, Any]) -> None:
 def lists_fields(case: dict[str, Any]) -> None:
     output = case["result"].output
     for expected in (
-        "- gflow-cli: ",
+        "- supra: ",
         "- Python: ",
         "- OS: ",
         "`video t2v` with flags `--project`, `--json`",
         "UiSelectorDriftError",
         "exit code 23",
-        "https://gflow-cli.dev/errors/",
+        "https://ajithdo.github.io/C-F-mcp/errors/",
         "Flow host: flow",
     ):
         assert expected in output, expected
@@ -231,7 +231,7 @@ def lists_fields(case: dict[str, Any]) -> None:
 def ends_with_url(case: dict[str, Any]) -> None:
     last = case["result"].output.strip().splitlines()[-1]
     assert last.startswith(
-        "https://github.com/ffroliva/gflow-cli/issues/new?template=bug_report.yml&title="
+        "https://github.com/ajithdo/C-F-mcp/issues/new?template=bug_report.yml&title="
     )
 
 
@@ -268,11 +268,11 @@ def tool_shape(case: dict[str, Any]) -> None:
 
 @then("the tool has no parameter that files an issue")
 def tool_params() -> None:
-    assert list(inspect.signature(gflow_feedback).parameters) == ["incident_id"]
+    assert list(inspect.signature(supra_feedback).parameters) == ["incident_id"]
 
 
 @then("the tool returns a bad-parameter error")
 def tool_bad_param(case: dict[str, Any]) -> None:
     error = case["tool"]["error"]
-    assert error["type"] == "https://gflow-cli.dev/errors/bad-parameter"
+    assert error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/bad-parameter"
     assert error["status"] == 400

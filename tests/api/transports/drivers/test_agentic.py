@@ -14,14 +14,14 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from gflow_cli.api.image import AgentInstruction, Aspect, GenerateImageRequest, Model
-from gflow_cli.api.transports.drivers import agentic as agentic_mod
-from gflow_cli.api.transports.drivers.agentic import (
+from supra.api.image import AgentInstruction, Aspect, GenerateImageRequest, Model
+from supra.api.transports.drivers import agentic as agentic_mod
+from supra.api.transports.drivers.agentic import (
     _MEDIA_REDIRECT_BASE,
     AgenticFlowUiDriver,
     _extract_uuids,
 )
-from gflow_cli.errors import (
+from supra.errors import (
     ContentPolicyError,
     FlowAgentUiError,
     MediaAttributionError,
@@ -305,7 +305,7 @@ def _mock_settings_panel_page(
     ``page.evaluate`` is called for TWO distinct JS blobs (find-Save and
     find-panel-back-button) — distinguished by a unique marker string each
     one sets via ``setAttribute``, matching how the two real JS constants
-    differ (``data-gflow-save-target`` vs ``data-gflow-panel-back-target``).
+    differ (``data-supra-save-target`` vs ``data-supra-panel-back-target``).
     """
     tune_btn = MagicMock()
     tune_btn.count = AsyncMock(return_value=1 if tune_button_present else 0)
@@ -338,9 +338,9 @@ def _mock_settings_panel_page(
 
     def _locator(selector: str) -> MagicMock:
         result = MagicMock()
-        if "data-gflow-panel-back-target" in selector:
+        if "data-supra-panel-back-target" in selector:
             result.first = back_btn
-        elif "data-gflow-save-target" in selector:
+        elif "data-supra-save-target" in selector:
             result.first = save_btn
         elif "tune" in selector:
             result.first = tune_btn
@@ -349,9 +349,9 @@ def _mock_settings_panel_page(
         return result
 
     async def _evaluate(js: str) -> bool:
-        if "data-gflow-save-target" in js:
+        if "data-supra-save-target" in js:
             return save_button_found
-        if "data-gflow-panel-back-target" in js:
+        if "data-supra-panel-back-target" in js:
             return panel_back_button_found
         return False
 
@@ -371,11 +371,11 @@ async def test_enforce_count_opens_panel_clicks_and_saves() -> None:
     )
     with (
         patch(
-            "gflow_cli.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
+            "supra.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "gflow_cli.api.transports._ui_settings._count_tabs_locator",
+            "supra.api.transports._ui_settings._count_tabs_locator",
             return_value=tabs,
         ),
     ):
@@ -394,11 +394,11 @@ async def test_enforce_count_skips_click_and_save_when_already_correct() -> None
     )
     with (
         patch(
-            "gflow_cli.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
+            "supra.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "gflow_cli.api.transports._ui_settings._count_tabs_locator",
+            "supra.api.transports._ui_settings._count_tabs_locator",
             return_value=tabs,
         ),
     ):
@@ -417,11 +417,11 @@ async def test_enforce_count_does_not_reopen_already_open_panel() -> None:
     )
     with (
         patch(
-            "gflow_cli.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
+            "supra.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
             new=AsyncMock(return_value=True),
         ),
         patch(
-            "gflow_cli.api.transports._ui_settings._count_tabs_locator",
+            "supra.api.transports._ui_settings._count_tabs_locator",
             return_value=tabs,
         ),
     ):
@@ -435,11 +435,11 @@ async def test_enforce_count_closes_panel_on_target_not_found() -> None:
     page, tune_btn, target_tab, back_btn, tabs = _mock_settings_panel_page(tab_count=2)
     with (
         patch(
-            "gflow_cli.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
+            "supra.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "gflow_cli.api.transports._ui_settings._count_tabs_locator",
+            "supra.api.transports._ui_settings._count_tabs_locator",
             return_value=tabs,
         ),
     ):
@@ -455,11 +455,11 @@ async def test_enforce_count_closes_panel_when_click_never_converges() -> None:
     )
     with (
         patch(
-            "gflow_cli.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
+            "supra.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "gflow_cli.api.transports._ui_settings._count_tabs_locator",
+            "supra.api.transports._ui_settings._count_tabs_locator",
             return_value=tabs,
         ),
     ):
@@ -476,11 +476,11 @@ async def test_enforce_count_closes_panel_when_save_not_found() -> None:
     )
     with (
         patch(
-            "gflow_cli.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
+            "supra.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "gflow_cli.api.transports._ui_settings._count_tabs_locator",
+            "supra.api.transports._ui_settings._count_tabs_locator",
             return_value=tabs,
         ),
     ):
@@ -496,7 +496,7 @@ async def test_enforce_count_skips_gracefully_when_tune_button_absent() -> None:
         tune_button_present=False,
     )
     with patch(
-        "gflow_cli.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
+        "supra.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
         new=AsyncMock(return_value=False),
     ):
         await driver._enforce_image_count_via_settings_panel(page, 1)  # noqa: SLF001
@@ -511,11 +511,11 @@ async def test_enforce_count_swallows_exceptions_and_still_closes_panel() -> Non
     tabs.count = AsyncMock(side_effect=RuntimeError("boom"))
     with (
         patch(
-            "gflow_cli.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
+            "supra.api.transports.ui_automation.UiAutomationTransport._is_settings_panel_open",
             new=AsyncMock(return_value=False),
         ),
         patch(
-            "gflow_cli.api.transports._ui_settings._count_tabs_locator",
+            "supra.api.transports._ui_settings._count_tabs_locator",
             return_value=tabs,
         ),
     ):
@@ -553,7 +553,7 @@ async def test_close_agent_settings_panel_clicks_the_tagged_scoped_element() -> 
 
     def _locator(selector: str) -> MagicMock:
         result = MagicMock()
-        result.first = back_btn if "data-gflow-panel-back-target" in selector else MagicMock()
+        result.first = back_btn if "data-supra-panel-back-target" in selector else MagicMock()
         return result
 
     page.locator = MagicMock(side_effect=_locator)
@@ -785,7 +785,7 @@ def test_build_generated_images_requires_exact_count() -> None:
     raises for both too-few and too-many); a mismatch means a caller bug, so
     it must fail loudly instead of slicing an unordered set (#281).
     """
-    from gflow_cli.api.transports.drivers.agentic import _build_generated_images
+    from supra.api.transports.drivers.agentic import _build_generated_images
 
     with pytest.raises(AssertionError, match="invariant"):
         _build_generated_images(
@@ -916,7 +916,7 @@ async def test_await_images_timeout_with_partial_raises_typed_error() -> None:
 
     with (
         patch(
-            "gflow_cli.api.transports.drivers.agentic._AWAIT_TIMEOUT_S",
+            "supra.api.transports.drivers.agentic._AWAIT_TIMEOUT_S",
             0.6,  # enough time for ~1 poll cycle to find UUID_A, not 3
         ),
         pytest.raises(TransportTimeoutError) as exc_info,
@@ -943,7 +943,7 @@ async def test_await_images_timeout_zero_new_raises_typed_error() -> None:
 
     with (
         patch(
-            "gflow_cli.api.transports.drivers.agentic._AWAIT_TIMEOUT_S",
+            "supra.api.transports.drivers.agentic._AWAIT_TIMEOUT_S",
             0.05,
         ),
         pytest.raises(TransportTimeoutError),
@@ -1232,7 +1232,7 @@ async def test_await_images_deadline_exit_returns_last_exact_count_unconfirmed(
     """Documented fall-through: exact count first reached on the final poll
     before the deadline is returned WITHOUT the two-scrape confirmation —
     better a last-second success than a spurious timeout."""
-    from gflow_cli.api.transports.drivers import agentic as mod
+    from supra.api.transports.drivers import agentic as mod
 
     monkeypatch.setattr(mod, "_AWAIT_TIMEOUT_S", mod._POLL_INTERVAL_S * 3.5)
     # never stable: each poll alternates, deadline lands while set == {A}

@@ -1,6 +1,6 @@
 r"""Is the migrated composer's submit control really absent after typing? ($0)
 
-On 2026-09-07 every `gflow video t2v` on the migrated host died with
+On 2026-09-07 every `supra video t2v` on the migrated host died with
 ``UiSelectorDriftError: the submit button (arrow_forward) is missing after the prompt
 was typed``, reproducibly. The incident bundle is useless for diagnosing it: the video
 path's ``finally`` parks the pooled page at ``about:blank`` BEFORE the CLI layer captures

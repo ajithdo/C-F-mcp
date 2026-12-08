@@ -1,11 +1,11 @@
 Feature: MCP Tasks Extension (SEP-2663)
-  As an MCP client driving gflow generations
+  As an MCP client driving supra generations
   I want long-running image and video generations to return a task handle immediately
   So that I can poll task status asynchronously and cancel jobs without holding connections open.
 
   Scenario: Non-blocking generation returns a task handle immediately
-    Given a running gflow MCP server
-    When an MCP client invokes "gflow_generate_image" with prompt "futuristic neon skyline"
+    Given a running supra MCP server
+    When an MCP client invokes "supra_generate_image" with prompt "futuristic neon skyline"
     Then a task is enqueued in the SQLite generation queue
     And the tool call returns a task handle with status "pending".
 
@@ -27,5 +27,5 @@ Feature: MCP Tasks Extension (SEP-2663)
 
   Scenario: Legacy blocking tool execution
     Given an MCP client requesting blocking execution with "wait=true"
-    When the client invokes "gflow_generate_image" with prompt "classic portrait"
+    When the client invokes "supra_generate_image" with prompt "classic portrait"
     Then the tool call blocks until generation completes and returns asset paths.

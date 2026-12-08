@@ -7,7 +7,7 @@ character editor (ligatures ``portrait``, ``accessibility_new``,
 before any driver work:
 
   1. the route's ARIA role tally contained **no ``textbox``** — yet three
-     textbox-ish elements existed. gflow's readiness gate waits for
+     textbox-ish elements existed. supra's readiness gate waits for
      ``div[role="textbox"][data-slate-editor="true"]``, a Slate anchor. If the
      migrated editor is a ``<textarea>`` or a bare ``contenteditable``, the gate
      can never pass and the surface looks absent when it is merely different.
@@ -137,17 +137,17 @@ async def _main(profile: str, project: str) -> int:
             findings["candidates"] = await page.evaluate(_CANDIDATES_JS)
             findings["overlays"] = await page.evaluate(_OVERLAY_JS)
 
-            # What gflow actually waits for, asked directly.
+            # What supra actually waits for, asked directly.
             gate = 'div[role="textbox"][data-slate-editor="true"]'
-            findings["gflow_gate_selector"] = gate
-            findings["gflow_gate_count"] = await page.locator(gate).count()
+            findings["supra_gate_selector"] = gate
+            findings["supra_gate_count"] = await page.locator(gate).count()
             shot = default_out_path("migrated_char_anchor", ".png")
             await page.screenshot(path=str(shot))
             findings["screenshot"] = shot.name
 
             step(
                 "gate",
-                f"gflow selector matches {findings['gflow_gate_count']} element(s); "
+                f"supra selector matches {findings['supra_gate_count']} element(s); "
                 f"{len(findings['candidates'])} candidate box(es); "
                 f"{len(findings['overlays'])} overlay(s)",
             )

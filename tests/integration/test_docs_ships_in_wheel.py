@@ -1,6 +1,6 @@
-"""`gflow docs` works for someone who installed from PyPI (#861, scenario 3).
+"""`supra docs` works for someone who installed from PyPI (#861, scenario 3).
 
-**Why this test and not a unit test.** The user in #861 ran `uv tool install gflow-cli`
+**Why this test and not a unit test.** The user in #861 ran `uv tool install git+https://github.com/ajithdo/C-F-mcp`
 and has no checkout. `docs_catalog` falls back to the repository's own `docs/` when the
 package data is absent, which is what makes every other test in this feature pass — and
 which would also make all of them pass against a build that ships no documentation at all.
@@ -112,7 +112,7 @@ def test_the_wheel_carries_the_pages_and_only_the_pages(wheel: Path) -> None:
     """
     with zipfile.ZipFile(wheel) as archive:
         shipped = [n for n in archive.namelist() if "/_docs/" in n]
-        assert shipped, "no documentation in the wheel — `gflow docs` would be empty"
+        assert shipped, "no documentation in the wheel — `supra docs` would be empty"
         assert not [n for n in shipped if "/assets/" in n]
         assert not [n for n in shipped if "/superpowers/" in n]
         assert all(n.endswith(".md") for n in shipped), shipped[:5]
@@ -135,7 +135,7 @@ def test_docs_works_from_an_installed_wheel_with_no_checkout(wheel: Path, tmp_pa
     )
 
     listed = subprocess.run(  # noqa: S603
-        [str(python), "-m", "gflow_cli.cli", "docs", "--json"],
+        [str(python), "-m", "supra.cli", "docs", "--json"],
         cwd=tmp_path,
         check=True,
         capture_output=True,
@@ -149,7 +149,7 @@ def test_docs_works_from_an_installed_wheel_with_no_checkout(wheel: Path, tmp_pa
     # And the content is there, not just the names — a listing that cannot open a page
     # would still pass everything above.
     page = subprocess.run(  # noqa: S603
-        [str(python), "-m", "gflow_cli.cli", "docs", "usage", "--json"],
+        [str(python), "-m", "supra.cli", "docs", "usage", "--json"],
         cwd=tmp_path,
         check=True,
         capture_output=True,

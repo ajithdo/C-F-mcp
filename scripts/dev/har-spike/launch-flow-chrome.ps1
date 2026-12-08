@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$ProfileName = $env:GFLOW_CLI_PROFILE,
+    [string]$ProfileName = $env:SUPRA_CLI_PROFILE,
     [string]$ProfileDir,
     [string]$ProfileDirectory = "Default",
     [int]$Port = 9334,
@@ -32,26 +32,26 @@ function Find-Chrome {
     throw "Google Chrome was not found. Pass a Chrome path manually by editing this script, or install Chrome."
 }
 
-function Get-CandidateGFlowHomes {
+function Get-CandidateSupraHomes {
     $candidateHomes = @()
 
-    if ($env:GFLOW_CLI_HOME) {
-        $candidateHomes += $env:GFLOW_CLI_HOME
+    if ($env:SUPRA_CLI_HOME) {
+        $candidateHomes += $env:SUPRA_CLI_HOME
     }
 
     if ($env:LOCALAPPDATA) {
-        $candidateHomes += (Join-Path $env:LOCALAPPDATA "gflow-cli")
-        $candidateHomes += (Join-Path $env:LOCALAPPDATA "ffroliva\gflow-cli")
+        $candidateHomes += (Join-Path $env:LOCALAPPDATA "supra")
+        $candidateHomes += (Join-Path $env:LOCALAPPDATA "Supra\supra")
     }
 
     if ($HOME) {
-        $candidateHomes += (Join-Path $HOME ".local\share\gflow-cli")
+        $candidateHomes += (Join-Path $HOME ".local\share\supra")
     }
 
     return $candidateHomes | Where-Object { $_ } | Select-Object -Unique
 }
 
-function Resolve-GFlowProfileDir {
+function Resolve-SupraProfileDir {
     param(
         [string]$Name,
         [string]$ExplicitDir
@@ -66,7 +66,7 @@ function Resolve-GFlowProfileDir {
         $Name = "default"
     }
 
-    foreach ($candidateHome in Get-CandidateGFlowHomes) {
+    foreach ($candidateHome in Get-CandidateSupraHomes) {
         $candidate = Join-Path $candidateHome "profile_$Name"
         if (Test-Path -LiteralPath $candidate) {
             $resolved = Resolve-Path -LiteralPath $candidate -ErrorAction Stop
@@ -74,12 +74,12 @@ function Resolve-GFlowProfileDir {
         }
     }
 
-    $searched = (Get-CandidateGFlowHomes | ForEach-Object { Join-Path $_ "profile_$Name" }) -join "`n  "
-    throw "Could not find gflow profile '$Name'. Searched:`n  $searched`nPass -ProfileDir explicitly."
+    $searched = (Get-CandidateSupraHomes | ForEach-Object { Join-Path $_ "profile_$Name" }) -join "`n  "
+    throw "Could not find supra profile '$Name'. Searched:`n  $searched`nPass -ProfileDir explicitly."
 }
 
 $chrome = Find-Chrome
-$resolvedProfileDir = Resolve-GFlowProfileDir -Name $ProfileName -ExplicitDir $ProfileDir
+$resolvedProfileDir = Resolve-SupraProfileDir -Name $ProfileName -ExplicitDir $ProfileDir
 
 $argsList = @(
     "--remote-debugging-port=$Port",

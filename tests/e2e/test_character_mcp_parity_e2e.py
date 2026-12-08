@@ -10,8 +10,8 @@ empty list (#499)". An empty list is indistinguishable from a project with no ch
 so an agent silently concludes there is nothing to attach. Offline tests cannot catch
 that -- a stub returning `[]` passes them all.
 
-Opt-in: ``-m e2e_auth`` with ``GFLOW_CLI_E2E_PROFILE`` and
-``GFLOW_CLI_E2E_CHARACTER_PROJECT`` set. Read-only; spends nothing.
+Opt-in: ``-m e2e_auth`` with ``SUPRA_CLI_E2E_PROFILE`` and
+``SUPRA_CLI_E2E_CHARACTER_PROJECT`` set. Read-only; spends nothing.
 """
 
 from __future__ import annotations
@@ -22,14 +22,14 @@ from typing import Any
 
 import pytest
 
-from gflow_cli._cli_helpers import client_visibility
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.config import get_settings
-from gflow_cli.mcp import tools as mcp_tools
+from supra._cli_helpers import client_visibility
+from supra.api.client import FlowApiClient
+from supra.config import get_settings
+from supra.mcp import tools as mcp_tools
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
-_PROJECT_ENV = "GFLOW_CLI_E2E_CHARACTER_PROJECT"
+_PROJECT_ENV = "SUPRA_CLI_E2E_CHARACTER_PROJECT"
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ async def test_mcp_character_list_matches_the_cli_client(
     e2e_profile_dir: Any,
 ) -> None:
     """Both surfaces must report the same entities for the same project."""
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
 
     # The CLI's own path: FlowApiClient.list_characters, exactly what `character list` runs.
     settings = get_settings()
@@ -55,7 +55,7 @@ async def test_mcp_character_list_matches_the_cli_client(
     ) as client:
         via_client = await client.list_characters(character_project)
 
-    result: dict[str, Any] = await mcp_tools.gflow_character_list(
+    result: dict[str, Any] = await mcp_tools.supra_character_list(
         project=character_project, profile=profile
     )
 
@@ -75,9 +75,9 @@ async def test_mcp_character_show_resolves_by_id_and_by_name(
     e2e_profile_dir: Any,
 ) -> None:
     """`show` must find the same entity by either selector, live."""
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
 
-    listed = await mcp_tools.gflow_character_list(project=character_project, profile=profile)
+    listed = await mcp_tools.supra_character_list(project=character_project, profile=profile)
     assert listed["status"] == "ok" and listed["characters"], listed
 
     # Resolve by a display name that is UNIQUE in this project. `character create` is not
@@ -92,17 +92,17 @@ async def test_mcp_character_show_resolves_by_id_and_by_name(
         pytest.skip(
             f"every character in {character_project} shares its display name with "
             "another, so name resolution is ambiguous by design here — clean the "
-            "project with `gflow character rm` or point at one with distinct names"
+            "project with `supra character rm` or point at one with distinct names"
         )
     first = unique[0]
 
-    by_id = await mcp_tools.gflow_character_show(
+    by_id = await mcp_tools.supra_character_show(
         project=character_project, entity_id=first["entity_id"], profile=profile
     )
     assert by_id["status"] == "ok", by_id
     assert by_id["character"]["entity_id"] == first["entity_id"]
 
-    by_name = await mcp_tools.gflow_character_show(
+    by_name = await mcp_tools.supra_character_show(
         project=character_project, name=first["display_name"], profile=profile
     )
     assert by_name["status"] == "ok", by_name
@@ -114,8 +114,8 @@ async def test_mcp_character_payload_carries_no_signed_url(
     e2e_profile_dir: Any,
 ) -> None:
     """Live shape check: Character excludes credential-bearing CDN URLs by design."""
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
-    result = await mcp_tools.gflow_character_list(project=character_project, profile=profile)
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
+    result = await mcp_tools.supra_character_list(project=character_project, profile=profile)
 
     blob = repr(result).lower()
     for leaked in ("http://", "https://", "fifeurl", "googleusercontent"):

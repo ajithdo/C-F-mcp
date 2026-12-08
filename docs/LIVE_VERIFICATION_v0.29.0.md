@@ -1,7 +1,7 @@
 # Live Verification — v0.29.0
 
-Release date: 2026-07-09. Headline: **persistent `gflow instructions` CRUD + movie-manifest
-instructions + `gflow_instructions_*` MCP parity tools** (PRs #269, #270, #271).
+Release date: 2026-07-09. Headline: **persistent `supra instructions` CRUD + movie-manifest
+instructions + `supra_instructions_*` MCP parity tools** (PRs #269, #270, #271).
 
 Verification run: 2026-07-09, live Flow against profile `ffroliva` (agentic cohort), Windows,
 `.venv` build of the release tree. **Credit-free:** brief CRUD is a PATCH (no generation);
@@ -17,7 +17,7 @@ the single image generated to mint a fresh project is Imagen (no Veo credits).
 | `instructions toggle-mode --off/--on` (master switch) | `cli_instructions.py` | ✅ Live: exit 0 both directions |
 | `instructions apply` (TOML full-sync, destructive) | `cli_instructions.py` | ✅ Live: brief replaced, `enabled=false` honored |
 | `instructions rm` (read-modify-write, id preserved) | `cli_instructions.py` | ✅ Live: card dropped, sibling id stable |
-| `gflow_instructions_*` MCP tools (6) | `mcp/tools.py` | ✅ Unit tests (13, fake client) — thin adapters over the SAME `get_agent_info`/`patch_agent_info` primitives live-verified above |
+| `supra_instructions_*` MCP tools (6) | `mcp/tools.py` | ✅ Unit tests (13, fake client) — thin adapters over the SAME `get_agent_info`/`patch_agent_info` primitives live-verified above |
 | MCP↔CLI parity contract | `tests/mcp/test_cli_parity.py` | ✅ CI-enforced (45 CLI leaves, all decided) |
 | Agentic-indicator selector consolidation | `drivers/factory.py` | ✅ Symmetry tests + full suite green |
 | Movie `[instructions]` / `[scene.instructions]` brief-sync | `movie_manifest.py` / `cli_movie.py` | ⚠️ Code-path-verified (see below) |
@@ -69,7 +69,7 @@ hygiene + doc-links clean · full suite 2137 passed. CI on develop merge commits
 `a0ca311`/`0cc1051`/`ee47c00` (PRs #270/#271/#269): tests (3.11/3.12/3.13) + **SonarCloud
 quality gate** all green.
 
-`/gflow:doc-review`: mechanical checks 1–7 PASS (PROJECT_STATUS.md was stale at v0.27.1 —
+`/supra:doc-review`: mechanical checks 1–7 PASS (PROJECT_STATUS.md was stale at v0.27.1 —
 updated). Council verdict: **YELLOW across all 3 auditors, zero release-blockers**.
 14 distinct findings; all Tier 1/Tier 2 fixed in the release-prep commit (README/AGENTS/
 llms.txt entry points now surface instructions/movie/MCP; `[scenes.instructions]` key name;
@@ -83,7 +83,7 @@ cycle; the plan was consolidated and removed on ship.
 ## Known follow-ups (not in this release)
 
 - Movie brief-sync end-to-end with real clip generation (deferred, credits).
-- Movie pipeline MCP tools; `gflow_list_characters` is still a stub (both are reasoned
+- Movie pipeline MCP tools; `supra_list_characters` is still a stub (both are reasoned
   exemptions in `tests/mcp/test_cli_parity.py`).
-- `gflow_generate_video` deliberately has NO `instructions` param — the video pipeline has no
+- `supra_generate_video` deliberately has NO `instructions` param — the video pipeline has no
   instructions support (documented in `docs/MCP.md`); adding it requires video-transport work.

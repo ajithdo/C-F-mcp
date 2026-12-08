@@ -2,19 +2,19 @@ r"""Does ``project.createProject`` 401 deterministically on accounts served flow
 
 Question (#864, #561, #863): generating without ``--project`` first calls
 ``labs.google/fx/api/trpc/project.createProject``. On accounts Flow serves from
-flow.google.com that call has been seen returning 401 (surfaced as "run gflow auth
+flow.google.com that call has been seen returning 401 (surfaced as "run supra auth
 login"), and on one such account it later returned 200. Before any behaviour change
 we need the outcome distribution, per profile, alongside the host each profile is
 served — never inferring one from the other.
 
-Per profile, through gflow's own ``FlowApiClient`` (the production path):
+Per profile, through supra's own ``FlowApiClient`` (the production path):
 
 1. the labs session probe: HTTP status and whether it carries an ``access_token``
 2. the host served: navigate to the labs Flow root and classify the landed URL
 3. ``create_project`` N times: outcome, exception class, status, route
 
 Cost: $0. Creating an empty project spends no credit and no quota. Each success
-leaves one empty project titled ``gflow-spike-864`` behind (there is no delete route
+leaves one empty project titled ``supra-spike-864`` behind (there is no delete route
 in the client); remove them by hand in Flow.
 
 Pre-registered reading (written before the run):
@@ -52,8 +52,8 @@ from _spike_common import (  # noqa: E402, isort: skip
     step,
 )
 
-from gflow_cli.api.transports._common import flow_host_kind  # noqa: E402
-from gflow_cli.auth.verification import fetch_flow_session_httpx  # noqa: E402
+from supra.api.transports._common import flow_host_kind  # noqa: E402
+from supra.auth.verification import fetch_flow_session_httpx  # noqa: E402
 
 LABS_ROOT = "https://labs.google/fx/tools/flow"
 
@@ -90,7 +90,7 @@ async def _probe_profile(profile: str, attempts: int) -> dict[str, Any]:
             outcomes: list[dict[str, Any]] = []
             for i in range(attempts):
                 try:
-                    info = await client.create_project(title="gflow-spike-864")
+                    info = await client.create_project(title="supra-spike-864")
                     outcomes.append({"ok": True, "project_id_len": len(info.project_id)})
                 except Exception as exc:  # noqa: BLE001
                     outcomes.append(

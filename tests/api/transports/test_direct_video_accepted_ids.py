@@ -14,10 +14,10 @@ from typing import Any
 import httpx
 import pytest
 
-from gflow_cli.api.submit_policy import DirectAttemptEnded, Indeterminate, note_finished
-from gflow_cli.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
-from gflow_cli.api.transports.direct_http._gateway import SubmitAttempt
-from gflow_cli.errors import AuthExpiredError, GFlowError, MediaDownloadError, NetworkError
+from supra.api.submit_policy import DirectAttemptEnded, Indeterminate, note_finished
+from supra.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
+from supra.api.transports.direct_http._gateway import SubmitAttempt
+from supra.errors import AuthExpiredError, MediaDownloadError, NetworkError, SupraError
 from tests.api.transports.test_direct_http_gateway import _SPEC, FakeTokenSource
 from tests.api.transports.test_direct_http_video import (
     _MEDIA,
@@ -40,16 +40,16 @@ pytestmark = pytest.mark.asyncio
 _STUB = _frame("jwpduf", [[_record(4, media=None)]])
 
 
-async def _fails(tmp_path: Path, flow: Flow, **kwargs: Any) -> GFlowError:
+async def _fails(tmp_path: Path, flow: Flow, **kwargs: Any) -> SupraError:
     """Run one direct video through the client and return the error it ends with."""
     client, _ = _client(tmp_path, flow)
-    with pytest.raises(GFlowError) as caught:
+    with pytest.raises(SupraError) as caught:
         await client.generate_video(req=_OMNI_T2V, project_id=_PROJECT, out_dir=tmp_path, **kwargs)
     assert flow.count("YhhmEf") == 1, "an accepted submit is never sent again"
     return caught.value
 
 
-def _assert_accepted_evidence(err: GFlowError, *, charged: str = "maybe") -> None:
+def _assert_accepted_evidence(err: SupraError, *, charged: str = "maybe") -> None:
     problem = err.to_problem_details()
     assert problem["completed_media_ids"] == [_MEDIA]
     assert problem["charged"] == charged
@@ -87,7 +87,7 @@ async def test_closed_page_after_accept_names_the_accepted_media(tmp_path: Path)
     flow = _happy()
     client, _ = _client(tmp_path, flow)
     client.transport._page.context.cookies = _closing_cookies(flow)  # type: ignore[attr-defined]
-    with pytest.raises(GFlowError) as caught:
+    with pytest.raises(SupraError) as caught:
         await client.generate_video(req=_OMNI_T2V, project_id=_PROJECT, out_dir=tmp_path)
     assert flow.count("YhhmEf") == 1
     assert caught.value.problem_type != "browser-session-closed"
@@ -141,7 +141,7 @@ async def test_the_happy_path_is_unchanged(tmp_path: Path) -> None:
 def _sent_attempt(tmp_path: Path, accepted: str | None = _MEDIA) -> SubmitAttempt:
     attempt = SubmitAttempt(_SPEC, tmp_path, FakeTokenSource())
     attempt.sent = True  # past the billed write
-    attempt.note_accepted(accepted, recover_hint="recover with `gflow data download <media-id>`")
+    attempt.note_accepted(accepted, recover_hint="recover with `supra data download <media-id>`")
     return attempt
 
 

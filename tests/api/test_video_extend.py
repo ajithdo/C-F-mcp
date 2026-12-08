@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.video_extend import (
+from supra.api.video_extend import (
     FRAME_WINDOW_END,
     FRAME_WINDOW_START,
     ExtendVideoRequest,
@@ -28,7 +28,7 @@ from gflow_cli.api.video_extend import (
     resolve_extend_model,
     workflow_id_for_media,
 )
-from gflow_cli.errors import ExtendUnavailableError
+from supra.errors import ExtendUnavailableError
 
 _FIXTURE = Path(__file__).parent / "fixtures" / "project_initial_data_extend_models.json"
 

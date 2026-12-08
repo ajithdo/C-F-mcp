@@ -13,7 +13,7 @@ Find your symptom in the left column first. Several of these present as somethin
 | A reference silently stops applying | model selected *after* attaching **[CONSTRAINT]** | choose model, then attach — never the reverse |
 | HTTP 400 as `WireFormatError`, advice says "simplify the prompt" | two face-bearing references in one generation, **or** an age word in the prose **[CONSTRAINT]** | keep one face reference and carry others as role nouns; strip every age phrase |
 | The same refusal repeats no matter how the prose is rewritten | the diagnosis is wrong, not the wording **[CALIBRATED]** | after two identical failures stop rewriting and look one step upstream — the references, the casting, the beat itself |
-| `RecaptchaError` on a free image command | on gflow ≤ 0.68.0, the migrated host — the guard ran *after* the reCAPTCHA mint on the image path (#673). Since #639 the migrated page mints its own token and images RUN there, so this shape should no longer appear on a moved account at all. On any build, right after `auth login`, the cookie harvest keyed on the old host (#644) **[CALIBRATED]** | check the final host URL before anything else; if it followed a fresh login, see #644 |
+| `RecaptchaError` on a free image command | on supra ≤ 0.68.0, the migrated host — the guard ran *after* the reCAPTCHA mint on the image path (#673). Since #639 the migrated page mints its own token and images RUN there, so this shape should no longer appear on a moved account at all. On any build, right after `auth login`, the cookie harvest keyed on the old host (#644) **[CALIBRATED]** | check the final host URL before anything else; if it followed a fresh login, see #644 |
 | Exit 36 | migrated host, command not ported | that lane runs `t2v`, `i2v`/`r2v` from local files, and `image t2i`/`i2i` from local files; everything else is unported. Do not retry, it is not transient |
 | A run 400s only after a plate was attached | the plate pushed a multi-person prompt over the person policy | lean the prose to role nouns before attaching |
 | Exit 11 or a parse error on a manifest | a model and duration pair that could never render | `--dry-run` catches it before spending |
@@ -87,7 +87,7 @@ where the defect is plainly visible. Only watching the clip caught it.
 | A whole manifest regenerated after a one-word change | editing the shared style block re-hashes every scene **[CONSTRAINT]** | keep style edits off script-only runs |
 | Everything after an inserted row re-billed | scene ids shifted, so the content hashes moved | keep scene ids stable and slot-shaped |
 | Two runs collided | concurrent generations on one profile take a lease | one profile, one run |
-| A placeholder generation burned to obtain a project id | `gflow project create --name <x> --json` exists **[CONSTRAINT]** | redirect its output to a file; piping through `head` truncates the process before the JSON prints |
+| A placeholder generation burned to obtain a project id | `supra project create --name <x> --json` exists **[CONSTRAINT]** | redirect its output to a file; piping through `head` truncates the process before the JSON prints |
 | An image daily cap hit early | `nano-pro` used for bulk plate work | `nano2` for volume |
 
 ## Two habits that prevent most of the above

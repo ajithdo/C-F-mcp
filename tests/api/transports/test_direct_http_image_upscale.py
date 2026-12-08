@@ -15,18 +15,18 @@ import httpx
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.generation_route import Route
-from gflow_cli.api.image_upscale import TargetResolution
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
-from gflow_cli.api.transports.direct_http import DirectHttpTransport
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import (
-    GFlowError,
+from supra.api import flow_wire
+from supra.api.client import FlowApiClient
+from supra.api.generation_route import Route
+from supra.api.image_upscale import TargetResolution
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
+from supra.api.transports.direct_http import DirectHttpTransport
+from supra.config import reset_settings
+from supra.errors import (
     NetworkError,
     RateLimitError,
+    SupraError,
     UpscaleUnavailableError,
     WafRejectionError,
     WireFormatError,
@@ -62,9 +62,9 @@ def _offline(monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(flow_wire, "getproxies", dict)
     monkeypatch.setattr(flow_wire, "_native_os_proxies", dict)
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
-    for key in ("GFLOW_CLI_FLOW_HOST", "GFLOW_CLI_BROWSER_VISIBILITY", "GFLOW_CLI_TRANSPORT"):
+    for key in ("SUPRA_CLI_FLOW_HOST", "SUPRA_CLI_BROWSER_VISIBILITY", "SUPRA_CLI_TRANSPORT"):
         monkeypatch.delenv(key, raising=False)
     reset_settings()
     yield
@@ -100,7 +100,7 @@ async def _upscale(
     resolution: TargetResolution = TargetResolution.RES_2K,
 ) -> Path:
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("gflow_cli.api.transports.migrated_upscale.upscale_image_migrated", menu)
+        mp.setattr("supra.api.transports.migrated_upscale.upscale_image_migrated", menu)
         target = await client.upsample_image(
             media_id=_MEDIA,
             project_id=_PROJECT_UUID,
@@ -162,7 +162,7 @@ async def test_an_explicit_headless_setting_retries_headless(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """S10: an explicit setting wins over the headed retry."""
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_VISIBILITY", "headless")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_VISIBILITY", "headless")
     reset_settings()
     refused = _refusal(UNUSUAL_ACTIVITY_REASON)
     flow = Flow({"SPrCad": [refused, refused]})
@@ -172,7 +172,7 @@ async def test_an_explicit_headless_setting_retries_headless(
         await _upscale(client, menu, tmp_path)
 
     assert "--browser-visibility" not in raised.value.remediation_hint
-    assert "GFLOW_CLI_BROWSER_VISIBILITY=headed" in raised.value.remediation_hint
+    assert "SUPRA_CLI_BROWSER_VISIBILITY=headed" in raised.value.remediation_hint
     assert flow.events == ["SPrCad", "relaunch:headless", "SPrCad"]
     menu.assert_not_awaited()
 
@@ -183,7 +183,7 @@ async def test_nothing_sent_falls_back_to_the_menu(
 ) -> None:
     """S3: a failed mint sends nothing, so the download menu runs instead."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(side_effect=RuntimeError("no page"))
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(side_effect=RuntimeError("no page"))
     )
     flow = Flow({"SPrCad": [_image_reply()]})
     client, menu = _client(tmp_path, flow)
@@ -289,7 +289,7 @@ async def test_the_transport_refuses_before_setup() -> None:
 
 @pytest.mark.asyncio
 async def test_the_transport_sends_nothing_without_a_profile(tmp_path: Path) -> None:
-    from gflow_cli.api.submit_policy import DirectAttemptEnded, NotSent
+    from supra.api.submit_policy import DirectAttemptEnded, NotSent
 
     flow = Flow({"SPrCad": [_image_reply()]})
     client, _ = _client(tmp_path, flow)
@@ -306,7 +306,7 @@ async def test_the_transport_sends_nothing_without_a_profile(tmp_path: Path) -> 
 
 
 def test_undecodable_image_data_is_a_wire_format_error() -> None:
-    from gflow_cli.api.transports.migrated_upscale import decode_upscaled_image
+    from supra.api.transports.migrated_upscale import decode_upscaled_image
 
     with pytest.raises(WireFormatError, match="undecodable"):
         decode_upscaled_image("not base64!", "2K")
@@ -378,7 +378,7 @@ async def test_a_refusal_raised_by_the_menu_is_not_rerun(
 ) -> None:
     """The retry loop's own menu step already ran: its refusal propagates once."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(side_effect=RuntimeError("no page"))
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(side_effect=RuntimeError("no page"))
     )
     flow = Flow({"SPrCad": [_image_reply()]})
     client, _ = _client(tmp_path, flow)
@@ -460,7 +460,7 @@ async def test_a_transient_grpc_code_at_2k_is_a_free_retry(tmp_path: Path, code:
 
     assert not isinstance(raised.value, UpscaleUnavailableError)
     error = raised.value
-    assert isinstance(error, GFlowError)
+    assert isinstance(error, SupraError)
     assert (error.charged, error.retryable) == ("no", True)
     menu.assert_not_awaited()
 

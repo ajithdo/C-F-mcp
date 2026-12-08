@@ -26,8 +26,8 @@
 - `pyright src`: **0 errors**. ruff check + `ruff format --check` (368 files),
   hygiene (764), doc links, website PII, mirror sync — all green.
 - SonarCloud quality gate: **GREEN** (zero new issues) on both #540 pushes.
-- `/gflow:pr-council-review`: consensus green (run during the #529 cycle).
-- `/gflow:doc-review` council: GREEN / GREEN / YELLOW across the 3 auditors;
+- `/supra:pr-council-review`: consensus green (run during the #529 cycle).
+- `/supra:doc-review` council: GREEN / GREEN / YELLOW across the 3 auditors;
   0 Tier 1 findings; 7 Tier 2 findings all fixed in the release-prep commit
   (USAGE/MCP superseded #287 semantics, CONFIGURATION redacted-mode
   display_name trade-off, KNOWN_ISSUES superseded note + async-caption entry,
@@ -75,7 +75,7 @@ credit-free spike (`aria_snapshot`, DOM walks incl. shadow roots, screenshots):
 
 Operational facts recorded for future e2e (memory + test hardening): the
 agentic account can answer a t2i with a video (`WireFormatError` — seeds now
-run with `GFLOW_CLI_PREFER_CLASSIC=1` and bounded retry), and Flow computes
+run with `SUPRA_CLI_PREFER_CLASSIC=1` and bounded retry), and Flow computes
 the caption asynchronously, so a fresh generation may record without a
 `display_name` (seed retry handles it; backfill tracked in #543).
 
@@ -89,8 +89,8 @@ the caption asynchronously, so a fresh generation may record without a
 
 ## Post-tag evidence
 
-- Release workflow: [run 31934310984](https://github.com/ffroliva/gflow-cli/actions/runs/31934310984)
+- Release workflow: [run 31934310984](https://github.com/ajithdo/C-F-mcp/actions/runs/31934310984)
   — **success**, digital attestations generated and uploaded.
 - GitHub Release: `v0.58.0` published 2026-08-16T07:37:15Z, stable (not draft,
   not prerelease).
-- PyPI: `gflow-cli` latest = **0.58.0** (JSON API confirmed post-publish).
+- PyPI: `supra` latest = **0.58.0** (JSON API confirmed post-publish).

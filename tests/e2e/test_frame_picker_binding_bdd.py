@@ -25,13 +25,13 @@ import pytest
 from playwright.async_api import Page, Route, async_playwright
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.transports.migrated_composer import (
+from supra.api.transports.migrated_composer import (
     BOUND_CHIP,
     EMPTY_CHIP,
     PICKER_OPTION,
     MigratedComposer,
 )
-from gflow_cli.errors import ReferenceNotFoundError
+from supra.errors import ReferenceNotFoundError
 
 scenarios("../features/frame_picker_binding.feature")
 
@@ -157,7 +157,7 @@ def _lists_something_else(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     # The miss path is three searches of FRAME_PICKER_OPEN_S with a pause between --
     # half a minute of waiting for a page that mounts synchronously. The timeout is
     # not what this scenario is about, so it is shortened rather than served.
-    from gflow_cli.api.transports import _mc_upload_frame
+    from supra.api.transports import _mc_upload_frame
 
     monkeypatch.setattr(_mc_upload_frame, "FRAME_PICKER_OPEN_S", 0.5)
     monkeypatch.setattr(_mc_upload_frame, "FRAME_SEARCH_RETRY_PAUSE_S", 0.01)
@@ -194,7 +194,7 @@ def _bound(world: dict[str, Any]) -> None:
 
 @then("it fails with exit 32 naming the file and what the picker did list")
 def _refused(world: dict[str, Any]) -> None:
-    from gflow_cli.errors import EXIT_CODE_MAP
+    from supra.errors import EXIT_CODE_MAP
 
     error = world["error"]
     assert isinstance(error, ReferenceNotFoundError), f"expected exit 32, got {error!r}"

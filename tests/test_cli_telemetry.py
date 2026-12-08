@@ -1,4 +1,4 @@
-"""Tests for Task 5: build_report, record_tool, gflow telemetry status|show (#1164)."""
+"""Tests for Task 5: build_report, record_tool, supra telemetry status|show (#1164)."""
 
 from __future__ import annotations
 
@@ -14,17 +14,17 @@ from unittest.mock import patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import telemetry, update_check
-from gflow_cli.cli import main
-from gflow_cli.data.models import (
+from supra import telemetry, telemetry_upload, update_check
+from supra.cli import main
+from supra.data.models import (
     OperationKind,
     OperationRecord,
     OperationStatus,
     ProjectRecord,
 )
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.tools.spec import ToolConfig, ToolSpec
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.tools.spec import ToolConfig, ToolSpec
 
 ALLOWED = {
     "schema",
@@ -58,16 +58,20 @@ ALLOWED = {
 
 @pytest.fixture(autouse=True)
 def _tele_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
-    """Test isolation: clean GFLOW_CLI_HOME, unset kill switches, reset cache."""
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY", raising=False)
+    """Test isolation: clean SUPRA_CLI_HOME, unset kill switches, reset cache."""
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY", raising=False)
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
     monkeypatch.delenv("CI", raising=False)
     monkeypatch.setenv("TZ", "America/New_York")
     monkeypatch.setattr(update_check, "_in_ci", lambda: False)
+    # The shipped build has no collector; these tests exercise the upload path itself.
+    monkeypatch.setattr(
+        telemetry_upload, "_ENDPOINT", "https://telemetry.example.invalid/v1/report"
+    )
     monkeypatch.setattr(telemetry, "consent_region", lambda: False)
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     home.mkdir(exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     monkeypatch.chdir(tmp_path)
     telemetry.killed.cache_clear()
     yield home
@@ -79,7 +83,7 @@ def empty_catalog_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db = tmp_path / "catalog.db"
     store = DataStore.open(db)
     store.close()
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     return db
 
 
@@ -159,15 +163,15 @@ def test_a_browser_run_adds_only_the_closed_engine_and_host_maps() -> None:
 def test_report_never_contains_seeded_secrets(
     empty_catalog_db: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Seed catalog with prompt, path, profile "jane.doe", s3://bucket/x, and a .gflow_account email
+    # Seed catalog with prompt, path, profile "jane.doe", s3://bucket/x, and a .supra_account email
     secret_prompt = "super-secret-customer-prompt-12345"
     secret_path = "/home/jane.doe/private/secret_reference.png"
     secret_profile = "jane.doe"
     secret_s3 = "s3://my-secret-bucket/folder"
     secret_email = "jane.doe.confidential@example.com"
 
-    monkeypatch.setenv("GFLOW_CLI_STORAGE_URI", secret_s3)
-    account_file = tmp_path / "gflow_home" / ".gflow_account"
+    monkeypatch.setenv("SUPRA_CLI_STORAGE_URI", secret_s3)
+    account_file = tmp_path / "supra_home" / ".supra_account"
     account_file.write_text(secret_email, encoding="utf-8")
 
     _seed_operation(
@@ -235,9 +239,9 @@ def test_storage_is_scheme_only(
     monkeypatch: pytest.MonkeyPatch, uri: str | None, kind: str
 ) -> None:
     if uri is not None:
-        monkeypatch.setenv("GFLOW_CLI_STORAGE_URI", uri)
+        monkeypatch.setenv("SUPRA_CLI_STORAGE_URI", uri)
     else:
-        monkeypatch.delenv("GFLOW_CLI_STORAGE_URI", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_STORAGE_URI", raising=False)
 
     report = telemetry.build_report(telemetry.iso_week())
     assert report["storage"] == kind
@@ -253,7 +257,7 @@ def test_storage_is_scheme_only(
     ],
 )
 def test_install_age_buckets(tmp_path: Path, days: int, bucket: str) -> None:
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     db_file = home / "telemetry.db"
     con = sqlite3.connect(db_file)
     con.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
@@ -285,7 +289,7 @@ def test_report_id_is_stable_within_a_week_and_differs_across_weeks() -> None:
 def test_off_reports_do_not_create_telemetry_db_or_stored_report_id(
     monkeypatch: pytest.MonkeyPatch, _tele_env: Path
 ) -> None:
-    from gflow_cli.cli_data import collect_usage_stats
+    from supra.cli_data import collect_usage_stats
 
     monkeypatch.setenv("DO_NOT_TRACK", "1")
     telemetry.killed.cache_clear()
@@ -302,7 +306,7 @@ def test_off_reports_do_not_create_telemetry_db_or_stored_report_id(
 def test_telemetry_state_is_shared_by_status_and_usage_stats(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.cli_data import collect_usage_stats
+    from supra.cli_data import collect_usage_stats
 
     monkeypatch.setattr(telemetry, "state", lambda: ("off", "test-switch"))
 
@@ -339,7 +343,7 @@ def test_report_catalog_query_is_bounded_to_iso_week(
 
 
 def test_packaged_tool_keeps_its_name_with_expanded_and_unchanged_counts() -> None:
-    from gflow_cli.tools.loader import load_builtin_tools
+    from supra.tools.loader import load_builtin_tools
 
     builtins = load_builtin_tools()
     spec = next(iter(builtins.values()))
@@ -369,7 +373,7 @@ def test_user_tool_counts_as_custom() -> None:
 
 
 def test_user_tool_shadowing_a_packaged_name_counts_as_custom() -> None:
-    from gflow_cli.tools.loader import load_builtin_tools
+    from supra.tools.loader import load_builtin_tools
 
     builtin_name = next(iter(load_builtin_tools().keys()))
     shadowed_spec = ToolSpec(
@@ -388,18 +392,18 @@ def test_user_tool_shadowing_a_packaged_name_counts_as_custom() -> None:
 
 
 def test_tool_counted_through_cli_and_generation_paths(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.tools.loader import load_builtin_tools
-    from gflow_cli.tools.runtime import ExpansionResult
+    from supra.tools.loader import load_builtin_tools
+    from supra.tools.runtime import ExpansionResult
 
     builtins = load_builtin_tools()
     spec = next(iter(builtins.values()))
 
     # Mock expander so apply_tool doesn't call external LLM
-    with patch("gflow_cli.tools.runtime._apply_tool") as mock_apply:
+    with patch("supra.tools.runtime._apply_tool") as mock_apply:
         mock_apply.return_value = ExpansionResult(
             original="orig", expanded="expanded", was_expanded=True
         )
-        from gflow_cli.tools.runtime import apply_tool
+        from supra.tools.runtime import apply_tool
 
         res = apply_tool(spec, "test prompt", {})
         assert res.was_expanded
@@ -409,15 +413,15 @@ def test_tool_counted_through_cli_and_generation_paths(monkeypatch: pytest.Monke
 
 
 def test_tool_recording_failure_leaves_the_result_unchanged() -> None:
-    from gflow_cli.tools.loader import load_builtin_tools
-    from gflow_cli.tools.runtime import ExpansionResult, apply_tool
+    from supra.tools.loader import load_builtin_tools
+    from supra.tools.runtime import ExpansionResult, apply_tool
 
     builtins = load_builtin_tools()
     spec = next(iter(builtins.values()))
 
     with (
-        patch("gflow_cli.tools.runtime._apply_tool") as mock_apply,
-        patch("gflow_cli.telemetry.record_tool") as mock_record,
+        patch("supra.tools.runtime._apply_tool") as mock_apply,
+        patch("supra.telemetry.record_tool") as mock_record,
     ):
         mock_apply.return_value = ExpansionResult(
             original="raw", expanded="raw", was_expanded=False
@@ -432,7 +436,7 @@ def test_report_works_with_no_catalog_and_does_not_create_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     absent = tmp_path / "nonexistent" / "absent_catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(absent))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(absent))
 
     report = telemetry.build_report(telemetry.iso_week())
     assert report["models"] == {}
@@ -474,18 +478,18 @@ def test_status_names_the_kill_switch_in_force(
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
     telemetry.killed.cache_clear()
 
-    # 3. GFLOW_CLI_TELEMETRY
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+    # 3. SUPRA_CLI_TELEMETRY
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
     telemetry.killed.cache_clear()
     res_env = runner.invoke(main, ["telemetry", "status"])
     assert res_env.exit_code == 0
-    assert "GFLOW_CLI_TELEMETRY" in res_env.output
-    assert "Upload: off (killed: GFLOW_CLI_TELEMETRY)" in res_env.output
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY", raising=False)
+    assert "SUPRA_CLI_TELEMETRY" in res_env.output
+    assert "Upload: off (killed: SUPRA_CLI_TELEMETRY)" in res_env.output
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY", raising=False)
     telemetry.killed.cache_clear()
 
     # 4. telemetry.off sentinel
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     (home / "telemetry.off").write_text("", encoding="utf-8")
     res_off = runner.invoke(main, ["telemetry", "status"])
     assert res_off.exit_code == 0
@@ -522,7 +526,7 @@ def test_no_keys_contain_pipe() -> None:
 
 
 def test_mcp_tools_param_reaches_apply_tool() -> None:
-    from gflow_cli.mcp.tools import _adapt_tools
+    from supra.mcp.tools import _adapt_tools
 
     adapted = _adapt_tools([{"name": "creative-director", "options": {}}], category="image")
     assert isinstance(adapted, tuple)

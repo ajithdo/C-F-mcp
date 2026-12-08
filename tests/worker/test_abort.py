@@ -1,6 +1,6 @@
-"""``abort_task``: the one local-abort function behind ``gflow cancel`` and MCP ``tasks/cancel``.
+"""``abort_task``: the one local-abort function behind ``supra cancel`` and MCP ``tasks/cancel``.
 
-Abort is local: gflow drops a queued job, or stops a claimed one before it submits. It never
+Abort is local: supra drops a queued job, or stops a claimed one before it submits. It never
 cancels a generation Flow already has (``cancel.server`` is ``no``, #1198).
 """
 
@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gflow_cli.data.store import DataStore
-from gflow_cli.worker.queue import QueueRepository, abort_task, mark_interrupted
+from supra.data.store import DataStore
+from supra.worker.queue import QueueRepository, abort_task, mark_interrupted
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -59,7 +59,7 @@ def test_a_queued_job_is_cancelled_and_never_claimed(repo: QueueRepository) -> N
     assert (outcome.previous, outcome.state) == ("pending", "cancelled")
     task = repo.get_task("q")
     assert task is not None and task.error is not None
-    assert task.error["type"] == "https://gflow-cli.dev/errors/cancelled"
+    assert task.error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/cancelled"
     assert (task.error["charged"], task.error["next_action"]) == ("no", "none")
     assert "status" not in task.error  # no invented HTTP status
     assert repo.claim_task("q", "worker") is None  # a worker can no longer pick it up
@@ -91,7 +91,9 @@ def test_a_submitted_job_is_abandoned_and_may_still_be_charged(repo: QueueReposi
     assert (outcome.previous, outcome.state) == ("processing", "abandoned")
     task = repo.get_task("r")
     assert task is not None and task.error is not None
-    assert task.error["type"] == "https://gflow-cli.dev/errors/server-cancel-unavailable"
+    assert (
+        task.error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/server-cancel-unavailable"
+    )
     assert (task.error["charged"], task.error["next_action"]) == ("maybe", "reconcile")
     assert task.error["retryable"] is False
     assert "status" not in task.error

@@ -10,10 +10,10 @@ from typing import Any
 import pytest
 from mcp.types import GetTaskRequestParams
 
-from gflow_cli.data.store import DataStore
-from gflow_cli.mcp.tasks_extension import TasksExtension
-from gflow_cli.mcp.tools import server, task_payload
-from gflow_cli.worker.queue import QueueRepository
+from supra.data.store import DataStore
+from supra.mcp.tasks_extension import TasksExtension
+from supra.mcp.tools import server, task_payload
+from supra.worker.queue import QueueRepository
 
 _RETIRING = {"type": "model_retiring", "model": "veo_3_1_fast", "retires_on": "2026-12-07"}
 
@@ -44,7 +44,7 @@ def test_a_failed_job_on_a_retiring_model_still_warns(tmp_path: Path) -> None:
     assert reply["warnings"] == [_RETIRING]
 
 
-@pytest.mark.parametrize("model", ["veo-lite", None, "a-model-gflow-no-longer-knows", 5])
+@pytest.mark.parametrize("model", ["veo-lite", None, "a-model-supra-no-longer-knows", 5])
 def test_no_warnings_key_when_the_model_stays(tmp_path: Path, model: object) -> None:
     store = _store(tmp_path, model)
     assert "warnings" not in task_payload("p", "t1", store.path)
@@ -60,21 +60,21 @@ async def test_queued_tasks_get_result_carries_the_warning(tmp_path: Path) -> No
 
 def test_tool_descriptions_name_the_retirement_fields() -> None:
     tools = server._tool_manager._tools  # pyright: ignore[reportPrivateUsage]  # noqa: SLF001
-    assert "retires_on" in (tools["gflow_list_models"].description or "")
-    assert "model_retiring" in (tools["gflow_generate_video"].description or "")
+    assert "retires_on" in (tools["supra_list_models"].description or "")
+    assert "model_retiring" in (tools["supra_generate_video"].description or "")
 
 
 @pytest.mark.asyncio
-async def test_gflow_list_models_reads_live_catalog_and_records_provenance(
+async def test_supra_list_models_reads_live_catalog_and_records_provenance(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import json
     from datetime import UTC, datetime
 
-    from gflow_cli.api import flow_wire
-    from gflow_cli.config import get_settings, reset_settings
-    from gflow_cli.mcp.tools import gflow_list_models
-    from gflow_cli.services import model_catalog as svc
+    from supra.api import flow_wire
+    from supra.config import get_settings, reset_settings
+    from supra.mcp.tools import supra_list_models
+    from supra.services import model_catalog as svc
 
     fixture = Path(__file__).parent.parent / "fixtures" / "flow_htrjv_model_families.json"
     families = json.loads(fixture.read_text(encoding="utf-8"))["families"]
@@ -84,7 +84,7 @@ async def test_gflow_list_models_reads_live_catalog_and_records_provenance(
 
     pdir = get_settings().profile_subdir("denon")
     pdir.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
 
     async def fake_read(_profile_dir: Path, *, settings: Any = None) -> object:
@@ -95,7 +95,7 @@ async def test_gflow_list_models_reads_live_catalog_and_records_provenance(
     monkeypatch.setattr(flow_wire, "read_model_catalog", fake_read)
     monkeypatch.setattr(svc, "_utc_now", lambda: observed)
 
-    result = await gflow_list_models(profile="denon", refresh=True)
+    result = await supra_list_models(profile="denon", refresh=True)
     assert result["provenance"] == {"source": "live", "observed_at": "2026-12-03T21:45:00Z"}
     by_vid = {m["name"]: m for m in result["video"]["models"]}
     assert by_vid["veo_3_1_fast"]["retires_on"] == "2026-12-22"
@@ -107,10 +107,10 @@ def test_task_payload_uses_local_snapshot_without_network(
 ) -> None:
     from datetime import UTC, date, datetime
 
-    from gflow_cli.api import flow_wire
-    from gflow_cli.api.model_catalog import CatalogSnapshot, FamilySnapshot
-    from gflow_cli.config import get_settings
-    from gflow_cli.services import model_catalog as svc
+    from supra.api import flow_wire
+    from supra.api.model_catalog import CatalogSnapshot, FamilySnapshot
+    from supra.config import get_settings
+    from supra.services import model_catalog as svc
 
     pdir = get_settings().profile_subdir("p")
     pdir.mkdir(parents=True, exist_ok=True)

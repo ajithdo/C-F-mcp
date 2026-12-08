@@ -3,7 +3,7 @@
 Hits the **real Google Flow API** and therefore:
   - Is NOT collected by default ``pytest`` runs (deselected by the repo's
     ``-m 'not e2e ...'`` addopts).
-  - Opt-in: ``GFLOW_CLI_E2E_PROFILE=<profile_name> pytest -m e2e``
+  - Opt-in: ``SUPRA_CLI_E2E_PROFILE=<profile_name> pytest -m e2e``
   - Requires a logged-in Chrome profile (Pro/Ultra account).
   - Burns exactly ONE Veo credit total (see two-phase design below).
 
@@ -63,8 +63,8 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.worker.daemon import FlowWorker
-from gflow_cli.worker.queue import recover_processing
+from supra.worker.daemon import FlowWorker
+from supra.worker.queue import recover_processing
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_video, pytest.mark.e2e_data]
 
@@ -104,7 +104,7 @@ async def test_crash_after_remote_started_recovers_as_indeterminate_without_resu
     try:
         # Isolated DB: the FK on generation_queue.profile_name needs a
         # matching profiles row. This DB is unique to this test run (tmp_path)
-        # so the user's real gflow.db history can never be touched.
+        # so the user's real supra.db history can never be touched.
         worker.db.conn.execute(
             "INSERT INTO profiles(name, profile_dir, first_seen_at) VALUES (?, ?, ?)",
             (profile_name, str(e2e_profile_dir), "2026-01-01T00:00:00Z"),

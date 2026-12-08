@@ -17,9 +17,9 @@ from __future__ import annotations
 import inspect
 import re
 
-from gflow_cli.api.transports import ui_automation_video as transport
 from scripts.dev import capture_video_model_capability_matrix as collector
 from scripts.dev.capture_video_model_capability_matrix import _classify
+from supra.api.transports import ui_automation_video as transport
 
 ROLE_RE = re.compile(r"\[role='([a-z]+)'\]|(?<![\w'\-])(button)(?=:)")
 

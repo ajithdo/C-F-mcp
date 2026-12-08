@@ -1,11 +1,11 @@
-"""E2E for G6 (#1229): `gflow doctor --json` and MCP `gflow_auth_status` agree on wire health.
+"""E2E for G6 (#1229): `supra doctor --json` and MCP `supra_auth_status` agree on wire health.
 
 SCENARIO row 25. Doctor runs as a real subprocess (its own process, so no wire state is
 shared), then the MCP tool in-process, one after the other so no Chrome holds the profile's
 cookie jar during the doctor run. Both must say ``accepted`` with a well-formed build
 label; agreeing on ``disabled`` would prove nothing, so the wire is switched on explicitly.
 
-Opt-in: ``-m e2e_auth`` with ``GFLOW_CLI_E2E_PROFILE`` set. **Cost: zero.** Two shell GETs and
+Opt-in: ``-m e2e_auth`` with ``SUPRA_CLI_E2E_PROFILE`` set. **Cost: zero.** Two shell GETs and
 two ``nzlxg`` balance reads, plus the existing MCP session probe (may open the profile's
 browser headlessly). Nothing is generated.
 """
@@ -22,8 +22,8 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.config import reset_settings
+from supra.api import flow_wire
+from supra.config import reset_settings
 from tests.e2e._redacted_env import RedactedEnv
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
@@ -34,16 +34,16 @@ _SUMMARY = re.compile(r"^status=(\S+) build=(\S+) ")
 async def test_doctor_and_mcp_auth_status_agree_on_an_accepted_wire(
     e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", profile)  # doctor probes the default profile
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", profile)  # doctor probes the default profile
     reset_settings()
     flow_wire.reset_state()
 
     proc = subprocess.run(  # noqa: S603 - our own CLI, fixed arguments
-        [sys.executable, "-m", "gflow_cli", "doctor", "--json"],
+        [sys.executable, "-m", "supra", "doctor", "--json"],
         capture_output=True,
         text=True,
         timeout=120,
@@ -56,7 +56,7 @@ async def test_doctor_and_mcp_auth_status_agree_on_an_accepted_wire(
     assert match, check
     doctor_status, doctor_build = match.groups()
 
-    result: dict[str, Any] = await tools.gflow_auth_status(profile=profile)
+    result: dict[str, Any] = await tools.supra_auth_status(profile=profile)
 
     assert doctor_status == "accepted", check
     assert check["severity"] == "pass"

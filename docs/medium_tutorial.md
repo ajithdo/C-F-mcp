@@ -1,8 +1,8 @@
-# Control Google Veo and Imagen from Your Terminal with gflow-cli
+# Control Google Veo and Imagen from Your Terminal with supra
 
-Google Flow provides access to Google's video model, Veo, and its image model, Imagen. Google exposes these models through a web interface. gflow-cli brings them to your terminal.
+Google Flow provides access to Google's video model, Veo, and its image model, Imagen. Google exposes these models through a web interface. supra brings them to your terminal.
 
-gflow-cli is an independent Python command-line interface. It uses a reverse-engineered private REST API to drive image and video generations. You can script, batch, and pipe your creative workflows.
+supra is an independent Python command-line interface. It uses a reverse-engineered private REST API to drive image and video generations. You can script, batch, and pipe your creative workflows.
 
 ## Prerequisites
 
@@ -12,18 +12,18 @@ Before you begin, ensure you have:
 * A Google account with access to Google Flow.
 * A desktop environment to complete the one-time authentication.
 
-## Step 1: Install gflow-cli and Chromium
+## Step 1: Install supra and Chromium
 
 Install the CLI tool using `uv`:
 
 ```bash
-uv tool install gflow-cli
+uv tool install git+https://github.com/ajithdo/C-F-mcp
 ```
 
 Download the Chromium browser binary for Playwright:
 
 ```bash
-uv tool run --from gflow-cli playwright install chromium
+uv tool run --from git+https://github.com/ajithdo/C-F-mcp playwright install chromium
 ```
 
 This download requires 150 MB of disk space.
@@ -33,17 +33,17 @@ This download requires 150 MB of disk space.
 Authenticate your Google account. Run the following command:
 
 ```bash
-gflow auth login
+supra auth login
 ```
 
 This command opens a Chrome window. Google rejects any browser that *advertises* automation (`navigator.webdriver`) — not Playwright as such — and both the default `auto` and an explicit `--browser chrome` launch with the flags that keep it `false`. Log in to your Google account. Solve any CAPTCHA challenges.
 
-Keep going until the Flow editor itself loads. gflow detects the completed sign-in and closes Chrome for you; closing the window yourself also works. The CLI saves your cookies in a user-local directory (for example, `%LOCALAPPDATA%\ffroliva\gflow-cli\` on Windows or `~/Library/Application Support/gflow-cli/` on macOS).
+Keep going until the Flow editor itself loads. supra detects the completed sign-in and closes Chrome for you; closing the window yourself also works. The CLI saves your cookies in a user-local directory (for example, `%LOCALAPPDATA%\Supra\supra\` on Windows or `~/Library/Application Support/supra/` on macOS).
 
 Verify your session status:
 
 ```bash
-gflow auth status
+supra auth status
 ```
 
 The output confirms your cookie status.
@@ -53,7 +53,7 @@ The output confirms your cookie status.
 Generate images using the `image t2i` command. Define your prompt and select an aspect ratio:
 
 ```bash
-gflow image t2i "a serene mountain lake at dawn" --model nano-pro --aspect 16:9
+supra image t2i "a serene mountain lake at dawn" --model nano-pro --aspect 16:9
 ```
 
 Supported aspect ratios are `9:16`, `16:9`, `1:1`, `4:3`, and `3:4`. 
@@ -66,7 +66,7 @@ Model choices:
 The command saves the files to a date-partitioned folder inside your output directory. You can specify a custom output directory:
 
 ```bash
-gflow image t2i "neon cyberpunk alley" --aspect 16:9 --out ./my-images
+supra image t2i "neon cyberpunk alley" --aspect 16:9 --out ./my-images
 ```
 
 ## Step 4: Generate a Text-to-Video Clip
@@ -74,7 +74,7 @@ gflow image t2i "neon cyberpunk alley" --aspect 16:9 --out ./my-images
 Generate a video using Google Veo with the `video t2v` command:
 
 ```bash
-gflow video t2v "a steam locomotive moving through the snow at dusk" --aspect 16:9 --seed 4242
+supra video t2v "a steam locomotive moving through the snow at dusk" --aspect 16:9 --seed 4242
 ```
 
 The `--seed` flag provides reproducibility. The command returns a standard `.mp4` file in your output directory.

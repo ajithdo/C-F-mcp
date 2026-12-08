@@ -52,10 +52,10 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api._engine import mint_evaluate_kwargs  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.recaptcha import TokenMinter  # noqa: E402
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra.api._engine import mint_evaluate_kwargs  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.recaptcha import TokenMinter  # noqa: E402
+from supra.api.submit_policy import BrowserVisibility
 
 from _spike_common import default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 

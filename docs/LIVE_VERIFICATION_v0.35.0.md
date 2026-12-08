@@ -6,18 +6,18 @@ The release's new user-facing features — Multimodal Reverse-Engineering, the S
 
 ## 1. Verified Features
 
-### A. Multimodal Reverse-Engineering (`gflow tools run reverse-engineer`)
+### A. Multimodal Reverse-Engineering (`supra tools run reverse-engineer`)
 * **Input:** Video Reel URL (`https://www.instagram.com/reel/Dag0kcwMrX0/`)
-* **Command:** `gflow tools run reverse-engineer "https://www.instagram.com/reel/Dag0kcwMrX0/"`
+* **Command:** `supra tools run reverse-engineer "https://www.instagram.com/reel/Dag0kcwMrX0/"`
 * **Ledger Details:**
   * **File Count:** 30 frames extracted from the video stream into `tmp/watch/Dag0kcwMrX0/frames/`.
   * **Image Properties:** Verified extracted frames are standard JPEGs (JPEG magic bytes `\xff\xd8\xff`) with a 9:16 vertical aspect ratio.
   * **Structlog Invariants:** Logs captured frame extraction start, frame extraction complete, selecting 5 representative frames, and calling Gemini Multimodal model.
   * **Artifacts:** Created `desert_race_storyboard.md` detailing the extracted prompts, celebrity bypass strategies, and generated panels.
 
-### B. Storyboard Creator (`gflow tools run storyboard`)
+### B. Storyboard Creator (`supra tools run storyboard`)
 * **Input:** Narrative Concept ("A retro cyberpunk motorcycle chase scene")
-* **Command:** `gflow tools run storyboard "A retro cyberpunk motorcycle chase scene"`
+* **Command:** `supra tools run storyboard "A retro cyberpunk motorcycle chase scene"`
 * **Ledger Details:**
   * **Output Structure:** The model successfully deconstructed the narrative into 4 distinct panels.
   * **Continuity Check:** The panels maintain stylistic consistency (neon lights, rain-slicked asphalt, retro-futuristic aesthetic) and subject continuity across shots.

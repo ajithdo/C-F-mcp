@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from gflow_cli.flow_selectors import registry
+from supra.flow_selectors import registry
 
 
 def test_every_selector_points_at_a_declared_surface() -> None:
@@ -51,7 +51,7 @@ def test_the_migrated_editor_is_registered_from_the_driver_s_own_constants() -> 
     """#1083: labs.google 308s to flow.google.com, so the `editor` surface reaches
     nothing. The migrated editor is watched instead, and every candidate is the
     composer's own constant, so a selector edit in the driver moves the probe with it."""
-    from gflow_cli.api.transports import migrated_composer as mc
+    from supra.api.transports import migrated_composer as mc
 
     surface = registry.SURFACES["migrated_editor"]
     assert surface.url_template.startswith("https://flow.google.com/project/")

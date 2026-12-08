@@ -8,7 +8,7 @@ stated reason (``_MCP_EXEMPT``). A new CLI command with neither entry fails
 review time instead of letting the surfaces drift apart silently
 (2026-07-09 skills-audit council, Task 6).
 
-Note on ``gflow_generate_video`` and instructions: unlike the image path, the
+Note on ``supra_generate_video`` and instructions: unlike the image path, the
 video pipeline (``GenerateVideoRequest`` / the worker's ``_build_video_request``)
 has no instructions support — agentic-video is a deliberate typed divergence
 (``drivers/agentic.py`` raises ``FlowAgentUiError``). An ``instructions`` param
@@ -22,10 +22,10 @@ pre-release audit removed an earlier dead param that the queue never read; the
 docstring here claimed that state long after the real wiring shipped (#495).
 
 Note on ``image t2i --jitter`` (#241): intentionally NOT mirrored on
-``gflow_generate_image``. The jitter paces submissions *between prompts* in a
+``supra_generate_image``. The jitter paces submissions *between prompts* in a
 multi-prompt run; the MCP tool is single-prompt, so the parameter would be a
 silent no-op there. An MCP agent composing several calls owns its own cadence
-(or sets ``GFLOW_CLI_JITTER_RANGE`` server-side, which the batch paths honour).
+(or sets ``SUPRA_CLI_JITTER_RANGE`` server-side, which the batch paths honour).
 
 Note on ``--help --json`` (#1203): deliberately no MCP twin. It is a discovery
 surface for the CLI itself (the Click command tree); an MCP client discovers the
@@ -47,62 +47,62 @@ from typing import Any
 
 import click
 
-from gflow_cli._cli_helpers import spends_credits_decision
-from gflow_cli.cli import main
-from gflow_cli.mcp import server as mcp_server
+from supra._cli_helpers import spends_credits_decision
+from supra.cli import main
+from supra.mcp import server as mcp_server
 from tests.mcp._cli_tree import cli_leaves
 
 # CLI leaf → MCP tool that covers it. One tool may cover several leaves when a
-# parameter selects the behaviour (e.g. gflow_generate_video's ``mode``).
+# parameter selects the behaviour (e.g. supra_generate_video's ``mode``).
 CLI_TO_MCP: dict[str, str] = {
-    "audio narrate": "gflow_narrate",
-    "voice tts": "gflow_voice_tts",
-    "audio generate": "gflow_generate_audio",
-    "movie run": "gflow_movie_run",
-    "character list": "gflow_character_list",
-    "character voices": "gflow_character_voices",
-    "character show": "gflow_character_show",
-    "character create": "gflow_character_create",
-    "credits user": "gflow_get_credits",
-    "credits list": "gflow_get_credits",
-    "image t2i": "gflow_generate_image",
-    "image i2i": "gflow_generate_image",  # reference_images param
-    "image generate": "gflow_generate_image",  # bridge verb (#1193): t2i/i2i by inputs
-    "video t2v": "gflow_generate_video",  # mode="t2v"
-    "video i2v": "gflow_generate_video",  # mode="i2v"
-    "video r2v": "gflow_generate_video",  # mode="r2v"
-    "video edit": "gflow_edit_video",
-    "video generate": "gflow_generate_video",  # bridge verb (#1193): mode inferred, tool takes it
-    "video extend": "gflow_extend_video",  # single-segment flow.google.com extend
-    "video assemble": "gflow_video_assemble",  # local, credit-free media processing
-    "video transcribe": "gflow_video_transcribe",
-    "video captions": "gflow_video_captions",
-    "models": "gflow_list_models",  # bare `gflow models` is `models list` (#1196)
-    "models list": "gflow_list_models",
-    "models show": "gflow_list_models",  # the catalog carries every model's show detail
-    "tools list": "gflow_list_tools",
-    "tools show": "gflow_list_tools",  # list output carries the show detail
-    "auth status": "gflow_auth_status",
-    "data list projects": "gflow_list_projects",
+    "audio narrate": "supra_narrate",
+    "voice tts": "supra_voice_tts",
+    "audio generate": "supra_generate_audio",
+    "movie run": "supra_movie_run",
+    "character list": "supra_character_list",
+    "character voices": "supra_character_voices",
+    "character show": "supra_character_show",
+    "character create": "supra_character_create",
+    "credits user": "supra_get_credits",
+    "credits list": "supra_get_credits",
+    "image t2i": "supra_generate_image",
+    "image i2i": "supra_generate_image",  # reference_images param
+    "image generate": "supra_generate_image",  # bridge verb (#1193): t2i/i2i by inputs
+    "video t2v": "supra_generate_video",  # mode="t2v"
+    "video i2v": "supra_generate_video",  # mode="i2v"
+    "video r2v": "supra_generate_video",  # mode="r2v"
+    "video edit": "supra_edit_video",
+    "video generate": "supra_generate_video",  # bridge verb (#1193): mode inferred, tool takes it
+    "video extend": "supra_extend_video",  # single-segment flow.google.com extend
+    "video assemble": "supra_video_assemble",  # local, credit-free media processing
+    "video transcribe": "supra_video_transcribe",
+    "video captions": "supra_video_captions",
+    "models": "supra_list_models",  # bare `supra models` is `models list` (#1196)
+    "models list": "supra_list_models",
+    "models show": "supra_list_models",  # the catalog carries every model's show detail
+    "tools list": "supra_list_tools",
+    "tools show": "supra_list_tools",  # list output carries the show detail
+    "auth status": "supra_auth_status",
+    "data list projects": "supra_list_projects",
     # Not "local catalog maintenance" like its `data` siblings: it drives a browser to
     # recover an asset the user already paid for. An agent whose generation died at the
     # download is stranded exactly as a CLI user is, so this one is NOT exempt (#865).
-    "data download": "gflow_download_media",
-    "data media": "gflow_check_media",
-    "data stats": "gflow_usage_stats",
-    "image upscale": "gflow_upscale_image",
-    "video upscale": "gflow_upscale_video",
-    "project list": "gflow_list_projects",
-    "instructions list": "gflow_instructions_list",
-    "instructions add": "gflow_instructions_add",
-    "instructions enable": "gflow_instructions_set_enabled",  # enabled=True
-    "instructions disable": "gflow_instructions_set_enabled",  # enabled=False
-    "instructions rm": "gflow_instructions_rm",
-    "instructions apply": "gflow_instructions_apply",
-    "instructions toggle-mode": "gflow_instructions_toggle_mode",
-    "media trash": "gflow_media_trash",
-    "media restore": "gflow_media_restore",
-    "feedback": "gflow_feedback",  # draft only; neither surface can file the issue (#1803)
+    "data download": "supra_download_media",
+    "data media": "supra_check_media",
+    "data stats": "supra_usage_stats",
+    "image upscale": "supra_upscale_image",
+    "video upscale": "supra_upscale_video",
+    "project list": "supra_list_projects",
+    "instructions list": "supra_instructions_list",
+    "instructions add": "supra_instructions_add",
+    "instructions enable": "supra_instructions_set_enabled",  # enabled=True
+    "instructions disable": "supra_instructions_set_enabled",  # enabled=False
+    "instructions rm": "supra_instructions_rm",
+    "instructions apply": "supra_instructions_apply",
+    "instructions toggle-mode": "supra_instructions_toggle_mode",
+    "media trash": "supra_media_trash",
+    "media restore": "supra_media_restore",
+    "feedback": "supra_feedback",  # draft only; neither surface can file the issue (#1803)
 }
 
 # CLI leaf → reason it deliberately has NO MCP surface. "not yet ported"
@@ -110,29 +110,29 @@ CLI_TO_MCP: dict[str, str] = {
 # path. Everything else is a considered exclusion.
 _MCP_EXEMPT: dict[str, str] = {
     # Not a gap: the twin is a protocol method, not a tool. SEP-2663 `tasks/cancel` and
-    # `gflow cancel` store the same row state through worker.queue.abort_task, and the
+    # `supra cancel` store the same row state through worker.queue.abort_task, and the
     # MCP side also stops a job running in its own server. What differs is the report:
     # tasks/get says cancelled plus a statusMessage, while the CLI's --json carries the
     # charged/next_action members. Both runs are tested: tests/test_cli_cancel_subprocess.py
     # and tests/mcp/test_tasks_extension.py::test_tasks_cancel_then_get_on_the_wire_per_state.
     "cancel": "twin is the MCP protocol method tasks/cancel (same abort_task, #1198)",
     # Not a gap: the twin is a resource, not a tool (a document an agent reads before
-    # planning, like gflow://docs/*). tests/mcp/test_capabilities.py holds the two
+    # planning, like supra://docs/*). tests/mcp/test_capabilities.py holds the two
     # surfaces to the same JSON document (#1197).
     "capabilities": (
         "twin is the MCP resources capabilities://self and capabilities://self/{profile} "
         "(same document, #1197, #1212)"
     ),
-    "config list": "twin is the MCP resource gflow://config",
-    "config get": "twin is the MCP resource gflow://config",
-    "config path": "twin is the MCP resource gflow://config",
+    "config list": "twin is the MCP resource supra://config",
+    "config get": "twin is the MCP resource supra://config",
+    "config path": "twin is the MCP resource supra://config",
     "config set": (
         "an agent must not change the operator's spending caps, credentials or browser "
-        "visibility; the operator runs `gflow config set` (#1726)"
+        "visibility; the operator runs `supra config set` (#1726)"
     ),
     "config unset": (
         "an agent must not change the operator's spending caps, credentials or browser "
-        "visibility; the operator runs `gflow config unset` (#1726)"
+        "visibility; the operator runs `supra config unset` (#1726)"
     ),
     "auth": "interactive session management — needs a human browser login flow",
     "auth list": "interactive session management",
@@ -144,18 +144,18 @@ _MCP_EXEMPT: dict[str, str] = {
         "the rights affirmation is the account owner's and needs a terminal (#1496)"
     ),
     # Not interactive, but an agent reaches the renewal where it pays off: an expired
-    # session surfaces as a credits failure, and gflow_get_credits(refresh=true) renews
+    # session surfaces as a credits failure, and supra_get_credits(refresh=true) renews
     # it with the same `auth/renew.py`. Revisit if an agent needs to renew without a
     # credits read (e.g. a scheduled keep-alive over MCP).
-    "auth renew": "reached over MCP as gflow_get_credits(refresh=true)",
+    "auth renew": "reached over MCP as supra_get_credits(refresh=true)",
     "auth use": "interactive session management",
     "mcp run": "the MCP server bootstrap itself",
     "mcp setup": "client-config generator for the MCP server itself",
     "serve": "HTTP/SSE service bootstrap",
     "update": (
         "self-update of the running install — the manager would replace the venv "
-        "under a live `gflow mcp run` and write its output onto the JSON-RPC stdout "
-        "channel; the operator runs `gflow update`. A read-only twin of `--check` "
+        "under a live `supra mcp run` and write its output onto the JSON-RPC stdout "
+        "channel; the operator runs `supra update`. A read-only twin of `--check` "
         "would be harmless and is the upgrade path if agents ever need it"
     ),
     "run": "image-batch config runner (rows, batch:N and local-file refs) — not yet ported",
@@ -164,12 +164,12 @@ _MCP_EXEMPT: dict[str, str] = {
         "and the interactive CLI confirmation has no MCP equivalent"
     ),
     # Not a gap: MCP models documentation as resources rather than a tool (#861, #1604, #1685).
-    # `gflow://docs` lists the topic index, `gflow://docs/{topic}` serves each page, and
-    # `gflow://docs/{topic}/{section}` serves one `##` section (split in `gflow_cli.mcp.resources`);
-    # `gflow docs --search` stays CLI-only.
+    # `supra://docs` lists the topic index, `supra://docs/{topic}` serves each page, and
+    # `supra://docs/{topic}/{section}` serves one `##` section (split in `supra.mcp.resources`);
+    # `supra docs --search` stays CLI-only.
     "docs": (
-        "twin is the MCP resources gflow://docs, gflow://docs/{topic}, and "
-        "gflow://docs/{topic}/{section} (--search stays CLI-only, #1604, #1685)"
+        "twin is the MCP resources supra://docs, supra://docs/{topic}, and "
+        "supra://docs/{topic}/{section} (--search stays CLI-only, #1604, #1685)"
     ),
     "data errors export": "local catalog maintenance — deliberately CLI-only (#345)",
     "data errors prune": "destructive local retention — deliberately CLI-only (#345)",
@@ -183,13 +183,13 @@ _MCP_EXEMPT: dict[str, str] = {
         "flow.google.com direct paged UpteDb title reads (#1799) and one Zzl0ze read per "
         "nameless project (#1815), on labs a browser-driving listing read (#543)"
     ),
-    "telemetry status": "same state and report returned by gflow_usage_stats",
-    "telemetry show": "same state and report returned by gflow_usage_stats",
+    "telemetry status": "same state and report returned by supra_usage_stats",
+    "telemetry show": "same state and report returned by supra_usage_stats",
     "telemetry on": "a person's choice about their own machine; an agent should not change it",
     "telemetry off": "a person's choice about their own machine; an agent should not change it",
     "doctor": (
         "interactive diagnostic; MCP tool deferred (#542). Its --composer probe has its own "
-        "twin, gflow_doctor_composer (#1386), pinned by test_the_composer_probe_has_its_twin"
+        "twin, supra_doctor_composer (#1386), pinned by test_the_composer_probe_has_its_twin"
     ),
     "image batch": "batch pipelines — not yet ported",
     "image upload": (
@@ -201,7 +201,7 @@ _MCP_EXEMPT: dict[str, str] = {
     "video chain": "chain pipeline — not yet ported",
     "movie template": (
         "writes a starter movie.toml locally; an MCP caller reads the manifest format at "
-        "gflow://docs/movie and passes the manifest to gflow_movie_run"
+        "supra://docs/movie and passes the manifest to supra_movie_run"
     ),
     "project create": "project management — not yet ported",
     "project rename": "project management — not yet ported",
@@ -264,7 +264,7 @@ def test_a_free_twin_of_a_spending_leaf_is_a_spending_leaf_and_a_free_tool() -> 
 def test_the_composer_probe_has_its_twin(mcp_server: Any) -> None:
     # `doctor` stays exempt as a whole; its opt-in browser probe is not (#1386).
     assert {"composer_project", "profile"} <= _leaf_params("doctor")
-    tool = mcp_server._tool_manager._tools["gflow_doctor_composer"]
+    tool = mcp_server._tool_manager._tools["supra_doctor_composer"]
     assert {"project", "profile"} <= _tool_params(tool.fn)
 
 
@@ -294,12 +294,12 @@ def test_conftest_imports_every_module_the_server_registers() -> None:
     above then fails depending on test order. Compared from source, so the result does not
     depend on what an earlier test already imported.
     """
-    from gflow_cli.mcp import server as server_module
+    from supra.mcp import server as server_module
 
     register = server_module._register_surfaces  # pyright: ignore[reportPrivateUsage]
     source = textwrap.dedent(inspect.getsource(register))
     registered = _mcp_modules(ast.walk(ast.parse(source)))
-    assert registered, "no gflow_cli.mcp import found in _register_surfaces(); update this test"
+    assert registered, "no supra.mcp import found in _register_surfaces(); update this test"
     # Module level only: an import inside the fixture runs too late to beat a patched server.
     conftest = Path(__file__).with_name("conftest.py").read_text(encoding="utf-8")
     missing = sorted(registered - _mcp_modules(ast.parse(conftest).body))
@@ -307,13 +307,13 @@ def test_conftest_imports_every_module_the_server_registers() -> None:
 
 
 def _mcp_modules(nodes: Iterable[ast.AST]) -> set[str]:
-    """The ``gflow_cli.mcp.X`` modules named by either import form among ``nodes``."""
+    """The ``supra.mcp.X`` modules named by either import form among ``nodes``."""
     found: set[str] = set()
     for node in nodes:
         if isinstance(node, ast.Import):
-            found |= {a.name for a in node.names if a.name.startswith("gflow_cli.mcp.")}
-        elif isinstance(node, ast.ImportFrom) and node.module == "gflow_cli.mcp":
-            found |= {f"gflow_cli.mcp.{a.name}" for a in node.names}
+            found |= {a.name for a in node.names if a.name.startswith("supra.mcp.")}
+        elif isinstance(node, ast.ImportFrom) and node.module == "supra.mcp":
+            found |= {f"supra.mcp.{a.name}" for a in node.names}
     return found
 
 
@@ -367,7 +367,7 @@ _LEAF_PARAM_ALIASES: dict[str, str] = {
 }
 
 _OPTION_EXEMPT: dict[str, str] = {
-    "data media:check": "gflow_check_media always performs the check, so it needs no flag",
+    "data media:check": "supra_check_media always performs the check, so it needs no flag",
     "audio narrate:text_file": "reads a local file; the tool takes the text directly",
     "voice tts:text_file": "reads a local file; the tool takes the text directly",
     "image t2i:prompts": "multi-prompt fan-out is a batch concern; `image batch` is exempt too",
@@ -377,7 +377,7 @@ _OPTION_EXEMPT: dict[str, str] = {
     "instructions apply:file": "reads a local file; the tool takes the text directly",
     "tools show:name": "coarse mapping — one MCP tool lists and shows; the name is its filter",
     "models show:model_id": (
-        "coarse mapping — gflow_list_models returns every model; the id is its filter (#1196)"
+        "coarse mapping — supra_list_models returns every model; the id is its filter (#1196)"
     ),
     "video i2v:end_image_deprecated": "deprecated alias retained for CLI compatibility only",
     "video t2v:no_max_credits": "CLI clears env default; MCP omission cannot (docs/MCP.md)",
@@ -405,7 +405,7 @@ _OPTION_EXEMPT: dict[str, str] = {
     "flow.google.com); flow.google.com's editor has none (#691)",
     "movie run:dry_run": "prints a plan to the terminal; an MCP caller reads the manifest itself",
     "movie run:stitch": "a local ffmpeg preview, not a deliverable; join clips with video assemble",
-    "movie run:no_max_credits": "gflow_movie_run requires a cap for the whole run (#1459)",
+    "movie run:no_max_credits": "supra_movie_run requires a cap for the whole run (#1459)",
 }
 
 
@@ -476,7 +476,7 @@ def test_every_recorded_gap_carries_an_issue() -> None:
 #: #1808: entry points that create or rename a project or character through a parameter
 #: other than ``project_name`` (every ``project_name`` is found by name).
 _NAME_RULE_LEAVES = {"project create", "project rename", "character create", "movie run"}
-_NAME_RULE_TOOLS = {"gflow_character_create", "gflow_movie_run"}
+_NAME_RULE_TOOLS = {"supra_character_create", "supra_movie_run"}
 
 
 def test_every_value_that_names_a_new_project_or_character_obeys_the_name_rule(

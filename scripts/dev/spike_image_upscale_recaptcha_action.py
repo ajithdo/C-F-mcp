@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""Image-upscale spike — capture the reCAPTCHA ACTION Flow uses for upscale (#171).
 
-Two live smokes of `gflow image upscale` 403'd even after the request body was
+Two live smokes of `supra image upscale` 403'd even after the request body was
 made a byte-faithful replica of the working UI call. The last remaining
 difference is the reCAPTCHA token: our `_mint_recaptcha_token` mints on the
 bootstrap page with a GUESSED `action="upsampleImage"`, while the UI mints on the
@@ -156,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         description="Capture Flow's reCAPTCHA action for image upscale (0 credits)."
     )
-    p.add_argument("--profile", default=os.environ.get("GFLOW_CLI_PROFILE", "ffroliva"))
+    p.add_argument("--profile", default=os.environ.get("SUPRA_CLI_PROFILE", "ffroliva"))
     p.add_argument("--project", required=True)
     p.add_argument("--media", default=None)
     p.add_argument("--locale", default="pt")

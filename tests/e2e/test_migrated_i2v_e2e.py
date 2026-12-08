@@ -6,7 +6,7 @@ app's own ``maseQ`` upload, the Frames picker searched by file name — and the 
 trusted only once the app's submit *request* carries that upload's media id with an
 i2v model key. These tests need a project id on that host::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
         uv run pytest -m e2e tests/e2e/test_migrated_i2v_e2e.py -v
 
 Cost: the ``e2e_video`` test bills ONE clip at the account's cohort rate. The
@@ -24,15 +24,15 @@ from pathlib import Path
 import pytest
 import structlog
 
-from gflow_cli.api.transports._common import flow_host_kind
-from gflow_cli.api.transports.migrated_composer import BOUND_CHIP, MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoResult
-from gflow_cli.config import reset_settings
+from supra.api.transports._common import flow_host_kind
+from supra.api.transports.migrated_composer import BOUND_CHIP, MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoResult
+from supra.config import reset_settings
 
 pytestmark = pytest.mark.e2e
 
-_PROJECT_ENV = "GFLOW_CLI_E2E_PROJECT"
+_PROJECT_ENV = "SUPRA_CLI_E2E_PROJECT"
 _PROMPT = "the sphere slowly rolls to the right, soft studio light"
 _POLL_TIMEOUT_S = 600.0
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
@@ -47,9 +47,9 @@ def _project_id() -> str:
 
 def _set_flow_host(monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
     if value is None:
-        monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     else:
-        monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", value)
+        monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", value)
     reset_settings()
 
 
@@ -101,7 +101,7 @@ async def test_e2e_start_frame_uploads_and_binds_on_the_migrated_host(
     must be driven to veo-lite rather than left on whatever tier it remembered."""
     project = _project_id()
     _set_flow_host(monkeypatch, None)
-    frame = _probe_png(tmp_path, f"gflow-e2e-probe-{os.getpid()}.png")
+    frame = _probe_png(tmp_path, f"supra-e2e-probe-{os.getpid()}.png")
     transport = UiAutomationTransport()
     try:
         await transport.setup(e2e_profile_dir)
@@ -156,11 +156,11 @@ async def test_e2e_i2v_from_a_local_start_frame_runs_on_flow_google_com(
     a project is served by the new host: upload observed, chip bound, the ``eb1hJf``
     submit body carrying the upload's media id, then the five-layer ledger."""
     project = _project_id()
-    _set_flow_host(monkeypatch, os.environ.get("GFLOW_CLI_E2E_FLOW_HOST") or None)
-    frame = _probe_png(tmp_path, f"gflow-e2e-i2v-{os.getpid()}.png")
+    _set_flow_host(monkeypatch, os.environ.get("SUPRA_CLI_E2E_FLOW_HOST") or None)
+    frame = _probe_png(tmp_path, f"supra-e2e-i2v-{os.getpid()}.png")
     # No duration unless asked: in the Frames submode this cohort's pane renders no
     # duration row for the default tier (#650), and forcing one is a $0 exit 11.
-    duration_env = os.environ.get("GFLOW_CLI_E2E_VIDEO_DURATION", "").strip()
+    duration_env = os.environ.get("SUPRA_CLI_E2E_VIDEO_DURATION", "").strip()
     req = GenerateVideoRequest(
         prompt=_PROMPT,
         mode=Mode.I2V,
@@ -215,7 +215,7 @@ async def test_e2e_the_pickers_confirm_is_clickable_on_the_real_frames_picker(
     """$0: drive #792's confirm branch against REAL Flow on a cohort that does not need it.
 
     The stuck picker itself is a cohort Google has not put us in — that half stays a named
-    blocker. But *"does the confirm gflow would click actually resolve, take a click, and
+    blocker. But *"does the confirm supra would click actually resolve, take a click, and
     leave the chip bound"* is answerable here, and answering it needs one constant: with
     the grace wait driven to expiry, every run enters the branch. Without this the branch
     would ship having never executed against the live DOM at all, which is the difference
@@ -224,11 +224,11 @@ async def test_e2e_the_pickers_confirm_is_clickable_on_the_real_frames_picker(
 
     project = _project_id()
     _set_flow_host(monkeypatch, None)
-    from gflow_cli.api.transports import _mc_upload_frame
+    from supra.api.transports import _mc_upload_frame
 
     # Expire the grace before Flow can possibly auto-close: forces the confirm branch.
     monkeypatch.setattr(_mc_upload_frame, "FRAME_COMMIT_GRACE_S", 0.001)
-    frame = _probe_png(tmp_path, f"gflow-e2e-confirm-{os.getpid()}.png")
+    frame = _probe_png(tmp_path, f"supra-e2e-confirm-{os.getpid()}.png")
     transport = UiAutomationTransport()
     try:
         await transport.setup(e2e_profile_dir)

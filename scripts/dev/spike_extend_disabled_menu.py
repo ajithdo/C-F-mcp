@@ -41,12 +41,12 @@ from _spike_common import (  # noqa: E402, isort: skip
     step,
 )
 
-from gflow_cli.api.transports._mc_common import CREDITS_WARNING  # noqa: E402
-from gflow_cli.api.transports.migrated_extend import (  # noqa: E402
+from supra.api.transports._mc_common import CREDITS_WARNING  # noqa: E402
+from supra.api.transports.migrated_extend import (  # noqa: E402
     ADD_CLIP_BUTTON,
     EXTEND_MENU_ITEM,
 )
-from gflow_cli.api.transports.migrated_recover import MIGRATED_CLIP_URL  # noqa: E402
+from supra.api.transports.migrated_recover import MIGRATED_CLIP_URL  # noqa: E402
 
 ALWAYS_ABORT = ("fZytfe", "YhhmEf", "eb1hJf", "MZZa6b", "nprQif", "rqZuUc")
 

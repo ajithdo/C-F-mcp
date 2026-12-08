@@ -19,10 +19,10 @@ import pytest
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.transports import _mc_settings_pane
-from gflow_cli.api.transports import migrated_extend as mx
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import ConfigurationError, CreditCapExceededError, UiSelectorDriftError
+from supra.api.transports import _mc_settings_pane
+from supra.api.transports import migrated_extend as mx
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import ConfigurationError, CreditCapExceededError, UiSelectorDriftError
 
 # --- fakes ---------------------------------------------------------------------------
 

@@ -12,10 +12,10 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.browser_manager import profile_in_use_error
-from gflow_cli.config import Settings
-from gflow_cli.errors import ProfileLockedError
+from supra.api.client import FlowApiClient
+from supra.browser_manager import profile_in_use_error
+from supra.config import Settings
+from supra.errors import ProfileLockedError
 
 _IN_USE = (
     "BrowserType.launch_persistent_context: Opening in existing browser session. "
@@ -59,7 +59,7 @@ async def test_client_launch_raises_profile_locked_for_a_held_profile(tmp_path: 
 @pytest.mark.asyncio
 async def test_a_read_only_profile_stays_an_access_error(tmp_path: Path) -> None:
     """Chrome uses the same "already in use" header when it cannot write the lock file."""
-    from gflow_cli.errors import ProfileAccessError
+    from supra.errors import ProfileAccessError
 
     client = FlowApiClient(tmp_path / "profile", settings=Settings(home=tmp_path))
     denied = (

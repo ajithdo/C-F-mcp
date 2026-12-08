@@ -4,7 +4,7 @@ Question: e2e sharding needs one profile per worker (the profile lock is keyed b
 Does a copy of a profile directory (caches left out) stay signed in, and do concurrent clones
 sign each other out when Google rotates session cookies?
 
-Method: clone <profile> N times, run `gflow credits user` through the browser (direct wire
+Method: clone <profile> N times, run `supra credits user` through the browser (direct wire
 reads off) on the original and every clone at once, then run it again on each, one by one, to
 see who is still signed in. Prints only exit codes, durations and a failure's problem title:
 no balances, tokens or cookies. Spends no credits. Findings:
@@ -24,10 +24,10 @@ import sys
 import time
 from pathlib import Path
 
-from gflow_cli.paths import default_home
+from supra.paths import default_home
 
-# Same resolution as the CLI: GFLOW_CLI_HOME, else the platform user-data directory.
-HOME = Path(os.environ.get("GFLOW_CLI_HOME") or default_home())
+# Same resolution as the CLI: SUPRA_CLI_HOME, else the platform user-data directory.
+HOME = Path(os.environ.get("SUPRA_CLI_HOME") or default_home())
 # Caches and lock files are not session state: leaving them out makes a clone ~6x smaller.
 SKIP = {
     "Cache",
@@ -66,8 +66,8 @@ def size_mb(name: str) -> int:
 
 
 def credits(profile: str) -> dict[str, object]:
-    env = {**os.environ, "GFLOW_CLI_WIRE_READS": "0", "PYTHONUTF8": "1"}
-    argv = ["uv", "run", "gflow", "credits", "user", "--profile", profile, "--json"]
+    env = {**os.environ, "SUPRA_CLI_WIRE_READS": "0", "PYTHONUTF8": "1"}
+    argv = ["uv", "run", "supra", "credits", "user", "--profile", profile, "--json"]
     start = time.monotonic()
     # Fixed argv; the profile names come from this script's own clone step.
     run = subprocess.run(  # noqa: S603

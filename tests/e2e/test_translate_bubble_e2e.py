@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.browser_manager import is_playwright_chrome_channel_available
-from gflow_cli.config import reset_settings
+from supra.browser_manager import is_playwright_chrome_channel_available
+from supra.config import reset_settings
 
 pytestmark = [
     pytest.mark.e2e,
@@ -98,11 +98,11 @@ def _on_screen_windows(pids: set[int]) -> list[str]:
 
 
 async def _bubbles_after_launch(home: Path) -> list[str]:
-    from gflow_cli.api.transports.ui_automation import UiAutomationTransport
+    from supra.api.transports.ui_automation import UiAutomationTransport
 
     profile = home / "profiles" / "translate"
     profile.mkdir(parents=True)
-    (profile / ".gflow_browser_strategy").write_text("chrome", encoding="utf-8")
+    (profile / ".supra_browser_strategy").write_text("chrome", encoding="utf-8")
     (profile / "Local State").write_text(json.dumps({"intl": {"app_locale": "zh-CN"}}), "utf-8")
     transport = UiAutomationTransport()
     await transport.setup(profile)  # standalone: the transport owns the launch
@@ -126,9 +126,9 @@ def _off_screen_chrome(monkeypatch: pytest.MonkeyPatch) -> Path:
     if not is_playwright_chrome_channel_available():
         pytest.skip("needs Google Chrome at Playwright's channel path")
     # Explicit, not the default: a .env placing the window on screen would read as a bubble.
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_WINDOW_POSITION", "-30000,-30000")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_WINDOW_POSITION", "-30000,-30000")
     reset_settings()
-    return Path(os.environ["GFLOW_CLI_HOME"])
+    return Path(os.environ["SUPRA_CLI_HOME"])
 
 
 @pytest.mark.asyncio
@@ -141,6 +141,6 @@ async def test_control_without_the_pref_the_bubble_opens(
     _off_screen_chrome: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Without this arm the test above would pass on a page Chrome never offers to translate."""
-    monkeypatch.setattr("gflow_cli.browser_manager.disable_translate_offer", lambda _p: None)
+    monkeypatch.setattr("supra.browser_manager.disable_translate_offer", lambda _p: None)
 
     assert await _bubbles_after_launch(_off_screen_chrome) != []

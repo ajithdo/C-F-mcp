@@ -20,7 +20,7 @@ jobs:
       prerelease: ${{ steps.tag_kind.outputs.prerelease }}
     environment:
       name: pypi
-      url: https://pypi.org/p/gflow-cli
+      url: https://pypi.org/p/supra
     env:
       ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: true
       NODE_VERSION: '22'

@@ -32,7 +32,7 @@ real loads currently take, is unaffected** — and the locale behaviour, which i
 
 ## Layer 1 — the locale cache stops conflating two different questions
 
-`profile_ffroliva/.gflow_locale` was **empty** — `NOT_REDIRECTED` — before the run. Under v0.66.1
+`profile_ffroliva/.supra_locale` was **empty** — `NOT_REDIRECTED` — before the run. Under v0.66.1
 that state returned before `_resolve_account_locale`, so the `<html lang>` recovery #643 shipped
 could never run on it.
 
@@ -81,7 +81,7 @@ for URL building and never persisted.
 
 ## Layer 2 — the risk this fix introduces, exercised rather than assumed
 
-Recovering the locale changes what gflow navigates to: this profile previously built the **bare**
+Recovering the locale changes what supra navigates to: this profile previously built the **bare**
 `labs.google/fx/tools/flow/project/<id>` and now builds `/fx/en/tools/flow/project/<id>`. If `en`
 were the wrong segment, every navigation would bounce.
 

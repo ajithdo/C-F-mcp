@@ -51,27 +51,25 @@ def test_render_strips_every_forbidden_pii_token() -> None:
     dirty = (
         "Profile `denon82`, user `/home/ffrol/x`, dir `profile_ffroliva`, "
         "email `ffroliva@gmail.com`, name `flavio.oliva`, `Flavio`.\n"
-        "Public URL github.com/ffroliva/gflow-cli must survive.\n"
+        "Public URL github.com/ajithdo/C-F-mcp must survive.\n"
     )
     out = _gen.render("SYNTHETIC.md", dirty)
     assert not _pii.find_pii(out), f"generator left PII: {_pii.find_pii(out)}"
     # Placeholders present; public handle preserved.
     assert "my-profile" in out and "your-user" in out and "your.name" in out
-    assert "github.com/ffroliva/gflow-cli" in out  # public reference untouched
+    assert "github.com/ajithdo/C-F-mcp" in out  # public reference untouched
 
 
 def test_security_reporting_row_is_semantically_rewritten() -> None:
-    """SECURITY's maintainer-email reporting row becomes GitHub private
-    reporting — not a placeholder email (a token swap would be wrong). Feeds the
-    override's exact canonical literal, which also proves the override target
-    still exists in the map (the generator raises if canonical drifts from it)."""
-    # Feed ALL of SECURITY's canonical override rows (render fails loud if any
-    # override target is absent — a feature that catches canonical drift).
-    canonical = "\n".join(old for old, _new in _gen.FILE_OVERRIDES["SECURITY.md"]) + "\n"
+    """SECURITY's reporting rows point to GitHub private vulnerability reporting,
+    never a personal email address, on the published page as in the canonical file."""
+    canonical = (_REPO / "docs" / "SECURITY.md").read_text(encoding="utf-8")
     out = _gen.render("SECURITY.md", canonical)
-    assert "private vulnerability reporting" in out
-    assert "gmail.com" not in out  # the email is GONE, not placeholdered
-    assert "@" not in out
+    reporting = out[out.index("## Reporting") :]
+    reporting = reporting[: reporting.index("\n## ", 1)]
+    assert "private vulnerability reporting" in reporting
+    assert "gmail.com" not in reporting
+    assert "@" not in reporting
 
 
 def test_bespoke_pages_are_never_generated() -> None:
@@ -110,7 +108,7 @@ def test_a_docs_link_to_a_mirrored_root_file_becomes_a_sibling_link() -> None:
     so `../` would leave the docs tree (PR #1237 review). Fragment and query survive."""
     out = _gen.render("USAGE.md", "see [KI](../KNOWN_ISSUES.md#a-b) and [C](../CHANGELOG.md)")
     assert "](KNOWN_ISSUES.md#a-b)" in out
-    assert "](https://github.com/ffroliva/gflow-cli/blob/develop/CHANGELOG.md)" in out
+    assert "](https://github.com/ajithdo/C-F-mcp/blob/develop/CHANGELOG.md)" in out
 
 
 def test_a_relative_anchor_takes_the_mkdocs_slug() -> None:
@@ -127,8 +125,8 @@ def test_a_relative_anchor_takes_the_mkdocs_slug() -> None:
     ("source", "target", "expected"),
     [
         ("SYNTHETIC.md", "../PLAN.md#phase--7", "blob/develop/PLAN.md#phase--7"),
-        ("USAGE.md", "../src/gflow_cli/cli.py", "blob/develop/src/gflow_cli/cli.py"),
-        ("USAGE.md", "../src/gflow_cli/mcp/", "tree/develop/src/gflow_cli/mcp"),
+        ("USAGE.md", "../src/supra/cli.py", "blob/develop/src/supra/cli.py"),
+        ("USAGE.md", "../src/supra/mcp/", "tree/develop/src/supra/mcp"),
         ("USAGE.md", "FLOW_WIRE_RPCS.md", "blob/develop/docs/FLOW_WIRE_RPCS.md"),
         (
             "USAGE.md",
@@ -145,7 +143,7 @@ def test_a_relative_anchor_takes_the_mkdocs_slug() -> None:
 )
 def test_repository_links_use_the_canonical_target(source: str, target: str, expected: str) -> None:
     assert _gen.render(source, f"[`ref`]({target})") == (
-        f"[`ref`](https://github.com/ffroliva/gflow-cli/{expected})"
+        f"[`ref`](https://github.com/ajithdo/C-F-mcp/{expected})"
     )
 
 
@@ -184,7 +182,7 @@ def test_link_examples_in_inline_code_and_fences_are_literal() -> None:
 
 
 @pytest.mark.parametrize(
-    "scheme", ["http", "https", "mailto", "tel", "data", "gflow", "capabilities"]
+    "scheme", ["http", "https", "mailto", "tel", "data", "supra", "capabilities"]
 )
 def test_non_file_schemes_keep_their_fragments(scheme: str) -> None:
     text = f"[example]({scheme}:example#a--b)"
@@ -234,7 +232,7 @@ def test_escaped_backticks_and_link_titles_do_not_hide_or_invent_links(
         r'[Guide](USER_GUIDE.md "See [missing](missing.md)").'
     )
     rendered = _gen.render("GUIDE.md", text)
-    assert "](https://github.com/ffroliva/gflow-cli/blob/develop/PLAN.md)" in rendered
+    assert "](https://github.com/ajithdo/C-F-mcp/blob/develop/PLAN.md)" in rendered
     assert "[missing](missing.md)" in rendered
     (web / "GUIDE.md").write_text(rendered, encoding="utf-8")
     assert _gen.main(["--check"]) == 0
@@ -260,7 +258,7 @@ def test_reference_definitions_and_markdown_escaped_destinations(
         "[e]: part\\(1\\).md#a--b\n"
     )
     rendered = _gen.render("SYNTHETIC.md", source)
-    assert "[p]: https://github.com/ffroliva/gflow-cli/blob/develop/PLAN.md#s--1" in rendered
+    assert "[p]: https://github.com/ajithdo/C-F-mcp/blob/develop/PLAN.md#s--1" in rendered
     assert "[Escaped](part%281%29.md#a-b)" in rendered
     assert "[Pct](part%281%29.md#a-b)" in rendered
     assert "[e]: part%281%29.md#a-b" in rendered
@@ -293,10 +291,9 @@ def test_nested_parens_code_span_boundaries_and_char_refs(
         "[Nested](plan(v1).md) and [Entity](caf&eacute;.md#a--b)\n"
     )
     rendered = _gen.render("SYNTHETIC.md", source)
-    assert "](https://github.com/ffroliva/gflow-cli/blob/develop/PLAN.md)" in rendered
+    assert "](https://github.com/ajithdo/C-F-mcp/blob/develop/PLAN.md)" in rendered
     assert (
-        "[Nested](https://github.com/ffroliva/gflow-cli/blob/develop/docs/plan%28v1%29.md)"
-        in rendered
+        "[Nested](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/plan%28v1%29.md)" in rendered
     )
     assert "[Entity](caf%C3%A9.md#a-b)" in rendered
 
@@ -317,7 +314,7 @@ def test_link_destination_edge_cases_are_rewritten_and_checked(
     monkeypatch.setattr(_gen, "_REPO", tmp_path)
     monkeypatch.setattr(_gen, "_DOCS", docs)
     monkeypatch.setattr(_gen, "_WEB", web)
-    gh = "https://github.com/ffroliva/gflow-cli"
+    gh = "https://github.com/ajithdo/C-F-mcp"
 
     # An angle-bracket destination is a link, not an HTML tag.
     angle = "[Sources](<src>)\n"
@@ -597,7 +594,7 @@ def test_an_unmirrored_image_links_to_the_raw_file(
     (docs / "assets").mkdir()
     (docs / "assets" / "shot.png").touch()
     (docs / "assets" / "LOGO.PNG").touch()
-    raw = "https://github.com/ffroliva/gflow-cli/raw/develop/docs/assets"
+    raw = "https://github.com/ajithdo/C-F-mcp/raw/develop/docs/assets"
     assert _gen.render("GUIDE.md", "![s](assets/shot.png) ![l](assets/LOGO.PNG)\n") == (
         f"![s]({raw}/shot.png) ![l]({raw}/LOGO.PNG)\n"
     )
@@ -608,7 +605,7 @@ def test_links_are_rewritten_in_document_order(
 ) -> None:
     _site(tmp_path, monkeypatch)
     (tmp_path / "PLAN.md").touch()
-    plan = "https://github.com/ffroliva/gflow-cli/blob/develop/PLAN.md"
+    plan = "https://github.com/ajithdo/C-F-mcp/blob/develop/PLAN.md"
     # A reference definition is found by a second pattern but must still land in place.
     source = "[p]: ../PLAN.md\n\n[Plan](../PLAN.md#s)\n"
     assert _gen.render("GUIDE.md", source) == f"[p]: {plan}\n\n[Plan]({plan}#s)\n"

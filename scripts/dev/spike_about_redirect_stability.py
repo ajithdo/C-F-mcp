@@ -53,8 +53,8 @@ from _spike_common import (  # noqa: E402, isort: skip
 
 async def _one_attempt(client: Any, project_id: str, timeout_s: float) -> dict[str, Any]:
     """One ensure_editor call. Records where it landed and what it raised."""
-    from gflow_cli.api.transports._common import flow_landing_kind
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports._common import flow_landing_kind
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = client._page  # noqa: SLF001 — dev instrument
     started = time.monotonic()

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.api.refusal import unusual_activity_refusal, upscale_refusal
-from gflow_cli.errors import WafRejectionError, exit_code_for, is_retryable
+from supra.api.refusal import unusual_activity_refusal, upscale_refusal
+from supra.errors import WafRejectionError, exit_code_for, is_retryable
 
 
 @pytest.mark.parametrize(
@@ -90,7 +90,7 @@ _UNUSUAL = "PUBLIC_ERROR_UNUSUAL_ACTIVITY"
 
 def test_a_refused_generation_submit_reads_not_charged_and_wait() -> None:
     """The hint already said nothing was charged; the fields now agree with it."""
-    from gflow_cli.api.transports._mc_common import _submit_refusal
+    from supra.api.transports._mc_common import _submit_refusal
 
     err = _submit_refusal(_refusal_reply("ogiZ0b"), ("ogiZ0b",))
 
@@ -102,7 +102,7 @@ def test_a_refused_generation_submit_reads_not_charged_and_wait() -> None:
 
 
 def test_waf_refusal_final_reads_wait() -> None:
-    from gflow_cli.api.refusal import waf_refusal_final
+    from supra.api.refusal import waf_refusal_final
 
     err = waf_refusal_final()
 
@@ -112,17 +112,17 @@ def test_waf_refusal_final_reads_wait() -> None:
 
 def test_the_mcp_error_carries_the_same_outcome() -> None:
     """Scenario row 13: MCP and serve read the error object; no adapter remaps it."""
-    from gflow_cli.mcp.tools import _gflow_error_dict
+    from supra.mcp.tools import _supra_error_dict
 
     for scale, expected in (("1080p", ("no", "wait")), ("4k", ("maybe", "reconcile"))):
-        got = _gflow_error_dict(upscale_refusal(rpcid="p0UkFb", code=7, scale=scale))
+        got = _supra_error_dict(upscale_refusal(rpcid="p0UkFb", code=7, scale=scale))
         assert (got["charged"], got["next_action"], got["retryable"]) == (*expected, False)
 
 
 def test_a_ui_refusal_with_a_generation_record_reads_maybe_and_reconcile() -> None:
     """The UI path applies the direct path's rule: a refusal frame beside a generation
     record may follow a billed submit, so it never says nothing was charged."""
-    from gflow_cli.api.transports._mc_common import _submit_refusal
+    from supra.api.transports._mc_common import _submit_refusal
     from tests.api.test_submit_policy import _envelope_with_error_and_record
 
     err = _submit_refusal(_envelope_with_error_and_record("ogiZ0b", _UNUSUAL), ("ogiZ0b",))
@@ -143,8 +143,8 @@ def test_a_refusal_beside_a_safety_frame_returns_the_policy_error_and_does_not_r
     frame, which would escape the response listener and end the run as a timeout."""
     import json
 
-    from gflow_cli.api.transports._mc_common import _submit_refusal
-    from gflow_cli.errors import CONTENT_SAFETY_REASONS, ContentPolicyError
+    from supra.api.transports._mc_common import _submit_refusal
+    from supra.errors import CONTENT_SAFETY_REASONS, ContentPolicyError
 
     safety = sorted(CONTENT_SAFETY_REASONS)[0]
     frames = [
@@ -172,13 +172,13 @@ def test_a_refusal_beside_a_safety_frame_returns_the_policy_error_and_does_not_r
     ],
 )
 def test_upscale_failure_outcome(scale: str, expected: dict[str, object]) -> None:
-    from gflow_cli.api.refusal import upscale_failure_outcome
+    from supra.api.refusal import upscale_failure_outcome
 
     assert upscale_failure_outcome(scale) == expected
 
 
 def test_upscale_cost_note_claims_no_cost_only_for_measured_scales() -> None:
-    from gflow_cli.api.refusal import upscale_cost_note
+    from supra.api.refusal import upscale_cost_note
 
     assert upscale_cost_note("1080p") == "it spends no credits"
     assert upscale_cost_note("720p") == "it spends no credits"

@@ -17,7 +17,7 @@ profiles created and deleted for these runs, authenticating `ffroliva@gmail.com`
 
 ---
 
-## 1. `gflow auth login` closes the browser itself — VERIFIED ✅
+## 1. `supra auth login` closes the browser itself — VERIFIED ✅
 
 Reproduced three times on fresh profiles: **84.8 s**, **63.7 s**, **51.6 s** — each an
 actual human sign-in, not a cached session.
@@ -125,10 +125,10 @@ configuration, so its unflagged rejection is inferred from the shared `navigator
 signal rather than observed directly. The flags were **not** re-exercised for this release —
 this cites the spike that motivated them.
 
-## 7. Migrated-host `gflow image t2i` — VERIFIED ✅ (re-run for this release)
+## 7. Migrated-host `supra image t2i` — VERIFIED ✅ (re-run for this release)
 
 ```
-GFLOW_CLI_E2E_PROFILE=ffroliva GFLOW_CLI_E2E_PROJECT=cec73a13-…
+SUPRA_CLI_E2E_PROFILE=ffroliva SUPRA_CLI_E2E_PROJECT=cec73a13-…
 pytest -m e2e_image tests/e2e/test_migrated_host_e2e.py
 -> test_e2e_t2i_runs_on_a_moved_account PASSED        (116 s total, $0)
 ```

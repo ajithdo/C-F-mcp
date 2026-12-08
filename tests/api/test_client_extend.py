@@ -19,8 +19,8 @@ from unittest.mock import AsyncMock
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.errors import (
+from supra.api.client import FlowApiClient
+from supra.errors import (
     ConfigurationError,
     CreditCapExceededError,
     ExtendUnavailableError,
@@ -150,7 +150,7 @@ async def test_migrated_extend_forwards_cap_duration_and_refs_to_driver(
 async def test_migrated_extend_local_video_never_creates_a_project_itself(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.dto import ProjectInfo
+    from supra.api.dto import ProjectInfo
 
     mp4 = b"\x00\x00\x00\x18ftypmp42"
     src = tmp_path / "local.mp4"
@@ -308,7 +308,7 @@ async def test_reports_the_unit_cost(tmp_path: Path) -> None:
 def _migrated_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, video: bytes | None) -> Any:
     from unittest.mock import MagicMock
 
-    from gflow_cli.api.transports import migrated_extend
+    from supra.api.transports import migrated_extend
 
     c = FlowApiClient(profile_dir=tmp_path / "prof")
     c.settings.storage_uri = None
@@ -357,7 +357,7 @@ async def test_migrated_extend_without_a_video_writes_nothing(
 async def test_migrated_extend_respects_labs_host_kill_switch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.errors import FlowHostMigratedError
 
     c, _page, run, _outcome = _migrated_client(tmp_path, monkeypatch, b"\x00\x00\x00\x18ftypmp42")
     c.settings.flow_host = "labs.google"
@@ -381,7 +381,7 @@ async def test_a_refused_migrated_extend_is_never_retried(
     refusal arrives after the page sent its billed submit, so a second run (headed or not)
     would drive another one: the refusal surfaces once. A headless run names the headed
     retry the user can choose."""
-    from gflow_cli.errors import WafRejectionError
+    from supra.errors import WafRejectionError
 
     c, page, run, _outcome = _migrated_client(tmp_path, monkeypatch, None)
     c.headless = headless

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.data.models import (
+from supra.data.models import (
     AssetKind,
     AssetRecord,
     LocalFileRecord,
@@ -15,13 +15,13 @@ from gflow_cli.data.models import (
     OperationStatus,
     ProjectRecord,
 )
-from gflow_cli.data.repository import DataRepository, verified_local_path
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import DataIntegrityError
+from supra.data.repository import DataRepository, verified_local_path
+from supra.data.store import DataStore
+from supra.errors import DataIntegrityError
 
 
 def test_upserts_project_asset_operation_and_file(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/profile_default"))
         project = repo.upsert_project(
@@ -29,7 +29,7 @@ def test_upserts_project_asset_operation_and_file(tmp_path: Path) -> None:
                 id="project-local",
                 profile_name="default",
                 flow_project_id="flow-project-1",
-                title="gflow-cli t2i",
+                title="supra t2i",
                 source="generated",
             )
         )
@@ -57,7 +57,7 @@ def test_upserts_project_asset_operation_and_file(tmp_path: Path) -> None:
                 id="operation-local",
                 profile_name="default",
                 flow_project_id=project.flow_project_id,
-                command="gflow image t2i",
+                command="supra image t2i",
                 mode=OperationKind.T2I,
                 status=OperationStatus.SUCCEEDED,
                 flow_operation_id=None,
@@ -94,7 +94,7 @@ def test_upserts_project_asset_operation_and_file(tmp_path: Path) -> None:
 def test_asset_lookup_normalizes_malformed_or_non_object_metadata(
     tmp_path: Path, raw_metadata: str
 ) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/profile_default"))
         repo.upsert_asset(
@@ -133,7 +133,7 @@ def test_verified_local_path_requires_recorded_sha256(tmp_path: Path) -> None:
 
 
 def test_operation_asset_position_is_unique(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/profile_default"))
         project = repo.upsert_project(
@@ -182,7 +182,7 @@ def test_upsert_project_natural_key_conflict_is_idempotent(tmp_path: Path) -> No
     projects.profile_name, projects.flow_project_id`` bug that blocked any
     second operation in an already-recorded project.
     """
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         repo.upsert_project(
@@ -221,7 +221,7 @@ def test_upsert_project_natural_key_conflict_is_idempotent(tmp_path: Path) -> No
 def test_upsert_project_repeat_preserves_existing_title_when_none(tmp_path: Path) -> None:
     """A repeat upsert that passes ``title=None`` must NOT clobber an existing
     non-null title (COALESCE keeps the stored value)."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         repo.upsert_project(
@@ -264,7 +264,7 @@ def test_upsert_asset_natural_key_conflict_raises_data_integrity_error(tmp_path:
     and clobber ``metadata_json`` (display_name, sync provenance), and this
     test fails.
     """
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         repo.upsert_project(
@@ -307,7 +307,7 @@ def test_upsert_asset_natural_key_conflict_raises_data_integrity_error(tmp_path:
 
 
 def test_resolve_seed_image_returns_project_media_and_path(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", tmp_path / "profile_default")
         project = repo.upsert_project(
@@ -348,7 +348,7 @@ def test_resolve_seed_image_returns_project_media_and_path(tmp_path: Path) -> No
 
 
 def test_seed_read_api_resolves_by_path_latest_project_and_candidate(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", tmp_path / "profile_default")
         repo.upsert_project(
@@ -398,7 +398,7 @@ def test_get_asset_by_any_id_resolves_media_workflow_and_asset_ids(tmp_path: Pat
     the fields the MCP display-name lookup relies on (flow_workflow_id,
     metadata_json) — the original submission constructed AssetLookup with
     fields the dataclass did not declare (TypeError)."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/profile_default"))
         repo.upsert_project(
@@ -498,7 +498,7 @@ def _parseable_utc_iso(value: object) -> bool:
 def test_set_asset_display_name_patches_metadata_preserving_other_keys(
     tmp_path: Path,
 ) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         _seed_sync_asset(
@@ -528,7 +528,7 @@ def test_set_asset_display_name_patches_metadata_preserving_other_keys(
 def test_set_asset_display_name_overwrites_changed_name(tmp_path: Path) -> None:
     """Names are mutable via the Flow Agent — a changed remote name REPLACES
     the cached one (locked decision), always provenance-stamped."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         _seed_sync_asset(
@@ -552,7 +552,7 @@ def test_set_asset_display_name_overwrites_changed_name(tmp_path: Path) -> None:
 def test_set_asset_display_name_unknown_media_returns_false_never_inserts(
     tmp_path: Path,
 ) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
 
@@ -565,7 +565,7 @@ def test_set_asset_display_name_unknown_media_returns_false_never_inserts(
 def test_set_asset_display_name_identical_name_is_noop(tmp_path: Path) -> None:
     """Re-running sync with an unchanged name must not churn sync.named_at —
     return False and leave metadata byte-for-byte identical."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         _seed_sync_asset(
@@ -587,7 +587,7 @@ def test_set_asset_display_name_identical_name_is_noop(tmp_path: Path) -> None:
 def test_mark_asset_missing_remote_sets_status_preserving_other_keys(
     tmp_path: Path,
 ) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         _seed_sync_asset(
@@ -610,7 +610,7 @@ def test_mark_asset_missing_remote_sets_status_preserving_other_keys(
 
 
 def test_mark_asset_missing_remote_unknown_media_returns_false(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
 
@@ -621,7 +621,7 @@ def test_mark_asset_missing_remote_unknown_media_returns_false(tmp_path: Path) -
 
 
 def test_list_nameless_asset_projects_orders_and_filters(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         for n, flow_project_id in ((1, "flow-project-a"), (2, "flow-project-b")):
@@ -720,7 +720,7 @@ def test_clear_missing_remote_removes_status_preserving_other_keys(tmp_path: Pat
     """Un-ghost on reappearance (#543): json_remove drops ONLY $.sync.status;
     display_name, sync.named_at, and unrelated keys survive; checked_at is
     re-stamped."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         _seed_sync_asset(
@@ -754,7 +754,7 @@ def test_clear_missing_remote_removes_status_preserving_other_keys(tmp_path: Pat
 
 
 def test_clear_missing_remote_non_ghost_or_unknown_returns_false(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         _seed_sync_asset(
@@ -773,7 +773,7 @@ def test_clear_missing_remote_non_ghost_or_unknown_returns_false(tmp_path: Path)
 
 
 def test_list_missing_remote_media_scopes_by_project_and_profile(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
         ghost_meta: dict[str, object] = {"sync": {"status": "missing_remote"}}
@@ -818,12 +818,12 @@ def test_a_run_into_an_existing_project_keeps_its_title_and_source(
     tmp_path: Path, source: str
 ) -> None:
     """#1022: a generation or upload into a project already in the ledger passes its run
-    placeholder (``"gflow-cli video"``) as the title. Only an explicit create or rename
-    (``source="gflow-cli"``) may replace a stored title, and that source stays."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    placeholder (``"supra video"``) as the title. Only an explicit create or rename
+    (``source="supra"``) may replace a stored title, and that source stays."""
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
-        for title, src in (("my-project", "gflow-cli"), ("gflow-cli video", source)):
+        for title, src in (("my-project", "supra"), ("supra video", source)):
             repo.upsert_project(
                 ProjectRecord(
                     id=f"project-{src}",
@@ -834,15 +834,15 @@ def test_a_run_into_an_existing_project_keeps_its_title_and_source(
                 )
             )
 
-        assert _project_row(store) == ("my-project", "gflow-cli")
+        assert _project_row(store) == ("my-project", "supra")
 
 
 def test_an_explicit_create_replaces_a_placeholder_title(tmp_path: Path) -> None:
     """#1022: the authoritative source still wins over a placeholder a run left first."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
-        for title, src in (("gflow-cli video", "generated"), ("my-project", "gflow-cli")):
+        for title, src in (("supra video", "generated"), ("my-project", "supra")):
             repo.upsert_project(
                 ProjectRecord(
                     id=f"project-{src}",
@@ -853,16 +853,16 @@ def test_an_explicit_create_replaces_a_placeholder_title(tmp_path: Path) -> None
                 )
             )
 
-        assert _project_row(store) == ("my-project", "gflow-cli")
+        assert _project_row(store) == ("my-project", "supra")
 
 
 def test_an_empty_stored_title_is_filled_by_a_later_run(tmp_path: Path) -> None:
     """#1022 review: a first write of ``""`` (a create reply with no title) is not a real
     title, so a later run may fill it instead of it sticking forever."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", Path("C:/profiles/default"))
-        for title in ("", "gflow-cli image batch"):
+        for title in ("", "supra image batch"):
             repo.upsert_project(
                 ProjectRecord(
                     id=f"project-{title or 'empty'}",
@@ -873,4 +873,4 @@ def test_an_empty_stored_title_is_filled_by_a_later_run(tmp_path: Path) -> None:
                 )
             )
 
-        assert _project_row(store) == ("gflow-cli image batch", "generated")
+        assert _project_row(store) == ("supra image batch", "generated")

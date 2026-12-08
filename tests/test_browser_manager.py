@@ -1,4 +1,4 @@
-"""Tests for gflow_cli.browser_manager — Chrome discovery/channel helpers only.
+"""Tests for supra.browser_manager — Chrome discovery/channel helpers only.
 
 The packaged CDP (Chrome DevTools Protocol) attach/spawn lifecycle
 (``get_or_launch_browser`` / ``close_browser`` / lockfile helpers) and its
@@ -6,11 +6,11 @@ The packaged CDP (Chrome DevTools Protocol) attach/spawn lifecycle
 ``.superpowers/sdd/cdp-decision.md`` in the
 ``chore/production-readiness-hardening`` history for the evidence-based
 removal decision. Only the Chrome-discovery/channel surface remains, both
-in ``src/gflow_cli/browser_manager.py`` and here.
+in ``src/supra/browser_manager.py`` and here.
 
 Run with:
     uv run python -m pytest tests/test_browser_manager.py -v \
-        --cov=src/gflow_cli/browser_manager --cov-report=term-missing
+        --cov=src/supra/browser_manager --cov-report=term-missing
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from unittest.mock import patch
 
 import pytest
 
-from gflow_cli.errors import ConfigurationError
+from supra.errors import ConfigurationError
 
 # ---------------------------------------------------------------------------
 # Chrome binary detection
@@ -34,7 +34,7 @@ from gflow_cli.errors import ConfigurationError
 class TestChromeBinaryDetection:
     def test_chrome_binary_env_var_override(self, tmp_path: Path) -> None:
         """CHROME_BINARY env var is used before any path probing."""
-        from gflow_cli.browser_manager import _find_chrome_binary
+        from supra.browser_manager import _find_chrome_binary
 
         custom = str(tmp_path / "custom_chrome")
         Path(custom).touch()
@@ -46,7 +46,7 @@ class TestChromeBinaryDetection:
 
     def test_chrome_not_found_raises_configuration_error(self) -> None:
         """All detection paths fail → ConfigurationError with install hint."""
-        from gflow_cli.browser_manager import _find_chrome_binary
+        from supra.browser_manager import _find_chrome_binary
 
         env_without = {
             k: v for k, v in os.environ.items() if k not in ("CHROME_BINARY", "LOCALAPPDATA")
@@ -56,7 +56,7 @@ class TestChromeBinaryDetection:
 
         with (
             patch.dict(os.environ, env_without, clear=True),
-            patch("gflow_cli.browser_manager.shutil.which", return_value=None),
+            patch("supra.browser_manager.shutil.which", return_value=None),
             patch.object(Path, "exists", return_value=False),
         ):
             with pytest.raises(ConfigurationError) as exc_info:
@@ -67,12 +67,12 @@ class TestChromeBinaryDetection:
 
     def test_chrome_binary_detection_falls_through_to_which(self, tmp_path: Path) -> None:
         """When CHROME_BINARY not set, shutil.which is tried."""
-        from gflow_cli.browser_manager import _find_chrome_binary
+        from supra.browser_manager import _find_chrome_binary
 
         env_without = {k: v for k, v in os.environ.items() if k != "CHROME_BINARY"}
         with (
             patch.dict(os.environ, env_without, clear=True),
-            patch("gflow_cli.browser_manager.shutil.which", return_value="/usr/bin/google-chrome"),
+            patch("supra.browser_manager.shutil.which", return_value="/usr/bin/google-chrome"),
         ):
             result = _find_chrome_binary()
 
@@ -82,7 +82,7 @@ class TestChromeBinaryDetection:
         self, tmp_path: Path
     ) -> None:
         """On win32, platform-standard paths are probed when which() returns None."""
-        from gflow_cli.browser_manager import _find_chrome_binary
+        from supra.browser_manager import _find_chrome_binary
 
         expected_path = "C:/Program Files/Google/Chrome/Application/chrome.exe"
         env_without = {k: v for k, v in os.environ.items() if k != "CHROME_BINARY"}
@@ -93,7 +93,7 @@ class TestChromeBinaryDetection:
         with (
             patch.dict(os.environ, env_without, clear=True),
             patch("sys.platform", "win32"),
-            patch("gflow_cli.browser_manager.shutil.which", return_value=None),
+            patch("supra.browser_manager.shutil.which", return_value=None),
             patch.object(Path, "exists", path_exists_mock),
         ):
             result = _find_chrome_binary()
@@ -107,10 +107,10 @@ class TestChromeBinaryDetection:
         OS-detection mismatch — faking sys.platform='win32' on Linux) must resolve to
         None, never propagate. It feeds the _log_and_guard_launch diagnostic and must
         not abort a launch."""
-        from gflow_cli.browser_manager import resolved_chrome_binary
+        from supra.browser_manager import resolved_chrome_binary
 
         with patch(
-            "gflow_cli.browser_manager._find_chrome_binary",
+            "supra.browser_manager._find_chrome_binary",
             side_effect=AttributeError("NeedCurrentDirectoryForExePath"),
         ):
             assert resolved_chrome_binary() is None
@@ -127,21 +127,21 @@ class TestPlaywrightChromeChannelAvailable:
 
     def test_chromium_only_host_returns_false(self) -> None:
         """Chromium on PATH but no Google Chrome at Playwright's paths → False."""
-        from gflow_cli.browser_manager import is_playwright_chrome_channel_available
+        from supra.browser_manager import is_playwright_chrome_channel_available
 
         env_without = {k: v for k, v in os.environ.items() if k != "CHROME_BINARY"}
         with (
             patch.dict(os.environ, env_without, clear=True),
             patch("sys.platform", "linux"),
             # Chromium IS discoverable, but the gate must ignore which() entirely.
-            patch("gflow_cli.browser_manager.shutil.which", return_value="/usr/bin/chromium"),
+            patch("supra.browser_manager.shutil.which", return_value="/usr/bin/chromium"),
             patch.object(Path, "exists", return_value=False),
         ):
             assert is_playwright_chrome_channel_available() is False
 
     def test_returns_true_when_google_chrome_present(self) -> None:
         """Google Chrome at Playwright's expected path → True."""
-        from gflow_cli.browser_manager import is_playwright_chrome_channel_available
+        from supra.browser_manager import is_playwright_chrome_channel_available
 
         env_without = {k: v for k, v in os.environ.items() if k != "CHROME_BINARY"}
         with (
@@ -158,7 +158,7 @@ class TestPlaywrightChromeChannelAvailable:
         ``executable_path=`` honours a custom binary), so treating the env var as
         proof of a resolvable channel passed the gate and then failed at launch.
         """
-        from gflow_cli.browser_manager import is_playwright_chrome_channel_available
+        from supra.browser_manager import is_playwright_chrome_channel_available
 
         with (
             patch.dict(os.environ, {"CHROME_BINARY": str(tmp_path / "chrome")}),
@@ -169,7 +169,7 @@ class TestPlaywrightChromeChannelAvailable:
 
     def test_env_override_does_not_mask_a_real_chrome(self, tmp_path: Path) -> None:
         """CHROME_BINARY is ignored, not inverted: real Chrome present still → True."""
-        from gflow_cli.browser_manager import is_playwright_chrome_channel_available
+        from supra.browser_manager import is_playwright_chrome_channel_available
 
         with (
             patch.dict(os.environ, {"CHROME_BINARY": str(tmp_path / "chrome")}),
@@ -180,7 +180,7 @@ class TestPlaywrightChromeChannelAvailable:
 
     def test_win32_probes_program_files_chrome(self) -> None:
         """On win32, the Program Files Google-Chrome path is probed → True when present."""
-        from gflow_cli.browser_manager import is_playwright_chrome_channel_available
+        from supra.browser_manager import is_playwright_chrome_channel_available
 
         expected = "C:/Program Files/Google/Chrome/Application/chrome.exe"
         env_without = {
@@ -200,7 +200,7 @@ class TestPlaywrightChromeChannelAvailable:
 
     def test_darwin_probes_app_bundle(self) -> None:
         """On darwin, the /Applications Google Chrome.app path is probed."""
-        from gflow_cli.browser_manager import is_playwright_chrome_channel_available
+        from supra.browser_manager import is_playwright_chrome_channel_available
 
         env_without = {k: v for k, v in os.environ.items() if k != "CHROME_BINARY"}
         with (
@@ -216,10 +216,10 @@ class TestPlaywrightChromeChannelAvailable:
         ``factory.py`` needs to gate strategy selection on the same predicate, so it
         must be importable without reaching for a private name.
         """
-        import gflow_cli.browser_manager as bm
+        import supra.browser_manager as bm
 
         assert callable(bm.is_playwright_chrome_channel_available)
-        (tmp_path / ".gflow_browser_strategy").write_text("chrome", encoding="utf-8")
+        (tmp_path / ".supra_browser_strategy").write_text("chrome", encoding="utf-8")
 
         with patch.object(bm, "is_playwright_chrome_channel_available", return_value=True):
             assert bm.channel_for_profile(tmp_path) == "chrome"
@@ -235,7 +235,7 @@ class TestPlaywrightChromeChannelAvailable:
 class TestChromeBinaryPlatformPaths:
     def test_chrome_binary_macos_path(self, tmp_path: Path) -> None:
         """On darwin, /Applications/Google Chrome.app path is tried."""
-        from gflow_cli.browser_manager import _find_chrome_binary
+        from supra.browser_manager import _find_chrome_binary
 
         env_without = {k: v for k, v in os.environ.items() if k != "CHROME_BINARY"}
 
@@ -246,7 +246,7 @@ class TestChromeBinaryPlatformPaths:
         with (
             patch.dict(os.environ, env_without, clear=True),
             patch("sys.platform", "darwin"),
-            patch("gflow_cli.browser_manager.shutil.which", return_value=None),
+            patch("supra.browser_manager.shutil.which", return_value=None),
             patch.object(Path, "exists", path_exists_mock),
         ):
             result = _find_chrome_binary()
@@ -255,7 +255,7 @@ class TestChromeBinaryPlatformPaths:
 
     def test_chrome_binary_linux_path(self, tmp_path: Path) -> None:
         """On linux, /usr/bin/google-chrome path is tried."""
-        from gflow_cli.browser_manager import _find_chrome_binary
+        from supra.browser_manager import _find_chrome_binary
 
         env_without = {k: v for k, v in os.environ.items() if k != "CHROME_BINARY"}
 
@@ -266,7 +266,7 @@ class TestChromeBinaryPlatformPaths:
         with (
             patch.dict(os.environ, env_without, clear=True),
             patch("sys.platform", "linux"),
-            patch("gflow_cli.browser_manager.shutil.which", return_value=None),
+            patch("supra.browser_manager.shutil.which", return_value=None),
             patch.object(Path, "exists", path_exists_mock),
         ):
             result = _find_chrome_binary()
@@ -286,13 +286,13 @@ class TestProfileEngineDowngradeGuard:
     post-upgrade logout. Best-effort: any unknown version resolves to allow."""
 
     def test_profile_last_version_reads_file(self, tmp_path: Path) -> None:
-        from gflow_cli.browser_manager import profile_last_version
+        from supra.browser_manager import profile_last_version
 
         (tmp_path / "Last Version").write_text("142.0.7444.52\n", encoding="utf-8")
         assert profile_last_version(tmp_path) == "142.0.7444.52"
 
     def test_profile_last_version_absent_or_blank_is_none(self, tmp_path: Path) -> None:
-        from gflow_cli.browser_manager import profile_last_version
+        from supra.browser_manager import profile_last_version
 
         assert profile_last_version(tmp_path) is None
         (tmp_path / "Last Version").write_text("  \n", encoding="utf-8")
@@ -301,7 +301,7 @@ class TestProfileEngineDowngradeGuard:
     def test_installed_chromium_version_reads_playwright_registry(self) -> None:
         """The pinned Playwright must yield a dotted Chromium version from its
         driver browsers.json — pins the registry contract the guard reads."""
-        from gflow_cli.browser_manager import installed_chromium_version
+        from supra.browser_manager import installed_chromium_version
 
         version = installed_chromium_version()
         assert version is not None
@@ -312,8 +312,8 @@ class TestProfileEngineDowngradeGuard:
     def test_guard_raises_on_downgrade_naming_versions_and_remedy(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        import gflow_cli.browser_manager as bm
-        from gflow_cli.errors import ProfileEngineDowngradeError
+        import supra.browser_manager as bm
+        from supra.errors import ProfileEngineDowngradeError
 
         (tmp_path / "Last Version").write_text("999.0.0.0", encoding="utf-8")
         monkeypatch.setattr(bm, "installed_chromium_version", lambda: "149.0.7827.55")
@@ -324,16 +324,16 @@ class TestProfileEngineDowngradeGuard:
         assert "149.0.7827.55" in message
         # Remedy comes from the class default (not the raise-site message —
         # naming it in both printed the remedy twice in the human output).
-        assert "gflow auth login" in type(excinfo.value)._default_remediation  # noqa: SLF001
+        assert "supra auth login" in type(excinfo.value)._default_remediation  # noqa: SLF001
 
     def test_guard_error_is_configuration_error_exit_11(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """No new exit code: like ProfileLockedError, the guard inherits
         ConfigurationError's 11 via the EXIT_CODE_MAP isinstance walk."""
-        import gflow_cli.browser_manager as bm
-        from gflow_cli.errors import ProfileEngineDowngradeError
-        from gflow_cli.json_output import exit_code_for
+        import supra.browser_manager as bm
+        from supra.errors import ProfileEngineDowngradeError
+        from supra.json_output import exit_code_for
 
         (tmp_path / "Last Version").write_text("999.0.0.0", encoding="utf-8")
         monkeypatch.setattr(bm, "installed_chromium_version", lambda: "149.0.7827.55")
@@ -345,7 +345,7 @@ class TestProfileEngineDowngradeGuard:
     def test_guard_allows_equal_and_newer_engine(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        import gflow_cli.browser_manager as bm
+        import supra.browser_manager as bm
 
         (tmp_path / "Last Version").write_text("149.0.7827.55", encoding="utf-8")
         monkeypatch.setattr(bm, "installed_chromium_version", lambda: "149.0.7827.55")
@@ -358,7 +358,7 @@ class TestProfileEngineDowngradeGuard:
     ) -> None:
         """channel='chrome' means real Google Chrome opens the profile — it
         manages its own version lifecycle; the bundled-engine compare is moot."""
-        import gflow_cli.browser_manager as bm
+        import supra.browser_manager as bm
 
         (tmp_path / "Last Version").write_text("999.0.0.0", encoding="utf-8")
         monkeypatch.setattr(bm, "installed_chromium_version", lambda: "149.0.7827.55")
@@ -367,7 +367,7 @@ class TestProfileEngineDowngradeGuard:
     def test_guard_allows_unknown_or_unparseable_versions(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        import gflow_cli.browser_manager as bm
+        import supra.browser_manager as bm
 
         # No Last Version file at all -> allow.
         monkeypatch.setattr(bm, "installed_chromium_version", lambda: "149.0.7827.55")
@@ -383,7 +383,7 @@ class TestProfileEngineDowngradeGuard:
     def test_profile_last_version_invalid_utf8_is_none(self, tmp_path: Path) -> None:
         """Best-effort contract: a corrupt (non-UTF-8) Last Version resolves to
         None/allow instead of escaping as UnicodeDecodeError (code-review F4)."""
-        from gflow_cli.browser_manager import profile_last_version
+        from supra.browser_manager import profile_last_version
 
         (tmp_path / "Last Version").write_bytes(b"\xff\xfe\x99garbage")
         assert profile_last_version(tmp_path) is None
@@ -394,7 +394,7 @@ class TestProfileEngineDowngradeGuard:
         """The destructive downgrade cleanup is milestone-keyed; a same-major
         build/patch rollback (e.g. pinning Playwright back one patch release)
         must NOT brick generation (code-review F9/F10)."""
-        import gflow_cli.browser_manager as bm
+        import supra.browser_manager as bm
 
         (tmp_path / "Last Version").write_text("149.0.9999.99", encoding="utf-8")
         monkeypatch.setattr(bm, "installed_chromium_version", lambda: "149.0.7827.55")
@@ -403,15 +403,15 @@ class TestProfileEngineDowngradeGuard:
     def test_installed_chromium_version_resolves_active_engine(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """Under GFLOW_CLI_BROWSER_ENGINE=patchright the guard must read
+        """Under SUPRA_CLI_BROWSER_ENGINE=patchright the guard must read
         patchright's registry — the Chromium that will actually open the
         profile — not playwright's (code-review F2)."""
         import json as _json
         import sys as _sys
         import types
 
-        import gflow_cli.browser_manager as bm
-        from gflow_cli.config import BrowserEngine
+        import supra.browser_manager as bm
+        from supra.config import BrowserEngine
 
         fake_pkg_dir = tmp_path / "patchright"
         (fake_pkg_dir / "driver" / "package").mkdir(parents=True)
@@ -422,7 +422,7 @@ class TestProfileEngineDowngradeGuard:
         fake_module = types.ModuleType("patchright")
         fake_module.__file__ = str(fake_pkg_dir / "__init__.py")
         monkeypatch.setitem(_sys.modules, "patchright", fake_module)
-        monkeypatch.setattr("gflow_cli.api._engine.active_engine", lambda: BrowserEngine.PATCHRIGHT)
+        monkeypatch.setattr("supra.api._engine.active_engine", lambda: BrowserEngine.PATCHRIGHT)
         assert bm.installed_chromium_version() == "131.0.0.1"
 
 
@@ -433,9 +433,9 @@ class TestLaunchSitesGuarded:
         ensure_profile_engine_compatible, or sit on the explicit allowlist.
         Pins future launch sites to the #477 guard without coupling the guard
         into ProfileLease (lease = mutual exclusion, guard = engine compat)."""
-        import gflow_cli
+        import supra
 
-        src = Path(gflow_cli.__file__).parent
+        src = Path(supra.__file__).parent
         allowlist = {
             # Login rewrites the profile and re-mints the session — it IS the
             # documented recovery path for a downgrade refusal.
@@ -488,14 +488,14 @@ class TestDisableFeaturesArgs:
 
     @pytest.fixture(autouse=True)
     def _fresh_cache(self) -> Iterator[None]:
-        import gflow_cli.browser_manager as bm
+        import supra.browser_manager as bm
 
         bm._DISABLE_FEATURES_CACHE.clear()  # noqa: SLF001
         yield
         bm._DISABLE_FEATURES_CACHE.clear()  # noqa: SLF001
 
     def _with_bundle(self, monkeypatch: pytest.MonkeyPatch, path: Path) -> tuple[str, ...]:
-        import gflow_cli.browser_manager as bm
+        import supra.browser_manager as bm
 
         monkeypatch.setattr(bm, "_engine_bundle", lambda *_: path)
         return bm.disable_features_args()
@@ -560,7 +560,7 @@ class TestDisableFeaturesArgs:
         self, filter_expr: str, expected: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """No exclusion, a renamed parameter, several exclusions; a filter that empties
-        the driver's list still passes gflow's own feature."""
+        the driver's list still passes supra's own feature."""
         bundle = tmp_path / "coreBundle.js"
         text = _BUNDLE_SHAPE.replace('"AvoidUnnecessaryBeforeUnloadCheckSync",', "").replace(
             "].filter(Boolean);", f"].filter({filter_expr});"
@@ -585,8 +585,8 @@ class TestDisableFeaturesArgs:
     ) -> None:
         """Auth and experimental sites launch plain Playwright even when patchright is
         configured; patchright's list would re-enable features Playwright needs off."""
-        import gflow_cli.browser_manager as bm
-        from gflow_cli.config import BrowserEngine
+        import supra.browser_manager as bm
+        from supra.config import BrowserEngine
 
         bundles = {}
         for engine in BrowserEngine:
@@ -607,9 +607,9 @@ class TestDisableFeaturesArgs:
     def test_plain_playwright_launch_sites_name_their_engine(self) -> None:
         """Only the two engine-routed launchers may use the configured engine's list;
         every other call site launches plain Playwright and must say so (#1324)."""
-        import gflow_cli
+        import supra
 
-        root = Path(gflow_cli.__file__).parent
+        root = Path(supra.__file__).parent
         routed = {root / "api" / "client.py", root / "api" / "transports" / "ui_automation.py"}
         offenders = [
             str(path.relative_to(root))
@@ -661,9 +661,9 @@ class TestDisableFeaturesArgs:
         import sys
         import types
 
-        import gflow_cli.api._engine as engine_mod
-        import gflow_cli.browser_manager as bm
-        from gflow_cli.config import BrowserEngine
+        import supra.api._engine as engine_mod
+        import supra.browser_manager as bm
+        from supra.config import BrowserEngine
 
         old_list = _BUNDLE_SHAPE[_BUNDLE_SHAPE.index("[") + 1 : _BUNDLE_SHAPE.index("].filter")]
         for name, listed in (("playwright", '"Bogus"'), ("patchright", '"Bogus"')):
@@ -682,7 +682,7 @@ class TestDisableFeaturesArgs:
     def test_installed_playwright_list_still_parses(self) -> None:
         """Pins the parse to the installed Playwright: an upgrade that moves or
         reshapes the list fails here instead of silently dropping the fix."""
-        from gflow_cli.browser_manager import disable_features_args
+        from supra.browser_manager import disable_features_args
 
         (switch,) = disable_features_args()
         features = switch.removeprefix("--disable-features=").split(",")
@@ -695,9 +695,9 @@ class TestDisableFeaturesArgs:
         """The same pin for the patchright driver (#1324): a bump that reshapes its list
         dropped the switch silently in v0.101.1. Runs in the engine-contract CI job."""
         pytest.importorskip("patchright")
-        import gflow_cli.api._engine as engine_mod
-        from gflow_cli.browser_manager import disable_features_args
-        from gflow_cli.config import BrowserEngine
+        import supra.api._engine as engine_mod
+        from supra.browser_manager import disable_features_args
+        from supra.config import BrowserEngine
 
         monkeypatch.setattr(engine_mod, "active_engine", lambda: BrowserEngine.PATCHRIGHT)
         (switch,) = disable_features_args()
@@ -714,7 +714,7 @@ class TestDisableFeaturesArgs:
         which the kwargs test below checks by behaviour."""
         import ast
 
-        import gflow_cli
+        import supra
 
         def called(node: ast.expr, name: str) -> bool:
             return isinstance(node, ast.Call) and getattr(node.func, "id", "") == name
@@ -730,7 +730,7 @@ class TestDisableFeaturesArgs:
                     return True
             return False
 
-        src = Path(gflow_cli.__file__).parent
+        src = Path(supra.__file__).parent
         offenders: list[str] = []
         for py in src.rglob("*.py"):
             rel = py.relative_to(src).as_posix()
@@ -747,10 +747,10 @@ class TestDisableFeaturesArgs:
         assert not offenders, f"Chrome launches without the #1140 switch: {offenders}"
 
     def test_generation_and_login_kwargs_carry_one_switch(self, tmp_path: Path) -> None:
-        from gflow_cli.api.client import FlowApiClient
-        from gflow_cli.auth.internal_chromium import login_launch_kwargs
-        from gflow_cli.browser_manager import disable_features_args
-        from gflow_cli.config import Settings
+        from supra.api.client import FlowApiClient
+        from supra.auth.internal_chromium import login_launch_kwargs
+        from supra.browser_manager import disable_features_args
+        from supra.config import Settings
 
         (switch,) = disable_features_args()
         generation = FlowApiClient(profile_dir=tmp_path, settings=Settings())
@@ -763,7 +763,7 @@ class TestDisableFeaturesArgs:
     def test_passive_login_subprocess_disables_the_checker(self) -> None:
         """The bare-subprocess login has no Playwright list to keep, so a lone switch
         is the whole fix there, and it must be the only one."""
-        from gflow_cli.auth.real_chrome import _build_chrome_args
+        from supra.auth.real_chrome import _build_chrome_args
 
         for headless in (False, True):
             args = _build_chrome_args("chrome.exe", Path("prof"), headless=headless)
@@ -790,7 +790,7 @@ class TestDisableTranslateOffer:
     def test_absent_preferences_are_created_with_the_offer_off(self, tmp_path: Path) -> None:
         import json
 
-        from gflow_cli.browser_manager import disable_translate_offer
+        from supra.browser_manager import disable_translate_offer
 
         disable_translate_offer(tmp_path)
 
@@ -801,7 +801,7 @@ class TestDisableTranslateOffer:
     def test_existing_preferences_keep_every_other_key(self, tmp_path: Path) -> None:
         import json
 
-        from gflow_cli.browser_manager import disable_translate_offer
+        from supra.browser_manager import disable_translate_offer
 
         self._prefs(tmp_path).parent.mkdir(parents=True)
         self._prefs(tmp_path).write_text(
@@ -830,21 +830,21 @@ class TestDisableTranslateOffer:
     def test_file_is_left_byte_identical_when_nothing_safe_to_change(
         self, tmp_path: Path, content: str
     ) -> None:
-        from gflow_cli.browser_manager import disable_translate_offer
+        from supra.browser_manager import disable_translate_offer
 
         self._prefs(tmp_path).parent.mkdir(parents=True)
         self._prefs(tmp_path).write_bytes(content.encode())
 
-        with patch("gflow_cli.browser_manager.os.replace") as replace:
+        with patch("supra.browser_manager.os.replace") as replace:
             disable_translate_offer(tmp_path)
 
         replace.assert_not_called()
         assert self._prefs(tmp_path).read_bytes() == content.encode()
 
     def test_a_failed_write_never_aborts_the_launch(self, tmp_path: Path) -> None:
-        from gflow_cli.browser_manager import disable_translate_offer
+        from supra.browser_manager import disable_translate_offer
 
-        with patch("gflow_cli.browser_manager.os.replace", side_effect=PermissionError("held")):
+        with patch("supra.browser_manager.os.replace", side_effect=PermissionError("held")):
             disable_translate_offer(tmp_path)  # no raise
 
         assert not self._prefs(tmp_path).exists()
@@ -853,9 +853,9 @@ class TestDisableTranslateOffer:
     def test_every_generation_launch_site_turns_the_offer_off(self) -> None:
         """The two launch sites that move the window off-screen (``window_position_args``)
         are the ones where the bubble lands on the desktop."""
-        import gflow_cli
+        import supra
 
-        src = Path(gflow_cli.__file__).parent
+        src = Path(supra.__file__).parent
         sites = [
             py.relative_to(src).as_posix()
             for py in src.rglob("*.py")

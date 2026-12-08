@@ -19,14 +19,14 @@
 
 | Change | Surface | Verified live? | Cost |
 |---|---|---|---|
-| `"ref": "batch:N"` in `gflow run --config` (#913, PR #931) | `gflow run` on flow.google.com | ✅ BDD e2e, 7 runs (run 3 and the last 3 pass, 9/9 refs in place) | ~24 images |
-| Local-file `ref`, uploaded once (#913, PR #932) | `gflow run` | ✅ CLI run + BDD e2e | 4 images |
+| `"ref": "batch:N"` in `supra run --config` (#913, PR #931) | `supra run` on flow.google.com | ✅ BDD e2e, 7 runs (run 3 and the last 3 pass, 9/9 refs in place) | ~24 images |
+| Local-file `ref`, uploaded once (#913, PR #932) | `supra run` | ✅ CLI run + BDD e2e | 4 images |
 | Run successes recorded, i2i lineage (#913) | catalog | ✅ asserted by the e2e against the run's isolated DB | — |
-| Manifest refs refused, not dropped (#913, PR #930) | `gflow run`, `gflow image batch` | ✅ real CLI: exit 11 in 2 s / exit 2, no browser | $0 |
-| Submit guard on the existing upload path | `gflow image i2i --ref <file>`, MCP i2i | ✅ CLI exit 0 guard `passed`; MCP e2e passed | 2 images |
+| Manifest refs refused, not dropped (#913, PR #930) | `supra run`, `supra image batch` | ✅ real CLI: exit 11 in 2 s / exit 2, no browser | $0 |
+| Submit guard on the existing upload path | `supra image i2i --ref <file>`, MCP i2i | ✅ CLI exit 0 guard `passed`; MCP e2e passed | 2 images |
 | UUID refs stay unported on flow.google.com | CLI `i2i --ref <uuid>`, MCP | ✅ exit 36 / refused | $0 |
 | Video JSON e2e drops `--duration` (#926, PR #928) | `tests/e2e/test_json_output_e2e.py` | ✅ passed (71 s) | 1 veo-lite clip |
-| Docs: chooser/consent → `gflow auth login` (#925, PR #929) | docs only | n/a: no Flow surface | — |
+| Docs: chooser/consent → `supra auth login` (#925, PR #929) | docs only | n/a: no Flow surface | — |
 
 ## `batch:N` — #913
 
@@ -66,7 +66,7 @@ true).
 ## Blockers (named, not waived)
 
 - **Accounts served labs:** labs answers 308 on the three profiles here that hold a live Flow session, so the labs driver's
-  handling of `batch:N` refs and the REST upload fallback (`GFLOW_CLI_FLOW_HOST=labs.google`)
+  handling of `batch:N` refs and the REST upload fallback (`SUPRA_CLI_FLOW_HOST=labs.google`)
   are unobserved.
 - **One stalled e2e invocation** (PR #932): it stopped at startup with no DB writes for
   30 min and was stopped; not reproduced on two reruns. Cause not isolated.
@@ -76,18 +76,18 @@ true).
 - **PRs** #928, #929, #930, #931, #932: CI 16/16 each, including SonarCloud.
 - **Branch councils:** #931 6 reviewers (2 GREEN, 4 YELLOW, every must-fix fixed and verified
   live); #932 correctness/security/parity (GREEN after one fix).
-- **`/gflow:doc-review`:** 3 auditors (completeness, cross-reference, drift), each YELLOW
+- **`/supra:doc-review`:** 3 auditors (completeness, cross-reference, drift), each YELLOW
   with no false claim; every finding for this release fixed before the tag (agent entry
-  points and INDEX route to `gflow run` refs, the no-resume entry names local files, the
+  points and INDEX route to `supra run` refs, the no-resume entry names local files, the
   exit-36 row and the CHANGELOG exception list name both ref forms, `--fail-fast` moved
   under Error semantics, labs upload wording narrowed to what the code routes).
-- **`/gflow:check`:** all gates green on the release branch (4817 passed, 93% coverage).
+- **`/supra:check`:** all gates green on the release branch (4817 passed, 93% coverage).
 
 ## Post-tag evidence
 
-- **Release workflow:** [run 36928643524](https://github.com/ffroliva/gflow-cli/actions/runs/36928643524) — success (build-and-publish, mcp-registry publish).
-- **PyPI:** `gflow_cli-0.82.0-py3-none-any.whl` and `gflow_cli-0.82.0.tar.gz`, uploaded 2026-10-01T21:26Z.
+- **Release workflow:** [run 36928643524](https://github.com/ajithdo/C-F-mcp/actions/runs/36928643524) — success (build-and-publish, mcp-registry publish).
+- **PyPI:** `supra-0.82.0-py3-none-any.whl` and `supra-0.82.0.tar.gz`, uploaded 2026-10-01T21:26Z.
 - **GitHub Release:** [v0.82.0](https://github.com/ffroliva/gflow-cli/releases/tag/v0.82.0), published 2026-10-01T21:26Z.
 - **Release PR:** #937, merged to `main` with a merge commit (`00ff5720`).
 - **Back-merge:** `main` → `develop` (`e45532d0`).
-- **Install from PyPI:** `uvx --from gflow-cli==0.82.0 gflow --version` → `gflow, version 0.82.0`.
+- **Install from PyPI:** `uvx --from git+https://github.com/ajithdo/C-F-mcp@v0.82.0 supra --version` → `supra, version 0.82.0`.

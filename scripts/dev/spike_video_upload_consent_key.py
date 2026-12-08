@@ -3,9 +3,9 @@ upload-rights dialog? ($0, #1496)
 
 The 2026-12-01 spike record rests on a contributor's report that Flow keeps the video
 consent only in the page's localStorage under that key, with no request. #1496 would let
-the account owner record the acceptance in a gflow profile by writing the key (the design
-adopted is a per-profile command, ``gflow auth accept-upload-terms``). That is only sound
-if the key is the whole gate, and if gflow can write it at a moment the app honours.
+the account owner record the acceptance in a supra profile by writing the key (the design
+adopted is a per-profile command, ``supra auth accept-upload-terms``). That is only sound
+if the key is the whole gate, and if supra can write it at a moment the app honours.
 
 Each arm drives the shipped upload path (``_mc_upload_video._upload``) and records
 whether ``<flow-upload-consent-dialog>`` appeared and whether the upload request left the
@@ -53,10 +53,10 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api.transports import _mc_upload_video  # noqa: E402
-from gflow_cli.api.transports._mc_upload_consent import UPLOAD_CONSENT_DIALOG  # noqa: E402
-from gflow_cli.api.transports._mc_upload_video import VIDEO_UPLOAD_PATH_MARKER  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import MigratedComposer  # noqa: E402
+from supra.api.transports import _mc_upload_video  # noqa: E402
+from supra.api.transports._mc_upload_consent import UPLOAD_CONSENT_DIALOG  # noqa: E402
+from supra.api.transports._mc_upload_video import VIDEO_UPLOAD_PATH_MARKER  # noqa: E402
+from supra.api.transports.migrated_composer import MigratedComposer  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 

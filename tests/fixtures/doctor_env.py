@@ -1,4 +1,4 @@
-"""Shared fixtures/constants for the `gflow doctor` test suites (#542).
+"""Shared fixtures/constants for the `supra doctor` test suites (#542).
 
 Home for what tests/services/test_doctor.py and tests/cli/test_cli_doctor.py
 previously duplicated verbatim:
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.profile_store import ProfileMeta
+from supra.profile_store import ProfileMeta
 
 CHECK_IDS = (
     "catalog.display_name_missing",
@@ -42,16 +42,16 @@ CHECK_IDS = (
 @pytest.fixture
 def healthy_doctor_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Make the env-shaped checks pass: browsers installed, auth present."""
-    for var in ("GFLOW_CLI_PREFER_CLASSIC", "GFLOW_CLI_FORCE_AGENT_UI", "GEMINI_API_KEY"):
+    for var in ("SUPRA_CLI_PREFER_CLASSIC", "SUPRA_CLI_FORCE_AGENT_UI", "GEMINI_API_KEY"):
         monkeypatch.delenv(var, raising=False)
     # env.unknown_keys (#1726) reads ./.env: never the developer's own.
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        "gflow_cli.browser_manager.installed_chromium_version",
+        "supra.browser_manager.installed_chromium_version",
         lambda: "139.0.7258.5",
     )
     monkeypatch.setattr(
-        "gflow_cli.profile_store.list_profiles",
+        "supra.profile_store.list_profiles",
         lambda: [
             ProfileMeta(
                 name="default",
@@ -63,15 +63,15 @@ def healthy_doctor_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         ],
     )
     # auth.wire_read (#1229): the direct read works for the default profile; nothing is sent.
-    monkeypatch.setattr("gflow_cli.profile_store.resolve_profile", lambda _flag: "default")
+    monkeypatch.setattr("supra.profile_store.resolve_profile", lambda _flag: "default")
 
     async def accepted(_profile_dir: Path, _settings: object = None) -> dict[str, str | None]:
         return {"status": "accepted", "build": "boq_labs-flow-frontend_20261110.00_p0"}
 
-    monkeypatch.setattr("gflow_cli.api.flow_wire.health", accepted)
+    monkeypatch.setattr("supra.api.flow_wire.health", accepted)
 
-    # models.catalog_drift (#1550): the live catalog matches gflow's mapping; nothing is sent.
-    from gflow_cli.services import doctor
+    # models.catalog_drift (#1550): the live catalog matches supra's mapping; nothing is sent.
+    from supra.services import doctor
 
     def matching(_settings: object, _profile: str | None = None) -> list[doctor.Finding]:
         return [doctor.Finding("models.catalog_drift", "pass", "15 families, all mapped", "")]

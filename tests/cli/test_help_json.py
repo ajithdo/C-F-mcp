@@ -1,4 +1,4 @@
-"""`gflow [<group> [<cmd>]] --help --json` — the machine-readable command tree (#1203)."""
+"""`supra [<group> [<cmd>]] --help --json` — the machine-readable command tree (#1203)."""
 
 from __future__ import annotations
 
@@ -15,14 +15,14 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import __version__
-from gflow_cli._cli_helpers import (
+from supra import __version__
+from supra._cli_helpers import (
     cli_leaves,
     command_tree,
     spends_credits,
     spends_credits_decision,
 )
-from gflow_cli.cli import _RootGroup, main
+from supra.cli import _RootGroup, main
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -145,7 +145,7 @@ def _paths(tree: dict[str, Any]) -> list[str]:
 
 def test_root_help_json_is_the_whole_tree() -> None:
     tree = _tree("--help", "--json")
-    assert (tree["schema"], tree["name"], tree["version"]) == (1, "gflow", __version__)
+    assert (tree["schema"], tree["name"], tree["version"]) == (1, "supra", __version__)
     t2v = next(c for c in tree["commands"] if c["path"] == ["video", "t2v"])
     assert t2v["spends_credits"] is True
     assert t2v["aliases"] == []
@@ -197,9 +197,9 @@ def test_an_option_value_is_not_a_help_request() -> None:
 
 def test_shell_completion_does_not_print_the_tree() -> None:
     # Completing the empty word after `--json`, so both flags are already on the line.
-    env = {"_GFLOW_COMPLETE": "bash_complete", "COMP_WORDS": "gflow video --help --json "}
+    env = {"_SUPRA_COMPLETE": "bash_complete", "COMP_WORDS": "supra video --help --json "}
     env["COMP_CWORD"] = "4"
-    result = CliRunner().invoke(main, [], env=env, prog_name="gflow")
+    result = CliRunner().invoke(main, [], env=env, prog_name="supra")
     assert '"spends_credits"' not in result.output
 
 
@@ -285,17 +285,17 @@ def test_every_command_appears_in_the_cli_reference() -> None:
     # which is not documentation, so they do not count.
     text = (REPO / "docs" / "USAGE.md").read_text(encoding="utf-8")
     missing = [
-        "gflow " + " ".join(p)
+        "supra " + " ".join(p)
         for p, _, _ in cli_leaves(main)
-        if not re.search(re.escape("gflow " + " ".join(p)) + r"(?![\w-])", text)
+        if not re.search(re.escape("supra " + " ".join(p)) + r"(?![\w-])", text)
     ]
     assert not missing, f"Commands not documented in docs/USAGE.md: {missing}"
 
 
 def test_real_entrypoint_prints_parseable_json() -> None:
-    exe = shutil.which("gflow", path=str(Path(sys.executable).parent))
+    exe = shutil.which("supra", path=str(Path(sys.executable).parent))
     if exe is None:
-        pytest.skip("gflow console script not installed in this venv")
+        pytest.skip("supra console script not installed in this venv")
     env = {k: v for k, v in os.environ.items() if k != "PYTHONUTF8"}
     out = subprocess.run(
         [exe, "video", "--help", "--json"],
@@ -306,7 +306,7 @@ def test_real_entrypoint_prints_parseable_json() -> None:
         check=True,
     )
     tree = json.loads(out.stdout)
-    assert tree["name"] == "gflow"
+    assert tree["name"] == "supra"
     assert ["video", "t2v"] in [c["path"] for c in tree["commands"]]
 
 

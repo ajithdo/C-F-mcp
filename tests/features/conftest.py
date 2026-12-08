@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli import config as _config
+from supra import config as _config
 
 
 @pytest.fixture
@@ -48,11 +48,11 @@ def fixtures_dir() -> Path:
 def _isolate_tmp_output(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Generator[None, None, None]:
-    """Point GFLOW_CLI_OUTPUT_DIR at a per-test tmp dir AND flush the cached
+    """Point SUPRA_CLI_OUTPUT_DIR at a per-test tmp dir AND flush the cached
     Settings singleton so the new env var actually takes effect. Without the
     reset, a previously-cached Settings would carry the prior tmp dir into
-    this test (the cache is lru-decorated in :mod:`gflow_cli.config`)."""
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path))
+    this test (the cache is lru-decorated in :mod:`supra.config`)."""
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path))
     _config.reset_settings()
     yield
     _config.reset_settings()

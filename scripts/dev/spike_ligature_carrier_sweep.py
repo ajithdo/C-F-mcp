@@ -5,7 +5,7 @@ Two bugs in one week came from the same split: labs renders Material Symbols lig
 SAME ligature in ``<mat-icon class="… google-symbols …">``. A cascade anchored on one carrier
 returns a flat zero on the other host while the control is fully visible (#727, #731).
 
-A static sweep says **24 constants** in ``src/gflow_cli`` are ``<i>``-only. It cannot say which
+A static sweep says **24 constants** in ``src/supra`` are ``<i>``-only. It cannot say which
 of them matter: a selector whose surface does not exist on this host is not a bug, and one
 whose miss is rescued by a text fallback is a bug that is currently invisible —
 ``SUBMIT_BUTTON_SELECTORS`` is exactly that, observed live 2026-09-07 firing its third entry
@@ -51,10 +51,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import default_out_path  # noqa: E402, isort: skip
 
-from gflow_cli._cli_helpers import _make_provider_dir, _resolve_profile  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.routes import project_editor_url  # noqa: E402
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport  # noqa: E402
+from supra._cli_helpers import _make_provider_dir, _resolve_profile  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.routes import project_editor_url  # noqa: E402
+from supra.api.transports.ui_automation import UiAutomationTransport  # noqa: E402
 
 logger = structlog.get_logger("spike_ligature_carrier_sweep")
 
@@ -146,7 +146,7 @@ async def _verify_shipped_anchors(page: Any, surface: str) -> dict[str, Any]:
     says whether the code we actually ship resolves against it, and whether the form it
     replaced did not. A fix asserted from a JSON dump is a fix nobody ran.
     """
-    from gflow_cli.api.transports.ui_automation import (  # noqa: PLC0415
+    from supra.api.transports.ui_automation import (  # noqa: PLC0415
         IMAGE_MODEL_PICKER_TRIGGER,
         SUBMIT_BUTTON_SELECTORS,
     )
@@ -178,7 +178,7 @@ async def _verify_shipped_anchors(page: Any, surface: str) -> dict[str, Any]:
     # The de-blinded diagnostics: the artifact an incident bundle would carry. Before #730
     # this returned an empty list on the migrated host, so a bundle from a migrated user
     # named no ligatures at all.
-    from gflow_cli.diagnostics import STRUCTURAL_DOM_JS  # noqa: PLC0415
+    from supra.diagnostics import STRUCTURAL_DOM_JS  # noqa: PLC0415
 
     dom = await page.evaluate(STRUCTURAL_DOM_JS)
     ligatures = dom.get("ligatures") or []

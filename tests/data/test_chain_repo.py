@@ -12,13 +12,13 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.chain import ChainLinkResult, ChainRecorder
-from gflow_cli.config import Settings
-from gflow_cli.data.chain_repo import ChainLinkRecorder
-from gflow_cli.data.models import ChainLinkRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import DataStoreError
+from supra.chain import ChainLinkResult, ChainRecorder
+from supra.config import Settings
+from supra.data.chain_repo import ChainLinkRecorder
+from supra.data.models import ChainLinkRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import DataStoreError
 
 
 def _recorder(store: DataStore, tmp_path: Path, chain_id: str = "chain-1") -> ChainLinkRecorder:
@@ -36,7 +36,7 @@ def _recorder(store: DataStore, tmp_path: Path, chain_id: str = "chain-1") -> Ch
 
 
 def test_migration_0005_creates_chain_links_table(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         row = store.conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='chain_links'",
         ).fetchone()
@@ -49,7 +49,7 @@ def test_migration_0005_creates_chain_links_table(tmp_path: Path) -> None:
 
 
 def test_migration_0005_is_idempotent_and_checksum_valid(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     with DataStore.open(db):
         pass
     # Re-opening must not re-apply (checksum match) and must not raise.
@@ -69,7 +69,7 @@ def test_record_chain_link_inserts_retrievable_row(tmp_path: Path) -> None:
     clip = tmp_path / "link0.mp4"
     clip.write_bytes(b"mp4")
     frame = tmp_path / "link0_lastframe.jpg"
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = _recorder(store, tmp_path)
         recorder.record_chain_link(
             ChainLinkResult(
@@ -95,7 +95,7 @@ def test_record_chain_link_inserts_retrievable_row(tmp_path: Path) -> None:
 
 
 def test_record_chain_link_satisfies_protocol(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder: ChainRecorder = _recorder(store, tmp_path)
         recorder.record_chain_link(
             ChainLinkResult(
@@ -109,7 +109,7 @@ def test_record_chain_link_satisfies_protocol(tmp_path: Path) -> None:
 
 
 def test_record_chain_link_is_idempotent_on_index(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = _recorder(store, tmp_path)
         result = ChainLinkResult(
             index=0,
@@ -131,7 +131,7 @@ def test_record_chain_link_is_idempotent_on_index(tmp_path: Path) -> None:
 
 def test_completed_links_distinguishes_needs_extraction(tmp_path: Path) -> None:
     """A link with seed_frame_path NULL -> restart at extraction, not regen."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = _recorder(store, tmp_path)
         # Link 0: fully done (clip + seed frame).
         recorder.record_chain_link(
@@ -160,7 +160,7 @@ def test_completed_links_distinguishes_needs_extraction(tmp_path: Path) -> None:
 
 
 def test_completed_links_scoped_by_chain_and_ordered(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         rec_a = _recorder(store, tmp_path, chain_id="chain-a")
         rec_b = _recorder(store, tmp_path, chain_id="chain-b")
         # Insert out of order to prove ordering by link_index.
@@ -189,7 +189,7 @@ def test_completed_links_scoped_by_chain_and_ordered(tmp_path: Path) -> None:
 
 
 def test_completed_links_empty_for_unknown_chain(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = _recorder(store, tmp_path, chain_id="never-run")
         assert recorder.completed_links() == []
 
@@ -205,7 +205,7 @@ def test_record_chain_link_wraps_sqlite_error_as_datastoreerror(
 ) -> None:
     import sqlite3
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = _recorder(store, tmp_path)
 
         def boom(record: ChainLinkRecord) -> ChainLinkRecord:

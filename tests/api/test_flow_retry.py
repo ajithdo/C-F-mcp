@@ -14,12 +14,12 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api._flow_retry import REFUSAL_RETRY_NOTICE, run_with_retry
-from gflow_cli.api.client import FlowApiClient, RelaunchFailed
-from gflow_cli.api.dto import GeneratedImage, GenerationCheckpoint
-from gflow_cli.api.image import GenerateImageRequest, Model
-from gflow_cli.api.submit_policy import (
+from supra.api import flow_wire
+from supra.api._flow_retry import REFUSAL_RETRY_NOTICE, run_with_retry
+from supra.api.client import FlowApiClient, RelaunchFailed
+from supra.api.dto import GeneratedImage, GenerationCheckpoint
+from supra.api.image import GenerateImageRequest, Model
+from supra.api.submit_policy import (
     BrowserVisibility,
     DirectAttemptEnded,
     Indeterminate,
@@ -27,11 +27,11 @@ from gflow_cli.api.submit_policy import (
     RefusedNotBilled,
     VisibilitySetting,
 )
-from gflow_cli.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
-from gflow_cli.api.transports.direct_http import DirectHttpTransport
-from gflow_cli.api.transports.direct_http._gateway import InFlightGate
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.errors import (
+from supra.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
+from supra.api.transports.direct_http import DirectHttpTransport
+from supra.api.transports.direct_http._gateway import InFlightGate
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.errors import (
     AuthExpiredError,
     BrowserSessionClosedError,
     NetworkError,
@@ -233,7 +233,7 @@ async def test_not_sent_falls_back_to_ui_after_headed_relaunch() -> None:
 async def test_a_direct_only_request_raises_the_not_sent_cause_instead_of_the_ui() -> None:
     """#933: a request the UI cannot serve (an image of another project) would exit 36 on
     the UI path and open a headed browser to do it; the loop raises the cause instead."""
-    from gflow_cli.errors import ConfigurationError
+    from supra.errors import ConfigurationError
 
     host = FakeHost(BrowserVisibility.HEADLESS)
     seen: list[str] = []
@@ -256,7 +256,7 @@ async def test_a_direct_only_request_raises_the_not_sent_cause_instead_of_the_ui
 
 @pytest.mark.asyncio
 async def test_a_direct_only_refusal_that_declines_keeps_the_ui_fallback() -> None:
-    """Under GFLOW_CLI_FLOW_HOST=labs.google the labs driver serves any UUID: no refusal."""
+    """Under SUPRA_CLI_FLOW_HOST=labs.google the labs driver serves any UUID: no refusal."""
 
     async def ui() -> str:
         return "ui-image"
@@ -311,7 +311,7 @@ async def test_ui_fallback_passes_submit_gate_before_ui_submit() -> None:
 @pytest.mark.asyncio
 async def test_on_before_submit_exception_propagates_unchanged() -> None:
     """Rows 12, 13: a cancel raised by the submit gate is never mapped to a fallback."""
-    cancelled = TaskCancelledError(detail="Aborted by gflow before it was submitted.")
+    cancelled = TaskCancelledError(detail="Aborted by supra before it was submitted.")
     ui = AsyncMock()
 
     def gate(cp: GenerationCheckpoint) -> None:
@@ -331,7 +331,7 @@ async def test_on_before_submit_exception_propagates_unchanged() -> None:
 
 @pytest.mark.asyncio
 async def test_gate_cancel_before_the_ui_fallback_propagates_and_skips_the_ui() -> None:
-    cancelled = TaskCancelledError(detail="Aborted by gflow before it was submitted.")
+    cancelled = TaskCancelledError(detail="Aborted by supra before it was submitted.")
     ui = AsyncMock()
 
     def gate(cp: GenerationCheckpoint) -> None:
@@ -424,11 +424,11 @@ async def test_explicit_headed_without_display_fails_before_launch(
 ) -> None:
     """Row 20: a headed launch on Linux with no display fails before Playwright runs, naming
     the display; a headed retry propagates the same error unchanged."""
-    monkeypatch.setattr("gflow_cli.api.client._on_linux", lambda: True)
+    monkeypatch.setattr("supra.api.client._on_linux", lambda: True)
     monkeypatch.delenv("DISPLAY", raising=False)
     monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
     launched = MagicMock(side_effect=AssertionError("Playwright must not start"))
-    monkeypatch.setattr("gflow_cli.api.client.async_playwright", launched)
+    monkeypatch.setattr("supra.api.client.async_playwright", launched)
 
     with pytest.raises(UiModeUnavailableError) as caught:
         async with FlowApiClient(tmp_path, visibility=BrowserVisibility.HEADED):
@@ -460,9 +460,9 @@ async def test_checkpoint_written_just_before_post_and_reset_on_refusal(
         events.append("mint")
         return "mock_token"
 
-    monkeypatch.setattr("gflow_cli.api.recaptcha.TokenMinter.mint", mint)
+    monkeypatch.setattr("supra.api.recaptcha.TokenMinter.mint", mint)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.build_ogiz0b_body",
+        "supra.api.transports.direct_http._images.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
     monkeypatch.setattr(flow_wire, "getproxies", dict)
@@ -561,10 +561,10 @@ async def test_no_about_blank_park_after_direct_call(
     """The armed page stays armed after a direct call through the loop; parking stays on the
     UI path."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.build_ogiz0b_body",
+        "supra.api.transports.direct_http._images.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
     monkeypatch.setattr(flow_wire, "getproxies", dict)
@@ -786,10 +786,10 @@ async def test_429_and_out_of_credits_not_retried(
     """Only an UNUSUAL_ACTIVITY refusal is resent: a 429, or any other reason, is one POST,
     no relaunch, and a reconcile error."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.build_ogiz0b_body",
+        "supra.api.transports.direct_http._images.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
     monkeypatch.setattr(flow_wire, "getproxies", dict)
@@ -831,7 +831,7 @@ def _upload_client(
 ) -> tuple[FlowApiClient, list[str]]:
     """A client whose transport uploads direct; ``relaunch`` is recorded, the UI is fenced."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     monkeypatch.setattr(flow_wire, "getproxies", dict)
     monkeypatch.setattr(

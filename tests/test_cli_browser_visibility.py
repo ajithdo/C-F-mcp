@@ -12,19 +12,19 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import config
-from gflow_cli._cli_helpers import browser_visibility_option, client_visibility
-from gflow_cli.api.generation_route import Route
-from gflow_cli.api.image import GenerateImageRequest, ImageRef, Model
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.cli import main
+from supra import config
+from supra._cli_helpers import browser_visibility_option, client_visibility
+from supra.api.generation_route import Route
+from supra.api.image import GenerateImageRequest, ImageRef, Model
+from supra.api.submit_policy import BrowserVisibility
+from supra.cli import main
 
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     # setenv first so monkeypatch records the variable and restores it at teardown: the
     # option under test writes os.environ, and a bare delenv on an unset name records nothing.
-    for name in ("GFLOW_CLI_HEADLESS", "GFLOW_CLI_BROWSER_VISIBILITY"):
+    for name in ("SUPRA_CLI_HEADLESS", "SUPRA_CLI_BROWSER_VISIBILITY"):
         monkeypatch.setenv(name, "")
         monkeypatch.delenv(name)
     config.reset_settings()
@@ -44,7 +44,7 @@ def _probe() -> click.Command:
 
 
 def test_option_overrides_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_VISIBILITY", "headless")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_VISIBILITY", "headless")
     config.reset_settings()
     result = CliRunner().invoke(_probe(), ["--browser-visibility", "headed"])
     assert result.exit_code == 0, result.output
@@ -57,7 +57,7 @@ def test_headed_option_disables_headless_mint() -> None:
 
 
 def test_absent_option_keeps_the_env_setting(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_VISIBILITY", "headed")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_VISIBILITY", "headed")
     config.reset_settings()
     result = CliRunner().invoke(_probe(), [])
     assert result.output.strip() == BrowserVisibility.HEADED.value
@@ -87,7 +87,7 @@ def test_help_text_names_env_and_values(path: tuple[str, ...]) -> None:
     assert result.exit_code == 0, result.output
     flat = " ".join(result.output.split())
     assert "--browser-visibility [auto|headless|headed]" in flat
-    assert "GFLOW_CLI_BROWSER_VISIBILITY" in flat
+    assert "SUPRA_CLI_BROWSER_VISIBILITY" in flat
 
 
 _LAUNCH_ROWS = [
@@ -103,11 +103,11 @@ _LAUNCH_ROWS = [
 
 def _settings_for(monkeypatch: pytest.MonkeyPatch, setting: str, transport: str) -> config.Settings:
     if setting:
-        monkeypatch.setenv("GFLOW_CLI_BROWSER_VISIBILITY", setting)
+        monkeypatch.setenv("SUPRA_CLI_BROWSER_VISIBILITY", setting)
     if transport:
-        monkeypatch.setenv("GFLOW_CLI_TRANSPORT", transport)
+        monkeypatch.setenv("SUPRA_CLI_TRANSPORT", transport)
     else:
-        monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
     config.reset_settings()
     return config.get_settings()
 
@@ -121,7 +121,7 @@ def test_measured_ui_surface_visibility(
     transport: str,
     launch: BrowserVisibility,
 ) -> None:
-    from gflow_cli._cli_helpers import ui_surface_visibility
+    from supra._cli_helpers import ui_surface_visibility
 
     settings = _settings_for(monkeypatch, setting, transport)
     assert ui_surface_visibility(settings, surface) is launch
@@ -138,7 +138,7 @@ def test_measured_ui_surface_visibility(
 def test_unmeasured_ui_surface_stays_headed_under_auto(
     monkeypatch: pytest.MonkeyPatch, setting: str, launch: BrowserVisibility
 ) -> None:
-    from gflow_cli._cli_helpers import ui_surface_visibility
+    from supra._cli_helpers import ui_surface_visibility
 
     settings = _settings_for(monkeypatch, setting, "")
     assert ui_surface_visibility(settings, "character create") is launch
@@ -146,7 +146,7 @@ def test_unmeasured_ui_surface_stays_headed_under_auto(
 
 def test_explicit_transport_argument_wins_over_the_setting(monkeypatch: pytest.MonkeyPatch) -> None:
     """The queued worker passes the job's transport explicitly (``worker/daemon.py``)."""
-    from gflow_cli._cli_helpers import ui_surface_visibility
+    from supra._cli_helpers import ui_surface_visibility
 
     settings = _settings_for(monkeypatch, "", "")
     launch = ui_surface_visibility(settings, "video extend", transport="ui_automation")
@@ -160,10 +160,10 @@ _REF = Path("ref.jpg")
 
 def _image_settings(monkeypatch: pytest.MonkeyPatch, **env: str) -> config.Settings:
     for key in (
-        "GFLOW_CLI_TRANSPORT",
-        "GFLOW_CLI_FLOW_HOST",
-        "GFLOW_CLI_BROWSER_VISIBILITY",
-        "GFLOW_CLI_UI_MODE",
+        "SUPRA_CLI_TRANSPORT",
+        "SUPRA_CLI_FLOW_HOST",
+        "SUPRA_CLI_BROWSER_VISIBILITY",
+        "SUPRA_CLI_UI_MODE",
     ):
         monkeypatch.delenv(key, raising=False)
     for key, value in env.items():
@@ -211,19 +211,19 @@ def _image_settings(monkeypatch: pytest.MonkeyPatch, **env: str) -> config.Setti
         (
             {"ref_paths": (_REF,)},
             "proj",
-            {"GFLOW_CLI_TRANSPORT": "ui_automation"},
+            {"SUPRA_CLI_TRANSPORT": "ui_automation"},
             BrowserVisibility.HEADED,
         ),
         (
             {"ref_paths": (_REF,)},
             "proj",
-            {"GFLOW_CLI_FLOW_HOST": "labs.google"},
+            {"SUPRA_CLI_FLOW_HOST": "labs.google"},
             BrowserVisibility.HEADED,
         ),
         (
             {"ref_paths": (_REF,)},
             "proj",
-            {"GFLOW_CLI_BROWSER_VISIBILITY": "headed"},
+            {"SUPRA_CLI_BROWSER_VISIBILITY": "headed"},
             BrowserVisibility.HEADED,
         ),
         # No local file: the direct shape, unchanged.
@@ -237,10 +237,10 @@ def test_image_visibility(
     env: dict[str, str],
     launch: BrowserVisibility,
 ) -> None:
-    from gflow_cli._cli_helpers import image_visibility
+    from supra._cli_helpers import image_visibility
 
     settings = _image_settings(monkeypatch, **env)
-    monkeypatch.setattr("gflow_cli.api.flow_wire.proxy_configured", lambda: False)
+    monkeypatch.setattr("supra.api.flow_wire.proxy_configured", lambda: False)
     request = GenerateImageRequest(prompt="a cube", **request_kwargs)
     assert image_visibility(settings, request, project_id=project_id) is launch
 
@@ -254,11 +254,11 @@ def test_image_visibility(
         # Direct: only the reCAPTCHA token is minted, in a headless browser (#1592).
         ("2k", {}, BrowserVisibility.HEADLESS),
         ("4k", {}, BrowserVisibility.HEADLESS),  # direct by decision, unmeasured
-        ("2k", {"GFLOW_CLI_BROWSER_VISIBILITY": "headless"}, BrowserVisibility.HEADLESS),
+        ("2k", {"SUPRA_CLI_BROWSER_VISIBILITY": "headless"}, BrowserVisibility.HEADLESS),
         # The download menu: refused headless on one account while headed passed (#1554).
-        ("2k", {"GFLOW_CLI_TRANSPORT": "ui_automation"}, BrowserVisibility.HEADED),
-        ("2k", {"GFLOW_CLI_BROWSER_VISIBILITY": "headed"}, BrowserVisibility.HEADED),
-        ("2k", {"GFLOW_CLI_FLOW_HOST": "labs.google"}, BrowserVisibility.HEADED),  # unmeasured
+        ("2k", {"SUPRA_CLI_TRANSPORT": "ui_automation"}, BrowserVisibility.HEADED),
+        ("2k", {"SUPRA_CLI_BROWSER_VISIBILITY": "headed"}, BrowserVisibility.HEADED),
+        ("2k", {"SUPRA_CLI_FLOW_HOST": "labs.google"}, BrowserVisibility.HEADED),  # unmeasured
     ],
 )
 def test_image_upscale_visibility(
@@ -268,10 +268,10 @@ def test_image_upscale_visibility(
     env: dict[str, str],
     launch: BrowserVisibility,
 ) -> None:
-    from gflow_cli._cli_helpers import upscale_visibility
+    from supra._cli_helpers import upscale_visibility
 
     settings = _image_settings(monkeypatch, **env)
-    monkeypatch.setattr("gflow_cli.api.flow_wire.proxy_configured", lambda: False)
+    monkeypatch.setattr("supra.api.flow_wire.proxy_configured", lambda: False)
     assert upscale_visibility(settings, tmp_path, "m-1", scale, kind="image") is launch
 
 
@@ -279,7 +279,7 @@ def test_image_upscale_transport_argument_keeps_it_headed(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """``--transport ui_automation`` on the command is the per-run kill switch."""
-    from gflow_cli._cli_helpers import upscale_visibility
+    from supra._cli_helpers import upscale_visibility
 
     settings = _image_settings(monkeypatch)
     launch = upscale_visibility(
@@ -299,12 +299,12 @@ def test_image_upscale_transport_argument_keeps_it_headed(
         # 4K video: Ultra only; follows the measured menu path by decision (unmeasured).
         ("video", "4k", {}, BrowserVisibility.HEADLESS),
         # The image download menu stays headed, 4K included.
-        ("image", "4k", {"GFLOW_CLI_TRANSPORT": "ui_automation"}, BrowserVisibility.HEADED),
+        ("image", "4k", {"SUPRA_CLI_TRANSPORT": "ui_automation"}, BrowserVisibility.HEADED),
         # 1080p through the menu (no catalogued direct source) is unmeasured.
         ("video", "1080p", {}, BrowserVisibility.HEADED),
-        ("video", "720p", {"GFLOW_CLI_TRANSPORT": "ui_automation"}, BrowserVisibility.HEADED),
-        ("video", "720p", {"GFLOW_CLI_FLOW_HOST": "labs.google"}, BrowserVisibility.HEADED),
-        ("video", "720p", {"GFLOW_CLI_BROWSER_VISIBILITY": "headed"}, BrowserVisibility.HEADED),
+        ("video", "720p", {"SUPRA_CLI_TRANSPORT": "ui_automation"}, BrowserVisibility.HEADED),
+        ("video", "720p", {"SUPRA_CLI_FLOW_HOST": "labs.google"}, BrowserVisibility.HEADED),
+        ("video", "720p", {"SUPRA_CLI_BROWSER_VISIBILITY": "headed"}, BrowserVisibility.HEADED),
     ],
 )
 def test_upscale_menu_visibility(
@@ -315,7 +315,7 @@ def test_upscale_menu_visibility(
     env: dict[str, str],
     launch: BrowserVisibility,
 ) -> None:
-    from gflow_cli._cli_helpers import upscale_visibility
+    from supra._cli_helpers import upscale_visibility
 
     settings = _image_settings(monkeypatch, **env)
     assert upscale_visibility(settings, tmp_path, "m-1", scale, kind=kind) is launch
@@ -325,14 +325,14 @@ def test_upscale_visibility_uses_a_planned_route_without_reading_the_catalog(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The MCP tool passes the route it already planned; no second catalog read."""
-    from gflow_cli import _cli_helpers
+    from supra import _cli_helpers
 
     settings = _image_settings(monkeypatch)
 
     def _no_read(*_: object) -> None:
         raise AssertionError("catalog read")
 
-    monkeypatch.setattr("gflow_cli.api._flow_media_edit.upscale_catalog_row", _no_read)
+    monkeypatch.setattr("supra.api._flow_media_edit.upscale_catalog_row", _no_read)
     launch = _cli_helpers.upscale_visibility(
         settings, tmp_path, "m-1", "1080p", kind="video", route=Route.DIRECT
     )
@@ -343,7 +343,7 @@ def test_upscale_visibility_uses_a_planned_route_without_reading_the_catalog(
 
 
 def _video(**kw: object) -> object:
-    from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+    from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
 
     fields: dict[str, object] = {
         "prompt": "a harbour",
@@ -375,9 +375,9 @@ def _video(**kw: object) -> object:
             {},
             BrowserVisibility.HEADED,
         ),
-        ({"max_credits": 10}, {"GFLOW_CLI_UI_MODE": "agentic"}, BrowserVisibility.HEADED),
-        ({"max_credits": 10}, {"GFLOW_CLI_TRANSPORT": "ui_automation"}, BrowserVisibility.HEADED),
-        ({"max_credits": 10}, {"GFLOW_CLI_BROWSER_VISIBILITY": "headed"}, BrowserVisibility.HEADED),
+        ({"max_credits": 10}, {"SUPRA_CLI_UI_MODE": "agentic"}, BrowserVisibility.HEADED),
+        ({"max_credits": 10}, {"SUPRA_CLI_TRANSPORT": "ui_automation"}, BrowserVisibility.HEADED),
+        ({"max_credits": 10}, {"SUPRA_CLI_BROWSER_VISIBILITY": "headed"}, BrowserVisibility.HEADED),
     ],
 )
 async def test_capped_t2v_visibility(
@@ -387,10 +387,10 @@ async def test_capped_t2v_visibility(
     env: dict[str, str],
     launch: BrowserVisibility,
 ) -> None:
-    from gflow_cli._cli_helpers import video_client_visibility, video_route
+    from supra._cli_helpers import video_client_visibility, video_route
 
     settings = _image_settings(monkeypatch, **env)
-    monkeypatch.setattr("gflow_cli.api.flow_wire.proxy_configured", lambda: False)
+    monkeypatch.setattr("supra.api.flow_wire.proxy_configured", lambda: False)
     request = _video(**kw)
     routes = (video_route(request),)  # type: ignore[arg-type]
     got = await video_client_visibility(settings, tmp_path, routes, request=request)  # type: ignore[arg-type]
@@ -412,10 +412,10 @@ async def test_capped_t2v_visibility(
         ({"reference_audio": "alnilam"}, {}, BrowserVisibility.HEADED),
         ({"count": 2}, {}, BrowserVisibility.HEADED),
         ({"prompt": "@Mira on a harbour"}, {}, BrowserVisibility.HEADED),
-        ({}, {"GFLOW_CLI_FLOW_HOST": "labs.google"}, BrowserVisibility.HEADED),
-        ({}, {"GFLOW_CLI_UI_MODE": "agentic"}, BrowserVisibility.HEADED),
-        ({}, {"GFLOW_CLI_TRANSPORT": "ui_automation"}, BrowserVisibility.HEADED),
-        ({}, {"GFLOW_CLI_BROWSER_VISIBILITY": "headed"}, BrowserVisibility.HEADED),
+        ({}, {"SUPRA_CLI_FLOW_HOST": "labs.google"}, BrowserVisibility.HEADED),
+        ({}, {"SUPRA_CLI_UI_MODE": "agentic"}, BrowserVisibility.HEADED),
+        ({}, {"SUPRA_CLI_TRANSPORT": "ui_automation"}, BrowserVisibility.HEADED),
+        ({}, {"SUPRA_CLI_BROWSER_VISIBILITY": "headed"}, BrowserVisibility.HEADED),
     ],
 )
 async def test_local_reference_r2v_visibility(
@@ -425,10 +425,10 @@ async def test_local_reference_r2v_visibility(
     env: dict[str, str],
     launch: BrowserVisibility,
 ) -> None:
-    from gflow_cli._cli_helpers import video_client_visibility
+    from supra._cli_helpers import video_client_visibility
 
     settings = _image_settings(monkeypatch, **env)
-    monkeypatch.setattr("gflow_cli.api.flow_wire.proxy_configured", lambda: False)
+    monkeypatch.setattr("supra.api.flow_wire.proxy_configured", lambda: False)
     fields: dict[str, object] = {
         "mode": "r2v",
         "reference_images": (Path("a.png"),),

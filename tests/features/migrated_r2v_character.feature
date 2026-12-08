@@ -4,9 +4,9 @@ Feature: An r2v clip carries a named character on flow.google.com (#723)
   clip by NAME through the composer's `@` picker, after the uploaded reference images.
   The chips are counted before the billed click, and the MZZa6b submit body must carry
   every uploaded media id AND the committed entity id, or the run is refused before Flow
-  acts. Needs a project holding a character: GFLOW_CLI_E2E_PROJECT,
-  GFLOW_CLI_E2E_CHARACTER (a one-word name) and GFLOW_CLI_E2E_CHARACTER_ID (its entity
-  id). The three generating scenarios spend Veo credits (GFLOW_CLI_E2E_RUN_VIDEO=1).
+  acts. Needs a project holding a character: SUPRA_CLI_E2E_PROJECT,
+  SUPRA_CLI_E2E_CHARACTER (a one-word name) and SUPRA_CLI_E2E_CHARACTER_ID (its entity
+  id). The three generating scenarios spend Veo credits (SUPRA_CLI_E2E_RUN_VIDEO=1).
 
   Scenario: The CLI generates an r2v clip with the character and a local reference
     Given a project on flow.google.com that holds the named character

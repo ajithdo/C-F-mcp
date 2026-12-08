@@ -37,8 +37,8 @@ from typing import Any
 
 import httpx
 
-from gflow_cli.api import flow_wire as fw
-from gflow_cli.config import get_settings
+from supra.api import flow_wire as fw
+from supra.config import get_settings
 
 _SPEC = importlib.util.spec_from_file_location(
     "spike1227", Path(__file__).with_name("spike_direct_writes_1227.py")

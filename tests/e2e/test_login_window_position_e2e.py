@@ -2,7 +2,7 @@
 
 Chrome saves the position of the off-screen generation window (#923) in the profile. On
 the next launch it pulls that spot back only until about 30 px shows (measured: x=-1268,
-y=0), so `gflow auth login` opened as a sliver at the screen's edge. Only a real Chrome
+y=0), so `supra auth login` opened as a sliver at the screen's edge. Only a real Chrome
 can show that. $0: a throwaway profile, no account, nothing signed in.
 """
 
@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.auth.internal_chromium import login_launch_kwargs
-from gflow_cli.auth.strategies import async_playwright
+from supra.auth.internal_chromium import login_launch_kwargs
+from supra.auth.strategies import async_playwright
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 

@@ -1,6 +1,6 @@
 """The retirement warning at the one video chokepoint, ``FlowApiClient.generate_video`` (#1375).
 
-Every video route reaches it: ``gflow video t2v/i2v/r2v/generate``, ``video chain``, ``movie
+Every video route reaches it: ``supra video t2v/i2v/r2v/generate``, ``video chain``, ``movie
 run`` and the MCP worker. The warning is emitted there before anything is submitted, and the
 request always proceeds: the date only warns, Flow's menu decides.
 """
@@ -16,9 +16,9 @@ from unittest.mock import MagicMock
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli.api import _flow_generation
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoModel
+from supra.api import _flow_generation
+from supra.api.client import FlowApiClient
+from supra.api.video import GenerateVideoRequest, Mode, VideoModel
 
 
 class _Transport:
@@ -73,7 +73,7 @@ async def test_a_leaving_model_warns_before_submit_and_is_never_refused(
 async def test_a_model_flow_is_not_retiring_gets_no_warning(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: VideoModel | None
 ) -> None:
-    """``None`` is Flow's own default model: gflow names nothing, so it warns about nothing."""
+    """``None`` is Flow's own default model: supra names nothing, so it warns about nothing."""
     _today(monkeypatch, date(2026, 12, 4))
     with capture_logs() as logs:
         client, transport = _client(tmp_path, logs)
@@ -89,10 +89,10 @@ async def test_generation_consults_local_snapshot_without_network(
 ) -> None:
     from datetime import UTC, datetime
 
-    from gflow_cli.api import flow_wire
-    from gflow_cli.api.model_catalog import CatalogSnapshot, FamilySnapshot
-    from gflow_cli.config import get_settings
-    from gflow_cli.services import model_catalog as svc
+    from supra.api import flow_wire
+    from supra.api.model_catalog import CatalogSnapshot, FamilySnapshot
+    from supra.config import get_settings
+    from supra.services import model_catalog as svc
 
     pdir = get_settings().profile_subdir("snap_prof")
     pdir.mkdir(parents=True, exist_ok=True)

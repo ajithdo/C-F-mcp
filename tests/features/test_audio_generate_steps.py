@@ -1,4 +1,4 @@
-"""Offline BDD coverage for `gflow audio generate` (#1797).
+"""Offline BDD coverage for `supra audio generate` (#1797).
 
 The CLI runs end to end; only ElevenLabs is replaced, by an ``httpx.MockTransport``
 injected into the adapter, so every request the command would send is counted.
@@ -15,9 +15,9 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.cli import main
-from gflow_cli.services.sound_generators import elevenlabs
+from supra import config
+from supra.cli import main
+from supra.services.sound_generators import elevenlabs
 
 scenarios("audio_generate.feature")
 
@@ -27,7 +27,7 @@ _KEY = "sk-bdd-secret-key-9876"
 @pytest.fixture
 def case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
     monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
     config.reset_settings()
     state: dict[str, Any] = {"root": tmp_path, "requests": 0, "reply": _audio_reply}

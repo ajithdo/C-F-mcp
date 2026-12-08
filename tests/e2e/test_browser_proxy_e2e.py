@@ -1,4 +1,4 @@
-"""Live proof that GFLOW_CLI_BROWSER_PROXY routes the browser (#1036).
+"""Live proof that SUPRA_CLI_BROWSER_PROXY routes the browser (#1036).
 
 An APPROXIMATION of the reporter's network: a local logging CONNECT proxy on
 127.0.0.1, not a network where Google is reachable only through a proxy. It proves
@@ -7,7 +7,7 @@ fast with a hint naming the setting, and why proxy credentials are refused (Flow
 does not load through Playwright's proxy auth); it cannot prove the direct route
 was blocked.
 
-Opt-in: ``-m e2e_image`` with ``GFLOW_CLI_E2E_PROFILE``. One image (quota, $0).
+Opt-in: ``-m e2e_image`` with ``SUPRA_CLI_E2E_PROFILE``. One image (quota, $0).
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ pytestmark = [pytest.mark.e2e, pytest.mark.e2e_image]
 _CREDENTIALS = "e2euser:pr0xy-pw"
 _407 = (
     b"HTTP/1.1 407 Proxy Authentication Required\r\n"
-    b'Proxy-Authenticate: Basic realm="gflow-e2e"\r\n'
+    b'Proxy-Authenticate: Basic realm="supra-e2e"\r\n'
     b"Content-Length: 0\r\nConnection: close\r\n\r\n"
 )
 _502 = b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n"
@@ -125,9 +125,9 @@ def _dead_port() -> int:
         return int(s.getsockname()[1])
 
 
-def _gflow(env: RedactedEnv, *args: str, timeout: int = 300) -> subprocess.CompletedProcess[str]:
+def _supra(env: RedactedEnv, *args: str, timeout: int = 300) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         env=env,
         capture_output=True,
         text=True,
@@ -147,8 +147,8 @@ def _saw_flow(server: _ConnectProxy) -> bool:
 def test_t2i_generates_through_the_proxy(
     e2e_env: RedactedEnv, proxy: _ConnectProxy, tmp_path: Path
 ) -> None:
-    env = e2e_env | {"GFLOW_CLI_BROWSER_PROXY": f"http://127.0.0.1:{proxy.server_address[1]}"}
-    proc = _gflow(
+    env = e2e_env | {"SUPRA_CLI_BROWSER_PROXY": f"http://127.0.0.1:{proxy.server_address[1]}"}
+    proc = _supra(
         env, "image", "t2i", "a calm forest at dawn", "--out", str(tmp_path / "out"), "--json"
     )
     assert proc.returncode == 0, proc.stderr[-800:]
@@ -156,8 +156,8 @@ def test_t2i_generates_through_the_proxy(
 
 
 def test_auth_status_verifies_through_the_proxy(e2e_env: RedactedEnv, proxy: _ConnectProxy) -> None:
-    env = e2e_env | {"GFLOW_CLI_BROWSER_PROXY": f"http://127.0.0.1:{proxy.server_address[1]}"}
-    proc = _gflow(env, "auth", "status", "--profile", env["GFLOW_CLI_PROFILE"], timeout=180)
+    env = e2e_env | {"SUPRA_CLI_BROWSER_PROXY": f"http://127.0.0.1:{proxy.server_address[1]}"}
+    proc = _supra(env, "auth", "status", "--profile", env["SUPRA_CLI_PROFILE"], timeout=180)
     assert proc.returncode == 0, proc.stdout[-800:] + proc.stderr[-800:]
     assert "verified" in proc.stdout
     # The browser-side probe (flow.google.com's server-attested myaccount check).
@@ -165,8 +165,8 @@ def test_auth_status_verifies_through_the_proxy(e2e_env: RedactedEnv, proxy: _Co
 
 
 def test_auth_renew_goes_through_the_proxy(e2e_env: RedactedEnv, proxy: _ConnectProxy) -> None:
-    env = e2e_env | {"GFLOW_CLI_BROWSER_PROXY": f"http://127.0.0.1:{proxy.server_address[1]}"}
-    proc = _gflow(env, "auth", "renew", "--profile", env["GFLOW_CLI_PROFILE"], "--json")
+    env = e2e_env | {"SUPRA_CLI_BROWSER_PROXY": f"http://127.0.0.1:{proxy.server_address[1]}"}
+    proc = _supra(env, "auth", "renew", "--profile", env["SUPRA_CLI_PROFILE"], "--json")
     assert proc.returncode == 0, proc.stderr[-800:]
     assert '"authenticated"' in proc.stdout
     assert _google_hosts(proxy), proxy.hosts
@@ -198,7 +198,7 @@ async def _load_flow(server: _ConnectProxy, tmp_path: Path, *, with_credentials:
 async def test_proxy_credentials_break_flow_so_v1_refuses_them(
     auth_proxy: _ConnectProxy, proxy: _ConnectProxy, tmp_path: Path
 ) -> None:
-    """Why GFLOW_CLI_BROWSER_PROXY refuses user:pass@ (#1036). Characterisation, $0, no account.
+    """Why SUPRA_CLI_BROWSER_PROXY refuses user:pass@ (#1036). Characterisation, $0, no account.
 
     Measured 2026-10-22, Playwright 1.61, bundled Chromium and channel="chrome" alike:
     through a Basic-auth proxy example.com loads but Flow's labs -> flow.google.com
@@ -213,19 +213,19 @@ async def test_proxy_credentials_break_flow_so_v1_refuses_them(
 
 
 def test_credentialed_value_is_refused_at_startup(e2e_env: RedactedEnv) -> None:
-    env = e2e_env | {"GFLOW_CLI_BROWSER_PROXY": f"http://{_CREDENTIALS}@127.0.0.1:7897"}
-    proc = _gflow(env, "auth", "status", "--profile", env["GFLOW_CLI_PROFILE"], timeout=60)
+    env = e2e_env | {"SUPRA_CLI_BROWSER_PROXY": f"http://{_CREDENTIALS}@127.0.0.1:7897"}
+    proc = _supra(env, "auth", "status", "--profile", env["SUPRA_CLI_PROFILE"], timeout=60)
     assert proc.returncode == 11, proc.stdout[-800:] + proc.stderr[-800:]
-    assert "GFLOW_CLI_BROWSER_PROXY — invalid proxy" in proc.stdout + proc.stderr
+    assert "SUPRA_CLI_BROWSER_PROXY — invalid proxy" in proc.stdout + proc.stderr
     assert "pr0xy-pw" not in proc.stdout + proc.stderr
 
 
 def test_dead_proxy_fails_fast_naming_the_setting(e2e_env: RedactedEnv, tmp_path: Path) -> None:
-    env = e2e_env | {"GFLOW_CLI_BROWSER_PROXY": f"http://127.0.0.1:{_dead_port()}"}
+    env = e2e_env | {"SUPRA_CLI_BROWSER_PROXY": f"http://127.0.0.1:{_dead_port()}"}
     started = time.monotonic()
-    proc = _gflow(env, "image", "t2i", "a calm forest", "--out", str(tmp_path / "out"))
+    proc = _supra(env, "image", "t2i", "a calm forest", "--out", str(tmp_path / "out"))
     elapsed = time.monotonic() - started
     assert proc.returncode == 11, proc.stderr[-800:]
-    assert "GFLOW_CLI_BROWSER_PROXY" in proc.stdout + proc.stderr
+    assert "SUPRA_CLI_BROWSER_PROXY" in proc.stdout + proc.stderr
     print(f"dead proxy exit 11 after {elapsed:.1f}s")  # noqa: T201 — evidence for the PR
     assert elapsed < 90, f"took {elapsed:.0f}s"

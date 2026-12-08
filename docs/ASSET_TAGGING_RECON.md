@@ -13,9 +13,9 @@ In Flow's prompt box, typing **`@`** opens a dropdown of the project's assets. S
 mention chip into the prompt text; the model then anchors on that specific asset instead of inventing a
 new one. Three asset classes are taggable:
 
-| Tag | Asset class | gflow equivalent today |
+| Tag | Asset class | supra equivalent today |
 |---|---|---|
-| `@CharacterName` | Saved project **Character** (entity) | `gflow character` entities — `referenceEntities` on the wire (VERIFIED, [CHARACTER § 6.6](CHARACTER.md#66-videobatchasyncgeneratevideoreferenceimages-reuse)) |
+| `@CharacterName` | Saved project **Character** (entity) | `supra character` entities — `referenceEntities` on the wire (VERIFIED, [CHARACTER § 6.6](CHARACTER.md#66-videobatchasyncgeneratevideoreferenceimages-reuse)) |
 | `@me` | Personal **Avatar / likeness** (face + voice scan, I/O 2026) | `referenceLikenesses` — **region-gated**; `GET /v1/flow/likeness:checkEligibility` returns `REGION` for our accounts ([CHARACTER § 1.1](CHARACTER.md#11-how-it-works-plain-language)) |
 | `@AssetName` | Uploaded/generated **ingredient** (image, object, style ref) | `--ref` on `video r2v` (local path only, upload-every-time — #314) and `image i2i` (path **or** in-project media UUID, zero re-upload) — `referenceImages[{mediaId, imageUsageType:IMAGE_USAGE_TYPE_ASSET}]` (VERIFIED wire shape) |
 
@@ -37,24 +37,24 @@ Sources: [Google Flow Help — Create videos](https://support.google.com/flow/an
 [vidau.ai Flow 2026 guide](https://www.vidau.ai/google-flow-ai-update-2026-complete-guide/).
 (Several guides are WAF-walled to bots; facts above were cross-checked across at least two sources.)
 
-## 2. What gflow already owns (VERIFIED against shipped code)
+## 2. What supra already owns (VERIFIED against shipped code)
 
 The `@` feature is **not a new wire capability** — it is a new *UI affordance* over reference mechanisms
-gflow has already reverse-engineered and partially shipped:
+supra has already reverse-engineered and partially shipped:
 
-1. **Entity references ride today.** `gflow movie run` attaches a CHARACTER entity by opening the
+1. **Entity references ride today.** `supra movie run` attaches a CHARACTER entity by opening the
    resource picker, right-clicking the tile addressed as `data-tile-id="fe_id_<entityId>"`, and choosing
    the include-in-prompt action (`PICKER_CONTEXT_INCLUDE`, locale-free icon tier — `ui_automation_video.py`).
    The submit then carries `referenceEntities:[{entityId}]`, echoed back in
    `workflows[].videoData.videoGenerationEntityInputs[].entityId`, asserted by `_assert_entities_attached`
    ([MOVIE § Character consistency](MOVIE.md#character-consistency-how-the-entity-rides)).
-2. **Image references ride today — with one path-specific gap.** `gflow video r2v --ref` stages
+2. **Image references ride today — with one path-specific gap.** `supra video r2v --ref` stages
    `referenceImages` from **local paths only** (`click.Path(exists=True)`; upload-every-time by design —
    #314). UUID-addressed zero-re-upload selection of existing assets is live-verified on
    `image i2i --ref` (v0.26.0) and `video i2v` frame refs (shipped v0.32.0, live-verified v0.33.0 —
    #287) — but an **r2v** UUID-selection
    primitive does not exist yet, so media mentions on the *video* path are net-new transport work.
-3. **Image-path character reuse already ships.** `gflow image t2i/i2i --reference-entity` puts
+3. **Image-path character reuse already ships.** `supra image t2i/i2i --reference-entity` puts
    `referenceEntities:[{entityId}]` on the image submit — wire shape captured live 2026-06-08
    (`api/image.py`) and asserted by `_assert_image_entities_attached`. (CHARACTER.md §14's
    "image-path `referenceEntities` uncaptured" bullet was stale; corrected in this PR.) What's missing
@@ -72,7 +72,7 @@ gflow has already reverse-engineered and partially shipped:
 
 **Gaps the `@` feature would close:**
 
-- `gflow video --character` (Phase 3 backlog, [CHARACTER § 14](CHARACTER.md#14-backlog--not-yet-implemented)) — single-command character reuse outside the movie pipeline.
+- `supra video --character` (Phase 3 backlog, [CHARACTER § 14](CHARACTER.md#14-backlog--not-yet-implemented)) — single-command character reuse outside the movie pipeline.
 - Name-based reference syntax everywhere — the image path already has id-based `--reference-entity`;
   nothing accepts an asset *name*.
 - Inline, per-prompt asset naming (`"@Zoro hands @Mika the sword"`) — today references are flag-level
@@ -86,7 +86,7 @@ Spike results confirmed:
 - **H1 — flags-equivalent (VERIFIED):** the chip's display text lands as plain text inside
   `structuredPrompt.parts[].text`, and the referenced asset is added to `referenceEntities` /
   `referenceImages` exactly as the picker path does. The chip is UI sugar; position in the prompt is not
-  semantically encoded on the wire. Thus, gflow can synthesize identical payloads with the
+  semantically encoded on the wire. Thus, supra can synthesize identical payloads with the
   **already-live-verified attach primitives** (Option B) and does not need to drive the dropdown.
 - **H2 — positional parts (REJECTED):** `structuredPrompt.parts` does not interleave mention parts; it is plain text.
 - `@me` maps to `referenceLikenesses` — **held** as region-ineligible.
@@ -109,7 +109,7 @@ cohorts; classic is the contract-bearing path.
 | Risk | New drift surface; dropdown is keystroke-timing sensitive (Slate `insert_text` won't trigger it — needs real per-char typing around `@`) | Name-resolution ambiguity (duplicate display names) — solvable with exit-11 disambiguation, same as `character show --name` | **DEAD** — generation POSTs are reCAPTCHA-walled (403, spike-proven) |
 
 **Recommendation: Option B first, gated on a capture spike that decides H1 vs H2.** If H1 holds
-(likely — the picker path already produces accepted `referenceEntities` submits), gflow gets `@` mentions
+(likely — the picker path already produces accepted `referenceEntities` submits), supra gets `@` mentions
 with no new UI automation at all: the feature becomes a *prompt-syntax resolver* in front of
 live-verified machinery. Option A is the fallback only if H2 is proven **and** positional semantics
 demonstrably change output.
@@ -119,10 +119,10 @@ demonstrably change output.
 Inline mentions in the prompt on generation commands, mirroring Flow's own syntax:
 
 ```bash
-gflow video t2v "@CaptainZoro walking through a rain-soaked neon city, tracking shot" --project <id>
-gflow video r2v "@Zoro hands @Mika the sword" --project <id>          # multi-ref (cap-checked)
-gflow image i2i "@logo on a black tee, studio light" --project <id>
-gflow movie run film.toml                                              # scene prompts may carry @mentions
+supra video t2v "@CaptainZoro walking through a rain-soaked neon city, tracking shot" --project <id>
+supra video r2v "@Zoro hands @Mika the sword" --project <id>          # multi-ref (cap-checked)
+supra image i2i "@logo on a black tee, studio light" --project <id>
+supra movie run film.toml                                              # scene prompts may carry @mentions
 ```
 
 Rules:
@@ -141,7 +141,7 @@ Rules:
   (`reference_cap_for`) enforced pre-submit. Prompt text keeps the name (minus `@`) so the model sees the
   sentence Flow's chip would render.
 - **Provenance:** record resolved mentions in `metadata_json` as `{name, kind, id}` (ids always;
-  names hashed under `GFLOW_CLI_HISTORY_PROMPTS=redacted` — see the spec § 6); structlog event per
+  names hashed under `SUPRA_CLI_HISTORY_PROMPTS=redacted` — see the spec § 6); structlog event per
   resolution (`mention_resolved`, `mention_unresolved`).
 - **MCP & CLI symmetry:** mention parsing lives in a shared service (`services/`), so the MCP generation
   tools get it for free; parity enforced by `tests/mcp/test_cli_parity.py` (AGENTS.md § MCP & CLI Schema
@@ -173,7 +173,7 @@ Rules:
 Exit criteria: **one of three verdicts recorded here** — H1, H2, or **INCONCLUSIVE** (no chip could be
 produced under automation, or captures ambiguous, or mixed per-path results — record per-path verdicts
 separately in that case). INCONCLUSIVE or mixed is treated like H2 for gating: STOP and re-run
-`/gflow:predict` with the evidence before implementation. Dropdown selector table (locale-free tiers)
+`/supra:predict` with the evidence before implementation. Dropdown selector table (locale-free tiers)
 appended if — and only if — Option A is ever needed.
 
 ## 7. Risks & open questions
@@ -197,7 +197,7 @@ appended if — and only if — Option A is ever needed.
 | Phase | Deliverable | Gate |
 |---|---|---|
 | 0 | This recon doc | — |
-| 1 | Capture spike (§6) → H1/H2 verdict recorded here | `/gflow:predict` on the chosen option |
-| 2 | Mention resolver service + inline mentions — characters on `video t2v/r2v` (entity attach) and characters + media on `image t2i/i2i` (`--reference-entity` / UUID `--ref` paths) — + MCP parity + docs/tests | `/gflow:plan asset-tagging`, TDD, live e2e per verification-ledger norms |
+| 1 | Capture spike (§6) → H1/H2 verdict recorded here | `/supra:predict` on the chosen option |
+| 2 | Mention resolver service + inline mentions — characters on `video t2v/r2v` (entity attach) and characters + media on `image t2i/i2i` (`--reference-entity` / UUID `--ref` paths) — + MCP parity + docs/tests | `/supra:plan asset-tagging`, TDD, live e2e per verification-ledger norms |
 | 3 | `movie` manifest mentions; `--tag` explicit form; **video-path media mentions** (requires the new r2v UUID-selection primitive); close `video --character` backlog via the same resolver | live e2e |
 | 4 (held) | `@me` likeness — revisit when `checkEligibility` stops returning `REGION` | — |

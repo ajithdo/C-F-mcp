@@ -12,10 +12,10 @@ Asserts: two submits, the second from a new browser process at the expected visi
 
 **Cost and opt-in.** Zero credits; one image of daily quota. A refused token can raise the
 profile's WAF score for later image tests, so this runs only with
-``GFLOW_CLI_E2E_RUN_REFUSAL=1``, on a probe profile. The headed variant runs only when
-``GFLOW_CLI_BROWSER_VISIBILITY=headed`` is set.
+``SUPRA_CLI_E2E_RUN_REFUSAL=1``, on a probe profile. The headed variant runs only when
+``SUPRA_CLI_BROWSER_VISIBILITY=headed`` is set.
 
-    GFLOW_CLI_E2E_PROFILE=<probe> GFLOW_CLI_E2E_RUN_REFUSAL=1 \\
+    SUPRA_CLI_E2E_PROFILE=<probe> SUPRA_CLI_E2E_RUN_REFUSAL=1 \\
         uv run pytest -m e2e_image tests/e2e/test_refusal_retry_e2e.py -v
 """
 
@@ -27,20 +27,20 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports.direct_http import _mint
-from gflow_cli.api.transports.direct_http._gateway import SubmitAttempt
-from gflow_cli.config import reset_settings
+from supra.api.client import FlowApiClient
+from supra.api.image import GenerateImageRequest
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports.direct_http import _mint
+from supra.api.transports.direct_http._gateway import SubmitAttempt
+from supra.config import reset_settings
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_image]
 
-_RUN_REFUSAL_ENV = "GFLOW_CLI_E2E_RUN_REFUSAL"
-_VISIBILITY_ENV = "GFLOW_CLI_BROWSER_VISIBILITY"
+_RUN_REFUSAL_ENV = "SUPRA_CLI_E2E_RUN_REFUSAL"
+_VISIBILITY_ENV = "SUPRA_CLI_BROWSER_VISIBILITY"
 _JPEG_OR_PNG = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")
 
 
@@ -74,7 +74,7 @@ def test_a_refused_direct_submit_is_retried_once_from_a_new_browser(
     explicit_headed = os.environ.get(_VISIBILITY_ENV) == "headed"
     if (visibility is BrowserVisibility.HEADED) != explicit_headed:
         pytest.skip(f"the {visibility.value} variant runs when {_VISIBILITY_ENV} matches it")
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "direct_http")
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "direct_http")
     reset_settings()
 
     world: dict[str, Any] = {"mints": 0, "submits": 0, "relaunches": [], "contexts": []}

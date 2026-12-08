@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from gflow_cli.api.transports import _mc_common as mc
-from gflow_cli.api.transports._mc_editor_gate import EditorGateMixin, clear_overlays
+from supra.api.transports import _mc_common as mc
+from supra.api.transports._mc_editor_gate import EditorGateMixin, clear_overlays
 
 
 class _Loc:

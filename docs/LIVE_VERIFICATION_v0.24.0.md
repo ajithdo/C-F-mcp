@@ -1,8 +1,8 @@
 # Live Verification — v0.24.0
 
 Release date: 2026-07-01. This release completes `--project` parity: `video
-t2v/i2v/r2v` gain `--project` (#233/#234) and the MCP `gflow_generate_image` /
-`gflow_generate_video` tools gain a `project` parameter (#235) — both let a caller
+t2v/i2v/r2v` gain `--project` (#233/#234) and the MCP `supra_generate_image` /
+`supra_generate_video` tools gain a `project` parameter (#235) — both let a caller
 target an existing Flow project instead of a scratch one.
 
 ## Scope
@@ -27,7 +27,7 @@ prior releases exercised live for `image t2i --project`.
 A live credit-free run of `--project` against real Flow was **not** performed this cycle
 because the available `denon82` profile's Flow session is server-side expired (HTTP 401 —
 see [LIVE_VERIFICATION_v0.23.0](LIVE_VERIFICATION_v0.23.0.md)); exercising it requires an
-interactive `gflow auth login`. The project-targeting code path is shared with the
+interactive `supra auth login`. The project-targeting code path is shared with the
 already-live-verified `image t2i --project` path, and is fully covered by the automated
 behavior tests above.
 

@@ -8,13 +8,13 @@ following the 5-layer verification ledger.
 
 | Change | Surface | Live-verified? |
 |---|---|---|
-| **#228** — MCP generation now functional (tool → FlowWorker → download → record; `tools` applied) | MCP `gflow_generate_image` / `gflow_generate_video` | 🟡 Wiring proven live (tool → worker → real Flow REST + structured-error translation); the final image-write layer was **not** run live (expired session — environmental) — see below |
+| **#228** — MCP generation now functional (tool → FlowWorker → download → record; `tools` applied) | MCP `supra_generate_image` / `supra_generate_video` | 🟡 Wiring proven live (tool → worker → real Flow REST + structured-error translation); the final image-write layer was **not** run live (expired session — environmental) — see below |
 | **#230 / #222** — macOS generation 401 fixed (path=/ cookie read + headed-context seed) | `auth/cookies.py`, `api/client.py` (macOS headed Chrome) | ✅ Reporter-verified end-to-end on macOS (Apple Silicon) |
 | **#219** — Chromium-only-host chrome-channel gate + T2I extra-image guard | `browser_manager.py`, image path | ⚠️ Not reproducible on this maintainer box (Google Chrome is installed) — covered by automated tests |
 
 ## #228 — MCP generation path (credit-free image)
 
-Exercised the **wired MCP tool path in-process** (`gflow_generate_image`, profile
+Exercised the **wired MCP tool path in-process** (`supra_generate_image`, profile
 `denon82`, aspect 1:1, count 1) — the exact path this release fixes (tool → queue →
 `FlowWorker.process_task` → real `FlowApiClient` → real Flow REST).
 
@@ -29,7 +29,7 @@ Exercised the **wired MCP tool path in-process** (`gflow_generate_image`, profil
   failure envelope:
   ```json
   {"status":"failed","error":{"type":".../auth-expired","title":"Authentication expired",
-   "status":401,"detail":"HTTP 401","remediation_hint":"Run `gflow auth login ...`",
+   "status":401,"detail":"HTTP 401","remediation_hint":"Run `supra auth login ...`",
    "exit_code":3}}
   ```
   This exercises exactly the tool→worker→status-translation path the release wires, plus
@@ -39,7 +39,7 @@ Exercised the **wired MCP tool path in-process** (`gflow_generate_image`, profil
 download + `local_files` recording did not run because the `denon82` Flow session was
 **server-side expired** (HTTP 401 on a fully-loaded cookie jar — a stale session token,
 distinct from the #222 macOS decrypt bug). Completing the image-write layer requires an
-interactive `gflow auth login --profile denon82` (browser login). The generation +
+interactive `supra auth login --profile denon82` (browser login). The generation +
 download + recording code beneath the MCP wiring is the **same shared FlowWorker /
 FlowApiClient path** exercised live in prior releases (CLI image path) and by the
 automated suite.
@@ -55,7 +55,7 @@ branches of the fix (PR #230 body evidence):
 - **Native decrypt** (seed is a no-op): `context_cookie_count=7
   flow_session_cookie_present=True` → **200** → image written.
 
-Council review (`/gflow:pr-council-review` #230): correctness/security/auth/quality all
+Council review (`/supra:pr-council-review` #230): correctness/security/auth/quality all
 GREEN; tests/memory YELLOW (coverage-gap follow-up tracked).
 
 ## Automated coverage

@@ -1,6 +1,6 @@
 """Unit tests for the CI shard split (`scripts/ci/shard_tests.py`).
 
-CI runs the 3.13 suite as parallel shards (`GFLOW_TEST_SHARD=k/N`). The split is
+CI runs the 3.13 suite as parallel shards (`SUPRA_TEST_SHARD=k/N`). The split is
 by whole file, so module fixtures never straddle two processes. It is balanced on
 recorded per-file durations, so the shards finish together. A file that is
 dropped or counted twice is a test that silently never runs, or runs twice, so
@@ -53,7 +53,7 @@ def test_no_recorded_durations_still_splits_every_file() -> None:
 
 @pytest.mark.parametrize("spec", ["", "3", "0/2", "3/2", "a/b", "1/0"])
 def test_a_malformed_shard_spec_is_refused(spec: str) -> None:
-    with pytest.raises(ValueError, match="GFLOW_TEST_SHARD"):
+    with pytest.raises(ValueError, match="SUPRA_TEST_SHARD"):
         shard_tests.parse_spec(spec)
 
 

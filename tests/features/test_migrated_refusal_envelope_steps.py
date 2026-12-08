@@ -10,9 +10,9 @@ from typing import Any
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import ContentPolicyError, TransportTimeoutError, WafRejectionError
+from supra.api.image import GenerateImageRequest
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import ContentPolicyError, TransportTimeoutError, WafRejectionError
 from tests.api.transports.test_batchexecute import REFUSAL
 from tests.api.transports.test_migrated_composer import PROJ, FakePage, _batch_url
 
@@ -88,7 +88,7 @@ def _observe(world: dict[str, Any]) -> None:
     world["elapsed"] = time.monotonic() - started
 
 
-@then(parsers.parse("gflow raises a WAF rejection naming {reason}"))
+@then(parsers.parse("supra raises a WAF rejection naming {reason}"))
 def _waf(world: dict[str, Any], reason: str) -> None:
     err = world.get("error")
     assert isinstance(err, WafRejectionError), repr(err)
@@ -100,7 +100,7 @@ def _fast(world: dict[str, Any]) -> None:
     assert world["elapsed"] < POLL_S / 2
 
 
-@then(parsers.parse("gflow raises a content-policy refusal naming {reason}"))
+@then(parsers.parse("supra raises a content-policy refusal naming {reason}"))
 def _policy(world: dict[str, Any], reason: str) -> None:
     err = world.get("error")
     assert isinstance(err, ContentPolicyError), repr(err)

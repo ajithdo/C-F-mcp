@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from gflow_cli.services.mentions import parse_mentions
+from supra.services.mentions import parse_mentions
 
 
 def test_parse_simple_mention() -> None:

@@ -11,7 +11,7 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.cli import main
+from supra.cli import main
 
 scenarios("video_assemble.feature")
 

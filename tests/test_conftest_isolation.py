@@ -17,7 +17,7 @@ from pathlib import Path
 
 def test_isolate_settings_redirects_db_path_under_tmp(tmp_path: Path) -> None:
     """``get_settings().resolved_db_path()`` must resolve under ``tmp_path``."""
-    from gflow_cli.config import get_settings
+    from supra.config import get_settings
 
     db_path = get_settings().resolved_db_path()
     assert tmp_path in db_path.parents, (
@@ -27,14 +27,14 @@ def test_isolate_settings_redirects_db_path_under_tmp(tmp_path: Path) -> None:
 
 
 def test_isolate_settings_sets_home_env() -> None:
-    """``GFLOW_CLI_HOME`` must be set to a per-test tmp dir."""
-    home = os.environ.get("GFLOW_CLI_HOME")
-    assert home is not None, "GFLOW_CLI_HOME not set by autouse fixture"
-    assert "gflow_home" in home, f"Unexpected GFLOW_CLI_HOME value: {home}"
+    """``SUPRA_CLI_HOME`` must be set to a per-test tmp dir."""
+    home = os.environ.get("SUPRA_CLI_HOME")
+    assert home is not None, "SUPRA_CLI_HOME not set by autouse fixture"
+    assert "supra_home" in home, f"Unexpected SUPRA_CLI_HOME value: {home}"
 
 
 def test_isolate_settings_sets_db_path_env() -> None:
-    """``GFLOW_CLI_DB_PATH`` must be set to a per-test tmp file."""
-    db = os.environ.get("GFLOW_CLI_DB_PATH")
-    assert db is not None, "GFLOW_CLI_DB_PATH not set by autouse fixture"
-    assert db.endswith("test_gflow.db"), f"Unexpected GFLOW_CLI_DB_PATH value: {db}"
+    """``SUPRA_CLI_DB_PATH`` must be set to a per-test tmp file."""
+    db = os.environ.get("SUPRA_CLI_DB_PATH")
+    assert db is not None, "SUPRA_CLI_DB_PATH not set by autouse fixture"
+    assert db.endswith("test_supra.db"), f"Unexpected SUPRA_CLI_DB_PATH value: {db}"

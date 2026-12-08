@@ -1,19 +1,19 @@
 ---
 name: pr-council-review
 version: "2.4"
-description: Multi-dimensional LLM council review of an open PR (default) or a local feature branch (§ 8 branch mode, invoked via `/gflow:branch-review`). Five baseline dimensions (correctness, quality, security, tests, memory-hygiene) plus adaptive dimensions per surface (transports / data / CLI / docs / auth / BDD / scripts / release-gate). Each agent invokes specialized skills (security-review, code-review, verify) for its dimension. Gathers and triages bot reviews (CodeRabbit) as a required step. Reads files via `git show <sha>:<path>` to avoid stale-working-tree false positives. Cross-tool portable.
+description: Multi-dimensional LLM council review of an open PR (default) or a local feature branch (§ 8 branch mode, invoked via `/supra:branch-review`). Five baseline dimensions (correctness, quality, security, tests, memory-hygiene) plus adaptive dimensions per surface (transports / data / CLI / docs / auth / BDD / scripts / release-gate). Each agent invokes specialized skills (security-review, code-review, verify) for its dimension. Gathers and triages bot reviews (CodeRabbit) as a required step. Reads files via `git show <sha>:<path>` to avoid stale-working-tree false positives. Cross-tool portable.
 ---
 
 # `pr-council-review` — PR Council Review skill
 
 Council-driven PR review. Dispatches **6 baseline + N adaptive** parallel reviewers, each scoped to one dimension, each invoking the relevant Claude Code specialized skill (e.g. `security-review`, `code-review`, `verify`), then synthesizes a single consensus verdict.
 
-This skill is the canonical body. The Claude Code slash command at `.claude/commands/gflow/pr-council-review.md` is a thin wrapper that invokes this skill. Non-Claude tools (Antigravity / Codex / Cursor / Aider) can consume this SKILL.md directly via their own skill loaders.
+This skill is the canonical body. The Claude Code slash command at `.claude/commands/supra/pr-council-review.md` is a thin wrapper that invokes this skill. Non-Claude tools (Antigravity / Codex / Cursor / Aider) can consume this SKILL.md directly via their own skill loaders.
 
 **Three modes:**
 1. **No argument** → list open PRs ranked by review priority; user picks. (See § 1.)
 2. **`PR#` argument** → run the full council on that PR. (See § 2 onward.)
-3. **Branch mode** → run the full council on the current local feature branch (no PR yet). Invoked via the `/gflow:branch-review` wrapper. See § 8 for the PR→branch translation table and pre-flight.
+3. **Branch mode** → run the full council on the current local feature branch (no PR yet). Invoked via the `/supra:branch-review` wrapper. See § 8 for the PR→branch translation table and pre-flight.
 
 Treat **YELLOW as soft block** — it is advisory in name only; clear it or dismiss it
 with a logged justification (§ 5 step 8).
@@ -33,7 +33,7 @@ with a logged justification (§ 5 step 8).
 5. **Capture PR head ref + SHA (pin the review)** — `head_branch=$(gh pr view <N> --json headRefName --jq '.headRefName')` and `head_sha=$(gh pr view <N> --json headRefOid --jq '.headRefOid')`, `base_branch=$(gh pr view <N> --json baseRefName --jq '.baseRefName')` and `IS_FORK=$(gh pr view <N> --json isCrossRepository --jq 'if .isCrossRepository then 1 else 0 end')` (branch mode: `IS_FORK=0`); then `git fetch origin <base_branch> pull/<N>/head` so `origin/<base_branch>` is current, then pin it: `BASE_SHA=$(git rev-parse origin/<base_branch>)`. Every diff is `git diff <BASE_SHA>...<REVIEWED_SHA>`, so it holds only the PR's own commits and a later fetch cannot move its base. Then `git cat-file -e <REVIEWED_SHA>^{commit}`; if it fails, a force-push replaced the head between the two reads, so capture and fetch again. **Pin both to a `REVIEWED_SHA` variable** and pass to every dispatched agent so the council's verdict is anchored to one commit. The local working tree is NOT on the PR head; all file reads must go through `git show $REVIEWED_SHA:<path>`, after that fetch (a fork's branch is not on `origin`). If the author pushes new commits during the review, the council still reports against `REVIEWED_SHA`; the synthesizer notes any divergence in Phase 5 step 5.
 6. **Mechanical CI gate (D0 — non-LLM).** On a same-repo PR it runs BEFORE dispatch. **On a fork PR, only `scripts/ci/check_fork_pr_ci.py` and `gh pr checks`, both from the base checkout, run before dispatch; the tree gates below run after the reviewers report**, because `uv run` in the PR tree builds the contributor's `pyproject.toml` and runs their scripts. They then run in a separate worktree with the isolation [workflow § Standing rules](../workflow/SKILL.md#standing-rules--every-phase-every-lane) sets, and only if no reviewer found code that runs at import, collection or build time without being fully understood. The LLM dimensions reason about the diff; none of them run the repo's actual lint/format/link gates, so a whole-tree failure sails past the council (this happened on PR #269 — a latent `ruff format` failure in a file the diff only *touched* went green through 8 agents, then reddened CI and dragged SonarCloud `new_coverage` to 0). Run the **exact CI gate commands** (`.github/workflows/ci.yml` → Lint / Format check / Documentation links / Repo hygiene) against the reviewed tree, plus `ruff check` and `ruff format --check` on every changed `.py` outside `src/` and `tests/`:
    ```bash
-   # Fork PR: only after the reviewers report, with GFLOW_CLI_HOME and GFLOW_CLI_OUTPUT_DIR
+   # Fork PR: only after the reviewers report, with SUPRA_CLI_HOME and SUPRA_CLI_OUTPUT_DIR
    # set to empty temporary directories and no secrets in the environment.
    # Run at REVIEWED_SHA. A same-repo PR whose HEAD is already there (your own
    # just-pushed PR, or branch-review mode) runs in place; anything else, a fork PR
@@ -79,10 +79,10 @@ Rank with these heuristics (highest priority first):
 | Signal | Weight | Why |
 |---|---|---|
 | `isDraft == false` AND CI all-green | +3 | Ready to merge once approved — highest ROI |
-| Touched path includes `src/gflow_cli/api/transports/` | +2 | UI-automation is the highest-risk surface (memory `[[pr-must-verify-on-affected-surface]]`) |
-| Touched path includes `src/gflow_cli/auth/` or `recaptcha` | +2 | Auth changes need security-deep-dive |
-| Touched path includes `src/gflow_cli/api/client.py`, `src/gflow_cli/api/_flow_` (the modules split out of `client.py` in #1249) or `src/gflow_cli/api/_sapisidhash.py` | +2 | Auth-token plumbing (Bearer / access-token / SAPISID) — lives outside `auth/` but is security-material; backtest found 3 historical fixes here |
-| Touched path includes `src/gflow_cli/data/` | +2 | Migration safety + #86 hygiene history |
+| Touched path includes `src/supra/api/transports/` | +2 | UI-automation is the highest-risk surface (memory `[[pr-must-verify-on-affected-surface]]`) |
+| Touched path includes `src/supra/auth/` or `recaptcha` | +2 | Auth changes need security-deep-dive |
+| Touched path includes `src/supra/api/client.py`, `src/supra/api/_flow_` (the modules split out of `client.py` in #1249) or `src/supra/api/_sapisidhash.py` | +2 | Auth-token plumbing (Bearer / access-token / SAPISID) — lives outside `auth/` but is security-material; backtest found 3 historical fixes here |
+| Touched path includes `src/supra/data/` | +2 | Migration safety + #86 hygiene history |
 | Older than 7 days (stale risk) | +1 | Conflict risk grows with age |
 | `additions + deletions <= 300` | +1 | Small PRs ship faster |
 | Label contains `release-blocker`, `security`, `hotfix` | +5 | Anything labelled urgent jumps the queue |
@@ -209,18 +209,18 @@ is cheaper than every dimension that would have failed to notice.
 | **D3 — Security** | ✅ baseline | always |
 | **D4 — Tests & coverage** | ✅ baseline | always |
 | **D5 — Memory hygiene & consolidation** | ✅ baseline (NEW v2) | always |
-| **D6 — UI / live-verification** | adaptive | any path under `src/gflow_cli/api/transports/` or `tests/e2e/` |
-| **D7 — Data-migration safety** | adaptive | any path under `src/gflow_cli/data/` or `*.sql` |
-| **D8 — CLI UX & help-text consistency** | adaptive | any path matching `src/gflow_cli/cli*.py`, `src/gflow_cli/_cli_helpers.py` or `src/gflow_cli/commands/` |
+| **D6 — UI / live-verification** | adaptive | any path under `src/supra/api/transports/` or `tests/e2e/` |
+| **D7 — Data-migration safety** | adaptive | any path under `src/supra/data/` or `*.sql` |
+| **D8 — CLI UX & help-text consistency** | adaptive | any path matching `src/supra/cli*.py`, `src/supra/_cli_helpers.py` or `src/supra/commands/` |
 | **D9 — Docs cross-reference & drift** | adaptive | ≥2 of: `README.md` at any depth, `docs/**`, `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md`, `PLAN.md` |
-| **D10 — Auth / reCAPTCHA / Chrome-profile** | adaptive | any path under `src/gflow_cli/auth/` or label `security` |
-| **D11 — Release-gate compliance** | adaptive | `pyproject.toml`, `src/gflow_cli/__init__.py`, `.github/workflows/`, `release/*` branch |
+| **D10 — Auth / reCAPTCHA / Chrome-profile** | adaptive | any path under `src/supra/auth/` or label `security` |
+| **D11 — Release-gate compliance** | adaptive | `pyproject.toml`, `src/supra/__init__.py`, `.github/workflows/`, `release/*` branch |
 | **D12 — BDD step-stub signatures** | adaptive | any path under `tests/features/` |
 | **D13 — Dev / release scripts** | adaptive | any path under `scripts/`, or code under `examples/` |
 | **D14 — Over-engineering / YAGNI** | ✅ baseline (NEW v3) | always |
-| **D15 — Surface parity (CLI ↔ MCP ↔ docs)** | adaptive (NEW v4) | any path matching `src/gflow_cli/cli*.py`, `src/gflow_cli/_cli_helpers.py`, `src/gflow_cli/mcp/**`, `src/gflow_cli/worker/**`, or a changed `--help`/remediation string |
+| **D15 — Surface parity (CLI ↔ MCP ↔ docs)** | adaptive (NEW v4) | any path matching `src/supra/cli*.py`, `src/supra/_cli_helpers.py`, `src/supra/mcp/**`, `src/supra/worker/**`, or a changed `--help`/remediation string |
 
-**D15 specifics.** gflow ships every capability twice, and no automated gate can see the two
+**D15 specifics.** supra ships every capability twice, and no automated gate can see the two
 copies drift: `tests/mcp/test_cli_parity.py` is command-level (a new *leaf* needs a mapping),
 so an unmirrored option, an unread queued-payload key, or a docstring asserting removed
 behaviour is green everywhere. Walk the six mirror axes in `skills/check/SKILL.md` step 1b
@@ -264,7 +264,7 @@ Each agent is a `general-purpose` agent (only subagent type that supports arbitr
 ### Per-agent prompt skeleton (mandatory v2 changes in bold)
 
 ```
-You are one of <N> parallel reviewers on a council reviewing PR #<N> of `gflow-cli` at C:\development\github\gflow-cli.
+You are one of <N> parallel reviewers on a council reviewing PR #<N> of `supra` at C:\development\github\supra.
 
 Your dimension is **<DIMENSION NAME>**. Other agents handle <other dimensions> — do NOT duplicate their work.
 
@@ -273,7 +273,7 @@ Your dimension is **<DIMENSION NAME>**. Other agents handle <other dimensions> �
 
 **🚨 CRITICAL — file reading + verification rules (v2 stale-tree-reads fix + v2.1 verify-before-claim):**
 
-The orchestrator's working tree is on `<base_branch>` (typically `develop`), NOT the PR head. If you `Read` a file in `C:\development\github\gflow-cli\`, you get the PRE-PR copy and will produce FALSE POSITIVES like "file X doesn't exist" or "claim Y not applied" when in fact X and Y are present on the PR head.
+The orchestrator's working tree is on `<base_branch>` (typically `develop`), NOT the PR head. If you `Read` a file in `C:\development\github\supra\`, you get the PRE-PR copy and will produce FALSE POSITIVES like "file X doesn't exist" or "claim Y not applied" when in fact X and Y are present on the PR head.
 
 **Mandatory rules:**
 
@@ -378,7 +378,7 @@ If you are NOT sure a finding is real because it depends on file content, VERIFY
 - **D8 CLI UX:** help text matches? Flag names `--kebab-case`? `--help` golden-snapshot tests updated? Docstring examples runnable?
 - **D9 Docs drift:** cross-references mutually consistent? Code examples run? Version strings consistent?
 - **D10 Auth:** Chrome-strategy profile required (memory `[[real-browser-auth-mandatory]]`)? Profile-dir SecurityError boundary intact? No new secret-shaped strings?
-- **D11 Release-gate:** version match `pyproject.toml` ↔ `src/gflow_cli/__init__.py` (RED if drift). `[Unreleased]` emptied + new version added. Wheel build clean. Back-merge gap addressed.
+- **D11 Release-gate:** version match `pyproject.toml` ↔ `src/supra/__init__.py` (RED if drift). `[Unreleased]` emptied + new version added. Wheel build clean. Back-merge gap addressed.
 - **D12 BDD:** new `_run_*` kwarg → mirror in `tests/features/_fake_*` stubs (silent TypeError trap).
 - **D13 Scripts:** Windows-clean (memory `[[windows-dev-quirks]]`); release scripts include wheel-build sanity gate.
 - **D14 Over-engineering / YAGNI:** *should this code exist at all?* — the lens D1 (correctness) and D2 (quality) don't ask. If `ponytail:ponytail-review` is installed, invoke it; otherwise apply this rubric directly to the **added** lines:
@@ -528,8 +528,8 @@ Always end with an `AskUserQuestion`.
 
 Upon completing a Branch / Council Review:
 - **Consensus 🟢 GREEN:** Proactively recommend the exact next step:
-  - If live browser verification is required: **Phase 8 Live Verification (`/gflow:live-verify`)**
-  - Otherwise: **Phase 9 PR Creation & Issue Resolution (`/gflow:issue-resolve <N>`)**
+  - If live browser verification is required: **Phase 8 Live Verification (`/supra:live-verify`)**
+  - Otherwise: **Phase 9 PR Creation & Issue Resolution (`/supra:issue-resolve <N>`)**
 - **Consensus 🟡 YELLOW or 🔴 RED:** Identify the specific failing/flagged dimension and return to **Phase 6 Task Execution** to apply fixes.
 
 ---
@@ -542,14 +542,14 @@ Upon completing a Branch / Council Review:
 - Sub-agents are `general-purpose` agents that invoke specialized skills (`security-review`, `code-review`, `verify`, `review`) inside their prompt for dimension-specific capability.
 - The command is **stateless** and **read-only** — concurrent invocations on different PRs don't share data. No `gh pr merge`, no `git push`, no `gh pr close`.
 - **Idempotence:** same PR SHA → comparable verdicts on different days. Drift usually means memory grew new precedents or the mandatory-slug table needs an update.
-- **Sibling commands.** `/review` is the single-agent Claude-Code built-in (one-pass, cheap) — use for spot-checks or draft iteration. `/gflow:pr-council-review` is the council version for pre-merge audits and high-risk surfaces.
-- **Cross-tool portability.** This SKILL.md is the canonical body. The Claude Code slash command at `.claude/commands/gflow/pr-council-review.md` is a thin wrapper. Other tools (Antigravity / Codex / Cursor / Aider) consume this file directly via their own skill-loading mechanism.
+- **Sibling commands.** `/review` is the single-agent Claude-Code built-in (one-pass, cheap) — use for spot-checks or draft iteration. `/supra:pr-council-review` is the council version for pre-merge audits and high-risk surfaces.
+- **Cross-tool portability.** This SKILL.md is the canonical body. The Claude Code slash command at `.claude/commands/supra/pr-council-review.md` is a thin wrapper. Other tools (Antigravity / Codex / Cursor / Aider) consume this file directly via their own skill-loading mechanism.
 
 ---
 
-## 8 · Branch Mode (for `/gflow:branch-review`)
+## 8 · Branch Mode (for `/supra:branch-review`)
 
-Same council, but run against a local feature branch instead of an open PR — pre-PR review. The slash command `/gflow:branch-review` invokes this skill in branch mode.
+Same council, but run against a local feature branch instead of an open PR — pre-PR review. The slash command `/supra:branch-review` invokes this skill in branch mode.
 
 ### Sections replaced in branch mode
 
@@ -580,7 +580,7 @@ All other sections (§ 3 Detect adaptive dimensions, § 4 Dispatch, § 5 Synthes
 Steps that stay: § 0 step 2 (`AGENTS.md` AND `CLAUDE.md` exist). Step 5 (REVIEWED_SHA capture) is replaced as below.
 
 1. `git rev-parse --is-inside-work-tree` returns true. Otherwise: *"Not in a git repo."*
-2. `current_branch = git branch --show-current`. Must be non-empty AND not `main` AND not `develop`. If empty (detached HEAD) or matches a protected branch, refuse with: *"Branch-review is for feature branches. For a PR, run `/gflow:pr-council-review <N>`. For ad-hoc audit, check out a feature branch first."*
+2. `current_branch = git branch --show-current`. Must be non-empty AND not `main` AND not `develop`. If empty (detached HEAD) or matches a protected branch, refuse with: *"Branch-review is for feature branches. For a PR, run `/supra:pr-council-review <N>`. For ad-hoc audit, check out a feature branch first."*
 3. `git rev-list --count <base>..HEAD` MUST be greater than zero (the branch has commits of its own). If it is zero, exit with: *"No commits ahead of `<base>` — nothing to review."*
 4. `REVIEWED_SHA = git rev-parse HEAD` — pin up front and pass to every dispatched agent. Set `IS_FORK=0`: the branch is your own, so the D0 gate runs in place. Pin the base too, `BASE_SHA=$(git rev-parse <base>)`, so every diff and log uses one change set.
 5. PR-draft check (§ 0 step 4) is skipped — there is no PR yet.
@@ -632,9 +632,9 @@ When invoked unattended by `hermes-ops`'s automated triage runner, the agent and
 
 ### Live-validation ceiling
 
-The sandbox cannot exercise the code live (network egress restricted, no Flow auth mounted, credit spend forbidden above), so the e2e suite and `/gflow:benchmark` are never run in this mode. An autonomous **GREEN means "static review green, live validation outstanding"** — never merge-ready. Rules:
+The sandbox cannot exercise the code live (network egress restricted, no Flow auth mounted, credit spend forbidden above), so the e2e suite and `/supra:benchmark` are never run in this mode. An autonomous **GREEN means "static review green, live validation outstanding"** — never merge-ready. Rules:
 
-1. Every GREEN report must end with a **"Next step — live validation"** section stating: e2e + `/gflow:benchmark` (operator-run, outside the sandbox, with real credentials/credits) is the final triage gate; it runs deliberately last, only once everything else is green, so credits are never spent on a PR that static review would have bounced; and it is **expected to surface issues and return the PR to development** — a bounce there is the process working, not a review miss.
+1. Every GREEN report must end with a **"Next step — live validation"** section stating: e2e + `/supra:benchmark` (operator-run, outside the sandbox, with real credentials/credits) is the final triage gate; it runs deliberately last, only once everything else is green, so credits are never spent on a PR that static review would have bounced; and it is **expected to surface issues and return the PR to development** — a bounce there is the process working, not a review miss.
 2. YELLOW/RED reports omit the section — the PR is already going back to the contributor.
 3. The structured summary line below is unchanged; the ceiling lives in the report body and in this documented semantics.
 

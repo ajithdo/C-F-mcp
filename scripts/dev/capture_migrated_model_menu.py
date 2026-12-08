@@ -35,7 +35,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     MENU_ITEM,
     OVERLAY,
     VIDEO_MODEL_MENU_MATCHERS,
@@ -129,7 +129,7 @@ async def _settings(page: Any, project_id: str, model_value: str) -> dict[str, A
     works" — which `--drive` cannot see, because that only calls `_select_model` and
     never touches the axes that follow a switch.
     """
-    from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+    from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
 
     composer = MigratedComposer()
     await page.goto("about:blank", wait_until="commit", timeout=10_000)

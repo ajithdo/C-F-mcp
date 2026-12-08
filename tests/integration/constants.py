@@ -12,6 +12,6 @@ S3_ACCESS_KEY: str = "rustfsadmin"
 S3_SECRET_KEY: str = "rustfsadmin"  # noqa: S105
 
 # Bucket / prefix used for integration-test objects.
-S3_BUCKET: str = "gflow-test"
-GCS_BUCKET: str = "gflow-test"
-STORAGE_PREFIX: str = "gflow/"
+S3_BUCKET: str = "supra-test"
+GCS_BUCKET: str = "supra-test"
+STORAGE_PREFIX: str = "supra/"

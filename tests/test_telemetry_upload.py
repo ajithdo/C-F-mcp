@@ -23,11 +23,11 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from gflow_cli import telemetry, update_check
+from supra import telemetry, telemetry_upload, update_check
 
 
 def test_sender_has_no_caller_controlled_endpoint() -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     assert tuple(inspect.signature(telemetry_upload.send).parameters) == ("week",)
 
@@ -36,12 +36,16 @@ def test_sender_has_no_caller_controlled_endpoint() -> None:
 def _home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY", raising=False)
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
     monkeypatch.delenv("CI", raising=False)
     monkeypatch.setenv("TZ", "America/New_York")
     monkeypatch.setattr(update_check, "_in_ci", lambda: False)
+    # The shipped build has no collector; these tests exercise the upload path itself.
+    monkeypatch.setattr(
+        telemetry_upload, "_ENDPOINT", "https://telemetry.example.invalid/v1/report"
+    )
     monkeypatch.setattr(telemetry, "consent_region", lambda: False)
     telemetry.killed.cache_clear()
     return home
@@ -125,7 +129,7 @@ def _server(
 
 
 def _allow_upload(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     monkeypatch.setattr(telemetry, "uploads_enabled", lambda: True)
     monkeypatch.setattr(telemetry, "_NOTICE_SHOWN_THIS_RUN", False)
@@ -146,14 +150,14 @@ def _report(home: Path, week: str) -> tuple[str, str | None, str | None] | None:
 
 
 def _send_to(week: str, endpoint: str) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     with patch.object(telemetry_upload, "_ENDPOINT", endpoint):
         telemetry_upload.send(week)
 
 
 def test_not_enabled_spawns_nothing(monkeypatch: pytest.MonkeyPatch, _home: Path) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     week = _week_id(_week_start())
     _seed_week(_home, week)
@@ -165,7 +169,7 @@ def test_not_enabled_spawns_nothing(monkeypatch: pytest.MonkeyPatch, _home: Path
 
 
 def test_weeks_before_the_notice_are_never_sent(_home: Path) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     start = _week_start()
     week = _week_id(start)
@@ -177,7 +181,7 @@ def test_weeks_before_the_notice_are_never_sent(_home: Path) -> None:
 def test_weeks_before_consent_are_never_eligible_after_consent(
     monkeypatch: pytest.MonkeyPatch, _home: Path
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     start = _week_start()
     week = _week_id(start)
@@ -193,7 +197,7 @@ def test_weeks_before_consent_are_never_eligible_after_consent(
 def test_missing_or_garbled_consent_never_eligibilizes_old_weeks(
     monkeypatch: pytest.MonkeyPatch, _home: Path, consent_text: str | None
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     start = _week_start()
     _seed_week(
@@ -211,7 +215,7 @@ def test_missing_or_garbled_consent_never_eligibilizes_old_weeks(
 def test_week_is_not_due_before_its_random_delay(
     monkeypatch: pytest.MonkeyPatch, _home: Path
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     start = _week_start()
     week = _week_id(start)
@@ -223,7 +227,7 @@ def test_week_is_not_due_before_its_random_delay(
 
 
 def test_delay_is_redrawn_each_week(monkeypatch: pytest.MonkeyPatch, _home: Path) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     starts = [_week_start(3), _week_start(2)]
     weeks = [_week_id(start) for start in starts]
@@ -243,7 +247,7 @@ def test_delay_is_redrawn_each_week(monkeypatch: pytest.MonkeyPatch, _home: Path
 
 
 def test_at_most_one_attempt_a_day(monkeypatch: pytest.MonkeyPatch, _home: Path) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     _allow_upload(monkeypatch)
     _seed_week(_home, _week_id(_week_start()))
@@ -255,7 +259,7 @@ def test_at_most_one_attempt_a_day(monkeypatch: pytest.MonkeyPatch, _home: Path)
 def test_process_that_shows_notice_can_upload_a_later_eligible_week(
     monkeypatch: pytest.MonkeyPatch, _home: Path
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
     assert telemetry.maybe_show_notice()
@@ -275,7 +279,7 @@ def test_process_that_shows_notice_can_upload_a_later_eligible_week(
 
 
 def test_one_report_per_attempt_oldest_first(_home: Path) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     starts = [_week_start(3), _week_start(2)]
     weeks = [_week_id(start) for start in starts]
@@ -304,10 +308,10 @@ def test_204_marks_sent_and_keeps_rows(_home: Path) -> None:
     assert any(row.week == week for row in telemetry.read_counters())
 
 
-def test_request_names_gflow_as_its_user_agent(_home: Path) -> None:
+def test_request_names_supra_as_its_user_agent(_home: Path) -> None:
     # Cloudflare's edge answers 403 (error 1010) to the default "Python-urllib/3.x" agent, so a
     # report sent without our own agent never reaches the Worker (found by the live e2e).
-    from gflow_cli import __version__
+    from supra import __version__
 
     agents: list[str | None] = []
 
@@ -333,7 +337,7 @@ def test_request_names_gflow_as_its_user_agent(_home: Path) -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
-    assert agents == [f"gflow-cli/{__version__}"]
+    assert agents == [f"supra/{__version__}"]
 
 
 @pytest.mark.parametrize("status", [400, 413])
@@ -349,7 +353,7 @@ def test_rejected_report_is_dropped_not_retried(status: int, _home: Path) -> Non
 def test_429_waits_for_retry_after_plus_a_random_extra(
     monkeypatch: pytest.MonkeyPatch, _home: Path
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     week = _week_id(_week_start())
     _seed_week(_home, week, due_at=datetime.now(UTC) - timedelta(days=1))
@@ -392,7 +396,7 @@ def test_transient_failure_keeps_the_week(failure: int | str, _home: Path) -> No
 def test_failed_week_backoff_allows_the_next_week(
     monkeypatch: pytest.MonkeyPatch, _home: Path
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     monkeypatch.setattr(telemetry_upload.secrets, "randbelow", lambda _n: 0)
     starts = [_week_start(4), _week_start(3)]
@@ -416,7 +420,7 @@ def test_failed_week_backoff_allows_the_next_week(
 def test_seven_failed_attempts_drop_only_that_week(
     monkeypatch: pytest.MonkeyPatch, _home: Path
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     week = _week_id(_week_start())
     _seed_week(_home, week, due_at=datetime.now(UTC) - timedelta(days=1))
@@ -477,7 +481,7 @@ def test_body_is_never_read(monkeypatch: pytest.MonkeyPatch, _home: Path) -> Non
 
 @pytest.mark.sharpit(allow_n_plus_one=True)  # eight daily attempts in one test, one read each
 def test_two_months_offline_sends_each_week_once(_home: Path) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     starts = [_week_start(i) for i in reversed(range(2, 10))]
     weeks = [_week_id(start) for start in starts]
@@ -499,7 +503,7 @@ def test_two_months_offline_sends_each_week_once(_home: Path) -> None:
 
 
 def test_future_clock_loses_nothing(monkeypatch: pytest.MonkeyPatch, _home: Path) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     _allow_upload(monkeypatch)
     week = _week_id(_week_start())
@@ -514,7 +518,7 @@ def test_future_clock_loses_nothing(monkeypatch: pytest.MonkeyPatch, _home: Path
 
 
 def test_maybe_upload_never_raises(monkeypatch: pytest.MonkeyPatch, _home: Path) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     monkeypatch.setattr(telemetry, "uploads_enabled", Mock(side_effect=RuntimeError("broken")))
     telemetry_upload.maybe_upload()
@@ -524,7 +528,7 @@ def test_maybe_upload_never_raises(monkeypatch: pytest.MonkeyPatch, _home: Path)
 def test_child_has_no_console_window_on_windows(
     monkeypatch: pytest.MonkeyPatch, _home: Path
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     monkeypatch.setattr(telemetry, "uploads_enabled", lambda: True)
     monkeypatch.setattr(telemetry, "_NOTICE_SHOWN_THIS_RUN", False)
@@ -546,7 +550,7 @@ def test_child_has_no_console_window_on_windows(
 def test_real_uploader_child_has_no_console_window(
     monkeypatch: pytest.MonkeyPatch, _home: Path, tmp_path: Path
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     week_start = _week_start()
     _seed_week(_home, _week_id(week_start), start=week_start, due_at=week_start)
@@ -570,7 +574,7 @@ def test_real_uploader_child_has_no_console_window(
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX session")
 def test_child_starts_a_new_session_on_posix(monkeypatch: pytest.MonkeyPatch, _home: Path) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     monkeypatch.setattr(telemetry, "uploads_enabled", lambda: True)
     monkeypatch.setattr(telemetry, "_NOTICE_SHOWN_THIS_RUN", False)
@@ -581,9 +585,9 @@ def test_child_starts_a_new_session_on_posix(monkeypatch: pytest.MonkeyPatch, _h
     telemetry_upload.maybe_upload()
     assert popen.call_args is not None
     kwargs = popen.call_args.kwargs
-    assert popen.call_args.args[0] == [sys.executable, "-P", "-m", "gflow_cli.telemetry_upload"]
+    assert popen.call_args.args[0] == [sys.executable, "-P", "-m", "supra.telemetry_upload"]
     assert kwargs["cwd"] == os.getcwd()
-    assert kwargs["env"]["GFLOW_CLI_HOME"] == str(_home.resolve())
+    assert kwargs["env"]["SUPRA_CLI_HOME"] == str(_home.resolve())
     assert kwargs.get("start_new_session") is True
     assert kwargs["stdin"] is subprocess.DEVNULL
     assert kwargs["stdout"] is subprocess.DEVNULL
@@ -593,7 +597,7 @@ def test_child_starts_a_new_session_on_posix(monkeypatch: pytest.MonkeyPatch, _h
 def test_child_safe_path_does_not_import_json_from_home(
     monkeypatch: pytest.MonkeyPatch, _home: Path, tmp_path: Path
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     _seed_week(_home, _week_id(_week_start()), due_at=_week_start())
     (_home / "json.py").write_text("raise RuntimeError('home json imported')", encoding="utf-8")
@@ -610,7 +614,7 @@ def test_child_safe_path_does_not_import_json_from_home(
         launch["kwargs"] = kwargs
         command = list(args)
         command[command.index("-m")] = "-c"
-        command[command.index("gflow_cli.telemetry_upload")] = code
+        command[command.index("supra.telemetry_upload")] = code
         child = real_popen(command, **kwargs)
         child.wait(timeout=5)
         return child
@@ -618,8 +622,8 @@ def test_child_safe_path_does_not_import_json_from_home(
     monkeypatch.setattr(telemetry_upload.subprocess, "Popen", spawn)
     monkeypatch.setattr(telemetry, "uploads_enabled", lambda: True)
     telemetry_upload.maybe_upload()
-    assert launch["args"] == [sys.executable, "-P", "-m", "gflow_cli.telemetry_upload"]
-    assert launch["kwargs"]["env"]["GFLOW_CLI_HOME"] == str(_home.resolve())
+    assert launch["args"] == [sys.executable, "-P", "-m", "supra.telemetry_upload"]
+    assert launch["kwargs"]["env"]["SUPRA_CLI_HOME"] == str(_home.resolve())
     assert launch["kwargs"]["cwd"] == os.getcwd()
     assert marker.exists()
     assert Path(marker.read_text(encoding="utf-8")).resolve() != (_home / "json.py").resolve()
@@ -647,22 +651,23 @@ def test_report_survives_the_parent_exiting_at_once(_home: Path, tmp_path: Path)
     thread.start()
     endpoint = f"http://127.0.0.1:{server.server_port}/report"
     metadata = tmp_path / "metadata"
-    dist = metadata / "gflow_cli-0.0.0.dist-info"
+    dist = metadata / "supra-0.0.0.dist-info"
     dist.mkdir(parents=True)
-    (dist / "METADATA").write_text("Metadata-Version: 2.1\nName: gflow-cli\nVersion: 0.0.0\n")
+    (dist / "METADATA").write_text("Metadata-Version: 2.1\nName: supra\nVersion: 0.0.0\n")
     source_root = str(Path(telemetry.__file__).resolve().parents[1])
-    child_code = f"import gflow_cli.telemetry_upload as t; t._ENDPOINT = {endpoint!r}; t._main()"
+    child_code = f"import supra.telemetry_upload as t; t._ENDPOINT = {endpoint!r}; t._main()"
     shim = (
         "import subprocess, sys\nfrom unittest.mock import patch\n"
-        "from gflow_cli import telemetry_upload\nreal = subprocess.Popen\n"
+        f"from supra import telemetry_upload\ntelemetry_upload._ENDPOINT = {endpoint!r}\n"
+        "real = subprocess.Popen\n"
         "def spawn(args, **kwargs):\n"
         f"    return real([sys.executable, '-P', '-c', {child_code!r}], **kwargs)\n"
-        "patch('gflow_cli.telemetry_upload.subprocess.Popen', spawn).start()\n"
+        "patch('supra.telemetry_upload.subprocess.Popen', spawn).start()\n"
         "telemetry_upload.maybe_upload()"
     )
     env = dict(os.environ)
     env.update(
-        GFLOW_CLI_HOME=str(_home),
+        SUPRA_CLI_HOME=str(_home),
         PYTHONPATH=os.pathsep.join((str(metadata), source_root)),
         CI="",
     )
@@ -702,7 +707,7 @@ def test_send_without_stored_report_id_keeps_week(_home: Path) -> None:
 def test_recent_attempt_does_not_open_per_week_connections(
     monkeypatch: pytest.MonkeyPatch, _home: Path
 ) -> None:
-    from gflow_cli import telemetry_upload, update_check
+    from supra import telemetry_upload, update_check
 
     monkeypatch.setattr(update_check, "_installed_from_index", lambda: True)
     monkeypatch.setattr(telemetry, "_NOTICE_SHOWN_THIS_RUN", False)
@@ -742,7 +747,7 @@ def test_importing_telemetry_upload_alone_does_not_import_urllib_request() -> No
         [
             sys.executable,
             "-c",
-            "import sys; import gflow_cli.telemetry_upload; print('urllib.request' in sys.modules)",
+            "import sys; import supra.telemetry_upload; print('urllib.request' in sys.modules)",
         ],
         capture_output=True,
         text=True,
@@ -754,7 +759,7 @@ def test_importing_telemetry_upload_alone_does_not_import_urllib_request() -> No
 def test_recent_attempt_does_not_execute_begin_immediate(
     monkeypatch: pytest.MonkeyPatch, _home: Path
 ) -> None:
-    from gflow_cli import telemetry_upload
+    from supra import telemetry_upload
 
     _allow_upload(monkeypatch)
     week = _week_id(_week_start())

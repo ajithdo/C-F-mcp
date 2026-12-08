@@ -1,4 +1,4 @@
-"""Diagnostic — what site_key + token does gflow-cli's TokenMinter produce?
+"""Diagnostic — what site_key + token does supra's TokenMinter produce?
 
 Run: `uv run python scripts/diag/recaptcha_mint.py --profile <your-profile>`
 
@@ -16,8 +16,8 @@ import asyncio
 
 from playwright.async_api import async_playwright
 
-from gflow_cli.api.recaptcha import TokenMinter, discover_site_key
-from gflow_cli.auth import profile_dir
+from supra.api.recaptcha import TokenMinter, discover_site_key
+from supra.auth import profile_dir
 
 
 async def run(profile_name: str) -> None:

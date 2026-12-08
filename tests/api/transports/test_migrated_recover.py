@@ -16,16 +16,16 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from gflow_cli.api.transports import migrated_recover
-from gflow_cli.api.transports.batchexecute import GenerationRecord
-from gflow_cli.api.transports.migrated_recover import (
+from supra.api.transports import migrated_recover
+from supra.api.transports.batchexecute import GenerationRecord
+from supra.api.transports.migrated_recover import (
     MIGRATED_CLIP_URL,
     RecoveredClip,
     _verify,
     read_clip_record,
     recover_clip,
 )
-from gflow_cli.exceptions import WireFormatError
+from supra.exceptions import WireFormatError
 
 MEDIA_ID = "23620c34-f2ec-419f-8819-3e60ff5b5767"
 WORKFLOW_ID = "d8e72026-e629-4259-8d2b-bed42386d7d1"
@@ -45,7 +45,7 @@ _XSSI = ")]}'\n\n"
 def _no_listing_grace(monkeypatch: pytest.MonkeyPatch) -> None:
     """The fakes deliver every frame during `goto`, so no listing can still be on its way;
     the real-clock grace (#1352) would only slow each listing-less test down."""
-    from gflow_cli.api.transports import migrated_recover
+    from supra.api.transports import migrated_recover
 
     monkeypatch.setattr(migrated_recover, "_LISTING_GRACE_S", 0.0)
 
@@ -646,7 +646,7 @@ async def test_a_status_check_keeps_a_record_read_on_the_load_that_lost_a_reply_
 async def test_a_reply_requested_by_the_previous_load_is_charged_to_that_load_1484() -> None:
     """The loss belongs to the load that SENT the request, even when its response handler
     only starts after the next load began."""
-    from gflow_cli.api.transports.migrated_recover import _As29sWatch
+    from supra.api.transports.migrated_recover import _As29sWatch
 
     watch = _As29sWatch(MEDIA_ID)
     watch.attempt = 1
@@ -668,7 +668,7 @@ async def test_a_reload_failing_under_another_engine_is_the_typed_no_url_error_1
     the typed no-signed-URL error."""
     from playwright.async_api import Error as PwError
 
-    from gflow_cli.api import _engine
+    from supra.api import _engine
 
     class _OtherEngineError(Exception):
         pass
@@ -724,7 +724,7 @@ class TestExtendedClipVersion1352:
     @pytest.mark.asyncio
     async def test_a_caller_naming_the_version_gets_that_version(self) -> None:
         """`clip_bytes` knows the workflow it just ran; no listing is needed then."""
-        from gflow_cli.api.transports.migrated_recover import read_clip
+        from supra.api.transports.migrated_recover import read_clip
 
         page = FakePage(frames=_versions())
 
@@ -741,7 +741,7 @@ class TestExtendedClipVersion1352:
 
     @pytest.mark.asyncio
     async def test_a_named_version_never_listed_is_no_url_not_another_version(self) -> None:
-        from gflow_cli.api.transports.migrated_recover import read_clip
+        from supra.api.transports.migrated_recover import read_clip
 
         page = FakePage(frames=[_as29s_frame(workflow=OLDER_WF, url=OLDER_URL)])
 
@@ -759,7 +759,7 @@ class TestExtendedClipVersion1352:
     async def test_a_named_version_not_listed_yet_reloads_the_route_1769(self) -> None:
         """Right after an extend, the route can list only the previous version; a reload
         a moment later lists the extension (live, 2026-12-03, #1769)."""
-        from gflow_cli.api.transports.migrated_recover import read_clip
+        from supra.api.transports.migrated_recover import read_clip
 
         class _ListsLater(FakePage):
             async def goto(self, url: str, **kw: Any) -> None:
@@ -787,7 +787,7 @@ class TestExtendedClipVersion1352:
     ) -> None:
         """Two loads lose their reply, the third lists only the older version: that reload
         is free, so a fourth load runs and reads the extension (review of #1780)."""
-        from gflow_cli.api.transports.migrated_recover import read_clip
+        from supra.api.transports.migrated_recover import read_clip
 
         class _LostLostOlderThenListed(FakePage):
             async def goto(self, url: str, **kw: Any) -> None:
@@ -819,7 +819,7 @@ class TestExtendedClipVersion1352:
     ) -> None:
         """With a zero grace (this module's autouse fixture), the reloads are paced: the
         wait ends at its deadline, no other version is taken, and the loads stay few."""
-        from gflow_cli.api.transports.migrated_recover import read_clip
+        from supra.api.transports.migrated_recover import read_clip
 
         page = FakePage(frames=[_as29s_frame(workflow=OLDER_WF, url=OLDER_URL)])
         loop = asyncio.get_running_loop()
@@ -862,7 +862,7 @@ class TestExtendedClipVersion1352:
     ) -> None:
         """The older version's record must not be taken while the listing that names the
         current one can still arrive."""
-        from gflow_cli.api.transports import migrated_recover
+        from supra.api.transports import migrated_recover
 
         monkeypatch.setattr(migrated_recover, "_LISTING_GRACE_S", 5.0)
         page = _SlowPage(reply_after_s=0.05)
@@ -931,9 +931,9 @@ class TestSharedReadKeepsTheClassOutcome:
     async def test_billed_clip_bytes_still_wraps_into_charged_yes_media_download_error(
         self,
     ) -> None:
-        from gflow_cli.api.transports._mc_media import MediaMixin
-        from gflow_cli.api.transports.batchexecute import GenerationRecord
-        from gflow_cli.errors import MediaDownloadError
+        from supra.api.transports._mc_media import MediaMixin
+        from supra.api.transports.batchexecute import GenerationRecord
+        from supra.errors import MediaDownloadError
 
         rec = GenerationRecord(
             workflow_id=WORKFLOW_ID,

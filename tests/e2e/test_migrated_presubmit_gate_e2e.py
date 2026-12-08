@@ -6,7 +6,7 @@ glue cookie bar is not reliably present (it appeared 17 h after a spike read 0/3
 the test asserts the invariant across both states: dismissed-or-absent, then both
 controls receive pointer events. $0: the gate runs, nothing is submitted.
 
-Needs GFLOW_CLI_E2E_PROFILE (served flow.google.com) and GFLOW_CLI_E2E_PROJECT.
+Needs SUPRA_CLI_E2E_PROFILE (served flow.google.com) and SUPRA_CLI_E2E_PROJECT.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports.migrated_composer import (
+from supra.api.client import FlowApiClient
+from supra.api.transports.migrated_composer import (
     COOKIE_BAR,
     READY_ANCHOR,
     MigratedComposer,
@@ -37,9 +37,9 @@ _HIT_TEST_JS = """(el) => {
 async def test_e2e_presubmit_gate_leaves_both_controls_hit_testable(
     e2e_profile_dir: Path,
 ) -> None:
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing Flow project id")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing Flow project id")
     async with FlowApiClient(profile_dir=e2e_profile_dir) as client:
         page = client._page  # noqa: SLF001 - the e2e reads the live page
         assert page is not None

@@ -1,4 +1,4 @@
-"""macOS cookie-encryption parity between Playwright and gflow's bare Chrome launch (#1787).
+"""macOS cookie-encryption parity between Playwright and supra's bare Chrome launch (#1787).
 
 Chrome on macOS encrypts cookie values with a key held in the login Keychain unless it
 runs with ``--use-mock-keychain``, which Playwright's launcher passes by default. A
@@ -24,7 +24,7 @@ import pytest
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="macOS Keychain behaviour")
 
-COOKIE_NAME = "gflow_1787"
+COOKIE_NAME = "supra_1787"
 COOKIE_VALUE = "mock-keychain-parity"
 
 
@@ -43,7 +43,7 @@ class _SetCookie(http.server.BaseHTTPRequestHandler):
 
 @pytest.fixture
 def chrome_exe() -> str:
-    from gflow_cli.auth.real_chrome import find_chrome_executable
+    from supra.auth.real_chrome import find_chrome_executable
 
     exe = find_chrome_executable()
     if not exe:
@@ -78,10 +78,10 @@ def playwright_profile(tmp_path: Path, cookie_url: str, chrome_exe: str) -> Path
 
 
 def _bare_chrome_cookie_value(chrome_exe: str, profile: Path) -> str | None:
-    """Launch Chrome the way gflow's fallback does and read the cookie back over CDP."""
+    """Launch Chrome the way supra's fallback does and read the cookie back over CDP."""
     from playwright.sync_api import sync_playwright
 
-    from gflow_cli.auth.real_chrome import _build_chrome_args
+    from supra.auth.real_chrome import _build_chrome_args
 
     args = _build_chrome_args(chrome_exe, profile, headless=False)
     # Swap the Flow URL for a blank page and open a CDP port, for this test only.

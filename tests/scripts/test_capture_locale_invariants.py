@@ -22,7 +22,7 @@ def test_flow_url_preserves_full_bcp47_locale_tag() -> None:
 
 
 def test_resolve_profile_dir_requires_e2e_profile_env() -> None:
-    with pytest.raises(SystemExit, match="GFLOW_CLI_E2E_PROFILE"):
+    with pytest.raises(SystemExit, match="SUPRA_CLI_E2E_PROFILE"):
         cli._resolve_profile_dir({}, resolver=lambda _name: Path("unused"))
 
 
@@ -31,7 +31,7 @@ def test_resolve_profile_dir_uses_auth_resolver(tmp_path: Path) -> None:
     profile.mkdir()
 
     resolved = cli._resolve_profile_dir(
-        {"GFLOW_CLI_E2E_PROFILE": "alice"},
+        {"SUPRA_CLI_E2E_PROFILE": "alice"},
         resolver=lambda name: profile if name == "alice" else Path("wrong"),
     )
 

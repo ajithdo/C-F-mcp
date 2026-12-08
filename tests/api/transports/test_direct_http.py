@@ -10,16 +10,16 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.api.image import AgentInstruction, Aspect, GenerateImageRequest, ImageRef, Model
-from gflow_cli.api.submit_policy import DirectAttemptEnded, Indeterminate, NotSent
-from gflow_cli.api.transports._mc_common import UNUSUAL_ACTIVITY_REASON
-from gflow_cli.api.transports._mc_submit_observe import ogiz0b_reply_images
-from gflow_cli.api.transports.direct_http import DirectHttpTransport, direct_can_serve
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
-from gflow_cli.errors import (
+from supra.api import flow_wire
+from supra.api.dto import GeneratedImage
+from supra.api.image import AgentInstruction, Aspect, GenerateImageRequest, ImageRef, Model
+from supra.api.submit_policy import DirectAttemptEnded, Indeterminate, NotSent
+from supra.api.transports._mc_common import UNUSUAL_ACTIVITY_REASON
+from supra.api.transports._mc_submit_observe import ogiz0b_reply_images
+from supra.api.transports.direct_http import DirectHttpTransport, direct_can_serve
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
+from supra.errors import (
     MediaUploadRejectedError,
     NetworkError,
     ReferenceNotFoundError,
@@ -146,15 +146,15 @@ def _make_fake_page(url: str = "https://flow.google.com/project/proj-123") -> Ma
 @pytest.fixture
 def mock_mint_and_body(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint",
+        "supra.api.recaptcha.TokenMinter.mint",
         AsyncMock(return_value="mock_token"),
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.frame_builder.build_ogiz0b_body",
+        "supra.api.transports.frame_builder.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.build_ogiz0b_body",
+        "supra.api.transports.direct_http._images.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
 
@@ -238,7 +238,7 @@ async def test_direct_http_unsupported_shape_falls_back_to_ui(
 
 def test_direct_can_serve_is_the_generation_route_predicate() -> None:
     """One predicate: the transport and the router cannot disagree about a shape."""
-    from gflow_cli.api import generation_route
+    from supra.api import generation_route
 
     assert direct_can_serve is generation_route.direct_can_serve
 
@@ -247,8 +247,8 @@ def test_direct_can_serve_is_the_generation_route_predicate() -> None:
 async def test_direct_http_agentic_ui_mode_setting_falls_back_to_ui(
     transport: DirectHttpTransport, mock_mint_and_body: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """``GFLOW_CLI_UI_MODE=agentic`` with no ``--ui-mode`` flag would send a classic frame."""
-    from gflow_cli.config import UiMode
+    """``SUPRA_CLI_UI_MODE=agentic`` with no ``--ui-mode`` flag would send a classic frame."""
+    from supra.config import UiMode
 
     monkeypatch.setattr(get_settings(), "ui_mode", UiMode.AGENTIC)
     calls: list[str] = []
@@ -341,15 +341,15 @@ async def test_direct_http_pre_send_mint_failure_falls_back(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint",
+        "supra.api.recaptcha.TokenMinter.mint",
         AsyncMock(side_effect=RuntimeError("minting failed")),
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.frame_builder.build_ogiz0b_body",
+        "supra.api.transports.frame_builder.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.build_ogiz0b_body",
+        "supra.api.transports.direct_http._images.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
 
@@ -789,10 +789,10 @@ async def test_direct_http_sends_the_migrated_wire_model(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch, model: Model, wire: str
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     builder = MagicMock(return_value="f.req=mock_body&at=at-x&")
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.build_ogiz0b_body", builder)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.build_ogiz0b_body", builder)
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
@@ -826,10 +826,10 @@ async def test_direct_http_sends_one_seed_per_image_and_the_aspect(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     builder = MagicMock(return_value="f.req=mock_body&at=at-x&")
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.build_ogiz0b_body", builder)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.build_ogiz0b_body", builder)
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
@@ -875,13 +875,13 @@ async def test_a_mint_on_a_page_still_loading_recaptcha_is_retried_not_dropped(
 ) -> None:
     """Live 2026-11-23: an i2i with --project navigates to the project and mints at once;
     grecaptcha.enterprise is not loaded yet, and the run fell back to the UI."""
-    from gflow_cli.errors import RecaptchaError
+    from supra.errors import RecaptchaError
 
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._mint._MINT_RETRY_S", 0.0)
+    monkeypatch.setattr("supra.api.transports.direct_http._mint._MINT_RETRY_S", 0.0)
     mint = AsyncMock(side_effect=[RecaptchaError("grecaptcha.enterprise not loaded"), "tok"])
-    monkeypatch.setattr("gflow_cli.api.recaptcha.TokenMinter.mint", mint)
+    monkeypatch.setattr("supra.api.recaptcha.TokenMinter.mint", mint)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.build_ogiz0b_body",
+        "supra.api.transports.direct_http._images.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
 
@@ -945,10 +945,10 @@ async def test_direct_http_sends_reference_with_multiple_seeds(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     builder = MagicMock(return_value="f.req=mock_body&at=at-x&")
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.build_ogiz0b_body", builder)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.build_ogiz0b_body", builder)
     post_count = 0
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -976,13 +976,13 @@ async def test_direct_http_sends_reference_with_multiple_seeds(
 async def test_an_uncaptioned_out_of_project_reference_is_sent_with_a_stand_in_caption(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """#933: a UUID gflow never catalogued (or catalogued with no caption) goes direct; the
+    """#933: a UUID supra never catalogued (or catalogued with no caption) goes direct; the
     chip needs a name, and Flow shows the media's own caption whatever it is."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     builder = MagicMock(return_value="f.req=mock_body&at=at-x&")
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.build_ogiz0b_body", builder)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.build_ogiz0b_body", builder)
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
@@ -1004,12 +1004,12 @@ async def test_direct_http_sends_character_with_multiple_seeds(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     builder = MagicMock(return_value="f.req=mock_body&at=at-x&")
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.build_ogiz0b_body", builder)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.build_ogiz0b_body", builder)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.read_project",
+        "supra.api.transports.direct_http._images.read_project",
         AsyncMock(return_value=_project_with("Mate", "Skipper")),
     )
     post_count = 0
@@ -1040,10 +1040,10 @@ async def test_direct_http_sends_the_character_pair(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     builder = MagicMock(return_value="f.req=mock_body&at=at-x&")
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.build_ogiz0b_body", builder)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.build_ogiz0b_body", builder)
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
@@ -1054,7 +1054,7 @@ async def test_direct_http_sends_the_character_pair(
 
     transport._http_transport = httpx.MockTransport(handler)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.read_project",
+        "supra.api.transports.direct_http._images.read_project",
         AsyncMock(return_value=_project_with("Mate", "Skipper")),
     )
     req = GenerateImageRequest(prompt="x", **_SKIPPER)  # type: ignore[arg-type]
@@ -1091,7 +1091,7 @@ def _watch_ui(transport: DirectHttpTransport) -> list[bool]:
 
 def test_agentic_ui_mode_is_not_served() -> None:
     """PR-4: --ui-mode agentic would have been sent as a classic frame."""
-    from gflow_cli.config import UiMode
+    from supra.config import UiMode
 
     assert direct_can_serve(GenerateImageRequest(prompt="x", ui_mode=UiMode.AGENTIC)) is False
 
@@ -1217,13 +1217,13 @@ async def test_a_mint_that_never_settles_is_bounded(
     transport: DirectHttpTransport, mock_mint_and_body: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """CR-K: one evaluate whose promise never settles hung while holding the lock."""
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._mint._MINT_BUDGET_S", 0.2)
+    monkeypatch.setattr("supra.api.transports.direct_http._mint._MINT_BUDGET_S", 0.2)
 
     async def never(*_: Any, **__: Any) -> str:
         await asyncio.sleep(3600)
         return ""
 
-    monkeypatch.setattr("gflow_cli.api.recaptcha.TokenMinter.mint", never)
+    monkeypatch.setattr("supra.api.recaptcha.TokenMinter.mint", never)
     transport._http_transport = _shell_and(httpx.Response(200, text=_valid_ogiz0b_text()))
     ui = _watch_ui(transport)
     with pytest.raises(DirectAttemptEnded) as ended:
@@ -1277,8 +1277,8 @@ async def test_cookies_are_matched_by_domain_not_by_a_url_filter(
 
 
 def _project_with(*names: str) -> Any:
-    from gflow_cli.api.character import Character
-    from gflow_cli.api.transports.migrated_character import ProjectRead
+    from supra.api.character import Character
+    from supra.api.transports.migrated_character import ProjectRead
 
     chars = tuple(
         Character(
@@ -1308,12 +1308,12 @@ async def test_a_bare_mention_is_resolved_to_the_project_character_id(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     builder = MagicMock(return_value="f.req=mock_body&at=at-x&")
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.build_ogiz0b_body", builder)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.build_ogiz0b_body", builder)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.read_project",
+        "supra.api.transports.direct_http._images.read_project",
         AsyncMock(return_value=_project_with("Mate", "Skipper")),
     )
     transport._http_transport = _shell_and(httpx.Response(200, text=_valid_ogiz0b_text()))
@@ -1342,10 +1342,10 @@ async def test_a_mention_with_several_matches_falls_back_before_any_post(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.read_project",
+        "supra.api.transports.direct_http._images.read_project",
         AsyncMock(return_value=_project_with("Skipper", "Skipper")),
     )
     posts = _no_post_transport(transport)
@@ -1367,10 +1367,10 @@ async def test_a_mention_the_project_read_lacks_is_refused_with_exit_32(
     A ``NotSent`` here made the retry loop fall back to the picker, whose miss on the CLI
     ended in a ``Locator.click`` timeout instead of the typed refusal the catalog gives."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.read_project",
+        "supra.api.transports.direct_http._images.read_project",
         AsyncMock(return_value=_project_with("Mate")),
     )
     posts = _no_post_transport(transport)
@@ -1383,7 +1383,7 @@ async def test_a_mention_the_project_read_lacks_is_refused_with_exit_32(
     assert exit_code_for(caught.value) == 32
     assert "NoSuchName1333" in caught.value.detail
     assert caught.value.charged == "no"
-    assert "gflow character list" in (caught.value.remediation_hint or "")
+    assert "supra character list" in (caught.value.remediation_hint or "")
     assert ui == []
     assert posts == []
 
@@ -1394,10 +1394,10 @@ async def test_a_stale_entity_id_still_falls_back_before_any_post(
 ) -> None:
     """An id the read does not hold is not refused here: the UI decides, as before."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.read_project",
+        "supra.api.transports.direct_http._images.read_project",
         AsyncMock(return_value=_project_with("Skipper")),
     )
     posts = _no_post_transport(transport)
@@ -1421,10 +1421,10 @@ async def test_the_built_frame_reports_the_references_its_body_carries(
     from structlog.testing import capture_logs
 
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.read_project",
+        "supra.api.transports.direct_http._images.read_project",
         AsyncMock(return_value=_project_with("Mate", "Skipper")),
     )
     transport._http_transport = _shell_and(httpx.Response(200, text=_valid_ogiz0b_text()))
@@ -1443,12 +1443,12 @@ async def test_a_mention_matches_the_picker_rule_trimmed_and_case_insensitive(
 ) -> None:
     """Fresh review: @kael must find "Kael " as the UI picker does (_mc_mention.py)."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     builder = MagicMock(return_value="f.req=mock_body&at=at-x&")
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.build_ogiz0b_body", builder)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.build_ogiz0b_body", builder)
     read = AsyncMock(return_value=_project_with("Mate", "Kael "))
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.read_project", read)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.read_project", read)
     transport._http_transport = _shell_and(httpx.Response(200, text=_valid_ogiz0b_text()))
     req = GenerateImageRequest(prompt="kael on a pier", reference_entity_names=("kael",))
     await transport.generate_images(project_id="proj-123", request=req)
@@ -1462,10 +1462,10 @@ async def test_names_differing_only_in_case_are_ambiguous(
 ) -> None:
     """Fresh review: "Kael" and "KAEL" are one name to the picker, which refuses; so do we."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.read_project",
+        "supra.api.transports.direct_http._images.read_project",
         AsyncMock(return_value=_project_with("Kael", "KAEL")),
     )
     transport._http_transport = _shell_and(httpx.Response(200, text=_valid_ogiz0b_text()))
@@ -1484,10 +1484,10 @@ async def test_an_entity_id_the_project_does_not_hold_falls_back_before_any_post
     """--reference-entity is verified against the project, as the UI attach does: a stale
     or foreign id must not reach Flow on the direct path."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.read_project",
+        "supra.api.transports.direct_http._images.read_project",
         AsyncMock(return_value=_project_with("Mate")),  # entity-0 only; entity-1 is gone
     )
     posts: list[bool] = []
@@ -1515,12 +1515,12 @@ async def test_an_entity_id_uses_the_name_flow_holds_for_it(
 ) -> None:
     """The chip carries the character's name as Flow knows it, not a caller's spelling."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     builder = MagicMock(return_value="f.req=mock_body&at=at-x&")
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.build_ogiz0b_body", builder)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.build_ogiz0b_body", builder)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.read_project",
+        "supra.api.transports.direct_http._images.read_project",
         AsyncMock(return_value=_project_with("Mate", "Skipper")),
     )
     transport._http_transport = _shell_and(httpx.Response(200, text=_valid_ogiz0b_text()))
@@ -1554,7 +1554,7 @@ async def test_a_local_file_is_uploaded_with_one_direct_maseq_post(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     mint = AsyncMock(return_value="mock_token")
-    monkeypatch.setattr("gflow_cli.api.recaptcha.TokenMinter.mint", mint)
+    monkeypatch.setattr("supra.api.recaptcha.TokenMinter.mint", mint)
     posts: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -1598,7 +1598,7 @@ async def test_an_upload_failing_after_the_send_is_not_resent(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     transport._http_transport = _shell_and(httpx.Response(500))
     ui = AsyncMock()
@@ -1623,7 +1623,7 @@ async def test_an_upload_flow_refuses_as_invalid_is_media_upload_rejected(
 ) -> None:
     """#1200: INVALID_ARGUMENT for the upload stored nothing, so it is exit 27."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     transport._http_transport = _shell_and(_maseq_error(3))
     monkeypatch.setattr(UiAutomationTransport, "upload_reference", AsyncMock())
@@ -1644,7 +1644,7 @@ async def test_an_upload_error_frame_of_another_code_stays_indeterminate(
 ) -> None:
     """Quota, internal or auth codes say nothing about the file: reconcile, never exit 27."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     transport._http_transport = _shell_and(_maseq_error(code))
     monkeypatch.setattr(UiAutomationTransport, "upload_reference", AsyncMock())
@@ -1661,7 +1661,7 @@ async def test_an_upload_reply_without_a_media_id_is_reconciled_not_resent(
 ) -> None:
     """Past the send an unreadable reply is indeterminate: the upload may be stored."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     transport._http_transport = _shell_and(httpx.Response(200, text=")]}'\n[]"))
     ui = AsyncMock()
@@ -1682,14 +1682,14 @@ async def test_the_character_read_has_one_outer_deadline(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """CodeRabbit: read_project's per-attempt budget plus its retry could stack past 15 s."""
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images._CHARACTER_READ_S", 0.2)
+    monkeypatch.setattr("supra.api.transports.direct_http._images._CHARACTER_READ_S", 0.2)
 
     async def slow(*_: Any, **__: Any) -> Any:
         await asyncio.sleep(3600)
 
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.read_project", slow)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.read_project", slow)
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     transport._http_transport = _shell_and(httpx.Response(200, text=_valid_ogiz0b_text()))
     ui = _watch_ui(transport)
@@ -1708,10 +1708,10 @@ async def test_the_upload_mime_type_comes_from_the_bytes_not_the_name(
 ) -> None:
     """CodeRabbit: an extensionless JPEG was sent as image/png (name-based guess)."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     builder = MagicMock(return_value="f.req=x&at=at-x&")
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.build_maseq_body", builder)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.build_maseq_body", builder)
     transport._http_transport = _shell_and(httpx.Response(200, text=_maseq_reply()))
     portrait = tmp_path / "portrait"  # no extension
     portrait.write_bytes(b"\xff\xd8\xff\xe0" + b"\x00" * 32)
@@ -1734,7 +1734,7 @@ async def test_a_reference_flow_cannot_find_is_reference_not_found(
     """#933, live: an unknown media id answers ogiZ0b with NOT_FOUND and the project gains
     no image, so it is exit 32 (fix the input), not a reconcile."""
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     transport._http_transport = _shell_and(_ogiz0b_error(5))
     req = GenerateImageRequest(prompt="at night", refs=(_FOREIGN,))
@@ -1746,8 +1746,8 @@ async def test_a_reference_flow_cannot_find_is_reference_not_found(
     assert _FOREIGN.name in (error.detail or "")
     # What the user sees: past the send the retry loop reports it as possibly billed, and
     # the action stays the user's.
-    from gflow_cli.api._flow_retry import _stop_error
-    from gflow_cli.api.submit_policy import Stop
+    from supra.api._flow_retry import _stop_error
+    from supra.api.submit_policy import Stop
 
     shown = _stop_error(Stop("reconcile"), ended.value, lambda _phase: None)  # type: ignore[arg-type]
     assert (shown.charged, shown.resolved_next_action()) == ("maybe", "fix_input")
@@ -1760,11 +1760,11 @@ async def test_not_found_on_a_project_the_read_did_not_find_stays_indeterminate(
     """#933 review: with the project unconfirmed (a mistyped --project), NOT_FOUND may be
     about the project, so it is not blamed on a reference (which would also trigger the
     #772 re-upload)."""
-    from gflow_cli.api.transports.direct_http import _session
+    from supra.api.transports.direct_http import _session
 
     monkeypatch.setattr(_session, "_found_projects", set())  # the read is answered unread
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     transport._http_transport = _shell_and(_ogiz0b_error(5))
     req = GenerateImageRequest(prompt="at night", refs=(_FOREIGN,))
@@ -1778,7 +1778,7 @@ async def test_not_found_without_a_reference_stays_indeterminate(
     transport: DirectHttpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
+        "supra.api.recaptcha.TokenMinter.mint", AsyncMock(return_value="mock_token")
     )
     transport._http_transport = _shell_and(_ogiz0b_error(5))
     with pytest.raises(DirectAttemptEnded) as ended:
@@ -1790,7 +1790,7 @@ async def test_not_found_without_a_reference_stays_indeterminate(
 
 
 def test_direct_only_is_a_measured_shape_with_an_out_of_project_reference() -> None:
-    from gflow_cli.api.transports.direct_http._route import direct_only
+    from supra.api.transports.direct_http._route import direct_only
 
     assert direct_only(GenerateImageRequest(prompt="x", refs=(_FOREIGN,))) is True
     assert direct_only(GenerateImageRequest(prompt="x", refs=(_IN_PROJECT,))) is False
@@ -1800,7 +1800,7 @@ def test_direct_only_is_a_measured_shape_with_an_out_of_project_reference() -> N
 
 
 def test_direct_only_refusal_names_the_cause_except_on_labs() -> None:
-    from gflow_cli.api.transports.direct_http._route import direct_only_refusal
+    from supra.api.transports.direct_http._route import direct_only_refusal
 
     assert direct_only_refusal("flow_host_labs") is None
     error = direct_only_refusal("proxy_configured")

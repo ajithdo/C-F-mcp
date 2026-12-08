@@ -1,13 +1,13 @@
 """Live proof that image and video upscaling work on Flow's migrated host (#914, #880).
 
 Spends zero credits for 2K image upscale (uses an already-generated image from the catalog).
-The video 1080p arm is opt-in: `-m e2e_video` AND `GFLOW_CLI_E2E_RUN_VIDEO=1`, like every
+The video 1080p arm is opt-in: `-m e2e_video` AND `SUPRA_CLI_E2E_RUN_VIDEO=1`, like every
 other video e2e. Its export was measured free (1 observation, 2026-10-07: balance 700 ->
 690 across the export plus a 10-credit veo-lite control), but one observation is not a
 guarantee, so it stays behind the paid-video opt-in.
 
 Run with:
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e tests/e2e/test_migrated_upscale_e2e.py -v
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e tests/e2e/test_migrated_upscale_e2e.py -v
 """
 
 from __future__ import annotations
@@ -21,13 +21,13 @@ import pytest
 import structlog
 from PIL import Image
 
-from gflow_cli._cli_helpers import upscale_visibility
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image_upscale import TargetResolution
-from gflow_cli.api.transports.migrated_video_upscale import mp4_track_dimensions
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.queries import list_images, list_videos
-from gflow_cli.errors import UpscaleUnavailableError
+from supra._cli_helpers import upscale_visibility
+from supra.api.client import FlowApiClient
+from supra.api.image_upscale import TargetResolution
+from supra.api.transports.migrated_video_upscale import mp4_track_dimensions
+from supra.config import get_settings, reset_settings
+from supra.data.queries import list_images, list_videos
+from supra.errors import UpscaleUnavailableError
 from tests.e2e._visibility import OUTER_VISIBILITY, expected_visibility
 
 pytestmark = [pytest.mark.e2e]
@@ -57,7 +57,7 @@ async def _export_first_offered(
     """Export ``scale`` from the newest clip Flow offers it for: ``(row, result)``.
 
     Exit 22 (``UpscaleUnavailableError``) is Flow declining that scale for that clip,
-    an answer about the account, not about gflow, so the next clip is tried. Every
+    an answer about the account, not about supra, so the next clip is tried. Every
     other error propagates: selector drift (exit 23) must stay a failure (#967).
     """
     refused: list[str] = []
@@ -96,9 +96,9 @@ def _newest_per_model(rows: list[Any]) -> list[Any]:
 @pytest.fixture
 def real_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
     """Read the user's actual catalog, not the per-test isolated one."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
     reset_settings()
 
 
@@ -111,7 +111,7 @@ def _image_upscale_visibility() -> str:
 def menu_path(monkeypatch: pytest.MonkeyPatch) -> None:
     """2K and 4K go over direct HTTP by default (#1592); the kill switch keeps these tests on
     the download menu they exist to cover (the direct route has its own e2e)."""
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "ui_automation")
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "ui_automation")
     reset_settings()
 
 
@@ -125,9 +125,9 @@ async def test_migrated_image_upscale_2k_e2e(
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
     """Live proof: 2K image upscale on flow.google.com via SPrCad wire ($0)."""
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE required")
+        pytest.skip("SUPRA_CLI_E2E_PROFILE required")
 
     db_path = get_settings().resolved_db_path()
     rows = list_images(db_path=db_path, profile=profile, limit=20, offset=0)
@@ -187,14 +187,14 @@ async def test_mcp_upscale_image_2k_e2e(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The MCP twin, run separately: ``gflow_upscale_image`` resolves the profile, finds
+    """The MCP twin, run separately: ``supra_upscale_image`` resolves the profile, finds
     the project and drives the same migrated transport ($0). The CLI run proves the
     service; only this proves the adapter an agent actually calls (#957)."""
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE required")
+        pytest.skip("SUPRA_CLI_E2E_PROFILE required")
     rows = list_images(
         db_path=get_settings().resolved_db_path(), profile=profile, limit=20, offset=0
     )
@@ -203,10 +203,10 @@ async def test_mcp_upscale_image_2k_e2e(
         pytest.skip(f"no catalogued images for profile {profile!r} to upscale")
 
     # MCP may only write inside the output dir (GHSA-hqfj-4jww-76f2).
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path))
     reset_settings()
     try:
-        result: dict[str, Any] = await tools.gflow_upscale_image(
+        result: dict[str, Any] = await tools.supra_upscale_image(
             media_id=row.media_id, scale="2k", out_dir=str(tmp_path), profile=profile
         )
     finally:
@@ -229,11 +229,11 @@ async def test_migrated_video_upscale_1080p_e2e(
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
     """Live proof: 1080p video upscale on flow.google.com."""
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to include the 1080p video export e2e")
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to include the 1080p video export e2e")
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE required")
+        pytest.skip("SUPRA_CLI_E2E_PROFILE required")
 
     db_path = get_settings().resolved_db_path()
     rows = list_videos(db_path=db_path, profile=profile, limit=100, offset=0)
@@ -275,11 +275,11 @@ async def test_migrated_video_export_270p_gif_e2e(
     Flow renders the GIF client-side with a variable delay (40 s to past 120 s measured on
     2026-10-07), which is why this arm exists apart from the 1080p one.
     """
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to include the 270p GIF export e2e")
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to include the 270p GIF export e2e")
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE required")
+        pytest.skip("SUPRA_CLI_E2E_PROFILE required")
 
     db_path = get_settings().resolved_db_path()
     usable = [
@@ -316,13 +316,13 @@ async def test_mcp_video_upscale_720p_runs_headless_e2e(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The MCP twin of the 720p menu export: headless under ``auto`` (#1554), 0 credits."""
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to include the 720p export e2e")
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to include the 720p export e2e")
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE required")
+        pytest.skip("SUPRA_CLI_E2E_PROFILE required")
     rows = [
         r
         for r in list_videos(
@@ -332,13 +332,13 @@ async def test_mcp_video_upscale_720p_runs_headless_e2e(
     ]
     if not rows:
         pytest.skip(f"no catalogued videos for profile {profile!r} to export")
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path))
     reset_settings()
     result: dict[str, Any] = {}
     try:
         # Flow decides per clip which scales its menu offers: a clip without 720p is exit 22.
         for row in rows:
-            result = await tools.gflow_upscale_video(
+            result = await tools.supra_upscale_video(
                 media_id=row.media_id, scale="720p", out_dir=str(tmp_path), profile=profile
             )
             if (result.get("error") or {}).get("exit_code") != 22:
@@ -375,12 +375,12 @@ async def test_migrated_video_upscale_unlisted_scale_is_unavailable_e2e(
     Flow lists 1080p for an Omni clip it holds no export for: the test fails, which is the
     signal wanted. That render is free (measured), and the balance is read either side.
     """
-    from gflow_cli.api.transports import migrated_composer as mc
-    from gflow_cli.mcp import tools
+    from supra.api.transports import migrated_composer as mc
+    from supra.mcp import tools
 
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE required")
+        pytest.skip("SUPRA_CLI_E2E_PROFILE required")
     rows = list_videos(
         db_path=get_settings().resolved_db_path(), profile=profile, limit=200, offset=0
     )
@@ -392,7 +392,7 @@ async def test_migrated_video_upscale_unlisted_scale_is_unavailable_e2e(
     if not omni:
         pytest.skip(f"no successful catalogued Omni 1.2 Flash clip for profile {profile!r}")
 
-    before = await tools.gflow_get_credits(profile=profile)
+    before = await tools.supra_get_credits(profile=profile)
     assert before.get("status") == "ok", before
     passed: list[str] = []
     rendered: str | None = None
@@ -429,7 +429,7 @@ async def test_migrated_video_upscale_unlisted_scale_is_unavailable_e2e(
             passed.append(f"{row.media_id}: stored 1080p export (no p0UkFb)")
         else:
             pytest.skip(f"no candidate without a 1080p export among {len(passed)}: {passed}")
-    after = await tools.gflow_get_credits(profile=profile)
+    after = await tools.supra_get_credits(profile=profile)
     assert after.get("status") == "ok", after
     assert after["credits"] == before["credits"], (before["credits"], after["credits"])
     assert rendered is None, (
@@ -450,21 +450,21 @@ async def test_mcp_video_upscale_default_scale_on_a_lite_clip_e2e(
     Explicit 1080p on that clip is exit 22 (the test above); the default exports 1080p when
     the menu lists it, otherwise 720p, and the reply's ``scale`` names the one exported.
     """
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
-    profile = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    profile = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not profile:
-        pytest.skip("GFLOW_CLI_E2E_PROFILE required")
+        pytest.skip("SUPRA_CLI_E2E_PROFILE required")
     rows = list_videos(
         db_path=get_settings().resolved_db_path(), profile=profile, limit=100, offset=0
     )
     lite = [r for r in rows if r.project_id and r.model == "veo_3_1_lite"]
     if not lite:
         pytest.skip(f"no catalogued Veo 3.1 Lite clip for profile {profile!r}")
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path))
     reset_settings()
     try:
-        result = await tools.gflow_upscale_video(
+        result = await tools.supra_upscale_video(
             media_id=lite[0].media_id, out_dir=str(tmp_path), profile=profile
         )
     finally:

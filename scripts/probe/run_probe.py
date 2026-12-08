@@ -23,9 +23,9 @@ from typing import Any
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import Page, async_playwright
 
-from gflow_cli.api._engine import retryable_engine_errors
-from gflow_cli.api.transports import mode_control
-from gflow_cli.api.transports._mc_common import (
+from supra.api._engine import retryable_engine_errors
+from supra.api.transports import mode_control
+from supra.api.transports._mc_common import (
     MENU_ITEM,
     RADIO,
     READY_ANCHOR,
@@ -33,13 +33,13 @@ from gflow_cli.api.transports._mc_common import (
     _ligature,
     _visible_model_picker,
 )
-from gflow_cli.api.transports.drivers import factory
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.config import UiMode
-from gflow_cli.errors import UiSelectorDriftError
-from gflow_cli.flow_selectors import registry
-from gflow_cli.flow_selectors.grading import Grade, Outcome, grade
-from gflow_cli.flow_selectors.model import Selector
+from supra.api.transports.drivers import factory
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.config import UiMode
+from supra.errors import UiSelectorDriftError
+from supra.flow_selectors import registry
+from supra.flow_selectors.grading import Grade, Outcome, grade
+from supra.flow_selectors.model import Selector
 
 SESSION_COOKIE = "__Secure-next-auth.session-token"
 _MENU_SURFACE = f"{VISIBLE_OVERLAY} [role='menu'], {VISIBLE_OVERLAY} {MENU_ITEM}"
@@ -311,10 +311,10 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--surface", default="editor", choices=sorted(registry.SURFACES))
     args = p.parse_args()
-    token = os.environ.get("GFLOW_CI_SESSION_TOKEN", "")
-    project = os.environ.get("GFLOW_CI_PROJECT_ID", "")
+    token = os.environ.get("SUPRA_CI_SESSION_TOKEN", "")
+    project = os.environ.get("SUPRA_CI_PROJECT_ID", "")
     if not token or not project:
-        print("::error::GFLOW_CI_SESSION_TOKEN and GFLOW_CI_PROJECT_ID are required")
+        print("::error::SUPRA_CI_SESSION_TOKEN and SUPRA_CI_PROJECT_ID are required")
         return 2
     try:
         return asyncio.run(run(token, project, args.surface))

@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.transports.ui_automation_video import (
     ADD_MEDIA_BUTTON,
     DIALOG_ANY,
     PICKER_SEARCH_INPUT,

@@ -33,7 +33,7 @@ sys.path.insert(0, str(_ROOT / "scripts" / "dev"))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
+from supra.api import routes  # noqa: E402
 
 # Dump every interactive element with its text/aria so the extend control can be
 # identified by inspection rather than guessed. Locale-aware: this account may

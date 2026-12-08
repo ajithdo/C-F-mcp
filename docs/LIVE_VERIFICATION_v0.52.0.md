@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-06  
 **Profile:** `promo-denon82`  
-**Mode:** Headed visible Chrome (`GFLOW_CLI_HEADLESS=false`)  
+**Mode:** Headed visible Chrome (`SUPRA_CLI_HEADLESS=false`)  
 **Cost:** 2 Imagen credits (1 T2I + 1 I2I with intra-batch reference `ref: "batch:0"`)  
 
 ---
@@ -57,5 +57,5 @@ This live verification run exercises recent core infrastructure, transport, and 
 ## 4. User-Confirmable Outputs
 
 - Batch Manifest: `tmp/live_verify_batch.json`
-- Prompt 0 Output: `C:\Users\ffrol\Downloads\gflow-cli\images\2026-08-06\prompt_0_0.jpg`
-- Prompt 1 Output: `C:\Users\ffrol\Downloads\gflow-cli\images\2026-08-06\prompt_1_0.jpg`
+- Prompt 0 Output: `C:\Users\ffrol\Downloads\supra\images\2026-08-06\prompt_0_0.jpg`
+- Prompt 1 Output: `C:\Users\ffrol\Downloads\supra\images\2026-08-06\prompt_1_0.jpg`

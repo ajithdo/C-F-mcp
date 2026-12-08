@@ -1,4 +1,4 @@
-"""``gflow config`` — list, get, set, unset and path over the dotenv files (#1726)."""
+"""``supra config`` — list, get, set, unset and path over the dotenv files (#1726)."""
 
 from __future__ import annotations
 
@@ -15,11 +15,11 @@ import pytest
 from click.testing import CliRunner as _CliRunner
 from click.testing import Result
 
-from gflow_cli import cli, profile_store, telemetry, telemetry_upload
-from gflow_cli.auth import profile_dir
-from gflow_cli.cli import main
-from gflow_cli.config import reset_settings
-from gflow_cli.services.config_keys import is_gflow_key
+from supra import cli, profile_store, telemetry, telemetry_upload
+from supra.auth import profile_dir
+from supra.cli import main
+from supra.config import reset_settings
+from supra.services.config_keys import is_supra_key
 
 SECRET = "sk-test-1234567890abcd"
 
@@ -35,13 +35,13 @@ def CliRunner() -> _CliRunner:  # noqa: N802 - drop-in for click.testing.CliRunn
 def files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[Path, Path]]:
     """``(<home>/.env, ./.env)`` in an empty home and working directory, environment scrubbed."""
     for name in list(os.environ):
-        if is_gflow_key(name) or name.upper() == "DO_NOT_TRACK":
+        if is_supra_key(name) or name.upper() == "DO_NOT_TRACK":
             monkeypatch.delenv(name)
     home, work = tmp_path / "home", tmp_path / "work"
     home.mkdir()
     work.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
-    monkeypatch.setenv("GFLOW_CLI_UPDATE_CHECK", "0")
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_UPDATE_CHECK", "0")
     monkeypatch.chdir(work)
     reset_settings()
     yield home / ".env", work / ".env"
@@ -57,7 +57,7 @@ def _run(*args: str, stdin: bytes | str | None = None) -> Result:
 
 def test_secret_as_an_argument_is_refused_without_repeating_it(files: tuple[Path, Path]) -> None:
     """S1."""
-    result = _run("set", "GFLOW_CLI_LLM_API_KEY", SECRET)
+    result = _run("set", "SUPRA_CLI_LLM_API_KEY", SECRET)
 
     assert result.exit_code == 2
     assert "shell history" in result.output
@@ -71,20 +71,20 @@ def test_secret_on_a_terminal_is_read_from_a_hidden_prompt(
 ) -> None:
     """S2."""
     prompt = MagicMock(return_value=SECRET)
-    monkeypatch.setattr("gflow_cli.cli_config.click.prompt", prompt)
-    monkeypatch.setattr("gflow_cli.cli_config._stdin_is_a_terminal", lambda: True)
+    monkeypatch.setattr("supra.cli_config.click.prompt", prompt)
+    monkeypatch.setattr("supra.cli_config._stdin_is_a_terminal", lambda: True)
 
-    result = _run("set", "GFLOW_CLI_LLM_API_KEY")
+    result = _run("set", "SUPRA_CLI_LLM_API_KEY")
 
     assert result.exit_code == 0, result.output
     assert prompt.call_args.kwargs["hide_input"] is True
     assert SECRET not in result.output
-    assert f"GFLOW_CLI_LLM_API_KEY={SECRET}" in files[0].read_text(encoding="utf-8")
+    assert f"SUPRA_CLI_LLM_API_KEY={SECRET}" in files[0].read_text(encoding="utf-8")
 
 
 def test_no_value_and_no_terminal_asks_for_stdin(files: tuple[Path, Path]) -> None:
     """S3: CliRunner's stdin is not a terminal, so nothing may wait on a prompt."""
-    result = _run("set", "GFLOW_CLI_LLM_API_KEY")
+    result = _run("set", "SUPRA_CLI_LLM_API_KEY")
 
     assert result.exit_code == 2
     assert "--stdin" in result.output
@@ -93,17 +93,17 @@ def test_no_value_and_no_terminal_asks_for_stdin(files: tuple[Path, Path]) -> No
 
 def test_stdin_drops_a_bom_and_one_trailing_crlf(files: tuple[Path, Path]) -> None:
     """S4: what a PowerShell pipe sends."""
-    result = _run("set", "GFLOW_CLI_LLM_API_KEY", "--stdin", stdin=f"﻿{SECRET}\r\n".encode())
+    result = _run("set", "SUPRA_CLI_LLM_API_KEY", "--stdin", stdin=f"﻿{SECRET}\r\n".encode())
 
     assert result.exit_code == 0, result.output
-    assert files[0].read_text(encoding="utf-8") == f"GFLOW_CLI_LLM_API_KEY={SECRET}\n"
+    assert files[0].read_text(encoding="utf-8") == f"SUPRA_CLI_LLM_API_KEY={SECRET}\n"
     assert SECRET not in result.output
 
 
 def test_secret_as_an_argument_with_stdin_still_gets_the_rotate_advice(
     files: tuple[Path, Path],
 ) -> None:
-    result = _run("set", "GFLOW_CLI_LLM_API_KEY", SECRET, "--stdin", stdin="other\n")
+    result = _run("set", "SUPRA_CLI_LLM_API_KEY", SECRET, "--stdin", stdin="other\n")
 
     assert result.exit_code == 2
     assert "rotate" in result.output
@@ -115,18 +115,18 @@ def test_secret_as_an_argument_with_stdin_still_gets_the_rotate_advice(
 def test_an_empty_value_from_stdin_is_refused_and_keeps_the_old_one(
     files: tuple[Path, Path], piped: str
 ) -> None:
-    files[0].write_text(f"GFLOW_CLI_LLM_API_KEY={SECRET}\n", encoding="utf-8")
+    files[0].write_text(f"SUPRA_CLI_LLM_API_KEY={SECRET}\n", encoding="utf-8")
 
-    result = _run("set", "GFLOW_CLI_LLM_API_KEY", "--stdin", stdin=piped)
+    result = _run("set", "SUPRA_CLI_LLM_API_KEY", "--stdin", stdin=piped)
 
     assert result.exit_code == 2
-    assert "gflow config unset GFLOW_CLI_LLM_API_KEY" in result.output
-    assert files[0].read_text(encoding="utf-8") == f"GFLOW_CLI_LLM_API_KEY={SECRET}\n"
+    assert "supra config unset SUPRA_CLI_LLM_API_KEY" in result.output
+    assert files[0].read_text(encoding="utf-8") == f"SUPRA_CLI_LLM_API_KEY={SECRET}\n"
 
 
 def test_value_and_stdin_together_are_a_usage_error(files: tuple[Path, Path]) -> None:
     """S6."""
-    result = _run("set", "GFLOW_CLI_MAX_CREDITS", "5", "--stdin", stdin="6\n")
+    result = _run("set", "SUPRA_CLI_MAX_CREDITS", "5", "--stdin", stdin="6\n")
 
     assert result.exit_code == 2
     assert not files[0].exists()
@@ -137,27 +137,27 @@ def test_set_writes_the_home_file_or_with_local_the_working_directory(
 ) -> None:
     home_env, local_env = files
 
-    assert _run("set", "GFLOW_CLI_MAX_CREDITS", "5").exit_code == 0
-    assert _run("set", "GFLOW_CLI_MAX_CREDITS", "6", "--local").exit_code == 0
+    assert _run("set", "SUPRA_CLI_MAX_CREDITS", "5").exit_code == 0
+    assert _run("set", "SUPRA_CLI_MAX_CREDITS", "6", "--local").exit_code == 0
 
-    assert home_env.read_text(encoding="utf-8") == "GFLOW_CLI_MAX_CREDITS=5\n"
-    assert local_env.read_text(encoding="utf-8") == "GFLOW_CLI_MAX_CREDITS=6\n"
+    assert home_env.read_text(encoding="utf-8") == "SUPRA_CLI_MAX_CREDITS=5\n"
+    assert local_env.read_text(encoding="utf-8") == "SUPRA_CLI_MAX_CREDITS=6\n"
 
 
 def test_invalid_value_is_a_usage_error_naming_the_key(files: tuple[Path, Path]) -> None:
-    result = _run("set", "GFLOW_CLI_MAX_CREDITS", "--", "-1")
+    result = _run("set", "SUPRA_CLI_MAX_CREDITS", "--", "-1")
 
     assert result.exit_code == 2
-    assert "GFLOW_CLI_MAX_CREDITS" in result.output
+    assert "SUPRA_CLI_MAX_CREDITS" in result.output
     assert not files[0].exists()
 
 
 def test_a_shadowing_source_is_warned_on_stderr(
     files: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_MAX_CREDITS", "1")
+    monkeypatch.setenv("SUPRA_CLI_MAX_CREDITS", "1")
 
-    result = _run("set", "GFLOW_CLI_MAX_CREDITS", "5")
+    result = _run("set", "SUPRA_CLI_MAX_CREDITS", "5")
 
     assert result.exit_code == 0
     assert result.stdout == ""
@@ -167,7 +167,7 @@ def test_a_shadowing_source_is_warned_on_stderr(
 def test_an_unwritable_file_is_exit_11(files: tuple[Path, Path]) -> None:
     files[0].mkdir()  # a directory where the file should be
 
-    result = _run("set", "GFLOW_CLI_MAX_CREDITS", "5")
+    result = _run("set", "SUPRA_CLI_MAX_CREDITS", "5")
 
     assert result.exit_code == 11, result.output
 
@@ -187,7 +187,7 @@ def test_set_profile_matches_auth_use(files: tuple[Path, Path]) -> None:
     stored = _config_toml()
     profile_store.config_path().unlink()
 
-    by_config = _run("set", "GFLOW_CLI_PROFILE", "work")
+    by_config = _run("set", "SUPRA_CLI_PROFILE", "work")
 
     assert by_auth.exit_code == by_config.exit_code == 0
     assert by_config.output == by_auth.output
@@ -197,7 +197,7 @@ def test_set_profile_matches_auth_use(files: tuple[Path, Path]) -> None:
 def test_set_profile_for_a_missing_profile_matches_auth_use(files: tuple[Path, Path]) -> None:
     """S32."""
     by_auth = CliRunner().invoke(main, ["auth", "use", "ghost"])
-    by_config = _run("set", "GFLOW_CLI_PROFILE", "ghost")
+    by_config = _run("set", "SUPRA_CLI_PROFILE", "ghost")
 
     assert by_auth.exit_code == by_config.exit_code == 2
     assert by_config.output == by_auth.output
@@ -210,17 +210,17 @@ def test_unset_profile_is_refused_and_names_auth_use(files: tuple[Path, Path]) -
     assert CliRunner().invoke(main, ["auth", "use", "work"]).exit_code == 0
     stored = _config_toml()
 
-    result = _run("unset", "GFLOW_CLI_PROFILE")
+    result = _run("unset", "SUPRA_CLI_PROFILE")
 
     assert result.exit_code == 2
-    assert "`gflow auth use NAME`" in result.output
+    assert "`supra auth use NAME`" in result.output
     assert "config.toml" in result.output
     assert _config_toml() == stored is not None
 
 
 @pytest.mark.parametrize(
     ("key", "command"),
-    [("GFLOW_CLI_PROFILE", "gflow auth use NAME"), ("GFLOW_CLI_TELEMETRY", "gflow telemetry")],
+    [("SUPRA_CLI_PROFILE", "supra auth use NAME"), ("SUPRA_CLI_TELEMETRY", "supra telemetry")],
 )
 def test_empty_stdin_for_a_delegated_key_names_its_dedicated_command(
     files: tuple[Path, Path], key: str, command: str
@@ -258,7 +258,7 @@ def test_set_telemetry_matches_the_telemetry_command(
     state = _telemetry_state(home)
     _clear_telemetry_state(home)
 
-    by_config = _run("set", "GFLOW_CLI_TELEMETRY", value)
+    by_config = _run("set", "SUPRA_CLI_TELEMETRY", value)
 
     assert by_telemetry.exit_code == by_config.exit_code == 0
     assert (by_config.stdout, by_config.stderr) == (by_telemetry.stdout, by_telemetry.stderr)
@@ -266,7 +266,7 @@ def test_set_telemetry_matches_the_telemetry_command(
 
 
 def test_set_telemetry_refuses_another_value(files: tuple[Path, Path]) -> None:
-    result = _run("set", "GFLOW_CLI_TELEMETRY", "maybe")
+    result = _run("set", "SUPRA_CLI_TELEMETRY", "maybe")
 
     assert result.exit_code == 2
     assert _telemetry_state(files[0].parent) == dict.fromkeys(
@@ -276,19 +276,19 @@ def test_set_telemetry_refuses_another_value(files: tuple[Path, Path]) -> None:
 
 def test_unset_telemetry_is_refused_and_names_the_telemetry_command() -> None:
     """S36."""
-    result = _run("unset", "GFLOW_CLI_TELEMETRY")
+    result = _run("unset", "SUPRA_CLI_TELEMETRY")
 
     assert result.exit_code == 2
-    assert "`gflow telemetry on|off`" in result.output
+    assert "`supra telemetry on|off`" in result.output
 
 
 @pytest.mark.parametrize(
     "args",
     [
-        ("set", "GFLOW_CLI_PROFILE", "work", "--local"),
-        ("unset", "GFLOW_CLI_PROFILE", "--local"),
-        ("set", "GFLOW_CLI_TELEMETRY", "off", "--local"),
-        ("unset", "GFLOW_CLI_TELEMETRY", "--local"),
+        ("set", "SUPRA_CLI_PROFILE", "work", "--local"),
+        ("unset", "SUPRA_CLI_PROFILE", "--local"),
+        ("set", "SUPRA_CLI_TELEMETRY", "off", "--local"),
+        ("unset", "SUPRA_CLI_TELEMETRY", "--local"),
     ],
 )
 def test_local_is_refused_for_a_machine_wide_store(
@@ -305,13 +305,13 @@ def test_local_is_refused_for_a_machine_wide_store(
 
 
 @pytest.mark.parametrize(
-    "content", [b"GFLOW_CLI_MAX_CREDITS=-1\n", b"GFLOW_CLI_MAX_CREDITS=\xff\n"]
+    "content", [b"SUPRA_CLI_MAX_CREDITS=-1\n", b"SUPRA_CLI_MAX_CREDITS=\xff\n"]
 )
 @pytest.mark.parametrize(
     ("args", "code"),
     [
-        (("set", "GFLOW_CLI_PROFILE", "work"), 11),  # the profile store reads Settings
-        (("set", "GFLOW_CLI_TELEMETRY", "off"), 0),  # with the home set, nothing reads ./.env
+        (("set", "SUPRA_CLI_PROFILE", "work"), 11),  # the profile store reads Settings
+        (("set", "SUPRA_CLI_TELEMETRY", "off"), 0),  # with the home set, nothing reads ./.env
     ],
 )
 def test_delegated_keys_under_a_broken_file_exit_cleanly(
@@ -329,23 +329,23 @@ def test_delegated_keys_under_a_broken_file_exit_cleanly(
 def test_set_telemetry_under_a_non_utf8_local_env_exits_11_without_home(
     files: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Without GFLOW_CLI_HOME the telemetry store resolves the home from ./.env."""
-    monkeypatch.delenv("GFLOW_CLI_HOME")
-    files[1].write_bytes(b"GFLOW_CLI_MAX_CREDITS=\xff\n")
+    """Without SUPRA_CLI_HOME the telemetry store resolves the home from ./.env."""
+    monkeypatch.delenv("SUPRA_CLI_HOME")
+    files[1].write_bytes(b"SUPRA_CLI_MAX_CREDITS=\xff\n")
 
-    result = _run("set", "GFLOW_CLI_TELEMETRY", "off")
+    result = _run("set", "SUPRA_CLI_TELEMETRY", "off")
 
     assert not isinstance(result.exception, Exception), result.exception
     assert result.exit_code == 11
-    assert "gflow config list --show-origin" in result.stderr
+    assert "supra config list --show-origin" in result.stderr
 
 
 @pytest.mark.parametrize(
     ("key", "refusal"),
     [
-        ("GFLOW_CLI_PROJECT_NAME", "environment"),
-        ("GFLOW_CLI_HEADLESS", "deprecated"),
-        ("GFLOW_CLI_HOME", "--local"),
+        ("SUPRA_CLI_PROJECT_NAME", "environment"),
+        ("SUPRA_CLI_HEADLESS", "deprecated"),
+        ("SUPRA_CLI_HOME", "--local"),
     ],
 )
 def test_a_key_set_cannot_write_is_refused_before_stdin_is_read(
@@ -363,10 +363,10 @@ def test_a_key_set_cannot_write_is_refused_before_the_prompt(
     files: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     prompt = MagicMock(side_effect=AssertionError("prompted"))
-    monkeypatch.setattr("gflow_cli.cli_config.click.prompt", prompt)
-    monkeypatch.setattr("gflow_cli.cli_config._stdin_is_a_terminal", lambda: True)
+    monkeypatch.setattr("supra.cli_config.click.prompt", prompt)
+    monkeypatch.setattr("supra.cli_config._stdin_is_a_terminal", lambda: True)
 
-    result = _run("set", "GFLOW_CLI_HOME")
+    result = _run("set", "SUPRA_CLI_HOME")
 
     assert result.exit_code == 2
     assert "--local" in result.output
@@ -377,17 +377,17 @@ def test_a_setting_that_is_not_secret_is_prompted_for_in_the_clear(
     files: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     prompt = MagicMock(return_value="DEBUG")
-    monkeypatch.setattr("gflow_cli.cli_config.click.prompt", prompt)
-    monkeypatch.setattr("gflow_cli.cli_config._stdin_is_a_terminal", lambda: True)
+    monkeypatch.setattr("supra.cli_config.click.prompt", prompt)
+    monkeypatch.setattr("supra.cli_config._stdin_is_a_terminal", lambda: True)
 
-    result = _run("set", "GFLOW_CLI_LOG_LEVEL")
+    result = _run("set", "SUPRA_CLI_LOG_LEVEL")
 
     assert result.exit_code == 0, result.output
     assert prompt.call_args.kwargs["hide_input"] is False
 
 
 def test_stdin_that_is_not_utf8_is_a_usage_error(files: tuple[Path, Path]) -> None:
-    result = _run("set", "GFLOW_CLI_LLM_API_KEY", "--stdin", stdin=b"sk-\xff-secret\n")
+    result = _run("set", "SUPRA_CLI_LLM_API_KEY", "--stdin", stdin=b"sk-\xff-secret\n")
 
     assert result.exit_code == 2
     assert "UTF-8" in result.output
@@ -420,63 +420,63 @@ def test_config_neither_shows_the_notice_nor_uploads(monkeypatch: pytest.MonkeyP
 
 def test_list_prints_key_value_and_unknown_keys_by_name(files: tuple[Path, Path]) -> None:
     home_env, local_env = files
-    home_env.write_text("GFLOW_CLI_MAX_CREDITS=5\n", encoding="utf-8")
-    local_env.write_text(f"GFLOW_CLI_LLM_API_KY={SECRET}\n", encoding="utf-8")
+    home_env.write_text("SUPRA_CLI_MAX_CREDITS=5\n", encoding="utf-8")
+    local_env.write_text(f"SUPRA_CLI_LLM_API_KY={SECRET}\n", encoding="utf-8")
 
     result = _run("list")
 
     assert result.exit_code == 0, result.output
     lines = result.stdout.splitlines()
-    assert "GFLOW_CLI_MAX_CREDITS=5" in lines
+    assert "SUPRA_CLI_MAX_CREDITS=5" in lines
     assert lines[lines.index("unknown:") - 1] == ""
-    assert any("GFLOW_CLI_LLM_API_KY" in line and str(local_env) in line for line in lines)
+    assert any("SUPRA_CLI_LLM_API_KY" in line and str(local_env) in line for line in lines)
     assert SECRET not in result.output
 
 
 def test_list_show_origin_prefixes_the_absolute_file(files: tuple[Path, Path]) -> None:
-    files[0].write_text("GFLOW_CLI_MAX_CREDITS=5\n", encoding="utf-8")
+    files[0].write_text("SUPRA_CLI_MAX_CREDITS=5\n", encoding="utf-8")
 
     result = _run("list", "--show-origin")
 
-    assert f"{files[0]}\tGFLOW_CLI_MAX_CREDITS=5" in result.stdout.splitlines()
+    assert f"{files[0]}\tSUPRA_CLI_MAX_CREDITS=5" in result.stdout.splitlines()
 
 
 def test_list_all_includes_defaults() -> None:
-    assert "GFLOW_CLI_MAX_CREDITS=" not in _run("list").stdout
-    assert "default\tGFLOW_CLI_LOG_LEVEL=" in _run("list", "--all", "--show-origin").stdout
+    assert "SUPRA_CLI_MAX_CREDITS=" not in _run("list").stdout
+    assert "default\tSUPRA_CLI_LOG_LEVEL=" in _run("list", "--all", "--show-origin").stdout
 
 
 def test_list_json_is_the_service_document(files: tuple[Path, Path]) -> None:
-    files[0].write_text(f"GFLOW_CLI_LLM_API_KEY={SECRET}\n", encoding="utf-8")
+    files[0].write_text(f"SUPRA_CLI_LLM_API_KEY={SECRET}\n", encoding="utf-8")
 
     result = _run("list", "--json", "--show-origin")
 
     doc = json.loads(result.stdout)
     assert doc["schema"] == 1
     assert doc["paths"]["home"] == str(files[0])
-    row = next(r for r in doc["settings"] if r["key"] == "GFLOW_CLI_LLM_API_KEY")
+    row = next(r for r in doc["settings"] if r["key"] == "SUPRA_CLI_LLM_API_KEY")
     assert row["origin"] == "<home>/.env"
     assert SECRET not in result.output
 
 
 def test_get_prints_the_value_alone(files: tuple[Path, Path]) -> None:
     """S44: warnings and notes never reach stdout."""
-    files[1].write_text("GFLOW_CLI_PROJECT_NAME=x\n", encoding="utf-8")  # env-only: has a note
-    files[0].write_text("GFLOW_CLI_MAX_CREDITS=5\n", encoding="utf-8")
+    files[1].write_text("SUPRA_CLI_PROJECT_NAME=x\n", encoding="utf-8")  # env-only: has a note
+    files[0].write_text("SUPRA_CLI_MAX_CREDITS=5\n", encoding="utf-8")
 
-    assert _run("get", "GFLOW_CLI_MAX_CREDITS").stdout == "5\n"
-    noted = _run("get", "GFLOW_CLI_PROJECT_NAME")
+    assert _run("get", "SUPRA_CLI_MAX_CREDITS").stdout == "5\n"
+    noted = _run("get", "SUPRA_CLI_PROJECT_NAME")
     assert noted.stdout == ""
     assert "environment-only" in noted.stderr
 
 
 def test_get_show_origin_and_json(files: tuple[Path, Path]) -> None:
-    files[0].write_text("GFLOW_CLI_MAX_CREDITS=5\n", encoding="utf-8")
+    files[0].write_text("SUPRA_CLI_MAX_CREDITS=5\n", encoding="utf-8")
 
-    assert _run("get", "GFLOW_CLI_MAX_CREDITS", "--show-origin").stdout == f"{files[0]}\t5\n"
-    doc = json.loads(_run("get", "gflow_cli_max_credits", "--json", "--show-origin").stdout)
+    assert _run("get", "SUPRA_CLI_MAX_CREDITS", "--show-origin").stdout == f"{files[0]}\t5\n"
+    doc = json.loads(_run("get", "supra_cli_max_credits", "--json", "--show-origin").stdout)
     assert doc == {
-        "key": "GFLOW_CLI_MAX_CREDITS",
+        "key": "SUPRA_CLI_MAX_CREDITS",
         "state": "set",
         "value": "5",
         "effective": "5",
@@ -490,38 +490,38 @@ def test_get_show_origin_and_json(files: tuple[Path, Path]) -> None:
 
 def test_get_of_an_unset_key_without_default_exits_1_with_nothing_on_stdout() -> None:
     """S43, as #1735 item 4 changed it: exit 1 when no value applies, as `git config --get`."""
-    result = _run("get", "GFLOW_CLI_MAX_CREDITS")
+    result = _run("get", "SUPRA_CLI_MAX_CREDITS")
 
     assert (result.exit_code, result.stdout) == (1, "")
 
 
 def test_get_of_an_unknown_key_suggests_the_closest() -> None:
-    result = _run("get", "GFLOW_CLI_MAX_CREDIT")
+    result = _run("get", "SUPRA_CLI_MAX_CREDIT")
 
     assert result.exit_code == 2
-    assert "GFLOW_CLI_MAX_CREDITS" in result.output
+    assert "SUPRA_CLI_MAX_CREDITS" in result.output
 
 
 def test_set_of_an_unknown_key_is_refused_before_asking_for_a_value(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     prompt = MagicMock(return_value="5")
-    monkeypatch.setattr("gflow_cli.cli_config.click.prompt", prompt)
-    monkeypatch.setattr("gflow_cli.cli_config._stdin_is_a_terminal", lambda: True)
+    monkeypatch.setattr("supra.cli_config.click.prompt", prompt)
+    monkeypatch.setattr("supra.cli_config._stdin_is_a_terminal", lambda: True)
 
-    result = _run("set", "GFLOW_CLI_MAX_CREDIT")
+    result = _run("set", "SUPRA_CLI_MAX_CREDIT")
 
     assert result.exit_code == 2
-    assert "did you mean GFLOW_CLI_MAX_CREDITS?" in result.output
+    assert "did you mean SUPRA_CLI_MAX_CREDITS?" in result.output
     prompt.assert_not_called()
 
 
 def test_a_typo_of_a_secret_key_with_a_value_gets_the_rotate_advice() -> None:
-    secret_typo = _run("set", "GFLOW_CLI_LLM_API_KY", SECRET)
-    plain_typo = _run("set", "GFLOW_CLI_MAX_CREDIT", "5")
+    secret_typo = _run("set", "SUPRA_CLI_LLM_API_KY", SECRET)
+    plain_typo = _run("set", "SUPRA_CLI_MAX_CREDIT", "5")
 
     assert secret_typo.exit_code == 2
-    assert "GFLOW_CLI_LLM_API_KEY" in secret_typo.output
+    assert "SUPRA_CLI_LLM_API_KEY" in secret_typo.output
     assert "rotate" in secret_typo.output
     assert SECRET not in secret_typo.output
     assert plain_typo.exit_code == 2
@@ -529,7 +529,7 @@ def test_a_typo_of_a_secret_key_with_a_value_gets_the_rotate_advice() -> None:
 
 
 def test_get_json_usage_error_is_one_json_document() -> None:
-    result = _run("get", "GFLOW_CLI_MAX_CREDIT", "--json")
+    result = _run("get", "SUPRA_CLI_MAX_CREDIT", "--json")
 
     assert result.exit_code == 2
     assert json.loads(result.stdout)["error"]["exit_code"] == 2
@@ -538,7 +538,7 @@ def test_get_json_usage_error_is_one_json_document() -> None:
 def test_not_utf8_local_file_is_exit_11_and_json_problem_details(
     files: tuple[Path, Path],
 ) -> None:
-    files[1].write_bytes(b"GFLOW_CLI_MAX_CREDITS=\xff\n")
+    files[1].write_bytes(b"SUPRA_CLI_MAX_CREDITS=\xff\n")
 
     text = _run("list")
     assert text.exit_code == 11
@@ -558,9 +558,9 @@ def test_path_prints_the_file_set_writes(files: tuple[Path, Path]) -> None:
 # --- a broken configuration ------------------------------------------------------------------
 
 
-def _gflow(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
+def _supra(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         cwd=cwd,
         env={**os.environ, "PYTHONUTF8": "1"},
         capture_output=True,
@@ -573,10 +573,10 @@ def _gflow(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
 @pytest.mark.parametrize(
     ("line", "named"),
     [
-        ("GFLOW_CLI_MAX_CREDITS=-1", "GFLOW_CLI_MAX_CREDITS"),
-        ("GFLOW_CLI_DAEMON_PORT=x", "GFLOW_CLI_DAEMON_PORT"),
+        ("SUPRA_CLI_MAX_CREDITS=-1", "SUPRA_CLI_MAX_CREDITS"),
+        ("SUPRA_CLI_DAEMON_PORT=x", "SUPRA_CLI_DAEMON_PORT"),
         # pydantic reports the canonical spelling for an alias, too
-        ("GFLOW_DAEMON_PORT=x", "GFLOW_CLI_DAEMON_PORT"),
+        ("SUPRA_DAEMON_PORT=x", "SUPRA_CLI_DAEMON_PORT"),
     ],
 )
 def test_the_start_up_error_names_the_key_once(
@@ -588,7 +588,7 @@ def test_the_start_up_error_names_the_key_once(
 
     assert result.exit_code == 11
     assert f" {named} " in result.output, result.output
-    assert "GFLOW_CLI_GFLOW" not in result.output
+    assert "SUPRA_CLI_SUPRA" not in result.output
 
 
 def test_config_repairs_an_invalid_value_that_stops_every_other_command(
@@ -597,39 +597,39 @@ def test_config_repairs_an_invalid_value_that_stops_every_other_command(
     """S42: one run through this checkout's interpreter proves the real entry point lets
     config start; the rest runs in-process, as the BDD repair scenario does."""
     local_env = files[1]
-    local_env.write_text("GFLOW_CLI_MAX_CREDITS=-1\n", encoding="utf-8")
+    local_env.write_text("SUPRA_CLI_MAX_CREDITS=-1\n", encoding="utf-8")
 
     assert CliRunner().invoke(main, ["docs"]).exit_code == 11  # the control: the value is invalid
-    listed = _gflow("config", "list", "--show-origin", cwd=local_env.parent)
+    listed = _supra("config", "list", "--show-origin", cwd=local_env.parent)
     assert listed.returncode == 0, listed.stderr
-    assert f"{local_env}\tGFLOW_CLI_MAX_CREDITS=-1" in listed.stdout
-    got = _run("get", "GFLOW_CLI_MAX_CREDITS")  # #1735: an invalid value applies nowhere
+    assert f"{local_env}\tSUPRA_CLI_MAX_CREDITS=-1" in listed.stdout
+    got = _run("get", "SUPRA_CLI_MAX_CREDITS")  # #1735: an invalid value applies nowhere
     assert (got.exit_code, got.stdout) == (1, "")
     assert got.stderr.startswith("note: '-1' is invalid, so other commands stop with exit 11: ")
-    unset = _run("unset", "GFLOW_CLI_MAX_CREDITS", "--local")
+    unset = _run("unset", "SUPRA_CLI_MAX_CREDITS", "--local")
     assert unset.exit_code == 0, unset.output
     assert CliRunner().invoke(main, ["docs"]).exit_code == 0
 
 
 def test_unset_removes_an_unknown_key_that_list_reports(files: tuple[Path, Path]) -> None:
     """#1735 item 4."""
-    files[1].write_text("GFLOW_CLI_OLD_THING=1\nOTHER=2\n", encoding="utf-8")
+    files[1].write_text("SUPRA_CLI_OLD_THING=1\nOTHER=2\n", encoding="utf-8")
 
-    result = _run("unset", "GFLOW_CLI_OLD_THING", "--local")
+    result = _run("unset", "SUPRA_CLI_OLD_THING", "--local")
 
     assert (result.exit_code, result.stdout) == (
         0,
-        f"removed GFLOW_CLI_OLD_THING from {files[1]}\n",
+        f"removed SUPRA_CLI_OLD_THING from {files[1]}\n",
     )
     assert files[1].read_text(encoding="utf-8") == "OTHER=2\n"
 
 
 def test_get_of_a_refused_value_applies_nothing_and_says_why(files: tuple[Path, Path]) -> None:
     """Review finding: a value its field refuses stops every other command; nothing applies."""
-    files[0].write_text("GFLOW_CLI_BROWSER_VISIBILITY=bogus\n", encoding="utf-8")
+    files[0].write_text("SUPRA_CLI_BROWSER_VISIBILITY=bogus\n", encoding="utf-8")
 
-    text = _run("get", "GFLOW_CLI_BROWSER_VISIBILITY")
-    doc = json.loads(_run("get", "GFLOW_CLI_BROWSER_VISIBILITY", "--json").stdout)
+    text = _run("get", "SUPRA_CLI_BROWSER_VISIBILITY")
+    doc = json.loads(_run("get", "SUPRA_CLI_BROWSER_VISIBILITY", "--json").stdout)
 
     assert (text.exit_code, text.stdout) == (1, "")
     assert text.stderr.startswith("note: 'bogus' is invalid, so other commands stop with exit 11: ")
@@ -645,11 +645,11 @@ def test_get_of_a_refused_value_applies_nothing_and_says_why(files: tuple[Path, 
     ],
 )
 def test_url_credentials_never_show_in_get_or_list(files: tuple[Path, Path], url: str) -> None:
-    files[0].write_text(f"GFLOW_CLI_LLM_BASE_URL={url}\n", encoding="utf-8")
+    files[0].write_text(f"SUPRA_CLI_LLM_BASE_URL={url}\n", encoding="utf-8")
 
     outputs = [
-        _run("get", "GFLOW_CLI_LLM_BASE_URL"),
-        _run("get", "GFLOW_CLI_LLM_BASE_URL", "--json"),
+        _run("get", "SUPRA_CLI_LLM_BASE_URL"),
+        _run("get", "SUPRA_CLI_LLM_BASE_URL", "--json"),
         _run("list"),
         _run("list", "--json", "--show-origin"),
     ]
@@ -663,12 +663,12 @@ def test_unset_of_an_unknown_key_in_the_other_file_names_the_flag(
     files: tuple[Path, Path],
 ) -> None:
     """Review finding: the key is in ./.env and --local was left out."""
-    files[1].write_text("GFLOW_CLI_OLD_THING=1\n", encoding="utf-8")
+    files[1].write_text("SUPRA_CLI_OLD_THING=1\n", encoding="utf-8")
 
-    result = _run("unset", "GFLOW_CLI_OLD_THING")
+    result = _run("unset", "SUPRA_CLI_OLD_THING")
 
     assert result.exit_code == 2
-    assert "GFLOW_CLI_OLD_THING is in ./.env" in result.stderr
+    assert "SUPRA_CLI_OLD_THING is in ./.env" in result.stderr
     assert "add --local" in result.stderr
     assert "did you mean" not in result.stderr
 
@@ -678,9 +678,9 @@ def test_unset_of_an_unknown_key_when_the_working_directory_is_the_home(
 ) -> None:
     """Review finding: one file, read once by the store, still holds the key."""
     monkeypatch.chdir(files[0].parent)
-    files[0].write_text("GFLOW_CLI_OLD_THING=1\nOTHER=2\n", encoding="utf-8")
+    files[0].write_text("SUPRA_CLI_OLD_THING=1\nOTHER=2\n", encoding="utf-8")
 
-    result = _run("unset", "GFLOW_CLI_OLD_THING")
+    result = _run("unset", "SUPRA_CLI_OLD_THING")
 
     assert result.exit_code == 0, result.stderr
     assert files[0].read_text(encoding="utf-8") == "OTHER=2\n"
@@ -690,20 +690,20 @@ def test_unset_of_an_unknown_key_warns_when_the_other_file_still_holds_it(
     files: tuple[Path, Path],
 ) -> None:
     for env_file in files:
-        env_file.write_text("GFLOW_CLI_FOOBAR=1\n", encoding="utf-8")
+        env_file.write_text("SUPRA_CLI_FOOBAR=1\n", encoding="utf-8")
 
-    result = _run("unset", "GFLOW_CLI_FOOBAR")
+    result = _run("unset", "SUPRA_CLI_FOOBAR")
 
     assert result.exit_code == 0, result.output
-    assert f"warning: GFLOW_CLI_FOOBAR is still in {files[1]}" in result.stderr
+    assert f"warning: SUPRA_CLI_FOOBAR is still in {files[1]}" in result.stderr
 
 
 def test_prompt_tool_timeout_keys_can_be_set_and_are_validated(files: tuple[Path, Path]) -> None:
-    ok = _run("set", "GFLOW_CLI_LLM_TIMEOUT", "45")
+    ok = _run("set", "SUPRA_CLI_LLM_TIMEOUT", "45")
     assert ok.exit_code == 0, ok.output
-    assert "GFLOW_CLI_LLM_TIMEOUT=45" in files[0].read_text(encoding="utf-8")
+    assert "SUPRA_CLI_LLM_TIMEOUT=45" in files[0].read_text(encoding="utf-8")
 
-    bad = _run("set", "GFLOW_CLI_LLM_MAX_TOTAL_SECONDS", "0")
+    bad = _run("set", "SUPRA_CLI_LLM_MAX_TOTAL_SECONDS", "0")
     assert bad.exit_code != 0
 
 
@@ -713,14 +713,14 @@ def test_prompt_tool_timeout_keys_can_be_set_and_are_validated(files: tuple[Path
 def test_get_home_ignores_line_in_home_env_and_notes_no_effect(
     files: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli import paths
+    from supra import paths
 
     default = files[0].parent
-    files[0].write_text(f"GFLOW_CLI_HOME={tmp_path / 'moved'}\n", encoding="utf-8")
-    monkeypatch.delenv("GFLOW_CLI_HOME")
+    files[0].write_text(f"SUPRA_CLI_HOME={tmp_path / 'moved'}\n", encoding="utf-8")
+    monkeypatch.delenv("SUPRA_CLI_HOME")
     monkeypatch.setattr(paths, "default_home", lambda: default)
 
-    result = _run("get", "GFLOW_CLI_HOME")
+    result = _run("get", "SUPRA_CLI_HOME")
 
     assert result.exit_code == 0, result.output
     assert result.stdout == f"{default}\n"
@@ -730,39 +730,39 @@ def test_get_home_ignores_line_in_home_env_and_notes_no_effect(
 def test_get_db_path_ignores_home_line_in_home_env(
     files: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli import paths
+    from supra import paths
 
     default = files[0].parent
-    files[0].write_text(f"GFLOW_CLI_HOME={tmp_path / 'moved'}\n", encoding="utf-8")
-    monkeypatch.delenv("GFLOW_CLI_HOME")
+    files[0].write_text(f"SUPRA_CLI_HOME={tmp_path / 'moved'}\n", encoding="utf-8")
+    monkeypatch.delenv("SUPRA_CLI_HOME")
     monkeypatch.setattr(paths, "default_home", lambda: default)
 
-    result = _run("get", "GFLOW_CLI_DB_PATH")
+    result = _run("get", "SUPRA_CLI_DB_PATH")
 
     assert result.exit_code == 0, result.output
-    assert result.stdout == f"{default / 'gflow.db'}\n"
+    assert result.stdout == f"{default / 'supra.db'}\n"
 
 
 def test_get_empty_db_path_prints_default_database_not_cwd(files: tuple[Path, Path]) -> None:
-    files[1].write_text("GFLOW_CLI_DB_PATH=\n", encoding="utf-8")
+    files[1].write_text("SUPRA_CLI_DB_PATH=\n", encoding="utf-8")
 
-    result = _run("get", "GFLOW_CLI_DB_PATH")
+    result = _run("get", "SUPRA_CLI_DB_PATH")
 
     assert result.exit_code == 0, result.output
-    assert result.stdout == f"{files[0].parent / 'gflow.db'}\n"
+    assert result.stdout == f"{files[0].parent / 'supra.db'}\n"
     assert "empty; the default applies" in result.stderr
 
 
 def test_get_empty_output_dir_prints_default_output_dir_not_cwd(
     files: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli import paths
+    from supra import paths
 
     default_out = tmp_path / "default-output"
     monkeypatch.setattr(paths, "default_output_dir", lambda: default_out)
-    files[1].write_text("GFLOW_CLI_OUTPUT_DIR=\n", encoding="utf-8")
+    files[1].write_text("SUPRA_CLI_OUTPUT_DIR=\n", encoding="utf-8")
 
-    result = _run("get", "GFLOW_CLI_OUTPUT_DIR")
+    result = _run("get", "SUPRA_CLI_OUTPUT_DIR")
 
     assert result.exit_code == 0, result.output
     assert result.stdout == f"{default_out}\n"
@@ -770,9 +770,9 @@ def test_get_empty_output_dir_prints_default_output_dir_not_cwd(
 
 
 def test_get_empty_har_path_exits_1_with_no_value_not_cwd(files: tuple[Path, Path]) -> None:
-    files[1].write_text("GFLOW_CLI_HAR_PATH=\n", encoding="utf-8")
+    files[1].write_text("SUPRA_CLI_HAR_PATH=\n", encoding="utf-8")
 
-    result = _run("get", "GFLOW_CLI_HAR_PATH")
+    result = _run("get", "SUPRA_CLI_HAR_PATH")
 
     assert (result.exit_code, result.stdout) == (1, "")
     assert "empty; no value applies" in result.stderr
@@ -781,14 +781,14 @@ def test_get_empty_har_path_exits_1_with_no_value_not_cwd(files: tuple[Path, Pat
 def test_list_without_all_shows_the_ineffective_home_line(
     files: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli import paths
+    from supra import paths
 
-    files[0].write_text(f"GFLOW_CLI_HOME={tmp_path / 'moved'}\n", encoding="utf-8")
-    monkeypatch.delenv("GFLOW_CLI_HOME")
+    files[0].write_text(f"SUPRA_CLI_HOME={tmp_path / 'moved'}\n", encoding="utf-8")
+    monkeypatch.delenv("SUPRA_CLI_HOME")
     monkeypatch.setattr(paths, "default_home", lambda: files[0].parent)
 
     result = _run("list")
 
     assert result.exit_code == 0, result.output
-    assert f"GFLOW_CLI_HOME={files[0].parent}\n" in result.stdout
-    assert "GFLOW_CLI_HOME: no effect from <home>/.env" in result.stderr
+    assert f"SUPRA_CLI_HOME={files[0].parent}\n" in result.stdout
+    assert "SUPRA_CLI_HOME: no effect from <home>/.env" in result.stderr

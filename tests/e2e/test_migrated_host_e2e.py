@@ -1,11 +1,11 @@
 """E2E: Flow's migrated ``flow.google.com`` host through the real transport.
 
 Google is moving accounts from labs.google onto flow.google.com (#639). Under the
-default ``GFLOW_CLI_FLOW_HOST=auto`` the new host is where every ``video t2v`` with
+default ``SUPRA_CLI_FLOW_HOST=auto`` the new host is where every ``video t2v`` with
 an existing project runs — on moved and unmoved accounts alike — so these tests
 hold for any logged-in profile. They need a project id on that host::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
         uv run pytest -m e2e tests/e2e/test_migrated_host_e2e.py -v
 
 Cost: the ``e2e_video`` test bills ONE 8 s clip (12 credits at the measured cohort
@@ -22,23 +22,23 @@ from typing import Any
 import pytest
 import structlog
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import Aspect as ImageAspect
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.image import Model as ImageModel
-from gflow_cli.api.transports import migrated_composer
-from gflow_cli.api.transports._common import flow_host_kind
-from gflow_cli.api.transports._mc_common import SUBMIT_RPCS, batch_rpcids, url_rpcids
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel, VideoResult
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import FlowHostMigratedError, UiSelectorDriftError
-from gflow_cli.mcp import tools as mcp_tools
+from supra.api.client import FlowApiClient
+from supra.api.image import Aspect as ImageAspect
+from supra.api.image import GenerateImageRequest
+from supra.api.image import Model as ImageModel
+from supra.api.transports import migrated_composer
+from supra.api.transports._common import flow_host_kind
+from supra.api.transports._mc_common import SUBMIT_RPCS, batch_rpcids, url_rpcids
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel, VideoResult
+from supra.config import reset_settings
+from supra.errors import FlowHostMigratedError, UiSelectorDriftError
+from supra.mcp import tools as mcp_tools
 
 pytestmark = pytest.mark.e2e
 
-_PROJECT_ENV = "GFLOW_CLI_E2E_PROJECT"
+_PROJECT_ENV = "SUPRA_CLI_E2E_PROJECT"
 _PROMPT = "a teal origami crane on a wooden table, slow push in"
 _POLL_TIMEOUT_S = 600.0
 
@@ -52,9 +52,9 @@ def _project_id() -> str:
 
 def _set_flow_host(monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
     if value is None:
-        monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     else:
-        monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", value)
+        monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", value)
     reset_settings()
 
 
@@ -332,14 +332,14 @@ async def test_e2e_agent_mode_is_left_before_the_readiness_gate(
         try:
             # --- control: the recovery cannot fire -> the gate must still fail -----
             # `monkeypatch.context()`, never `undo()`: this is the function-scoped
-            # instance the autouse `_isolate_settings` and the e2e `GFLOW_CLI_HOME`
+            # instance the autouse `_isolate_settings` and the e2e `SUPRA_CLI_HOME`
             # were set through, and `undo()` pops the WHOLE stack — every line after it
             # would resolve against the developer's own catalog and profile store
             # (#86's pollution mode, reintroduced mid-test).
             with monkeypatch.context() as m:
-                from gflow_cli.api.transports import _mc_agent_mode
+                from supra.api.transports import _mc_agent_mode
 
-                m.setattr(_mc_agent_mode, "AGENT_MODE_CHIP", "button.gflow-no-such-chip")
+                m.setattr(_mc_agent_mode, "AGENT_MODE_CHIP", "button.supra-no-such-chip")
                 # Pinned to the message, not just the class: without this the control
                 # passes on ANY drift, including one raised by the recovery firing
                 # wrongly, and stops discriminating the moment it matters.
@@ -351,7 +351,7 @@ async def test_e2e_agent_mode_is_left_before_the_readiness_gate(
             assert await page.locator(migrated_composer.READY_ANCHOR).first.is_visible()
         finally:
             # Agent mode is remembered per ACCOUNT, server-side, so a test that turns it
-            # on restores it — including when it failed. gflow 0.71.0 and earlier have no
+            # on restores it — including when it failed. supra 0.71.0 and earlier have no
             # recovery at all, so a chip left pressed here breaks every run a user makes
             # on that build until someone clicks it back in a browser.
             # Best-effort by construction: if the body failed BECAUSE something is
@@ -375,7 +375,7 @@ async def test_e2e_agent_mode_is_left_before_the_readiness_gate(
 async def test_e2e_kill_switch_keeps_exit_36_on_a_moved_account(
     e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """$0: with GFLOW_CLI_FLOW_HOST=labs.google a MOVED account must still get the
+    """$0: with SUPRA_CLI_FLOW_HOST=labs.google a MOVED account must still get the
     distinct exit-36 error (never a selector-drift 23), before any submit.
     Skips on an unmoved account — there is nothing to switch off there."""
     project = _project_id()
@@ -390,7 +390,7 @@ async def test_e2e_kill_switch_keeps_exit_36_on_a_moved_account(
         req = GenerateVideoRequest(prompt=_PROMPT, mode=Mode.T2V, aspect=Aspect.LANDSCAPE)
         with pytest.raises(FlowHostMigratedError) as exc_info:
             await transport.generate_video(request=req, project_id=project, download=False)
-        assert "GFLOW_CLI_FLOW_HOST" in exc_info.value.remediation_hint
+        assert "SUPRA_CLI_FLOW_HOST" in exc_info.value.remediation_hint
     finally:
         await transport.teardown()
 
@@ -407,10 +407,10 @@ async def test_e2e_t2v_runs_on_flow_google_com_by_default(
     the new host on ANY account: the migrated composer must dispatch, observe the
     submit/status/result replies, and land a real mp4 — the five-layer ledger."""
     project = _project_id()
-    _set_flow_host(monkeypatch, os.environ.get("GFLOW_CLI_E2E_FLOW_HOST") or None)
+    _set_flow_host(monkeypatch, os.environ.get("SUPRA_CLI_E2E_FLOW_HOST") or None)
     # No duration unless asked, as in the i2v e2e: cohorts with no duration row for the
     # default model (#650, the #948 reporters) refuse a forced 8 s with a $0 exit 11.
-    duration_env = os.environ.get("GFLOW_CLI_E2E_VIDEO_DURATION", "").strip()
+    duration_env = os.environ.get("SUPRA_CLI_E2E_VIDEO_DURATION", "").strip()
     req = GenerateVideoRequest(
         prompt=_PROMPT,
         mode=Mode.T2V,
@@ -459,7 +459,7 @@ async def test_e2e_t2v_settles_from_the_listing_when_every_status_body_is_evicte
     from playwright.async_api._generated import Response
 
     project = _project_id()
-    _set_flow_host(monkeypatch, os.environ.get("GFLOW_CLI_E2E_FLOW_HOST") or None)
+    _set_flow_host(monkeypatch, os.environ.get("SUPRA_CLI_E2E_FLOW_HOST") or None)
     real_text = Response.text
     evicted: list[str] = []
 
@@ -521,7 +521,7 @@ async def test_e2e_r2v_binds_local_references_on_the_migrated_host(
     """
     refs = tuple(_write_reference(tmp_path / name) for name in ("ref_one.png", "ref_two.png"))
     project = _project_id()
-    _set_flow_host(monkeypatch, os.environ.get("GFLOW_CLI_E2E_FLOW_HOST") or None)
+    _set_flow_host(monkeypatch, os.environ.get("SUPRA_CLI_E2E_FLOW_HOST") or None)
     req = GenerateVideoRequest(
         prompt=_PROMPT,
         mode=Mode.R2V,
@@ -574,7 +574,7 @@ async def test_e2e_t2i_runs_on_a_moved_account(
     the run reported (``image.route``) and not the other one.
 
     Text-to-image at measured settings posts ``ogiZ0b`` directly (``direct.image_post``);
-    under ``GFLOW_CLI_TRANSPORT=ui_automation``, or when the run falls back to the UI (a
+    under ``SUPRA_CLI_TRANSPORT=ui_automation``, or when the run falls back to the UI (a
     proxy, the agentic UI mode, a failed session read), the page-owned composer applies
     the settings (``migrated.image_settings_applied``).
     """
@@ -680,13 +680,13 @@ async def test_e2e_mcp_unported_image_form_is_refused_by_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """#891 MCP twin, $0: the queued tool reaches the same refusal as the CLI."""
-    del e2e_profile_dir  # fixture selects the real authenticated gflow home
+    del e2e_profile_dir  # fixture selects the real authenticated supra home
     project = _project_id()
     _set_flow_host(monkeypatch, None)
     mints = _spy_on_client_mint(monkeypatch)
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
 
-    result = await mcp_tools.gflow_generate_image(
+    result = await mcp_tools.supra_generate_image(
         prompt="a red cube",
         model="imagen4",
         profile=profile,
@@ -708,13 +708,13 @@ async def test_e2e_mcp_i2i_runs_on_the_migrated_host(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The MCP twin carries a local reference through queue decode and ``ogiZ0b``."""
-    del e2e_profile_dir  # fixture selects the real authenticated gflow home
+    del e2e_profile_dir  # fixture selects the real authenticated supra home
     project = _project_id()
     _set_flow_host(monkeypatch, None)
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     reference = _write_reference(tmp_path / "migrated-mcp-i2i.png")
 
-    result = await mcp_tools.gflow_generate_image(
+    result = await mcp_tools.supra_generate_image(
         prompt="turn the gradient reference into a folded-paper landscape",
         model="nano-pro",
         aspect="16:9",
@@ -740,9 +740,9 @@ async def test_e2e_mcp_t2i_reports_the_seed_flow_used(
     del e2e_profile_dir
     project = _project_id()
     _set_flow_host(monkeypatch, None)
-    result = await mcp_tools.gflow_generate_image(
+    result = await mcp_tools.supra_generate_image(
         prompt="a single smooth grey pebble on white sand",
-        profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+        profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
         project=project,
         wait=True,
     )
@@ -803,11 +803,11 @@ async def test_e2e_mcp_t2i_accepts_the_nano2_lite_alias(
     del e2e_profile_dir
     project = _project_id()
     _set_flow_host(monkeypatch, None)
-    result = await mcp_tools.gflow_generate_image(
+    result = await mcp_tools.supra_generate_image(
         prompt="a teal origami crane on a wooden table",
         model="nano2-lite",
         aspect="16:9",
-        profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+        profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
         project=project,
         wait=True,
     )
@@ -831,11 +831,11 @@ async def test_e2e_mcp_t2i_accepts_the_nano2_1_alias(
     del e2e_profile_dir
     project = _project_id()
     _set_flow_host(monkeypatch, None)
-    result = await mcp_tools.gflow_generate_image(
+    result = await mcp_tools.supra_generate_image(
         prompt="a teal origami crane on a wooden table",
         model="nano2.1",
         aspect="16:9",
-        profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+        profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
         project=project,
         wait=True,
     )
@@ -865,7 +865,7 @@ async def test_e2e_t2v_selects_a_resolution_on_omni(
     """Bills one clip. #787: `--resolution 720p` on Omni 1.2 (omni_flash before #1375)
     turns the radio aria-checked before submit and the clip still lands."""
     project = _project_id()
-    _set_flow_host(monkeypatch, os.environ.get("GFLOW_CLI_E2E_FLOW_HOST") or None)
+    _set_flow_host(monkeypatch, os.environ.get("SUPRA_CLI_E2E_FLOW_HOST") or None)
     req = GenerateVideoRequest(
         prompt=_PROMPT,
         mode=Mode.T2V,
@@ -900,14 +900,14 @@ async def test_e2e_mcp_t2v_carries_resolution_through_the_queue(
     """Bills one clip. The MCP twin: `resolution` survives payload -> codec -> composer."""
     del e2e_profile_dir
     project = _project_id()
-    _set_flow_host(monkeypatch, os.environ.get("GFLOW_CLI_E2E_FLOW_HOST") or None)
-    result = await mcp_tools.gflow_generate_video(
+    _set_flow_host(monkeypatch, os.environ.get("SUPRA_CLI_E2E_FLOW_HOST") or None)
+    result = await mcp_tools.supra_generate_video(
         prompt=_PROMPT,
         mode="t2v",
         aspect="16:9",
         model="omni_1_2_flash",
         resolution="360p",
-        profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+        profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
         project=project,
         wait=True,
     )

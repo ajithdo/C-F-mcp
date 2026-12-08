@@ -328,7 +328,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         description="Flow image upscale (1K/2K/4K) download-menu wire capture — 0 credits."
     )
-    p.add_argument("--profile", default=os.environ.get("GFLOW_CLI_PROFILE", "ffroliva"))
+    p.add_argument("--profile", default=os.environ.get("SUPRA_CLI_PROFILE", "ffroliva"))
     p.add_argument("--project", default=None, help="Project UUID (with --media).")
     p.add_argument("--media", default=None, help="Generated-image media UUID (with --project).")
     p.add_argument(

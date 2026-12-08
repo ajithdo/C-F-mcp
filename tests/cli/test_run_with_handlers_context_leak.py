@@ -4,7 +4,7 @@
 consumers (the incident manifest's `command`, log correlation) can read it. Nothing
 unbound it. Only `cli.main()` clears contextvars, and only long-lived processes run more
 than one command through this boundary without passing through `main()` again — the MCP
-server, `gflow serve`, the worker, and a pytest session.
+server, `supra serve`, the worker, and a pytest session.
 
 The result is a stale label on someone else's logs. In the 2026-09-07 e2e sweep, six
 `FlowHostMigratedError` captures were emitted with `cli_command="project rename"` while
@@ -15,7 +15,7 @@ field — a *wrong* one sends a reader to the wrong command when they are trying
 out which call failed.
 
 The module's own comment beneath the bind already names this exact hazard, for a
-different variable: *"Long-lived processes (MCP server, `gflow serve`, the worker, a test
+different variable: *"Long-lived processes (MCP server, `supra serve`, the worker, a test
 session) run many commands. Without this, a finished `video extend` leaves its resume id
 behind."* The reasoning was applied to the interrupt context and not to `cli_command`.
 """
@@ -25,7 +25,7 @@ from __future__ import annotations
 import pytest
 import structlog
 
-from gflow_cli._cli_helpers import run_with_handlers
+from supra._cli_helpers import run_with_handlers
 
 
 @pytest.fixture(autouse=True)
@@ -43,14 +43,14 @@ def test_a_successful_command_unbinds_its_own_name() -> None:
 
     assert "cli_command" not in structlog.contextvars.get_contextvars(), (
         "cli_command stayed bound after the command finished; the next command run in "
-        "this process (MCP server, gflow serve, the worker, a test session) will emit "
+        "this process (MCP server, supra serve, the worker, a test session) will emit "
         "logs labelled with this one's name"
     )
 
 
 def test_a_failing_command_also_unbinds_its_own_name() -> None:
     """The leak matters MORE on the failure path: that is when someone reads the logs."""
-    from gflow_cli.errors import ConfigurationError
+    from supra.errors import ConfigurationError
 
     async def _boom() -> None:
         raise ConfigurationError(detail="nope")

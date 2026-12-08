@@ -1,4 +1,4 @@
-"""Live E2E for `gflow image i2i --ref <UUID>` reference binding (#393).
+"""Live E2E for `supra image i2i --ref <UUID>` reference binding (#393).
 
 The #393 field report was that a UUID `--ref` silently generated WITHOUT the
 reference. Live investigation on 2026-07-27 against real Flow established the
@@ -18,7 +18,7 @@ Scenario 1 costs no credits (it aborts before submission). Scenario 2 costs
 
 Opt in with::
 
-    GFLOW_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e_image -v \\
+    SUPRA_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e_image -v \\
         tests/e2e/test_image_uuid_ref_e2e.py
 """
 
@@ -67,21 +67,21 @@ def _served(events: list[str]) -> dict[str, str]:
     return _HOST_EVENTS["migrated" if any(e.startswith("migrated.") for e in events) else "labs"]
 
 
-def _run_gflow(args: list[str], env: RedactedEnv) -> subprocess.CompletedProcess[str]:
-    """Run `gflow <args>` with JSON structlog on stderr so events are assertable.
+def _run_supra(args: list[str], env: RedactedEnv) -> subprocess.CompletedProcess[str]:
+    """Run `supra <args>` with JSON structlog on stderr so events are assertable.
 
-    ``e2e_env`` already restores the REAL platformdirs home where `gflow auth login`
-    planted the live session; ``e2e_env``'s isolated ``GFLOW_CLI_DB_PATH`` is kept:
+    ``e2e_env`` already restores the REAL platformdirs home where `supra auth login`
+    planted the live session; ``e2e_env``'s isolated ``SUPRA_CLI_DB_PATH`` is kept:
     the catalog these tests read is the one they populate themselves.
     """
     return subprocess.run(
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         check=False,
         # INFO: the events asserted below are info-level, and a command logs WARNING and
         # above by default since #1041.
-        env=env | {"GFLOW_CLI_LOG_FORMAT": "json", "GFLOW_CLI_LOG_LEVEL": "INFO"},
+        env=env | {"SUPRA_CLI_LOG_FORMAT": "json", "SUPRA_CLI_LOG_LEVEL": "INFO"},
     )
 
 
@@ -122,10 +122,10 @@ def test_e2e_unresolvable_uuid_ref_fails_loud(e2e_env: RedactedEnv, tmp_path: Pa
     the run aborts at reference-attach time, before any generation is
     submitted.
     """
-    # `e2e_env` already created this and pointed GFLOW_CLI_OUTPUT_DIR at it.
+    # `e2e_env` already created this and pointed SUPRA_CLI_OUTPUT_DIR at it.
     out = tmp_path / "out"
 
-    proc = _run_gflow(
+    proc = _run_supra(
         [
             "image",
             "i2i",
@@ -179,10 +179,10 @@ def test_e2e_same_project_uuid_ref_selected_in_picker(e2e_env: RedactedEnv, tmp_
     regressed. Runs 2 image generations (zero credits): one seed image, one referencing
     generation.
     """
-    # `e2e_env` already created this and pointed GFLOW_CLI_OUTPUT_DIR at it.
+    # `e2e_env` already created this and pointed SUPRA_CLI_OUTPUT_DIR at it.
     out = tmp_path / "out"
 
-    seed = _run_gflow(
+    seed = _run_supra(
         [
             "image",
             "t2i",
@@ -205,7 +205,7 @@ def test_e2e_same_project_uuid_ref_selected_in_picker(e2e_env: RedactedEnv, tmp_
 
     # SAME project: the seed's tile is reachable in this picker's library view,
     # so the display-name search must find it and no upload may happen.
-    ref_run = _run_gflow(
+    ref_run = _run_supra(
         [
             "image",
             "i2i",
@@ -255,10 +255,10 @@ def test_e2e_cross_project_uuid_ref_falls_back_to_upload(
 
     Runs 2 image generations (zero credits): one seed image, one referencing generation.
     """
-    # `e2e_env` already created this and pointed GFLOW_CLI_OUTPUT_DIR at it.
+    # `e2e_env` already created this and pointed SUPRA_CLI_OUTPUT_DIR at it.
     out = tmp_path / "out"
 
-    seed = _run_gflow(
+    seed = _run_supra(
         [
             "image",
             "t2i",
@@ -280,7 +280,7 @@ def test_e2e_cross_project_uuid_ref_falls_back_to_upload(
 
     # No --project: i2i creates a FRESH scratch project, so the seed asset lives
     # in a different project and is absent from this picker's library view.
-    ref_run = _run_gflow(
+    ref_run = _run_supra(
         [
             "image",
             "i2i",

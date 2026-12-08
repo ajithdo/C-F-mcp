@@ -7,14 +7,14 @@ from datetime import date
 import pytest
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.model_catalog import RETIRES_ON
-from gflow_cli.api.transports._mc_common import VIDEO_MODEL_MENU_MATCHERS, VISIBLE_OVERLAY
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.video import VideoModel
-from gflow_cli.flow_selectors import registry
-from gflow_cli.flow_selectors.grading import Grade, Outcome, grade_menu
-from gflow_cli.flow_selectors.model import Selector
 from scripts.probe import run_probe
+from supra.api.model_catalog import RETIRES_ON
+from supra.api.transports._mc_common import VIDEO_MODEL_MENU_MATCHERS, VISIBLE_OVERLAY
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.video import VideoModel
+from supra.flow_selectors import registry
+from supra.flow_selectors.grading import Grade, Outcome, grade_menu
+from supra.flow_selectors.model import Selector
 
 # Before any model in RETIRES_ON leaves: only the tier/load-dependent entries are optional.
 BEFORE_RETIREMENTS = date(2026, 11, 30)
@@ -404,7 +404,7 @@ async def test_check_keeps_good_read_when_only_final_pane_close_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """#1643(2): a strict pane-close failure reports `.close` without discarding `offered`."""
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     async def failing_close(self: MigratedComposer, page: _Page, *, strict: bool = True) -> None:
         page.calls.append(f"close:strict={strict}")

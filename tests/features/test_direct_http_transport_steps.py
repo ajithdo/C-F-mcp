@@ -11,10 +11,10 @@ import httpx
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.transports import make_transport
-from gflow_cli.api.transports.direct_http import DirectHttpTransport
+from supra.api import flow_wire
+from supra.api.image import GenerateImageRequest
+from supra.api.transports import make_transport
+from supra.api.transports.direct_http import DirectHttpTransport
 from tests.api.transports.test_migrated_images import image_payload
 
 if TYPE_CHECKING:
@@ -49,15 +49,15 @@ def step_profile_served_flow(
     bdd_ctx: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.api.recaptcha.TokenMinter.mint",
+        "supra.api.recaptcha.TokenMinter.mint",
         AsyncMock(return_value="mock_recaptcha_token"),
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.frame_builder.build_ogiz0b_body",
+        "supra.api.transports.frame_builder.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.build_ogiz0b_body",
+        "supra.api.transports.direct_http._images.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
 

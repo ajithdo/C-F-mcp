@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any
 
 OUT_DIR = Path(__file__).parent / "_spike_out"
-_BODY = b"gflow-spike-ok"
+_BODY = b"supra-spike-ok"
 _OK = (
     b"HTTP/1.1 200 OK\r\n"
     b"Content-Type: application/octet-stream\r\n"

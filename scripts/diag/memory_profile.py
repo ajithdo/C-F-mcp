@@ -1,7 +1,7 @@
 """Diagnostic — Chrome process-tree RSS at key milestones (issue #155).
 
 Measures how much memory the Chrome/Chromium process tree consumes at four
-points during a real browser launch against a gflow-cli profile:
+points during a real browser launch against a supra profile:
 
   baseline        — before Playwright starts (current Python process only)
   post_launch     — immediately after launch_persistent_context returns
@@ -14,7 +14,7 @@ Chrome adds at each stage.
 
 Run: `uv run python scripts/diag/memory_profile.py --profile NAME [--output-json PATH]`
 
-Prerequisite: gflow auth login (plus psutil — install with: uv add --dev psutil)
+Prerequisite: supra auth login (plus psutil — install with: uv add --dev psutil)
 """
 
 from __future__ import annotations
@@ -33,15 +33,15 @@ except ImportError:
     sys.exit(2)
 
 try:
-    from gflow_cli.api.transports.ui_automation import FLOW_URL
+    from supra.api.transports.ui_automation import FLOW_URL
 except ImportError:
     FLOW_URL = "https://labs.google/fx/tools/flow?hl=en"
 
 from playwright.async_api import async_playwright
 
-from gflow_cli.auth import profile_dir
-from gflow_cli.browser_manager import channel_for_profile
-from gflow_cli.config import get_settings
+from supra.auth import profile_dir
+from supra.browser_manager import channel_for_profile
+from supra.config import get_settings
 
 CHROME_ARGS = [
     "--disable-blink-features=AutomationControlled",
@@ -97,7 +97,7 @@ def _print_table_row(name: str, own_mb: float, tree_mb: float, delta: float | No
 
 async def run(profile_name: str, output_json: Path | None) -> None:
     """Main diagnostic loop."""
-    # Resolve profile directory using GFLOW_CLI_HOME
+    # Resolve profile directory using SUPRA_CLI_HOME
     settings = get_settings()
     _ = settings.home  # ensure settings loaded; profile_dir() uses get_settings() internally
     pdir = profile_dir(profile_name)
@@ -218,7 +218,7 @@ def main() -> None:
     parser.add_argument(
         "--profile",
         required=True,
-        help="Name of the gflow-cli profile (directory under GFLOW_CLI_HOME)",
+        help="Name of the supra profile (directory under SUPRA_CLI_HOME)",
     )
     parser.add_argument(
         "--output-json",

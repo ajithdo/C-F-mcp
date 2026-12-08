@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.video import (
+from supra.api.video import (
     MAX_REFERENCE_IMAGES,
     Aspect,
     GenerateVideoRequest,
@@ -54,7 +54,7 @@ class TestVideoModelEnum:
         assert not hasattr(VideoModel.OMNI_FLASH, "supports_i2v_end_frame")
 
     def test_i2v_default_model_is_veo_lite(self) -> None:
-        from gflow_cli.api.video import I2V_DEFAULT_MODEL
+        from supra.api.video import I2V_DEFAULT_MODEL
 
         assert I2V_DEFAULT_MODEL is VideoModel.VEO_3_1_LITE
 
@@ -505,7 +505,7 @@ class TestWorkflowIdFromGenerateResponse:
         import json
         from pathlib import Path
 
-        from gflow_cli.api.video import workflow_id_from_generate_response
+        from supra.api.video import workflow_id_from_generate_response
 
         root = Path(__file__).resolve().parents[2]
         body = json.loads((root / "samples" / "captured" / f"{capture}.json").read_text("utf-8"))[
@@ -518,7 +518,7 @@ class TestWorkflowIdFromGenerateResponse:
         assert workflow_id == body["workflows"][0]["name"]
 
     def test_absent_is_none_not_an_error(self) -> None:
-        from gflow_cli.api.video import workflow_id_from_generate_response
+        from supra.api.video import workflow_id_from_generate_response
 
         assert workflow_id_from_generate_response({"media": [{"name": "m"}]}) is None
         assert workflow_id_from_generate_response({}) is None

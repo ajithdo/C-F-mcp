@@ -23,7 +23,7 @@ from pathlib import Path
 import structlog
 from playwright.async_api import async_playwright
 
-from gflow_cli.observability import configure_logging
+from supra.observability import configure_logging
 
 log = structlog.get_logger()
 
@@ -32,7 +32,7 @@ async def verify_viability() -> bool:
     """Run the empirical auth viability check."""
     configure_logging()
 
-    tmp_dir = Path(tempfile.mkdtemp(prefix="gflow-auth-verify-"))
+    tmp_dir = Path(tempfile.mkdtemp(prefix="supra-auth-verify-"))
     log.info("verification_start", tmp_dir=str(tmp_dir))
 
     try:
@@ -165,8 +165,8 @@ async def verify_viability() -> bool:
 
 async def _run_test_generation_in_context(context, tmp_dir: Path) -> bool:
     """Attempt a real generation using the existing context to guarantee persistence."""
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
+    from supra.api.client import FlowApiClient
+    from supra.api.image import Aspect, GenerateImageRequest, Model
 
     print("\nStarting test generation...")
     # We create a client that uses the existing playwright context

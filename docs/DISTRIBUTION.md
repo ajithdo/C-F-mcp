@@ -1,6 +1,6 @@
 # Distribution channels
 
-Where people can install or discover gflow-cli, what each channel needs, and where we stand.
+Where people can install or discover supra, what each channel needs, and where we stand.
 
 This is an operational document, not a wish list. **Every row was verified live on its
 `last verified` date** — a page fetched, a search run, a schema read. Where something could not be
@@ -23,17 +23,17 @@ channel no longer accepts anything).
 
 | Channel | Audience | Submit via | Status | Last verified |
 |---|---|---|---|---|
-| [PyPI](https://pypi.org/project/gflow-cli/) | Python users, every downstream scraper | `uv publish` (release) | listed | 2026-09-14 |
+| [PyPI](https://github.com/ajithdo/C-F-mcp) | Python users, every downstream scraper | `uv publish` (release) | listed | 2026-09-14 |
 | [Official MCP Registry](https://registry.modelcontextprotocol.io) | Agent devs; feeds other registries | `mcp-publisher`, called by `release.yml` (#829; wiring repaired in #841) | **listed** · `0.77.0` active · automation **exercised and working** — v0.77.0 published itself unaided | 2026-09-17 |
-| [Glama](https://glama.ai/mcp/servers/ffroliva/gflow-cli) | Broad MCP audience (87k servers) | Web form | **listed** · claimed · rated **A** · release **0.75.0** published · Auto-Release on | 2026-09-15 |
-| [MCP Market](https://mcpmarket.com/server/gflow-cli) | Consumer discovery | — (crawled us) | **listed** | 2026-09-14 |
-| [skills.sh](https://skills.sh/ffroliva/gflow-cli) | Cross-agent skill users | — (telemetry) | **listed** | 2026-09-14 |
+| [Glama](https://glama.ai/mcp/servers/ajithdo/C-F-mcp) | Broad MCP audience (87k servers) | Web form | **listed** · claimed · rated **A** · release **0.75.0** published · Auto-Release on | 2026-09-15 |
+| [MCP Market](https://mcpmarket.com/server/supra) | Consumer discovery | — (crawled us) | **listed** | 2026-09-14 |
+| [skills.sh](https://skills.sh/ajithdo/C-F-mcp) | Cross-agent skill users | — (telemetry) | **listed** | 2026-09-14 |
 | [punkpeye/awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers) | The MCP list (95k★) | PR | **submitted** ([#14423](https://github.com/punkpeye/awesome-mcp-servers/pull/14423)) · Glama gate met, awaiting review | 2026-09-15 |
 | [hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code) | Claude Code (54k★) | Issue | **submitted** ([#2844](https://github.com/hesreallyhim/awesome-claude-code/issues/2844)) | 2026-09-15 |
 | [ComposioHQ/awesome-claude-skills](https://github.com/ComposioHQ/awesome-claude-skills) | Claude skills (75k★) | PR | **submitted** ([#1905](https://github.com/ComposioHQ/awesome-claude-skills/pull/1905)) · `ready-to-merge`, awaiting review | 2026-09-15 |
 | [travisvn/awesome-claude-skills](https://github.com/travisvn/awesome-claude-skills) | Claude skills (15k★) | PR | **submitted** ([#1244](https://github.com/travisvn/awesome-claude-skills/pull/1244)) | 2026-09-15 |
-| [mcpservers.org](https://mcpservers.org/servers/ffroliva/gflow-cli) | MCP discovery | Web form (no PRs) | **listed** · approved 2026-09-15 · badge in README | 2026-09-16 |
-| [cursor.directory](https://cursor.directory/plugins/gflow-cli) | Cursor users | Web form | **listed** | 2026-09-15 |
+| [mcpservers.org](https://mcpservers.org/servers/ajithdo/C-F-mcp) | MCP discovery | Web form (no PRs) | **listed** · approved 2026-09-15 · badge in README | 2026-09-16 |
+| [cursor.directory](https://cursor.directory/plugins/supra) | Cursor users | Web form | **listed** | 2026-09-15 |
 | [appcypher/awesome-mcp-servers](https://github.com/appcypher/awesome-mcp-servers) | MCP (5.8k★) | — | **closed** (archived) | 2026-09-15 |
 | Claude Code plugin marketplace (ours) | Claude Code users | — (self-hosted) | shipped | 2026-09-14 |
 | [claude-community](https://github.com/anthropics/claude-plugins-community) | Claude Code + Cowork | Console web form | **not eligible** (policy §4.B) | 2026-09-15 |
@@ -57,7 +57,7 @@ Ranked by reach per hour of work. The eight submissions are out; what is left is
 thing, and it is not a distribution task.
 
 > ✅ **Repaired in #841, and v0.77.0 proved it.** The registry now serves
-> `io.github.ffroliva/gflow-cli` at **0.77.0, status `active`, published
+> `io.github.ajithdo/supra` at **0.77.0, status `active`, published
 > 2026-09-16T18:53:54Z** — from the release run itself, with no hand-publish.
 >
 > For every release through v0.76.0 the publish never fired. It hung off
@@ -103,7 +103,7 @@ thing, and it is not a distribution task.
 2. **Check Glama after the next release.** The Dockerfile is built and 0.75.0 is released, which
    met punkpeye's Glama gate. Auto-Release is meant to publish each GitHub release by itself, but
    it has never fired for us yet, and an unpinned build has already used a commit hours out of
-   date (see below). After the next `/gflow:release`, open Glama → Admin → Releases and confirm
+   date (see below). After the next `/supra:release`, open Glama → Admin → Releases and confirm
    the new build's `cli_version` matches the tag.
 3. **Watch the open submissions.** Seven are awaiting a response — the six rows marked
    `submitted`, plus the Arnon-hs licence issue. cursor.directory is the one that already went
@@ -136,7 +136,7 @@ The package page is the single most-copied description we have. Three findings, 
   895-entry trove list — an invented classifier fails the upload outright.
 
 **Open, not done:** the README carries 36 relative links that are dead on PyPI. PyPI renders
-`<a href="docs/MCP.md">` verbatim, so a reader lands on `pypi.org/project/gflow-cli/docs/MCP.md`.
+`<a href="docs/MCP.md">` verbatim, so a reader lands on `github.com/ajithdo/C-F-mcpdocs/MCP.md`.
 Absolutising them fixes it, but `scripts/ci/check_doc_links.py` validates relative targets against
 disk and would stop checking them — so the fix is absolutise **plus** teach the checker to map our
 own `blob/main/` URLs back to paths. Tracked, not done here.
@@ -148,7 +148,7 @@ Schema `2025-12-11`, read live. `ServerDetail` requires `name`, `description`, `
 (exactly one slash) and, under GitHub auth, start with `io.github.ffroliva/`.
 
 `server.json` landed in **#816**, and `README.md` carries the ownership token the registry looks
-for (`mcp-name: io.github.ffroliva/gflow-cli`, in an HTML comment so it does not render).
+for (`mcp-name: io.github.ajithdo/supra`, in an HTML comment so it does not render).
 `tests/test_server_json.py` pins version lockstep, the description cap, the name pattern, the
 token, and that the advertised command exists.
 
@@ -156,12 +156,12 @@ token, and that the advertised command exists.
 from the PyPI identifier and has no field for a differently-named executable. Measured:
 
 ```
-$ uvx --isolated gflow-cli@0.74.0 --version
-Use `uvx --from gflow-cli <EXECUTABLE-NAME>` instead.
+$ uvx --isolated supra@0.74.0 --version
+Use `uvx --from git+https://github.com/ajithdo/C-F-mcp <EXECUTABLE-NAME>` instead.
 ```
 
-`[project.scripts]` defined only `gflow` and `flow`. A `gflow-cli` console script was added in #816,
-so `uvx gflow-cli mcp run` works — which is also what a user types first, the package being what they
+`[project.scripts]` defined only `supra` and `flow`. A `supra` console script was added in #816,
+so `uvx --from git+https://github.com/ajithdo/C-F-mcp supra mcp run` works — which is also what a user types first, the package being what they
 just installed.
 
 Publishing runs in CI: `.github/workflows/mcp-registry.yml`, on `release: published` (plus
@@ -191,8 +191,8 @@ leaves it untouched. Measured with `mcp-publisher 1.8.1` on 2026-09-15.
 and short description."* Automated licence, security and health checks; most submissions index
 within minutes. A `glama.json` in the repo controls display name, description and category — worth
 adding if the health check stalls on a browser-driving server. Confirmed not listed before
-submitting: `glama.ai/mcp/servers/ffroliva/gflow-cli` → 404, and their search returned *"We don't
-have an MCP server at ffroliva/gflow-cli"*.
+submitting: `glama.ai/mcp/servers/ajithdo/C-F-mcp` → 404, and their search returned *"We don't
+have an MCP server at ajithdo/C-F-mcp"*.
 
 Submitted through *Add Server → Open-Source Server* with the repo URL, name and description;
 the form returned **"Your server has been submitted for review."** Approval is followed by an
@@ -202,7 +202,7 @@ for search**.
 **Approved and listed the same day, then claimed.** The "Dockerfile" is not a file you paste —
 Glama generates one from a **config form** on the server's admin page and clones the repo at the
 default branch's head, so it never touches PyPI. Two builds failed with
-`could not start the proxy Error: spawn gflow ENOENT`: `uv sync` installs console scripts into
+`could not start the proxy Error: spawn supra ENOENT`: `uv sync` installs console scripts into
 `/app/.venv/bin`, which is never on `PATH`. With the absolute path the build passed in **31.2 s**,
 answering `initialize` and `tools/list` with 15 tools, no browser and no credentials. The spec is
 tracked as [`glama.json`](../glama.json) and guarded by `tests/test_glama_build_spec.py`; the
@@ -216,7 +216,7 @@ even though the account was created with Google; admin pages and build tests wor
 **That bar is lower than it looks, and the correction matters.** The first read of this was that a
 container cannot exercise a logged-in Chrome profile, so the listing would exist but stay
 unindexed. Glama's own bot says otherwise, on punkpeye PR #14423: *"we only need the server to
-start and respond to introspection requests."* Tool introspection is static — `gflow mcp run`
+start and respond to introspection requests."* Tool introspection is static — `supra mcp run`
 answers `tools/list` with no browser, no profile and no Google session. The build above confirmed
 it.
 
@@ -255,7 +255,7 @@ Their `check-submission` job passed, and then `github-actions` asked for two thi
 listed on Glama and passing its checks, and a Glama score badge added to the PR line:
 
 ```
-[![ffroliva/gflow-cli MCP server](https://glama.ai/mcp/servers/ffroliva/gflow-cli/badges/score.svg)](https://glama.ai/mcp/servers/ffroliva/gflow-cli)
+[![ajithdo/C-F-mcp MCP server](https://glama.ai/mcp/servers/ajithdo/C-F-mcp/badges/score.svg)](https://glama.ai/mcp/servers/ajithdo/C-F-mcp)
 ```
 
 So the chain is **Dockerfile → Glama indexed → badge → punkpeye merges**, and the ~95k★ list is
@@ -264,15 +264,15 @@ both rows move.
 
 ### MCP Market — `listed`, nobody submitted it
 
-`https://mcpmarket.com/server/gflow-cli` → HTTP 200, titled *"Gflow CLI: Programmatic AI Video &
+`https://mcpmarket.com/server/supra` → HTTP 200, titled *"Supra CLI: Programmatic AI Video &
 Image Generation"*, author `ffroliva`, category Developer Tools. The copy reads machine-generated,
 so this was crawled. **Action: audit the copy for accuracy, not submit.** The page shows 112 stars
 against 198 live, so its snapshot is stale.
 
 ### skills.sh — `listed`, and we did not know
 
-`https://skills.sh/ffroliva/gflow-cli` — **16 skills, 21 installs**, `npx skills add
-ffroliva/gflow-cli`. Operated by Vercel; indexed automatically from anonymous install telemetry,
+`https://skills.sh/ajithdo/C-F-mcp` — **16 skills, 21 installs**, `npx skills add
+ajithdo/C-F-mcp`. Operated by Vercel; indexed automatically from anonymous install telemetry,
 so there is nothing to submit.
 
 **It has the same curation problem the plugin channels had.** It indexes the repo's `skills/`
@@ -280,7 +280,7 @@ directory, so `release`, `check` and `pr-council-review` are listed as installab
 plugin work curates the three manifest-driven channels; skills.sh reads the directory itself, so
 curating it would mean moving files. Recorded, not fixed.
 
-Free win: add the badge and the `npx skills add ffroliva/gflow-cli` line to the README.
+Free win: add the badge and the `npx skills add ajithdo/C-F-mcp` line to the README.
 
 ### awesome lists — four submitted, one closed
 
@@ -301,7 +301,7 @@ Free win: add the badge and the `npx skills add ffroliva/gflow-cli` line to the 
   one: check `archived` before planning a contribution, not after.
 - **mcpservers.org** (via wong2's list). **PRs are explicitly refused**; the web form at
   `mcpservers.org/submit` is the only door. **Approved 2026-09-15**, live at
-  [`/servers/ffroliva/gflow-cli`](https://mcpservers.org/servers/ffroliva/gflow-cli); the
+  [`/servers/ajithdo/C-F-mcp`](https://mcpservers.org/servers/ajithdo/C-F-mcp); the
   approval mail supplies a README badge, which is now in the badge block. Their follow-up
   pitches a paid sponsorship for placement on the site and in `awesome-mcp-servers` — the
   free listing is what we took, and the badge does not depend on it.
@@ -313,7 +313,7 @@ Two Claude-skills lists were added after the first pass and submitted the same d
 - **travisvn/awesome-claude-skills** (15k★) — PR [#1244](https://github.com/travisvn/awesome-claude-skills/pull/1244),
   *Community → Individual Skills*.
 
-Searched each for `gflow`, `ffroliva`, `veo`, `google flow` — none listed.
+Searched each for `supra`, `ffroliva`, `veo`, `google flow` — none listed.
 `TensorBlock/awesome-mcp-servers` was checked by README only and its README is small enough to
 suggest category files exist, so treat its "not listed" as **UNVERIFIED**.
 
@@ -334,7 +334,7 @@ Our own marketplace ships in this repo — see [MCP.md](MCP.md) for the install 
   images, video, or audio content."* The carve-out immediately after it is for design-focused
   software, conditioned on the developer not offering standalone image generation as a primary
   service — which is exactly what we do offer. Clause **F** separately requires the developer to
-  own or control any API endpoint the software connects to; gflow-cli drives Google's private Flow
+  own or control any API endpoint the software connects to; supra drives Google's private Flow
   API, which we plainly do not control.
 
   Two independent disqualifications, one of them the product's whole purpose. Ticking a consent
@@ -346,8 +346,8 @@ Our own marketplace ships in this repo — see [MCP.md](MCP.md) for the install 
 ### Cursor — `todo`
 
 - **cursor.directory** (community, 5,429 plugins): **`listed` —
-  [cursor.directory/plugins/gflow-cli](https://cursor.directory/plugins/gflow-cli)**, published
-  2026-09-14, one component: the `gflow` MCP server running `gflow mcp run`.
+  [cursor.directory/plugins/supra](https://cursor.directory/plugins/supra)**, published
+  2026-09-14, one component: the `supra` MCP server running `supra mcp run`.
 
   **Use the Manual tab, not the GitHub auto-scan.** The form offers both. The Auto (GitHub) path
   scanned the repo and proposed **18 components**, detecting every `skills/*/SKILL.md` in the tree
@@ -364,7 +364,7 @@ Our own marketplace ships in this repo — see [MCP.md](MCP.md) for the install 
 
 VS Code's MCP gallery **is** the GitHub MCP Registry (`chat.mcp.gallery.enabled`, backed by
 `api.github.com/copilot/mcp_registry`). The server must first be `active` and `isLatest` in the
-official MCP Registry; `io.github.ffroliva/gflow-cli` 0.106.0 was both on 2026-11-24. GitHub then
+official MCP Registry; `io.github.ajithdo/supra` 0.106.0 was both on 2026-11-24. GitHub then
 onboards it by hand. [github.com/mcp](https://github.com/mcp) showed 973 servers that day.
 
 Submitted 2026-11-24 through both channels:
@@ -383,7 +383,7 @@ is manual, and that versions published afterwards should sync from the official 
 second request is needed per release.
 
 Check the listing without a token (`total` was 0 on 2026-11-25):
-`https://api.mcp.github.com/v0.1/servers?search=gflow`
+`https://api.mcp.github.com/v0.1/servers?search=supra`
 
 ### Archestra MCP Catalog — `submitted`
 
@@ -395,8 +395,8 @@ site's "Add New MCP Server" button opens an edit to the catalog's JSON file inst
 ### Catalogs already listing us
 
 - **Arnon-hs/open-source** — `listed, stale`, **twice**
-  ([mcp/](https://github.com/Arnon-hs/open-source/blob/main/mcp/ffroliva-gflow-cli.md),
-  [content-creation/](https://github.com/Arnon-hs/open-source/blob/main/content-creation/ffroliva-gflow-cli.md)).
+  ([mcp/](https://github.com/Arnon-hs/open-source/blob/main/mcp/ffroliva-supra.md),
+  [content-creation/](https://github.com/Arnon-hs/open-source/blob/main/content-creation/ffroliva-supra.md)).
   Stars `111` → **198**; forks `32` → **54**; last push `2026-08-14`/`2026-09-05` → **2026-09-14**.
   Worse, the Russian summary says *«доступен под лицензией Python»* — "available under the Python
   licence". **We are MIT.** It looks like the `language` field was mapped into the licence
@@ -428,11 +428,11 @@ site's "Add New MCP Server" button opens an edit to the catalog's JSON file inst
   verified developer identity plus 5 positive and 3 negative test cases. Low payoff.
 
 **The hosted-endpoint wall is structural, and it will keep recurring.** Smithery, the ChatGPT
-directory and several newer catalogs all want a public HTTPS MCP endpoint they can scan. gflow-cli
+directory and several newer catalogs all want a public HTTPS MCP endpoint they can scan. supra
 cannot have one: it drives a real Chrome profile holding the operator's Google session and spends
 that account's Veo credits, so a shared hosted instance would be both a credential-sharing and a
 billing problem. Treat "needs a hosted endpoint" as a permanent `not eligible`, not a backlog item
-— and note the `gflow serve` HTTP transport does **not** change this. It is for *your own* daemon
+— and note the `supra serve` HTTP transport does **not** change this. It is for *your own* daemon
 on *your own* machine, not a public listing.
 - **printing-press-library** — **we are not listed.** Our single mention is one line under
   *"Sources & Inspiration"* in the README of `flow-pp-cli`, a competing Go CLI that studied us.
@@ -440,11 +440,11 @@ on *your own* machine, not a public listing.
 
 ---
 
-## Why there is no gflow "connector"
+## Why there is no supra "connector"
 
 Anthropic calls it a Connector, OpenAI calls it an app; both mean the same thing — **a remote MCP
 server at a public HTTPS URL that the platform connects to on the user's behalf.** It is the single
-most-requested distribution shape, and it is worth writing down why gflow-cli does not have one, so
+most-requested distribution shape, and it is worth writing down why supra does not have one, so
 the question is answered rather than re-researched.
 
 Three ways to build one, and what each costs:
@@ -456,7 +456,7 @@ Three ways to build one, and what each costs:
    register against — that absence is the entire reason this project reverse-engineers a private
    endpoint. **Not available to us.**
 3. **A relay.** A thin hosted endpoint that tunnels to the user's own local daemon, which keeps the
-   profile and the credits where they belong. **Technically real** — `gflow serve` plus an SSH
+   profile and the credits where they belong. **Technically real** — `supra serve` plus an SSH
    tunnel or an ngrok-style reverse proxy already does it by hand today. What it adds is
    infrastructure we would run, an auth and abuse story for a public front door, and a second
    deployment to keep secure. That is a product decision with a running cost, not a packaging

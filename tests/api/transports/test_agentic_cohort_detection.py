@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.transports.ui_automation_video import (
     LIBRARY_UI_INDICATORS,
     NON_CLASSIC_COHORT_INDICATORS,
     VideoGenerationMixin,
@@ -148,7 +148,7 @@ async def test_capture_ui_diagnostics_survives_evaluate_error(tmp_path: Path) ->
 
 @pytest.mark.asyncio
 async def test_mode_switch_error_is_flow_agent_ui_error_on_cohort(tmp_path: Path) -> None:
-    from gflow_cli.errors import FlowAgentUiError
+    from supra.errors import FlowAgentUiError
 
     lib = next(s for s in LIBRARY_UI_INDICATORS if "left_panel_close" in s)
     page = _page_with_present({lib})
@@ -168,7 +168,7 @@ async def test_mode_switch_error_is_drift_error_when_no_cohort(tmp_path: Path) -
     matched — the editor may be a brand-new Flow layout (e.g. the composer
     frame-slots + Agent-toggle variant). The detail must carry that hypothesis
     so the report that reaches the tracker points at the right cause."""
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     page = _page_with_present(set())  # genuine drift: no agentic/library marker
     page.evaluate = AsyncMock(return_value={"ligatures": []})
@@ -184,7 +184,7 @@ async def test_mode_switch_error_is_drift_error_when_no_cohort(tmp_path: Path) -
 
 @pytest.mark.asyncio
 async def test_mode_switch_error_is_flow_app_error_on_app_crash(tmp_path: Path) -> None:
-    from gflow_cli.errors import FlowAppError
+    from supra.errors import FlowAppError
 
     # Flow's React error boundary rendered (title), not the editor — a transient
     # Flow crash. Takes priority over cohort/drift classification.
@@ -216,7 +216,7 @@ async def test_migrated_host_yields_flow_host_migrated_error(tmp_path: Path) -> 
     """The whole point of #639: on flow.google.com every ligature probe misses
     for a reason that is NOT selector rot, so the operator must not be told to
     file a selector bug."""
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.errors import FlowHostMigratedError
 
     err = await VideoGenerationMixin._mode_switch_error(_migrated_page(), tmp_path, media="image")
 
@@ -228,7 +228,7 @@ async def test_migrated_host_yields_flow_host_migrated_error(tmp_path: Path) -> 
 
 @pytest.mark.asyncio
 async def test_migrated_host_branch_is_symmetric_for_video(tmp_path: Path) -> None:
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.errors import FlowHostMigratedError
 
     err = await VideoGenerationMixin._mode_switch_error(_migrated_page(), tmp_path, media="video")
     assert isinstance(err, FlowHostMigratedError)
@@ -240,7 +240,7 @@ async def test_migrated_error_is_not_retryable_and_keeps_its_exit_code(tmp_path:
     """The handoff is a server-assigned config boolean that labs.google acts on
     client-side; measured 5/5 and 7/7 with no flap (#639, spike 2026-09-04).
     A retry loop into it is spent on a doomed attempt each time for nothing."""
-    from gflow_cli.errors import EXIT_CODE_MAP, FlowHostMigratedError, is_retryable
+    from supra.errors import EXIT_CODE_MAP, FlowHostMigratedError, is_retryable
 
     err = await VideoGenerationMixin._mode_switch_error(_migrated_page(), tmp_path, media="image")
     assert not is_retryable(err)
@@ -255,7 +255,7 @@ async def test_migrated_error_is_not_retryable_and_keeps_its_exit_code(tmp_path:
 async def test_flow_app_crash_still_wins_over_migrated_host(tmp_path: Path) -> None:
     """Ordering: a crashed app is the more specific diagnosis — the editor never
     rendered at all, so which origin served it is not the actionable fact."""
-    from gflow_cli.errors import FlowAppError
+    from supra.errors import FlowAppError
 
     page = _migrated_page()
     page.title = AsyncMock(return_value="Application error: a client-side exception")
@@ -269,7 +269,7 @@ async def test_migrated_host_wins_over_cohort_indicator(tmp_path: Path) -> None:
     """Ordering: if a cohort ligature somehow matches on the migrated origin,
     the host is still the more useful fact — the #174/#183 agentic remediation
     does not apply to a different frontend."""
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.errors import FlowHostMigratedError
 
     lib = next(s for s in LIBRARY_UI_INDICATORS if "left_panel_close" in s)
     err = await VideoGenerationMixin._mode_switch_error(
@@ -282,7 +282,7 @@ async def test_migrated_host_wins_over_cohort_indicator(tmp_path: Path) -> None:
 async def test_old_host_drift_is_unchanged_and_not_retryable(tmp_path: Path) -> None:
     """No regression: genuine selector rot on labs.google must still be exit 23
     and must still NOT be retryable — retrying real drift loops forever."""
-    from gflow_cli.errors import UiSelectorDriftError, is_retryable
+    from supra.errors import UiSelectorDriftError, is_retryable
 
     page = _page_with_present(set())
     page.url = "https://labs.google/fx/tools/flow/project/abc-123"
@@ -298,7 +298,7 @@ async def test_old_host_drift_is_unchanged_and_not_retryable(tmp_path: Path) -> 
 async def test_unreadable_page_url_falls_through_to_drift(tmp_path: Path) -> None:
     """Defensive: a page whose .url is not a usable string (closed context,
     test double) must not crash the diagnosis — it degrades to the old verdict."""
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     page = _page_with_present(set())  # MagicMock .url — never assigned a string
     page.evaluate = AsyncMock(return_value={"ligatures": []})

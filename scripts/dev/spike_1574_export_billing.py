@@ -1,7 +1,7 @@
 r"""#1574: do the 720p export and the 270p GIF export change the credit balance?
 
-Reads the Veo balance (``gflow credits user --json``), exports one catalogued clip through
-``gflow video upscale ... --json``, and reads the balance again at once and 30 s later.
+Reads the Veo balance (``supra credits user --json``), exports one catalogued clip through
+``supra video upscale ... --json``, and reads the balance again at once and 30 s later.
 Each arm tries the newest clips of its model until Flow offers the scale (exit 22 is passed
 over). It may spend credits if a scale bills; the expected cost is 0.
 
@@ -16,7 +16,7 @@ PRE-REGISTERED READING:
   * balance lower by N -> that export costs N credits; its refusal stays charged "maybe"
   * an arm with no clip offering the scale -> recorded as not measured
 
-    GFLOW_CLI_PROFILE=<profile> uv run python scripts/dev/spike_1574_export_billing.py [ARM...]
+    SUPRA_CLI_PROFILE=<profile> uv run python scripts/dev/spike_1574_export_billing.py [ARM...]
         [--skip N] [--drift]
 
 ``ARM`` limits the run to those arms; ``--skip N`` starts at the Nth newest clip (to reach a
@@ -36,7 +36,7 @@ import tempfile
 import time
 from typing import Any
 
-from gflow_cli.config import get_settings
+from supra.config import get_settings
 
 _ARMS = (
     ("A", "720p", "omni_1_2_flash"),
@@ -47,14 +47,14 @@ _TRIES = 8
 _SETTLE_S = 30
 
 
-def _gflow(*args: str) -> subprocess.CompletedProcess[str]:
+def _supra(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603 - fixed executable; arguments are constructed here
-        [sys.executable, "-m", "gflow_cli", *args], capture_output=True, text=True, check=False
+        [sys.executable, "-m", "supra", *args], capture_output=True, text=True, check=False
     )
 
 
 def _balance() -> int:
-    proc = _gflow("credits", "user", "--json")
+    proc = _supra("credits", "user", "--json")
     if proc.returncode != 0:
         sys.exit(f"credits read failed (exit {proc.returncode})")
     return int(json.loads(proc.stdout)["credits"])
@@ -74,7 +74,7 @@ def _clips(profile: str, model: str, skip: int) -> list[tuple[str, str]]:
 def _arm(name: str, scale: str, model: str, profile: str, out: str, skip: int) -> dict[str, Any]:
     before = _balance()
     for media_id, project_id in _clips(profile, model, skip):
-        proc = _gflow(
+        proc = _supra(
             *("video", "upscale", media_id, "--scale", scale, "--project", project_id),
             *("--out", out, "--json"),
         )
@@ -101,9 +101,9 @@ def _arm(name: str, scale: str, model: str, profile: str, out: str, skip: int) -
 
 
 def main() -> None:
-    profile = os.environ.get("GFLOW_CLI_PROFILE", "").strip()
+    profile = os.environ.get("SUPRA_CLI_PROFILE", "").strip()
     if not profile:
-        sys.exit("set GFLOW_CLI_PROFILE")
+        sys.exit("set SUPRA_CLI_PROFILE")
     parser = argparse.ArgumentParser()
     parser.add_argument("arms", nargs="*", default=[a[0] for a in _ARMS])
     parser.add_argument("--skip", type=int, default=0)

@@ -25,8 +25,8 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.mcp import tools as mcp_tools
-from gflow_cli.worker import codec
+from supra.mcp import tools as mcp_tools
+from supra.worker import codec
 
 _ENTITY_A = "11111111-2222-3333-4444-555555555555"
 _ENTITY_B = "66666666-7777-8888-9999-000000000000"
@@ -61,7 +61,7 @@ async def test_video_reference_entities_reach_the_worker_codec(
     captured: dict[str, Any], omni12: bool
 ) -> None:
     """The id survives tool -> payload -> codec -> request without being dropped."""
-    await mcp_tools.gflow_generate_video(
+    await mcp_tools.supra_generate_video(
         prompt="a lone wolf on a ridge",
         model="omni_1_2_flash" if omni12 else None,
         duration=15 if omni12 else None,
@@ -77,7 +77,7 @@ async def test_video_reference_entities_reach_the_worker_codec(
     assert req.reference_entities == (_ENTITY_A, _ENTITY_B)
     assert req.reference_entity_names == ("Aldous", "Mira")
     if omni12:
-        from gflow_cli.api.video import VideoModel
+        from supra.api.video import VideoModel
 
         assert payload["model"] == "omni_1_2_flash" and payload["duration"] == 15
         assert req.model is VideoModel.OMNI_1_2_FLASH and req.duration == 15
@@ -85,14 +85,14 @@ async def test_video_reference_entities_reach_the_worker_codec(
 
 async def test_video_omits_the_keys_when_unused(captured: dict[str, Any]) -> None:
     """An absent option must not write an empty key — the CLI omits, so MCP omits."""
-    await mcp_tools.gflow_generate_video(prompt="a quiet street", wait=False)
+    await mcp_tools.supra_generate_video(prompt="a quiet street", wait=False)
     payload = captured["payload"]
     assert "reference_entities" not in payload
     assert "reference_entity_names" not in payload
 
 
 async def test_image_reference_entities_reach_the_worker_codec(captured: dict[str, Any]) -> None:
-    await mcp_tools.gflow_generate_image(
+    await mcp_tools.supra_generate_image(
         prompt="a cliff at dawn",
         reference_entities=[_ENTITY_A],
         reference_entity_names=["Aldous"],
@@ -107,7 +107,7 @@ async def test_image_reference_entities_reach_the_worker_codec(captured: dict[st
 
 
 async def test_image_omits_the_keys_when_unused(captured: dict[str, Any]) -> None:
-    await mcp_tools.gflow_generate_image(prompt="a cliff at dawn", wait=False)
+    await mcp_tools.supra_generate_image(prompt="a cliff at dawn", wait=False)
     payload = captured["payload"]
     assert "reference_entities" not in payload
     assert "reference_entity_names" not in payload
@@ -119,12 +119,12 @@ async def test_ids_alone_round_trip_without_paired_names(
 ) -> None:
     """`--reference-entity` is usable without its paired name, exactly as on the CLI."""
     if surface == "video":
-        await mcp_tools.gflow_generate_video(
+        await mcp_tools.supra_generate_video(
             prompt="p", mode="r2v", reference_entities=[_ENTITY_A], wait=False
         )
         req: Any = codec.build_video_request(captured["payload"])
     else:
-        await mcp_tools.gflow_generate_image(prompt="p", reference_entities=[_ENTITY_A], wait=False)
+        await mcp_tools.supra_generate_image(prompt="p", reference_entities=[_ENTITY_A], wait=False)
         req = codec.build_image_request(captured["payload"])
     assert req.reference_entities == (_ENTITY_A,)
     assert req.reference_entity_names == ()

@@ -2,7 +2,7 @@
 name: status
 version: "1.0"
 description: >
-  Surfaces the current state of work in gflow-cli. Three variants at different
+  Surfaces the current state of work in supra. Three variants at different
   levels of detail: full state (status), next task only (next), active plan
   identity (active). All variants run scripts/dev/active_plan.py and filter
   its output to the requested detail level.
@@ -52,8 +52,8 @@ If no `--- Next task ---` separator is present (root PLAN.md mode), return the f
 script output — the phase block is already task-level content.
 
 If the script output contains "All steps complete", say so and suggest:
-- `/gflow:changelog` to review unreleased changes
-- `/gflow:release` if the phase is fully done
+- `/supra:changelog` to review unreleased changes
+- `/supra:release` if the phase is fully done
 
 **When to call:**
 - "What do I do right now?" — between tasks, no orientation needed
@@ -72,7 +72,7 @@ Just which plan is active and its goal. No task detail.
 - If no separator is present (root PLAN.md mode — `_summarise_root_plan()` output), return the full output; it contains only orientation-level content with no task block.
 
 **When to call:**
-- Before `/gflow:predict` or `/gflow:scenario`: confirm the proposal fits the active scope
+- Before `/supra:predict` or `/supra:scenario`: confirm the proposal fits the active scope
 - Quick check: "are we in a superpowers plan or the root PLAN.md?"
 - When context is long and you need a one-line anchor without task block noise
 
@@ -82,7 +82,7 @@ Just which plan is active and its goal. No task detail.
 
 - **Superpowers plan active:** file path · title · goal · progress (X/N steps complete) · next unchecked task block
 - **No superpowers plan:** the first incomplete phase from `PLAN.md` (scope, sequence, definition of done)
-- **All complete:** "All steps complete." — prompt user toward `/gflow:changelog` + `/gflow:release`
+- **All complete:** "All steps complete." — prompt user toward `/supra:changelog` + `/supra:release`
 
 ## Feature slug resolution
 
@@ -94,6 +94,6 @@ Just which plan is active and its goal. No task detail.
 
 ## Integration
 
-- **Claude Code:** invoke via `/gflow:status`, `/gflow:next`, or `/gflow:active` (thin wrappers around this skill).
+- **Claude Code:** invoke via `/supra:status`, `/supra:next`, or `/supra:active` (thin wrappers around this skill).
 - **Cursor / Aider / Codex:** include this file in context; call the variant by name.
 - **Antigravity (`agy`):** read this file before asking "what's the next task?".

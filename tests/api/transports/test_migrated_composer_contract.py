@@ -38,15 +38,15 @@ from typing import Any
 
 import pytest
 
-import gflow_cli.api.transports.migrated_composer as mc_mod
-from gflow_cli.api.transports._mc_agent_mode import AgentModeMixin
-from gflow_cli.api.transports._mc_editor_gate import EditorGateMixin
-from gflow_cli.api.transports._mc_media import MediaMixin
-from gflow_cli.api.transports._mc_mention import MentionMixin
-from gflow_cli.api.transports._mc_settings_pane import SettingsPaneMixin
-from gflow_cli.api.transports._mc_submit_observe import SubmitObserveMixin
-from gflow_cli.api.transports._mc_upload_frame import UploadFrameMixin
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
+import supra.api.transports.migrated_composer as mc_mod
+from supra.api.transports._mc_agent_mode import AgentModeMixin
+from supra.api.transports._mc_editor_gate import EditorGateMixin
+from supra.api.transports._mc_media import MediaMixin
+from supra.api.transports._mc_mention import MentionMixin
+from supra.api.transports._mc_settings_pane import SettingsPaneMixin
+from supra.api.transports._mc_submit_observe import SubmitObserveMixin
+from supra.api.transports._mc_upload_frame import UploadFrameMixin
+from supra.api.transports.migrated_composer import MigratedComposer
 
 FIXTURE = Path(__file__).parent / "fixtures" / "migrated_composer_contract.json"
 PARTS = (
@@ -62,8 +62,8 @@ PARTS = (
 
 MC_MODULES = frozenset(
     {
-        "gflow_cli.api.transports.migrated_composer",
-        *(f"gflow_cli.api.transports._mc_{p}" for p in PARTS),
+        "supra.api.transports.migrated_composer",
+        *(f"supra.api.transports._mc_{p}" for p in PARTS),
     }
 )
 
@@ -163,94 +163,94 @@ PATCHED_GLOBAL_READERS: dict[tuple[str, str], str] = {
     (
         "AgentModeMixin._agent_chip_pressed",
         "AGENT_MODE_CHIP",
-    ): "gflow_cli.api.transports._mc_agent_mode",
+    ): "supra.api.transports._mc_agent_mode",
     (
         "AgentModeMixin._exit_agent_mode",
         "AGENT_PANEL_SETTLE_S",
-    ): "gflow_cli.api.transports._mc_agent_mode",
+    ): "supra.api.transports._mc_agent_mode",
     (
         "AgentModeMixin._close_agent_panel",
         "AGENT_PANEL_SETTLE_S",
-    ): "gflow_cli.api.transports._mc_agent_mode",
+    ): "supra.api.transports._mc_agent_mode",
     (
         "EditorGateMixin.ensure_editor_for",
         "AGENT_ONLY_RELOAD_WAIT_S",
-    ): "gflow_cli.api.transports._mc_editor_gate",
+    ): "supra.api.transports._mc_editor_gate",
     (
         "AgentModeMixin._is_agent_only_composer",
         "AGENT_ONLY_SETTLE_S",
-    ): "gflow_cli.api.transports._mc_agent_mode",
+    ): "supra.api.transports._mc_agent_mode",
     (
         "MentionMixin.reference_existing",
         "EXISTING_REF_WAIT_S",
-    ): "gflow_cli.api.transports._mc_mention",
+    ): "supra.api.transports._mc_mention",
     (
         "UploadFrameMixin._confirm_frame_bound",
         "FRAME_COMMIT_GRACE_S",
-    ): "gflow_cli.api.transports._mc_upload_frame",
+    ): "supra.api.transports._mc_upload_frame",
     (
         "UploadFrameMixin._confirm_frame_bound",
         "FRAME_COMMIT_HIDDEN_S",
-    ): "gflow_cli.api.transports._mc_upload_frame",
+    ): "supra.api.transports._mc_upload_frame",
     (
         "UploadFrameMixin._open_frame_picker",
         "FRAME_PICKER_OPEN_S",
-    ): "gflow_cli.api.transports._mc_upload_frame",
+    ): "supra.api.transports._mc_upload_frame",
     (
         "UploadFrameMixin._pick_frame_by_name",
         "FRAME_SEARCH_RETRY_PAUSE_S",
-    ): "gflow_cli.api.transports._mc_upload_frame",
+    ): "supra.api.transports._mc_upload_frame",
     (
         "UploadFrameMixin._confirm_frame_bound",
         "FRAME_THUMB_VISIBLE_S",
-    ): "gflow_cli.api.transports._mc_upload_frame",
+    ): "supra.api.transports._mc_upload_frame",
     (
         "UploadFrameMixin._upload_via_toolbar",
         "FRAME_UPLOAD_S",
-    ): "gflow_cli.api.transports._mc_upload_frame",
-    ("_recover_images", "IMAGE_RECOVERY_S"): "gflow_cli.api.transports._mc_common",
-    ("_recover_images", "IMAGE_RECOVERY_SETTLE_S"): "gflow_cli.api.transports._mc_common",
+    ): "supra.api.transports._mc_upload_frame",
+    ("_recover_images", "IMAGE_RECOVERY_S"): "supra.api.transports._mc_common",
+    ("_recover_images", "IMAGE_RECOVERY_SETTLE_S"): "supra.api.transports._mc_common",
     (
         "SubmitObserveMixin.submit_images_and_observe",
         "IMAGE_REPLY_BUDGET_S",
-    ): "gflow_cli.api.transports._mc_submit_observe",
-    ("run_video", "MigratedComposer"): "gflow_cli.api.transports.migrated_composer",
-    ("run_images", "MigratedComposer"): "gflow_cli.api.transports.migrated_composer",
-    ("MediaMixin.clip_bytes", "MigratedComposer"): "gflow_cli.api.transports._mc_media",
+    ): "supra.api.transports._mc_submit_observe",
+    ("run_video", "MigratedComposer"): "supra.api.transports.migrated_composer",
+    ("run_images", "MigratedComposer"): "supra.api.transports.migrated_composer",
+    ("MediaMixin.clip_bytes", "MigratedComposer"): "supra.api.transports._mc_media",
     (
         "SubmitObserveMixin._await_terminal",
         "RESULT_URL_GRACE_S",
-    ): "gflow_cli.api.transports._mc_submit_observe",
+    ): "supra.api.transports._mc_submit_observe",
     (
         "SubmitObserveMixin.submit_and_observe",
         "SUBMIT_ENABLE_BUDGET_S",
-    ): "gflow_cli.api.transports._mc_submit_observe",
+    ): "supra.api.transports._mc_submit_observe",
     (
         "SubmitObserveMixin._await_submit_enabled",
         "SUBMIT_ENABLE_POLL_S",
-    ): "gflow_cli.api.transports._mc_submit_observe",
+    ): "supra.api.transports._mc_submit_observe",
     (
         "SubmitObserveMixin.submit_and_observe",
         "SUBMIT_REPLY_BUDGET_S",
-    ): "gflow_cli.api.transports._mc_submit_observe",
-    ("_recover_created_project", "_project_snapshot"): "gflow_cli.api.transports.migrated_composer",
-    ("rename_project", "_project_snapshot"): "gflow_cli.api.transports.migrated_composer",
+    ): "supra.api.transports._mc_submit_observe",
+    ("_recover_created_project", "_project_snapshot"): "supra.api.transports.migrated_composer",
+    ("rename_project", "_project_snapshot"): "supra.api.transports.migrated_composer",
     (
         "UploadFrameMixin._upload_via_toolbar",
         "_project_snapshot",
-    ): "gflow_cli.api.transports._mc_upload_frame",
+    ): "supra.api.transports._mc_upload_frame",
     (
         "SubmitObserveMixin.submit_and_observe",
         "_submit_body_problem",
-    ): "gflow_cli.api.transports._mc_submit_observe",
+    ): "supra.api.transports._mc_submit_observe",
     (
         "UploadFrameMixin._upload_via_toolbar",
         "_unique_display_name",
-    ): "gflow_cli.api.transports._mc_upload_frame",
-    ("run_images", "_unported_image_form"): "gflow_cli.api.transports.migrated_composer",
-    ("create_project", "_wait_anchor"): "gflow_cli.api.transports.migrated_composer",
-    ("create_project", "rename_project"): "gflow_cli.api.transports.migrated_composer",
-    ("_project_snapshot", "time"): "gflow_cli.api.transports._mc_common",
+    ): "supra.api.transports._mc_upload_frame",
+    ("run_images", "_unported_image_form"): "supra.api.transports.migrated_composer",
+    ("create_project", "_wait_anchor"): "supra.api.transports.migrated_composer",
+    ("create_project", "rename_project"): "supra.api.transports.migrated_composer",
+    ("_project_snapshot", "time"): "supra.api.transports._mc_common",
 }
 
 _ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")

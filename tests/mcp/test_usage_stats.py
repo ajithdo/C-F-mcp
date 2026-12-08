@@ -1,4 +1,4 @@
-"""Tests for MCP gflow_usage_stats tool (#1164)."""
+"""Tests for MCP supra_usage_stats tool (#1164)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.mcp import tools
+from supra.cli import main
+from supra.mcp import tools
 from tests.fixtures.seeded_catalog import build_seeded_catalog
 
 
@@ -18,7 +18,7 @@ def seeded_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db = tmp_path / "catalog.db"
     store, _repo = build_seeded_catalog(db)
     store.close()
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     return db
 
 
@@ -26,13 +26,13 @@ def seeded_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 async def test_mcp_twin_matches_cli_json(
     seeded_db: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli import telemetry
+    from supra import telemetry
 
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY", raising=False)
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     home.mkdir(exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     telemetry.killed.cache_clear()
 
     telemetry.record("cli", "image t2i", [], "0", 1.0)
@@ -44,21 +44,21 @@ async def test_mcp_twin_matches_cli_json(
     assert cli_result.exit_code == 0, cli_result.output
     cli_json = json.loads(cli_result.output)
 
-    mcp_result = await tools.gflow_usage_stats()
+    mcp_result = await tools.supra_usage_stats()
     assert mcp_result == cli_json
     telemetry.killed.cache_clear()
 
 
 @pytest.mark.asyncio
 async def test_mcp_when_killed_says_counters_are_off(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli import telemetry
+    from supra import telemetry
 
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
     telemetry.killed.cache_clear()
 
-    mcp_result = await tools.gflow_usage_stats()
+    mcp_result = await tools.supra_usage_stats()
     assert mcp_result["telemetry"]["state"] == "off"
-    assert mcp_result["telemetry"]["switch"] == "GFLOW_CLI_TELEMETRY"
+    assert mcp_result["telemetry"]["switch"] == "SUPRA_CLI_TELEMETRY"
     assert "report" in mcp_result["telemetry"]
     assert mcp_result["commands"] is None  # never reads as zero usage
     telemetry.killed.cache_clear()
@@ -66,10 +66,10 @@ async def test_mcp_when_killed_says_counters_are_off(monkeypatch: pytest.MonkeyP
 
 @pytest.mark.asyncio
 async def test_mcp_usage_stats_invalid_weeks() -> None:
-    res_0 = await tools.gflow_usage_stats(weeks=0)
+    res_0 = await tools.supra_usage_stats(weeks=0)
     assert res_0["status"] == "error"
     assert res_0["error"]["status"] == 400
 
-    res_54 = await tools.gflow_usage_stats(weeks=54)
+    res_54 = await tools.supra_usage_stats(weeks=54)
     assert res_54["status"] == "error"
     assert res_54["error"]["status"] == 400

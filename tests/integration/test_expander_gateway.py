@@ -6,9 +6,9 @@ seam under test here. These exercise the real ``urllib`` path end to end.
 
 Run against any OpenAI-compatible endpoint::
 
-    GFLOW_CLI_LLM_BASE_URL=http://127.0.0.1:3001/v1 \
-    GFLOW_CLI_LLM_API_KEY=... \
-    GFLOW_CLI_LLM_MODEL=gemini-2.5-flash \
+    SUPRA_CLI_LLM_BASE_URL=http://127.0.0.1:3001/v1 \
+    SUPRA_CLI_LLM_API_KEY=... \
+    SUPRA_CLI_LLM_MODEL=gemini-2.5-flash \
     uv run pytest -m containers tests/integration/test_expander_gateway.py
 
 `freellmapi <https://github.com/tashfeenahmed/freellmapi>`_ in Docker is the
@@ -34,9 +34,9 @@ import pytest
 # needs_network: an operator-supplied gateway may be on another host, past the proxy guard
 pytestmark = [pytest.mark.integration, pytest.mark.containers, pytest.mark.needs_network]
 
-_BASE_URL = os.environ.get("GFLOW_CLI_LLM_BASE_URL", "")
-_API_KEY = os.environ.get("GFLOW_CLI_LLM_API_KEY") or None
-_MODEL = os.environ.get("GFLOW_CLI_LLM_MODEL") or None
+_BASE_URL = os.environ.get("SUPRA_CLI_LLM_BASE_URL", "")
+_API_KEY = os.environ.get("SUPRA_CLI_LLM_API_KEY") or None
+_MODEL = os.environ.get("SUPRA_CLI_LLM_MODEL") or None
 
 
 def _endpoint_reachable() -> bool:
@@ -59,13 +59,13 @@ def _endpoint_reachable() -> bool:
 pytestmark.append(
     pytest.mark.skipif(
         not _endpoint_reachable(),
-        reason="no reachable GFLOW_CLI_LLM_BASE_URL — set it to run gateway integration tests",
+        reason="no reachable SUPRA_CLI_LLM_BASE_URL — set it to run gateway integration tests",
     )
 )
 
 
 def _expander(**overrides: object):
-    from gflow_cli.tools.expander import PromptExpander
+    from supra.tools.expander import PromptExpander
 
     kwargs: dict[str, object] = {
         "base_url": _BASE_URL,

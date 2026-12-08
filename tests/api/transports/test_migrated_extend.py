@@ -13,20 +13,20 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from gflow_cli.api.credit_cap import parse_credit_quote
-from gflow_cli.api.transports import _mc_common as mx_common
-from gflow_cli.api.transports import migrated_extend as mx
-from gflow_cli.api.transports.batchexecute import GenerationRecord
-from gflow_cli.api.video import VideoStarted
-from gflow_cli.errors import (
+from supra.api.credit_cap import parse_credit_quote
+from supra.api.transports import _mc_common as mx_common
+from supra.api.transports import migrated_extend as mx
+from supra.api.transports.batchexecute import GenerationRecord
+from supra.api.video import VideoStarted
+from supra.errors import (
     ConfigurationError,
     FlowAppError,
     FlowHostMigratedError,
-    GFlowError,
+    SupraError,
     TransportTimeoutError,
     WireFormatError,
 )
-from gflow_cli.json_output import error_payload, exit_code_for
+from supra.json_output import error_payload, exit_code_for
 
 if TYPE_CHECKING:
     from playwright.async_api import Page
@@ -583,9 +583,9 @@ async def test_cli_json_and_mcp_name_the_accepted_extension_1761(
     driver: dict[str, Any], monkeypatch: pytest.MonkeyPatch, tmp_path: Any
 ) -> None:
     """#1761: through the session, both envelopes name the extension as maybe-charged."""
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.config import Settings
-    from gflow_cli.mcp.tools import _gflow_error_dict  # pyright: ignore[reportPrivateUsage]
+    from supra.api.client import FlowApiClient
+    from supra.config import Settings
+    from supra.mcp.tools import _supra_error_dict  # pyright: ignore[reportPrivateUsage]
 
     async def observe(_self: Any, _page: Any, **kwargs: Any) -> GenerationRecord:
         kwargs["on_started"](VideoStarted(media_id=NEW_MEDIA, workflow_id=NEW_WF))
@@ -605,11 +605,11 @@ async def test_cli_json_and_mcp_name_the_accepted_extension_1761(
 
     monkeypatch.setattr(client, "_checkout_page", checkout)
     monkeypatch.setattr(client, "_checkin_page", lambda _p: None)
-    with pytest.raises(GFlowError) as info:
+    with pytest.raises(SupraError) as info:
         await client.extend_video_migrated(
             project_id=PID, media_id=MEDIA, prompt="keep going", out_path=tmp_path / "x.mp4"
         )
-    cli, mcp = error_payload(info.value)["error"], _gflow_error_dict(info.value)
+    cli, mcp = error_payload(info.value)["error"], _supra_error_dict(info.value)
     for envelope in (cli, mcp):
         assert envelope["completed_media_ids"] == [NEW_MEDIA]
         assert (envelope["charged"], envelope["retryable"], envelope["next_action"]) == (
@@ -624,9 +624,9 @@ async def test_a_save_failure_after_the_extend_names_the_extension_1761(
     driver: dict[str, Any], monkeypatch: pytest.MonkeyPatch, tmp_path: Any
 ) -> None:
     """#1761: writing the finished extension locally fails; the error still names it."""
-    from gflow_cli.api import _flow_media_edit
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.config import Settings
+    from supra.api import _flow_media_edit
+    from supra.api.client import FlowApiClient
+    from supra.config import Settings
 
     async def inputs_ok(**_k: Any) -> None:
         return None
@@ -645,7 +645,7 @@ async def test_a_save_failure_after_the_extend_names_the_extension_1761(
 
     monkeypatch.setattr(client, "_checkout_page", checkout)
     monkeypatch.setattr(client, "_checkin_page", lambda _p: None)
-    with pytest.raises(GFlowError) as info:
+    with pytest.raises(SupraError) as info:
         await client.extend_video_migrated(
             project_id=PID, media_id=MEDIA, prompt="keep going", out_path=tmp_path / "x.mp4"
         )
@@ -773,7 +773,7 @@ def test_the_observer_check_judges_every_frame_of_a_batch() -> None:
 async def test_a_missing_anchor_is_selector_drift_exit_23(monkeypatch: pytest.MonkeyPatch) -> None:
     from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     class _Missing:
         first: Any = None
@@ -801,7 +801,7 @@ async def test_a_missing_extend_anchor_before_the_submit_reports_nothing_charged
     driver: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """#1320: the add-clip/Extend/prompt anchors come before any request Flow could bill."""
-    from gflow_cli.errors import UiSelectorDriftError
+    from supra.errors import UiSelectorDriftError
 
     async def missing(_page: Any, _selector: str, *, named: str) -> Any:
         raise UiSelectorDriftError(detail=f"{named} missing")
@@ -820,7 +820,7 @@ async def test_a_disabled_extend_item_is_exit_35_before_any_click(
 ) -> None:
     """#1334: Flow renders the Extend item disabled on some accounts; clicking it waited
     out Playwright's 30 s and surfaced an unexpected timeout."""
-    from gflow_cli.errors import ExtendUnavailableError
+    from supra.errors import ExtendUnavailableError
 
     driver["disabled"][mx.EXTEND_MENU_ITEM] = -1
     monkeypatch.setattr(mx, "DISABLED_GRACE_S", 0.0)
@@ -846,8 +846,8 @@ async def test_an_extend_item_enabled_within_the_grace_period_is_clicked(
 async def test_a_disabled_extend_item_beside_the_credits_warning_is_exit_37(
     driver: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.api.transports._mc_common import CREDITS_WARNING
-    from gflow_cli.errors import InsufficientCreditsError
+    from supra.api.transports._mc_common import CREDITS_WARNING
+    from supra.errors import InsufficientCreditsError
 
     driver["disabled"][mx.EXTEND_MENU_ITEM] = -1
     monkeypatch.setattr(mx, "DISABLED_GRACE_S", 0.0)
@@ -1040,7 +1040,7 @@ def test_extend_guard_rejects_multiple_entries_or_frames() -> None:
 
 
 def test_upload_video_reply_normalizes_swapped_rest_uuids() -> None:
-    from gflow_cli.api.transports._mc_upload_video import _parse_upload_reply
+    from supra.api.transports._mc_upload_video import _parse_upload_reply
 
     raw = json.dumps(
         {
@@ -1053,7 +1053,7 @@ def test_upload_video_reply_normalizes_swapped_rest_uuids() -> None:
 
 @pytest.mark.asyncio
 async def test_validate_video_file_accepts_mp4_mov_avi_and_rejects_bad(tmp_path: Any) -> None:
-    from gflow_cli.api._flow_workspace import validate_video_file
+    from supra.api._flow_workspace import validate_video_file
 
     mp4 = tmp_path / "a.mp4"
     mp4.write_bytes(b"\x00\x00\x00\x18ftypmp42\x00\x00")
@@ -1163,7 +1163,7 @@ class _FakeSettingsPane:
 async def test_settings_slider_and_credit_cap_pass_and_refuse_pre_submit(
     driver: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.errors import CreditCapExceededError
 
     slider = _FakeSlider(value=4)
     pane = _FakeSettingsPane(slider)
@@ -1224,7 +1224,7 @@ async def test_settings_slider_and_credit_cap_pass_and_refuse_pre_submit(
 
 @pytest.mark.asyncio(loop_scope="module")
 async def test_only_the_active_visible_exact_upload_qualifies_for_enter(page: Page) -> None:
-    from gflow_cli.api.transports._mc_mention import _UPLOAD_OPTION_ACTIVE_JS
+    from supra.api.transports._mc_mention import _UPLOAD_OPTION_ACTIVE_JS
 
     await page.set_content(
         '<input value="sheet.png">'
@@ -1256,7 +1256,7 @@ async def test_only_the_active_visible_exact_upload_qualifies_for_enter(page: Pa
 async def test_the_highlight_resolves_to_its_row_and_falls_back_to_the_active_class(
     page: Page,
 ) -> None:
-    from gflow_cli.api.transports._mc_mention import _UPLOAD_OPTION_ACTIVE_JS
+    from supra.api.transports._mc_mention import _UPLOAD_OPTION_ACTIVE_JS
 
     await page.set_content(
         '<input value="sheet.png">'
@@ -1285,7 +1285,7 @@ async def test_the_highlight_resolves_to_its_row_and_falls_back_to_the_active_cl
 
 @pytest.mark.asyncio(loop_scope="module")
 async def test_steps_lead_from_the_highlighted_row_down_to_the_exact_upload(page: Page) -> None:
-    from gflow_cli.api.transports._mc_mention import _UPLOAD_OPTION_STEPS_JS
+    from supra.api.transports._mc_mention import _UPLOAD_OPTION_STEPS_JS
 
     await page.set_content(
         '<input value="sheet.png" aria-activedescendant="a">'
@@ -1442,7 +1442,7 @@ async def test_a_quote_for_a_length_the_slider_no_longer_shows_is_exit_45(
     driver: dict[str, Any], monkeypatch: pytest.MonkeyPatch, label: str | None
 ) -> None:
     """Unchanged or freshly readable, a label is not trusted for a length that is not set."""
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.errors import CreditCapExceededError
 
     monkeypatch.setattr(mx, "QUOTE_SETTLE_S", 0.0)
     pane = _FakeSettingsPane(_DriftingSlider(), label)
@@ -1484,7 +1484,7 @@ async def test_a_settings_trigger_click_timeout_is_typed(
             return super().locator(selector)
 
     monkeypatch.setattr(mx, "_anchor", anchor)
-    with pytest.raises(GFlowError) as caught:
+    with pytest.raises(SupraError) as caught:
         await mx.run_extend(
             _PanePage(_zzl0ze()),  # type: ignore[arg-type]
             project_id=PID,
@@ -1503,7 +1503,7 @@ async def test_a_settings_trigger_click_timeout_is_typed(
 async def test_missing_settings_trigger_with_max_credits_raises_exit_45(
     driver: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.errors import CreditCapExceededError, UiSelectorDriftError
+    from supra.errors import CreditCapExceededError, UiSelectorDriftError
 
     orig_anchor = mx._anchor
 
@@ -1635,7 +1635,7 @@ async def test_a_disabled_extend_item_after_the_upload_is_ready_is_exit_35(
     driver: dict[str, Any], monkeypatch: pytest.MonkeyPatch, tmp_path: Any
 ) -> None:
     """Listed ready, the clip is no longer processing: #1334's refusal, not exit 9."""
-    from gflow_cli.errors import ExtendUnavailableError
+    from supra.errors import ExtendUnavailableError
 
     monkeypatch.setattr(mx, "DISABLED_GRACE_S", 0.0)
 
@@ -1703,7 +1703,7 @@ async def test_a_missing_reference_file_is_exit_11(tmp_path: Any) -> None:
 
 
 def test_the_video_upload_budget_scales_with_the_file_size() -> None:
-    from gflow_cli.api.transports._mc_upload_video import video_upload_timeout_s
+    from supra.api.transports._mc_upload_video import video_upload_timeout_s
 
     small, cap = video_upload_timeout_s(1024 * 1024), video_upload_timeout_s(1024**3)
     assert small == pytest.approx(121.0)
@@ -1715,7 +1715,7 @@ def test_the_click_time_bounding_prompt_adoption_is_taken_before_the_billed_clic
     click is never adopted. Read after the click, a slow click widens that window."""
     import inspect
 
-    from gflow_cli.api.transports._mc_submit_observe import SubmitObserveMixin
+    from supra.api.transports._mc_submit_observe import SubmitObserveMixin
 
     source = inspect.getsource(SubmitObserveMixin.submit_and_observe)
     assert source.index("clicked_at = time.time()") < source.index("named=SUBMIT_BUTTON")
@@ -1804,9 +1804,9 @@ async def test_video_upload_detects_the_rights_dialog_and_never_accepts_it(
     tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A generic dialog still open when the budget runs out, with nothing sent, is exit 27
-    naming the video remediation; gflow clicks only the toolbar add and upload entries."""
-    from gflow_cli.api.transports import _mc_upload_video as uv
-    from gflow_cli.errors import MediaUploadRejectedError
+    naming the video remediation; supra clicks only the toolbar add and upload entries."""
+    from supra.api.transports import _mc_upload_video as uv
+    from supra.errors import MediaUploadRejectedError
 
     monkeypatch.setattr(uv, "VIDEO_UPLOAD_BASE_S", 0.05)
     clip = tmp_path / "clip.mp4"
@@ -1832,12 +1832,12 @@ async def test_the_video_consent_dialog_fails_fast_naming_the_profile_storage(
 ) -> None:
     """``<flow-upload-consent-dialog>`` blocks the send until a human accepts, so the
     upload stops at the next poll instead of the size-scaled budget (#1540), and the
-    remediation says the video consent lives in the gflow profile, not the account."""
+    remediation says the video consent lives in the supra profile, not the account."""
     import time
 
-    from gflow_cli.api.transports import _mc_upload_consent as consent
-    from gflow_cli.api.transports import _mc_upload_video as uv
-    from gflow_cli.errors import MediaUploadRejectedError
+    from supra.api.transports import _mc_upload_consent as consent
+    from supra.api.transports import _mc_upload_video as uv
+    from supra.errors import MediaUploadRejectedError
 
     monkeypatch.setattr(uv, "VIDEO_UPLOAD_BASE_S", 600.0)
     monkeypatch.setattr(consent, "_POLL_S", 0.01)
@@ -1854,17 +1854,17 @@ async def test_the_video_consent_dialog_fails_fast_naming_the_profile_storage(
         await uv.upload_video(page, PID, clip)  # type: ignore[arg-type]
     assert time.monotonic() - started < 5
     hint = caught.value.remediation_hint or ""
-    # The gflow-profile Chrome comes first; everyday Chrome does not carry the consent over.
+    # The supra-profile Chrome comes first; everyday Chrome does not carry the consent over.
     assert hint.index("--user-data-dir=<profile_dir>") < hint.index("upload a video")
     assert "upload any video" not in hint
     assert "once per account" not in hint
     assert "--password-store=basic" in hint  # #222
     assert "--use-mock-keychain" in hint  # #1787
     assert "macOS" in hint
-    assert "gflow serve" in hint
-    assert "gflow mcp run" in hint
+    assert "supra serve" in hint
+    assert "supra mcp run" in hint
     # The consent element itself: ask the account owner, not "fix your file" (#1496).
-    from gflow_cli.errors import UploadConsentRequiredError
+    from supra.errors import UploadConsentRequiredError
 
     assert isinstance(caught.value, UploadConsentRequiredError)
     assert exit_code_for(caught.value) == 46
@@ -1878,9 +1878,9 @@ async def test_a_consent_dialog_after_the_upload_left_is_not_blamed_for_the_wait
 ) -> None:
     """A modal that opens once the upload request is already out does not block it, so the
     driver keeps waiting and a missing reply reports a slow Flow, never "no request left"."""
-    from gflow_cli.api.transports import _mc_upload_consent as consent_mod
-    from gflow_cli.api.transports import _mc_upload_video as uv
-    from gflow_cli.errors import MediaUploadRejectedError
+    from supra.api.transports import _mc_upload_consent as consent_mod
+    from supra.api.transports import _mc_upload_video as uv
+    from supra.errors import MediaUploadRejectedError
 
     monkeypatch.setattr(uv, "VIDEO_UPLOAD_BASE_S", 0.2)
     monkeypatch.setattr(consent_mod, "_POLL_S", 0.01)
@@ -1907,8 +1907,8 @@ async def test_a_generic_dialog_during_an_upload_does_not_fail_fast(
     the upload running, and a reply that lands several polls later is the answer."""
     import asyncio
 
-    from gflow_cli.api.transports import _mc_upload_consent as consent
-    from gflow_cli.api.transports import _mc_upload_video as uv
+    from supra.api.transports import _mc_upload_consent as consent
+    from supra.api.transports import _mc_upload_video as uv
 
     monkeypatch.setattr(consent, "_POLL_S", 0.01)
     clip = tmp_path / "clip.mp4"
@@ -1934,7 +1934,7 @@ async def test_a_consent_element_seen_only_when_the_budget_ran_out_is_still_cons
 ) -> None:
     """The timeout branch checks the consent element against its baseline too, so a
     consent dialog the polls missed is exit 46 with the image wording (#1496 scenario 4)."""
-    from gflow_cli.errors import UploadConsentRequiredError
+    from supra.errors import UploadConsentRequiredError
 
     async def timeout(*_a: Any, **_kw: Any) -> Any:
         raise TimeoutError
@@ -1963,7 +1963,7 @@ async def test_a_consent_element_seen_only_when_the_budget_ran_out_is_still_cons
 
 
 def test_the_image_upload_remediation_keeps_the_account_wide_wording() -> None:
-    from gflow_cli.api.transports._mc_upload_consent import upload_terms_remediation
+    from supra.api.transports._mc_upload_consent import upload_terms_remediation
 
     assert "profile_dir" not in upload_terms_remediation("image")
     assert "once per account" in upload_terms_remediation("image")
@@ -1973,10 +1973,10 @@ def test_the_image_upload_remediation_keeps_the_account_wide_wording() -> None:
 def test_the_video_remediation_names_the_owner_command_and_a_renamed_key() -> None:
     """#1496 scenarios 1 and 9: the account owner runs the command in a terminal; if it
     already ran on the profile, Flow moved the acceptance and that is worth a report."""
-    from gflow_cli.api.transports._mc_upload_consent import upload_terms_remediation
+    from supra.api.transports._mc_upload_consent import upload_terms_remediation
 
     hint = upload_terms_remediation("video")
-    assert "account owner runs `gflow auth accept-upload-terms --profile <name>`" in hint
+    assert "account owner runs `supra auth accept-upload-terms --profile <name>`" in hint
     assert "in a terminal" in hint
     assert "already run on this profile" in hint
     assert "report it" in hint
@@ -1987,7 +1987,7 @@ def test_the_video_remediation_names_the_owner_command_and_a_renamed_key() -> No
 async def test_a_reply_that_lands_during_the_last_consent_probe_is_not_a_timeout() -> None:
     import asyncio
 
-    from gflow_cli.api.transports import _mc_upload_consent as consent
+    from supra.api.transports import _mc_upload_consent as consent
 
     reply: asyncio.Future[tuple[int, str | None]] = asyncio.get_running_loop().create_future()
 
@@ -2012,7 +2012,7 @@ async def test_a_reply_that_lands_during_the_last_consent_probe_is_not_a_timeout
 
 @pytest.mark.asyncio
 async def test_video_upload_waits_past_the_empty_first_reply(tmp_path: Any) -> None:
-    from gflow_cli.api.transports import _mc_upload_video as uv
+    from supra.api.transports import _mc_upload_video as uv
 
     clip = tmp_path / "clip.mp4"
     clip.write_bytes(b"\x00\x00\x00\x18ftypmp42\x00\x00")
@@ -2027,8 +2027,8 @@ async def test_video_upload_waits_past_the_empty_first_reply(tmp_path: Any) -> N
 
 @pytest.mark.asyncio
 async def test_a_non_200_video_upload_is_exit_27_naming_the_status(tmp_path: Any) -> None:
-    from gflow_cli.api.transports import _mc_upload_video as uv
-    from gflow_cli.errors import MediaUploadRejectedError
+    from supra.api.transports import _mc_upload_video as uv
+    from supra.errors import MediaUploadRejectedError
 
     clip = tmp_path / "clip.mp4"
     clip.write_bytes(b"\x00\x00\x00\x18ftypmp42\x00\x00")
@@ -2050,7 +2050,7 @@ async def test_a_submit_the_page_sends_during_preparation_is_aborted(
 ) -> None:
     """An Enter that lands with no picker open submits the extend before the references,
     the length and the cap are in place. That ``fZytfe`` is aborted, never released, and
-    the run stops before gflow's own click, charged nothing."""
+    the run stops before supra's own click, charged nothing."""
     seen: list[str] = []
     real_prompt = mx._prepare_extend_prompt  # noqa: SLF001
 
@@ -2133,7 +2133,7 @@ async def test_the_agent_only_composer_is_the_unported_refusal_not_drift(
 def test_the_upload_timeout_names_the_uploaded_clip_to_extend_later() -> None:
     err = mx._ingest_timeout("x", media_id=UPLOADED_MEDIA, project_id=PID)  # noqa: SLF001
     assert UPLOADED_MEDIA in err.detail and UPLOADED_MEDIA in (err.remediation_hint or "")
-    assert "gflow data list videos" not in (err.remediation_hint or "")
+    assert "supra data list videos" not in (err.remediation_hint or "")
 
 
 @pytest.mark.asyncio
@@ -2148,8 +2148,8 @@ async def test_a_folder_or_unreadable_path_is_exit_11(tmp_path: Any) -> None:
 
 @pytest.mark.asyncio
 async def test_a_video_reply_without_ids_is_exit_27_with_status_200(tmp_path: Any) -> None:
-    from gflow_cli.api.transports import _mc_upload_video as uv
-    from gflow_cli.errors import MediaUploadRejectedError
+    from supra.api.transports import _mc_upload_video as uv
+    from supra.errors import MediaUploadRejectedError
 
     clip = tmp_path / "clip.mp4"
     clip.write_bytes(b"\x00\x00\x00\x18ftypmp42\x00\x00")
@@ -2246,7 +2246,7 @@ class _StoragePage:
 async def test_the_video_consent_key_is_read_and_written_and_never_cleared() -> None:
     """#1496: the account owner's acceptance is the string "true" under Flow's own key.
     The adapter touches that key only, through getItem / setItem, and never clears it."""
-    from gflow_cli.api.transports import _mc_upload_consent as consent
+    from supra.api.transports import _mc_upload_consent as consent
 
     page = _StoragePage({"other": "x"})
     assert await consent.read_video_consent(page) is None  # type: ignore[arg-type]

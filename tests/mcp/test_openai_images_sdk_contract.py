@@ -18,7 +18,7 @@ import openai
 import pytest
 from starlette.testclient import TestClient
 
-from gflow_cli.mcp.server import build_app
+from supra.mcp.server import build_app
 from tests.mcp.openai_fakes import FakeTool
 
 BASE_URL = "http://127.0.0.1:8000/v1"
@@ -89,7 +89,7 @@ def test_wrong_token_raises_authentication_error(set_image_tool: SetTool) -> Non
 
 
 def test_429_raises_rate_limit_error(set_image_tool: SetTool) -> None:
-    problem = {"type": "https://gflow-cli.dev/errors/rate-limit", "detail": "slow down"}
+    problem = {"type": "https://ajithdo.github.io/C-F-mcp/errors/rate-limit", "detail": "slow down"}
     set_image_tool({"status": "rate_limited", "error": problem})
 
     # max_retries=0: the 429 carries retry-after, which the SDK would otherwise honour.
@@ -101,7 +101,7 @@ def test_429_raises_rate_limit_error(set_image_tool: SetTool) -> None:
 
 def test_5xx_is_not_retried_by_the_sdk(sdk: openai.OpenAI, set_image_tool: SetTool) -> None:
     problem = {
-        "type": "https://gflow-cli.dev/errors/network",
+        "type": "https://ajithdo.github.io/C-F-mcp/errors/network",
         "status": 502,
         "detail": "reset after submit",
         "charged": "maybe",

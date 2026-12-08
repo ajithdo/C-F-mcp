@@ -33,10 +33,10 @@ from typing import Any
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.config import reset_settings
-from gflow_cli.mcp import tools as mcp_tools
+from supra.config import reset_settings
+from supra.mcp import tools as mcp_tools
 
-from .test_image_uuid_ref_e2e import _run_gflow
+from .test_image_uuid_ref_e2e import _run_supra
 
 scenarios("../features/image_download_failure_records.feature")
 
@@ -81,14 +81,14 @@ def unwritable_dir(tmp_path: Path) -> Iterator[Path]:
         _allow_writes(path)
 
 
-@given("an output directory gflow cannot write to", target_fixture="world")
+@given("an output directory supra cannot write to", target_fixture="world")
 def _world(unwritable_dir: Path, e2e_env: dict[str, str]) -> dict[str, Any]:
     return {"dir": unwritable_dir, "env": e2e_env}
 
 
 @when("image t2i runs with --out pointed at that directory")
 def _t2i(world: dict[str, Any]) -> None:
-    world["proc"] = _run_gflow(
+    world["proc"] = _run_supra(
         [
             "image",
             "t2i",
@@ -106,17 +106,17 @@ def _t2i(world: dict[str, Any]) -> None:
 
 @when("the MCP image tool generates into that directory")
 def _mcp(world: dict[str, Any], e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    del e2e_profile_dir  # selects the real authenticated gflow home
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR", "GFLOW_CLI_HISTORY_PROMPTS"):
+    del e2e_profile_dir  # selects the real authenticated supra home
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR", "SUPRA_CLI_HISTORY_PROMPTS"):
         monkeypatch.setenv(key, world["env"][key])
     # MCP may only write inside the output dir (GHSA-hqfj-4jww-76f2); widen it to hold the target.
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(world["dir"].parent))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(world["dir"].parent))
     reset_settings()
     world["result"] = asyncio.run(
-        mcp_tools.gflow_generate_image(
+        mcp_tools.supra_generate_image(
             prompt=_PROMPT,
             model="nano2",
-            profile=world["env"]["GFLOW_CLI_PROFILE"],
+            profile=world["env"]["SUPRA_CLI_PROFILE"],
             output=str(world["dir"] / "teapot.png"),
             wait=True,
         )
@@ -125,10 +125,10 @@ def _mcp(world: dict[str, Any], e2e_profile_dir: Path, monkeypatch: pytest.Monke
 
 
 def _catalog(world: dict[str, Any]) -> tuple[list[dict[str, Any]], list[sqlite3.Row]]:
-    proc = _run_gflow(["data", "list", "images", "--json"], world["env"])
+    proc = _run_supra(["data", "list", "images", "--json"], world["env"])
     assert proc.returncode == 0, proc.stderr[-600:]
     rows = [json.loads(line) for line in proc.stdout.splitlines() if line.startswith("{")]
-    with sqlite3.connect(world["env"]["GFLOW_CLI_DB_PATH"]) as conn:
+    with sqlite3.connect(world["env"]["SUPRA_CLI_DB_PATH"]) as conn:
         conn.row_factory = sqlite3.Row
         ops = conn.execute("SELECT status, flow_project_id, mode FROM operations").fetchall()
     return rows, ops

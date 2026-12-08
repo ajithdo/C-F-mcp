@@ -342,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         description="Drive Flow image 1K/2K/4K download menu — wire capture, 0 credits."
     )
-    p.add_argument("--profile", default=os.environ.get("GFLOW_CLI_PROFILE", "ffroliva"))
+    p.add_argument("--profile", default=os.environ.get("SUPRA_CLI_PROFILE", "ffroliva"))
     p.add_argument("--project", required=True)
     p.add_argument(
         "--media", default=None, help="Target image media UUID (else first gallery tile)."

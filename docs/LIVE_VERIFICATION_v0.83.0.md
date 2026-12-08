@@ -19,13 +19,13 @@
 | Change | Surface | Verified live? | Cost |
 |---|---|---|---|
 | A video record with `null` where `"CAE"` was is still found (#948, PR #952) | t2v `YhhmEf`, i2v `eb1hJf`, r2v `MZZa6b` submits + `jwpduf`/`as29s` status | ✅ e2e t2v, i2v, r2v **all passed** after the fix; reproduced before it (exit 7 on a billed run) | 1 clip each |
-| A run picks its own record from a multi-record reply (PR #952) | status listener, `gflow data download` | ✅ t2v e2e passed after the change; `test_data_download_e2e.py` **2 passed** | t2v: 1 clip; data download $0 |
+| A run picks its own record from a multi-record reply (PR #952) | status listener, `supra data download` | ✅ t2v e2e passed after the change; `test_data_download_e2e.py` **2 passed** | t2v: 1 clip; data download $0 |
 | `data download` reads only `as29s` (PR #952) | clip route | ✅ failed with HTTP 302 before (probe: the `Zzl0ze` listing's unsigned lh3 URL was taken), passed after | $0 |
 | A missing record says the run may be billed, not "retry" (PR #952) | error remediation | offline (unit test asserts the hint); no Flow surface | $0 |
-| `gflow image upscale` on flow.google.com (PR #922) | image download menu → `SPrCad` | ✅ e2e 2K **passed**; CLI and MCP `gflow_upscale_image` wrote the same 2,729,819-byte JPEG (`ffd8ff`) | $0 |
-| `gflow video upscale` + MCP `gflow_upscale_video` (PR #922) | video download menu → export | ✅ e2e 1080p **passed**; MCP twin wrote a 1920×1080 MP4 (`ftyp`, 22,162,649 B) | 0 credits (measured) |
-| `gflow video upscale --scale 720p` (PR #922) | CLI | ✅ exit 0, 1280×720 MP4 (`ftyp`), 8.68 MB | $0 |
-| `gflow video upscale --scale 270p` (PR #922, fixed in PR #954) | CLI + e2e | ✅ after the fix: `test_migrated_video_export_270p_gif_e2e` passed (`GIF8`); CLI run exit 0, 8.2 MB `GIF89a`. Before: 1 of 2 CLI runs timed out at the 120 s budget (exit 9) | $0 |
+| `supra image upscale` on flow.google.com (PR #922) | image download menu → `SPrCad` | ✅ e2e 2K **passed**; CLI and MCP `supra_upscale_image` wrote the same 2,729,819-byte JPEG (`ffd8ff`) | $0 |
+| `supra video upscale` + MCP `supra_upscale_video` (PR #922) | video download menu → export | ✅ e2e 1080p **passed**; MCP twin wrote a 1920×1080 MP4 (`ftyp`, 22,162,649 B) | 0 credits (measured) |
+| `supra video upscale --scale 720p` (PR #922) | CLI | ✅ exit 0, 1280×720 MP4 (`ftyp`), 8.68 MB | $0 |
+| `supra video upscale --scale 270p` (PR #922, fixed in PR #954) | CLI + e2e | ✅ after the fix: `test_migrated_video_export_270p_gif_e2e` passed (`GIF8`); CLI run exit 0, 8.2 MB `GIF89a`. Before: 1 of 2 CLI runs timed out at the 120 s budget (exit 9) | $0 |
 | 4K image fail-fast (PR #922) | CLI | ✅ `--scale 4k` exit 22 `UpscaleUnavailableError` on an account showing 4K disabled | $0 |
 | Upscale refactor for the Sonar gate (PR #953) | both transports | ✅ upscale e2e re-run on the refactored tree: **2 passed** (38 s) | $0 |
 
@@ -64,8 +64,8 @@ Spike `scripts/dev/spike_upscale_menu_anchors.py` (2026-10-07):
   `test_migrated_video_upscale_1080p_e2e` passed (46 s), asserting a larger 2K output, a
   `tkhd` short side ≥ 1080 and the migrated transport's log events; again on the PR #953
   refactor (38 s).
-- **Both doors:** CLI `gflow image upscale` (exit 0) and MCP `gflow_upscale_image` wrote the
-  same 2,729,819-byte JPEG; MCP `gflow_upscale_video` wrote a 1920×1080 MP4.
+- **Both doors:** CLI `supra image upscale` (exit 0) and MCP `supra_upscale_image` wrote the
+  same 2,729,819-byte JPEG; MCP `supra_upscale_video` wrote a 1920×1080 MP4.
 - **270p GIF (doc-review run, then PR #954):** the doc-review auditor required a live run of
   the 720p/270p/4K claims. 720p and the 4K exit 22 passed. 270p timed out once at 120 s
   (exit 9). `scripts/dev/spike_gif_export_delivery.py` showed the delivery is the expected
@@ -87,18 +87,18 @@ classic composer). Requested from the contributor.
 
 | Gate | Result |
 |---|---|
-| `/gflow:changelog` | `[Unreleased]` → `[0.83.0] — 2026-10-07`: Added (upscale port, `gflow video upscale`, MCP tools), Changed (4K tier detection), Fixed (#948 ×2) |
-| `/gflow:check` | ruff, format, pyright 0, hygiene, doc links, PII, mirror, council memory green; pytest 4910 passed, 24 skipped, coverage 93% |
+| `/supra:changelog` | `[Unreleased]` → `[0.83.0] — 2026-10-07`: Added (upscale port, `supra video upscale`, MCP tools), Changed (4K tier detection), Fixed (#948 ×2) |
+| `/supra:check` | ruff, format, pyright 0, hygiene, doc links, PII, mirror, council memory green; pytest 4910 passed, 24 skipped, coverage 93% |
 | SonarCloud (develop @ 33bfbf3c) | gate OK after PR #953 cleared the #922 merge's 5 issues |
-| `/gflow:doc-review` | council: Auditor 1 RED (720p/270p/4K unrun) → all three run, 270p fixed in #954; Auditor 2 YELLOW (#948 overclaim, README/USAGE drift) → fixed in this commit; Auditor 3 GREEN. Reports local at `tmp/council/` |
+| `/supra:doc-review` | council: Auditor 1 RED (720p/270p/4K unrun) → all three run, 270p fixed in #954; Auditor 2 YELLOW (#948 overclaim, README/USAGE drift) → fixed in this commit; Auditor 3 GREEN. Reports local at `tmp/council/` |
 
 ## Post-tag evidence
 
 | Evidence | Result |
 |---|---|
 | Signed tag | `v0.83.0` (SSH signature) on `5d6f46c4` |
-| Release workflow | [run 37603775449](https://github.com/ffroliva/gflow-cli/actions/runs/37603775449): `build-and-publish` success, `mcp-registry / publish` success |
+| Release workflow | [run 37603775449](https://github.com/ajithdo/C-F-mcp/actions/runs/37603775449): `build-and-publish` success, `mcp-registry / publish` success |
 | GitHub Release | https://github.com/ffroliva/gflow-cli/releases/tag/v0.83.0 (not a prerelease) |
-| PyPI | `gflow-cli 0.83.0` served by pypi.org/pypi/gflow-cli/json |
-| Clean install | `uvx --refresh --from gflow-cli==0.83.0 gflow --version` → `gflow, version 0.83.0` |
+| PyPI | `supra 0.83.0` served by pypi.org/pypi/supra/json |
+| Clean install | `uvx --refresh --from git+https://github.com/ajithdo/C-F-mcp@v0.83.0 supra --version` → `supra, version 0.83.0` |
 | Release PR | #955 merged into `main` (`9d8bebbc`, merge commit); back-merged into `develop` (`52574004`) |

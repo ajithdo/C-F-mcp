@@ -1,4 +1,4 @@
-"""MCP + worker tests for `gflow_edit_video` and `task_type='edit'`."""
+"""MCP + worker tests for `supra_edit_video` and `task_type='edit'`."""
 
 from __future__ import annotations
 
@@ -8,17 +8,17 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.api.video import EditVideoRequest, VideoModel, VideoResult, VideoStatus
-from gflow_cli.config import reset_settings
-from gflow_cli.data.models import OperationKind, OperationStatus
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.mcp import tools as common
-from gflow_cli.mcp import video_edit_tools as edit_tools
-from gflow_cli.worker import codec
-from gflow_cli.worker.daemon import FlowWorker
-from gflow_cli.worker.queue import QueueRepository, QueueTask
+from supra.api.dto import ProjectInfo
+from supra.api.video import EditVideoRequest, VideoModel, VideoResult, VideoStatus
+from supra.config import reset_settings
+from supra.data.models import OperationKind, OperationStatus
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.mcp import tools as common
+from supra.mcp import video_edit_tools as edit_tools
+from supra.worker import codec
+from supra.worker.daemon import FlowWorker
+from supra.worker.queue import QueueRepository, QueueTask
 
 _PID = "11111111-1111-1111-1111-111111111111"
 _MID = "22222222-2222-2222-2222-222222222222"
@@ -86,24 +86,24 @@ async def test_mcp_edit_video_validation_and_confinement(
     out_dir.mkdir()
     clip = tmp_path / "in.mp4"
     clip.write_bytes(_MP4_BYTES)
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out_dir))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out_dir))
     reset_settings()
     try:
         # Escaping out_file refused pre-queue
-        res = await edit_tools.gflow_edit_video(
+        res = await edit_tools.supra_edit_video(
             source=str(clip), prompt="glow", out_file="../escape.mp4"
         )
         assert res["status"] == "error"
         assert res["error"]["title"] == "Invalid Output"
 
         # Non-Omni model refused pre-queue
-        res = await edit_tools.gflow_edit_video(source=str(clip), prompt="glow", model="veo-lite")
+        res = await edit_tools.supra_edit_video(source=str(clip), prompt="glow", model="veo-lite")
         assert res["status"] == "error"
         assert res["error"]["title"] == "Invalid Video Edit Request"
 
         # >5 reference_images refused pre-queue
         refs = [str(clip)] * 6
-        res = await edit_tools.gflow_edit_video(
+        res = await edit_tools.supra_edit_video(
             source=str(clip), prompt="glow", reference_images=refs
         )
         assert res["status"] == "error"
@@ -112,10 +112,10 @@ async def test_mcp_edit_video_validation_and_confinement(
         # Missing project for uncatalogued UUID refused
         with (
             patch.object(common, "_resolve_and_validate_profile", return_value="default"),
-            patch("gflow_cli.cli_video_extend.default_project", return_value=None),
-            patch("gflow_cli.cli_video_extend.lookup_project_in_catalog", return_value=None),
+            patch("supra.cli_video_extend.default_project", return_value=None),
+            patch("supra.cli_video_extend.lookup_project_in_catalog", return_value=None),
         ):
-            res = await edit_tools.gflow_edit_video(source=_MID, prompt="glow")
+            res = await edit_tools.supra_edit_video(source=_MID, prompt="glow")
         assert res["status"] == "error"
         assert res["error"]["title"] == "Missing Project"
 
@@ -123,10 +123,10 @@ async def test_mcp_edit_video_validation_and_confinement(
         run_mock = AsyncMock(return_value={"status": "completed", "flow_media_id": _MID})
         with (
             patch.object(common, "_resolve_and_validate_profile", return_value="default"),
-            patch("gflow_cli.cli_video_extend.default_project", return_value=_PID),
+            patch("supra.cli_video_extend.default_project", return_value=_PID),
             patch.object(common, "_run_generation_task", run_mock),
         ):
-            res = await edit_tools.gflow_edit_video(
+            res = await edit_tools.supra_edit_video(
                 source=str(clip),
                 prompt="glow",
                 resolution="720p",
@@ -149,11 +149,11 @@ async def test_mcp_edit_video_validation_and_confinement(
         run_mock.reset_mock()
         with (
             patch.object(common, "_resolve_and_validate_profile", return_value="default"),
-            patch("gflow_cli.cli_video_extend.default_project", return_value=_PID),
+            patch("supra.cli_video_extend.default_project", return_value=_PID),
             patch.object(common, "_resolve_ref_local_path", return_value=(str(ref_a), None)),
             patch.object(common, "_run_generation_task", run_mock),
         ):
-            res = await edit_tools.gflow_edit_video(
+            res = await edit_tools.supra_edit_video(
                 source=str(clip), prompt="glow", reference_images=[_MID, str(ref_b)]
             )
         assert res["status"] == "completed"
@@ -163,7 +163,7 @@ async def test_mcp_edit_video_validation_and_confinement(
         ]
 
         # An empty prompt is refused before the queue, like the CLI's
-        res = await edit_tools.gflow_edit_video(source=str(clip), prompt="  ")
+        res = await edit_tools.supra_edit_video(source=str(clip), prompt="  ")
         assert res["status"] == "error"
         assert res["error"]["title"] == "Invalid Video Edit Request"
     finally:
@@ -175,16 +175,16 @@ async def test_mcp_edit_video_validation_and_confinement(
 async def test_worker_processes_edit_task_end_to_end(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, creates_project: bool
 ) -> None:
-    db_path = tmp_path / "gflow.db"
+    db_path = tmp_path / "supra.db"
     clip = tmp_path / "in.mp4"
     dl = tmp_path / "dl.mp4"
     dest = tmp_path / "out" / "edited.mp4"
     clip.write_bytes(_MP4_BYTES)
     dl.write_bytes(_MP4_BYTES)
 
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path / "out"))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path / "out"))
     reset_settings()
 
     class _FakeClient:
@@ -203,7 +203,7 @@ async def test_worker_processes_edit_task_end_to_end(
 
         async def edit_video(self, **kwargs: Any) -> VideoResult:
             if kwargs.get("on_started"):
-                from gflow_cli.api.video import VideoStarted
+                from supra.api.video import VideoStarted
 
                 kwargs["on_started"](VideoStarted(media_id=_MID, project_id=_PID, workflow_id=_WF))
             return VideoResult(
@@ -235,7 +235,7 @@ async def test_worker_processes_edit_task_end_to_end(
         try:
             task = worker.repo.claim_task("edit-1", "worker:test")
             assert task is not None
-            with patch("gflow_cli.worker.daemon.FlowApiClient", _FakeClient):
+            with patch("supra.worker.daemon.FlowApiClient", _FakeClient):
                 await worker.process_task(task)
             done = worker.repo.get_task("edit-1")
             assert done is not None
@@ -264,11 +264,11 @@ async def test_worker_refuses_an_unsupported_file_before_creating_a_project(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Exit 11, charged no, and no empty project left behind (the extend task's order)."""
-    db_path = tmp_path / "gflow.db"
+    db_path = tmp_path / "supra.db"
     not_a_video = tmp_path / "notes.mp4"
     not_a_video.write_text("plain text, not a container")
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
     reset_settings()
     created: list[str] = []
 
@@ -299,7 +299,7 @@ async def test_worker_refuses_an_unsupported_file_before_creating_a_project(
         try:
             task = worker.repo.claim_task("edit-bad", "worker:test")
             assert task is not None
-            with patch("gflow_cli.worker.daemon.FlowApiClient", _Client):
+            with patch("supra.worker.daemon.FlowApiClient", _Client):
                 await worker.process_task(task)
             done = worker.repo.get_task("edit-bad")
             assert done is not None
@@ -339,7 +339,7 @@ async def test_worker_refuses_an_unsupported_file_before_creating_a_project(
     ids=lambda d: next(iter(d)) + "-" + type(next(iter(d.values()))).__name__,
 )
 def test_an_edit_payload_with_a_wrong_type_is_a_queue_schema_error(bad: dict[str, object]) -> None:
-    from gflow_cli.errors import EXIT_CODE_MAP, QueueSchemaError
+    from supra.errors import EXIT_CODE_MAP, QueueSchemaError
 
     payload = {"prompt": "go", "source_video": "clip.mp4", **bad}
     if "source_media_id" in bad:
@@ -350,7 +350,7 @@ def test_an_edit_payload_with_a_wrong_type_is_a_queue_schema_error(bad: dict[str
 
 
 def test_an_edit_payload_without_a_model_decodes_to_the_default() -> None:
-    from gflow_cli.api.video import EDIT_DEFAULT_MODEL
+    from supra.api.video import EDIT_DEFAULT_MODEL
 
     decoded = codec.decode_payload("edit", {"prompt": "go", "source_video": "clip.mp4"})
     assert isinstance(decoded.request, EditVideoRequest)
@@ -365,11 +365,13 @@ async def test_mcp_refuses_references_on_an_existing_clip_before_the_queue(
     ref.write_bytes(_PNG_BYTES)
     run_mock = AsyncMock()
     with patch.object(common, "_run_generation_task", run_mock):
-        res = await edit_tools.gflow_edit_video(
+        res = await edit_tools.supra_edit_video(
             source=_MID, prompt="add snow", project=_PID, reference_images=[str(ref)]
         )
     assert res["status"] == "error"
-    assert res["error"]["type"] == "https://gflow-cli.dev/errors/configuration"  # exit 11
+    assert (
+        res["error"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/configuration"
+    )  # exit 11
     assert res["error"]["charged"] == "no"
     assert "not ported" in res["error"]["detail"]
     run_mock.assert_not_called()
@@ -379,11 +381,11 @@ async def test_mcp_refuses_references_on_an_existing_clip_before_the_queue(
 async def test_worker_refuses_references_on_an_existing_clip_before_a_project(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    db_path = tmp_path / "gflow.db"
+    db_path = tmp_path / "supra.db"
     ref = tmp_path / "ref.png"
     ref.write_bytes(_PNG_BYTES)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
     reset_settings()
     opened: list[str] = []
 
@@ -416,7 +418,7 @@ async def test_worker_refuses_references_on_an_existing_clip_before_a_project(
         try:
             task = worker.repo.claim_task("edit-refs", "worker:test")
             assert task is not None
-            with patch("gflow_cli.worker.daemon.FlowApiClient", _Client):
+            with patch("supra.worker.daemon.FlowApiClient", _Client):
                 await worker.process_task(task)
             done = worker.repo.get_task("edit-refs")
             assert done is not None
@@ -435,17 +437,17 @@ async def test_worker_refuses_references_on_an_existing_clip_before_a_project(
 async def test_a_failed_queued_edit_records_the_prompt_its_tool_rewrote(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.errors import TransportTimeoutError
+    from supra.errors import TransportTimeoutError
 
-    db_path = tmp_path / "gflow.db"
+    db_path = tmp_path / "supra.db"
     clip = tmp_path / "in.mp4"
     clip.write_bytes(_MP4_BYTES)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("GFLOW_CLI_HISTORY_PROMPTS", "store")
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SUPRA_CLI_HISTORY_PROMPTS", "store")
     reset_settings()
     monkeypatch.setattr(
-        "gflow_cli._cli_helpers.apply_tool_option",
+        "supra._cli_helpers.apply_tool_option",
         lambda prompt, _specs, **_kw: (f"rewritten: {prompt}", prompt, None),
     )
 
@@ -481,7 +483,7 @@ async def test_a_failed_queued_edit_records_the_prompt_its_tool_rewrote(
         try:
             task = worker.repo.claim_task("edit-tool", "worker:test")
             assert task is not None
-            with patch("gflow_cli.worker.daemon.FlowApiClient", _Client):
+            with patch("supra.worker.daemon.FlowApiClient", _Client):
                 await worker.process_task(task)
             row = worker.db.conn.execute(
                 "SELECT prompt, expanded_prompt FROM operations WHERE mode = 'edit'"
@@ -499,13 +501,13 @@ async def test_a_failed_queued_edit_records_the_prompt_its_tool_rewrote(
 async def test_a_queued_edit_that_fails_before_submit_still_reports_the_tool_fallback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.errors import TransportTimeoutError
+    from supra.errors import TransportTimeoutError
 
-    db_path = tmp_path / "gflow.db"
+    db_path = tmp_path / "supra.db"
     clip = tmp_path / "in.mp4"
     clip.write_bytes(_MP4_BYTES)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
     reset_settings()
 
     def _apply(prompt: str, _specs: Any, *, warning_sink: Any = None, **_kw: Any) -> Any:
@@ -515,7 +517,7 @@ async def test_a_queued_edit_that_fails_before_submit_still_reports_the_tool_fal
             )
         return prompt, None, None
 
-    monkeypatch.setattr("gflow_cli._cli_helpers.apply_tool_option", _apply)
+    monkeypatch.setattr("supra._cli_helpers.apply_tool_option", _apply)
 
     class _Client:
         def __init__(self, **_kwargs: Any) -> None:
@@ -549,7 +551,7 @@ async def test_a_queued_edit_that_fails_before_submit_still_reports_the_tool_fal
         try:
             task = worker.repo.claim_task("edit-warn", "worker:test")
             assert task is not None
-            with patch("gflow_cli.worker.daemon.FlowApiClient", _Client):
+            with patch("supra.worker.daemon.FlowApiClient", _Client):
                 await worker.process_task(task)
             failed = worker.repo.get_task("edit-warn")
             assert failed is not None
@@ -563,7 +565,7 @@ async def test_a_queued_edit_that_fails_before_submit_still_reports_the_tool_fal
 
 
 @pytest.mark.asyncio
-async def test_generate_video_refuses_a_clip_reference_naming_gflow_edit_video(
+async def test_generate_video_refuses_a_clip_reference_naming_supra_edit_video(
     tmp_path: Path,
 ) -> None:
     """#1540: a clip in r2v ``reference_images`` is a 400 that routes the agent to the edit."""
@@ -573,10 +575,10 @@ async def test_generate_video_refuses_a_clip_reference_naming_gflow_edit_video(
     ref.write_bytes(_PNG_BYTES)
     run_mock = AsyncMock()
     with patch.object(common, "_run_generation_task", run_mock):
-        res = await common.gflow_generate_video(
+        res = await common.supra_generate_video(
             prompt="glow", mode="r2v", reference_images=[str(clip), str(ref)], project=_PID
         )
     assert res["status"] == "error"
     assert res["error"]["status"] == 400
-    assert "gflow_edit_video" in res["error"]["detail"]
+    assert "supra_edit_video" in res["error"]["detail"]
     run_mock.assert_not_called()

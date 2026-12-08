@@ -33,8 +33,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.transports._common import await_url_settled  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.transports._common import await_url_settled  # noqa: E402
 
 
 async def arm(client: Any, page: Any, project_id: str, locale: str | None, label: str) -> dict:

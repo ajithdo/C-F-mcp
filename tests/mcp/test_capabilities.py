@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""`gflow capabilities` and its MCP twin `capabilities://self` (#1197).
+"""`supra capabilities` and its MCP twin `capabilities://self` (#1197).
 
 The document has one source of truth (``cli_capabilities.build_capabilities``); the
 tests below hold the two surfaces to the same JSON document, keep the values honest,
@@ -18,9 +18,9 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import cli_capabilities as caps
-from gflow_cli import profile_store as ps
-from gflow_cli.cli import main
+from supra import cli_capabilities as caps
+from supra import profile_store as ps
+from supra.cli import main
 from tests.mcp._cli_tree import cli_leaves
 
 _ENUM = {"yes", "no", "partial", "unknown"}
@@ -191,7 +191,7 @@ def test_upload_note_depends_on_the_host() -> None:
 
 
 def test_generation_is_partial_or_unknown_never_a_bare_yes() -> None:
-    # labs.google: gflow's labs driver takes every mode, but whether Flow serves the
+    # labs.google: supra's labs driver takes every mode, but whether Flow serves the
     # account labs at all is not checkable offline (exit 36 otherwise).
     labs = caps.build_capabilities("labs.google")["capabilities"]
     assert labs[_IMAGE] == labs[_VIDEO] == "unknown"
@@ -230,7 +230,7 @@ def test_task_notes_name_the_tasks_extension() -> None:
 
 
 def test_no_note_claims_what_a_host_can_do() -> None:
-    """AGENTS.md Host-Membership Discipline: report what gflow drives, not what a host can."""
+    """AGENTS.md Host-Membership Discipline: report what supra drives, not what a host can."""
     banned = ("labs-only", "labs only", "flow.google.com cannot", "migrated account")
     for host in _HOSTS:
         for note in caps.build_capabilities(host)["notes"].values():
@@ -238,7 +238,7 @@ def test_no_note_claims_what_a_host_can_do() -> None:
 
 
 def test_host_follows_the_flow_host_setting(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "flow.google.com")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "flow.google.com")
     assert caps.current_capabilities()["host"] == "flow.google.com"
 
 
@@ -395,8 +395,8 @@ async def test_cli_and_mcp_profile_capabilities_match_with_observation(
     assert json.loads(cli_other.stdout) == mcp_other
     assert mcp_other["host_observed"] is None
 
-    # Default profile (GFLOW_CLI_PROFILE): CLI bare == MCP capabilities://self
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "denon82")
+    # Default profile (SUPRA_CLI_PROFILE): CLI bare == MCP capabilities://self
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "denon82")
     cli_default = CliRunner().invoke(main, ["capabilities", "--json"])
     assert cli_default.exit_code == 0, cli_default.output
     mcp_default = await _read_resource(mcp_server, "capabilities://self")
@@ -431,16 +431,16 @@ async def test_no_spend_server_reports_generation_as_no(
     mcp_server: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """#495 rule: a resource names only registered tools. No-spend registers no generate."""
-    monkeypatch.setenv("GFLOW_MCP_NO_SPEND", "1")
+    monkeypatch.setenv("SUPRA_MCP_NO_SPEND", "1")
     doc = await _read_resource(mcp_server)
     for key in (_IMAGE, _VIDEO, "submit.no_wait"):
         assert doc["capabilities"][key] == "no", key
         assert "no-spend" in doc["notes"][key], key
-    assert not any("gflow_generate_" in note for note in doc["notes"].values())
+    assert not any("supra_generate_" in note for note in doc["notes"].values())
 
 
 def test_cli_ignores_the_mcp_no_spend_switch(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_MCP_NO_SPEND", "1")
+    monkeypatch.setenv("SUPRA_MCP_NO_SPEND", "1")
     result = CliRunner().invoke(main, ["capabilities", "--json"])
     assert json.loads(result.stdout)["capabilities"][_IMAGE] == "partial"
 
@@ -527,7 +527,7 @@ def test_every_mapped_key_exists_in_the_document() -> None:
 def test_the_migrated_image_note_names_the_prompt_generated_character() -> None:
     """docs/CAPABILITIES.md's generate.image row lists ``character create --face-prompt``
     as driven on flow.google.com (#1587); the served note says the same."""
-    from gflow_cli import cli_capabilities
+    from supra import cli_capabilities
 
     note = cli_capabilities._MIGRATED_IMAGE  # pyright: ignore[reportPrivateUsage]
     assert "character create --face-prompt" in note and "#1587" in note

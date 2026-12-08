@@ -9,7 +9,7 @@ description: >
 
 # `spike` — measure the blackbox before you describe it
 
-gflow-cli drives a product it does not own. Every statement about what Flow does is
+supra drives a product it does not own. Every statement about what Flow does is
 either **measured** or **guessed**, and a guess written into code or docs becomes a
 fact nobody re-checks.
 
@@ -34,7 +34,7 @@ the thing exists. To claim absence you need a **positive observation of absence*
 DOM inventory that lists what IS there, a network log that shows what was and was not
 called. "It timed out" is not that.
 
-> **Written from a two-line failure that cost a day.** On 2026-09-06 `gflow character
+> **Written from a two-line failure that cost a day.** On 2026-09-06 `supra character
 > create` was believed impossible on `flow.google.com`. The entire chain came from one
 > 20 s readiness timeout: selector missed → gate timed out → "no prompt textbox" →
 > "labs-only surface" → "renders no prompt textbox for it, **ever**", shipped in a code
@@ -54,8 +54,8 @@ collected deletes the evidence that would correct it. If you must fail fast, fai
 1. **Read an existing capture.** `scripts/dev/_spike_out/`, the main checkout's
    `.local/plans/*/SPIKE.md` and the older records in `docs/superpowers/spikes/` may
    already hold the answer. Free.
-2. **In-process probe** — `scripts/dev/spike_*.py`. Playwright driving gflow's own
-   transport, so you see exactly what gflow sees. Use when you can already reach the
+2. **In-process probe** — `scripts/dev/spike_*.py`. Playwright driving supra's own
+   transport, so you see exactly what supra sees. Use when you can already reach the
    surface, or want to observe the production path's own traffic. `$0` unless you
    submit.
 3. **HAR + DOM harness** — [`scripts/dev/har-spike/`](../../scripts/dev/har-spike/README.md).

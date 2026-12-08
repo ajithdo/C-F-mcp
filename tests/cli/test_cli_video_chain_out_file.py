@@ -17,8 +17,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import structlog
 
-from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoResult, VideoStatus
-from gflow_cli.cli_video import video
+from supra.api.video import GenerateVideoRequest, Mode, VideoResult, VideoStatus
+from supra.cli_video import video
 from tests.cli.test_out_file_deprecation import CliRunner
 
 _KEPT_EVENT = "chain_clip_kept_at_download_path"
@@ -40,7 +40,7 @@ class _Flow:
         self.calls: list[tuple[str, Mode, str | None, bool]] = []  # prompt, mode, seed, ok
 
     async def generate_video(self, *, req: GenerateVideoRequest, **_: Any) -> VideoResult:
-        from gflow_cli.errors import WafRejectionError
+        from supra.errors import WafRejectionError
 
         seed = req.start_image.read_text() if req.start_image is not None else None
         ok = req.prompt not in self.fail
@@ -63,8 +63,8 @@ def _extract(src: Path, dst: Path, *, offset_ms: int = 0) -> Path:
 
 
 def _invoke(tmp_path: Path, flow: _Flow, *, links: int, args: list[str]) -> tuple[Any, MagicMock]:
-    """Run `gflow video chain` once over a ``links``-link manifest."""
-    from gflow_cli.chain import run_chain as real_run_chain
+    """Run `supra video chain` once over a ``links``-link manifest."""
+    from supra.chain import run_chain as real_run_chain
 
     manifest = tmp_path / "chain.jsonl"
     manifest.write_text(
@@ -77,10 +77,10 @@ def _invoke(tmp_path: Path, flow: _Flow, *, links: int, args: list[str]) -> tupl
     catalog = MagicMock()
     assert real_run_chain.__kwdefaults__ is not None
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_video.OperationRecorder.open", return_value=catalog),
-        patch("gflow_cli.cli_video.FlowApiClient", return_value=client) as client_cls,
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_video.OperationRecorder.open", return_value=catalog),
+        patch("supra.cli_video.FlowApiClient", return_value=client) as client_cls,
         patch.dict(real_run_chain.__kwdefaults__, {"extractor": _extract}),
     ):
         result = CliRunner().invoke(
@@ -92,8 +92,8 @@ def _invoke(tmp_path: Path, flow: _Flow, *, links: int, args: list[str]) -> tupl
 
 
 def _rows(tmp_path: Path, chain_id: str) -> list[tuple[int, Path]]:
-    from gflow_cli.config import get_settings
-    from gflow_cli.data.chain_repo import ChainLinkRecorder
+    from supra.config import get_settings
+    from supra.data.chain_repo import ChainLinkRecorder
 
     recorder = ChainLinkRecorder.open(
         get_settings(), profile_name="default", profile_dir=tmp_path / "prof", chain_id=chain_id
@@ -173,9 +173,9 @@ def test_resumes_keep_manifest_indexes_seed_i2v_and_bill_each_link_once(tmp_path
 
 def test_a_resume_whose_seed_clip_is_gone_is_refused_before_submit(tmp_path: Path) -> None:
     """#1300: with the last paid clip missing, the next link cannot be seeded; never t2v."""
-    from gflow_cli.chain import ChainLinkResult
-    from gflow_cli.config import get_settings
-    from gflow_cli.data.chain_repo import ChainLinkRecorder
+    from supra.chain import ChainLinkResult
+    from supra.config import get_settings
+    from supra.data.chain_repo import ChainLinkRecorder
 
     missing = tmp_path / "dl" / "m0.mp4"
     recorder = ChainLinkRecorder.open(
@@ -268,9 +268,9 @@ def test_an_out_file_under_a_file_is_a_usage_error_before_anything_runs(
     manifest.write_text('{"prompt": "a"}\n{"prompt": "b"}\n', encoding="utf-8")
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_video.FlowApiClient") as client_cls,
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_video.FlowApiClient") as client_cls,
     ):
         result = CliRunner().invoke(
             video, ["chain", str(manifest), gate, "--out-file", str(blocker / "clip.mp4")]

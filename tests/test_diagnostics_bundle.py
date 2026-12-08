@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.diagnostics import (
+from supra.diagnostics import (
     BundleDir,
     validated_incidents_root,
 )
@@ -56,12 +56,12 @@ class TestValidatedIncidentsRoot:
 class TestBundleDir:
     def test_bundle_paths_with_spaces_and_unicode(self, tmp_path: Path) -> None:
         """S26: spaces + non-ASCII home components round-trip fine."""
-        home = tmp_path / "gflow höme with spaces"
+        home = tmp_path / "supra höme with spaces"
         home.mkdir()
         bundle = BundleDir.create_exclusive(_root(home), "corr123-fp456", now=_NOW)
         bundle.write_artifact("ui.json", json.dumps({"ok": True}).encode())
         bundle.write_artifact("sensitive/screenshot.png", b"\x89PNG\r\n\x1a\nfake")
-        bundle.finalize({"schema": "gflow-incident-v1", "incident_id": "corr123-fp456"})
+        bundle.finalize({"schema": "supra-incident-v1", "incident_id": "corr123-fp456"})
         manifest = json.loads((bundle.path / "manifest.json").read_text(encoding="utf-8"))
         assert manifest["incident_id"] == "corr123-fp456"
         assert (bundle.path / "sensitive" / "screenshot.png").exists()
@@ -73,7 +73,7 @@ class TestBundleDir:
     ) -> None:
         """S40: identical timestamp+id+suffix must not overwrite — retry with
         fresh randomness instead."""
-        import gflow_cli.diagnostics as diag
+        import supra.diagnostics as diag
 
         suffixes = iter(["aaaaaa", "aaaaaa", "bbbbbb"])
         monkeypatch.setattr(diag.secrets, "token_hex", lambda _n: next(suffixes))
@@ -94,7 +94,7 @@ class TestBundleDir:
         # A contender must NOT be able to lock the live marker.
         assert _try_lock(marker) is False
         assert not (bundle.path / "manifest.json").exists()
-        bundle.finalize({"schema": "gflow-incident-v1"})
+        bundle.finalize({"schema": "supra-incident-v1"})
         assert (bundle.path / "manifest.json").exists()
         assert not marker.exists()
 
@@ -137,7 +137,7 @@ class TestBundleDir:
         root = _root(tmp_path)
         bundle = BundleDir.create_exclusive(root, "corr-fp", now=_NOW)
         bundle.write_artifact("ui.json", b"{}")
-        bundle.finalize({"schema": "gflow-incident-v1"})
+        bundle.finalize({"schema": "supra-incident-v1"})
         assert os.stat(root).st_mode & 0o777 == 0o700
         assert os.stat(bundle.path).st_mode & 0o777 == 0o700
         assert os.stat(bundle.path / "ui.json").st_mode & 0o777 == 0o600

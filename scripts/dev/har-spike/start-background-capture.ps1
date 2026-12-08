@@ -1,10 +1,10 @@
 [CmdletBinding()]
 param(
     [int]$Port = 9557,
-    [string]$ProfileName = $env:GFLOW_CLI_PROFILE,
+    [string]$ProfileName = $env:SUPRA_CLI_PROFILE,
     [string]$ProfileDir,
     [string]$ProfileDirectory = "Default",
-    [string]$Session = "gflow-cdp-spike",
+    [string]$Session = "supra-cdp-spike",
     [string]$AgentBrowserVersion = "0.27.0",
     [string]$Url = "https://labs.google/fx/tools/flow?hl=en",
     [string]$CaptureId = (Get-Date -Format "yyyyMMdd-HHmmss"),
@@ -43,26 +43,26 @@ function Find-Chrome {
     throw "Google Chrome was not found."
 }
 
-function Get-CandidateGFlowHomes {
+function Get-CandidateSupraHomes {
     $candidateHomes = @()
 
-    if ($env:GFLOW_CLI_HOME) {
-        $candidateHomes += $env:GFLOW_CLI_HOME
+    if ($env:SUPRA_CLI_HOME) {
+        $candidateHomes += $env:SUPRA_CLI_HOME
     }
 
     if ($env:LOCALAPPDATA) {
-        $candidateHomes += (Join-Path $env:LOCALAPPDATA "gflow-cli")
-        $candidateHomes += (Join-Path $env:LOCALAPPDATA "ffroliva\gflow-cli")
+        $candidateHomes += (Join-Path $env:LOCALAPPDATA "supra")
+        $candidateHomes += (Join-Path $env:LOCALAPPDATA "Supra\supra")
     }
 
     if ($HOME) {
-        $candidateHomes += (Join-Path $HOME ".local\share\gflow-cli")
+        $candidateHomes += (Join-Path $HOME ".local\share\supra")
     }
 
     return $candidateHomes | Where-Object { $_ } | Select-Object -Unique
 }
 
-function Resolve-GFlowProfileDir {
+function Resolve-SupraProfileDir {
     param(
         [string]$Name,
         [string]$ExplicitDir
@@ -76,14 +76,14 @@ function Resolve-GFlowProfileDir {
         $Name = "default"
     }
 
-    foreach ($candidateHome in Get-CandidateGFlowHomes) {
+    foreach ($candidateHome in Get-CandidateSupraHomes) {
         $candidate = Join-Path $candidateHome "profile_$Name"
         if (Test-Path -LiteralPath $candidate) {
             return (Resolve-Path -LiteralPath $candidate -ErrorAction Stop).Path
         }
     }
 
-    throw "Could not find gflow profile '$Name'. Pass -ProfileDir explicitly."
+    throw "Could not find supra profile '$Name'. Pass -ProfileDir explicitly."
 }
 
 function Wait-ForCdp {
@@ -146,7 +146,7 @@ function Invoke-DetachedCommand {
 }
 
 $chrome = Find-Chrome
-$resolvedProfileDir = Resolve-GFlowProfileDir -Name $ProfileName -ExplicitDir $ProfileDir
+$resolvedProfileDir = Resolve-SupraProfileDir -Name $ProfileName -ExplicitDir $ProfileDir
 $chromeLog = Join-Path $ArtifactsDir "$CaptureId-chrome.log"
 $env:CHROME_LOG_FILE = $chromeLog
 

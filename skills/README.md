@@ -1,10 +1,10 @@
 # Skills
 
-This directory ships installable agent skill docs for `gflow-cli`. Each `SKILL.md` is plain Markdown with YAML frontmatter, consumable by Claude Code, Cursor, Codex, Antigravity, Aider, and any custom agent.
+This directory ships installable agent skill docs for `supra`. Each `SKILL.md` is plain Markdown with YAML frontmatter, consumable by Claude Code, Cursor, Codex, Antigravity, Aider, and any custom agent.
 
 | Skill | Path | `version` |
 |---|---|---|
-| gflow-cli | [`gflow-cli/SKILL.md`](gflow-cli/SKILL.md) | 1.1 |
+| supra | [`supra/SKILL.md`](supra/SKILL.md) | 1.1 |
 | predict | [`predict/SKILL.md`](predict/SKILL.md) | 1.0 |
 | scenario | [`scenario/SKILL.md`](scenario/SKILL.md) | — |
 | pr-council-review | [`pr-council-review/SKILL.md`](pr-council-review/SKILL.md) | 2.4 |
@@ -22,35 +22,35 @@ This directory ships installable agent skill docs for `gflow-cli`. Each `SKILL.m
 | release | [`release/SKILL.md`](release/SKILL.md) | 1.0 |
 | video-production | [`video-production/SKILL.md`](video-production/SKILL.md) + [`clip_qa.py`](video-production/clip_qa.py) | 1.0 |
 
-## gflow-cli skill
+## supra skill
 
-[`gflow-cli/SKILL.md`](gflow-cli/SKILL.md) — describes when to invoke `gflow`, prerequisites, the command surface, recipes, and common errors. Plain Markdown with frontmatter, so it works as both a Claude Code skill and a generic agent reference doc.
+[`supra/SKILL.md`](supra/SKILL.md) — describes when to invoke `supra`, prerequisites, the command surface, recipes, and common errors. Plain Markdown with frontmatter, so it works as both a Claude Code skill and a generic agent reference doc.
 
 ## predict skill
 
-[`predict/SKILL.md`](predict/SKILL.md) — pre-implementation 5-persona adversarial analysis (Architect · Security/reCAPTCHA · Performance/Playwright · CLI UX · Devil's Advocate). Returns a GO / CAUTION / STOP verdict before any code is written. Invoke via `/gflow:predict <proposal>` for high-stakes decisions: new transport, auth change, selector redesign, schema migration.
+[`predict/SKILL.md`](predict/SKILL.md) — pre-implementation 5-persona adversarial analysis (Architect · Security/reCAPTCHA · Performance/Playwright · CLI UX · Devil's Advocate). Returns a GO / CAUTION / STOP verdict before any code is written. Invoke via `/supra:predict <proposal>` for high-stakes decisions: new transport, auth change, selector redesign, schema migration.
 
 ## scenario skill
 
-[`scenario/SKILL.md`](scenario/SKILL.md) — 12-dimension edge-case explorer tuned to gflow-cli's known failure surfaces (WAF/reCAPTCHA scoring, Playwright selector drift, auth token lifecycle, batch resume idempotency, SQLite data layer, RFC 9457 error propagation, cross-platform paths, observability contract). Produces a severity-ranked scenario table and BDD `Scenario:` blocks. Invoke via `/gflow:scenario <feature>` after a predict GO/CAUTION, before `/gflow:plan <feature>`.
+[`scenario/SKILL.md`](scenario/SKILL.md) — 12-dimension edge-case explorer tuned to supra's known failure surfaces (WAF/reCAPTCHA scoring, Playwright selector drift, auth token lifecycle, batch resume idempotency, SQLite data layer, RFC 9457 error propagation, cross-platform paths, observability contract). Produces a severity-ranked scenario table and BDD `Scenario:` blocks. Invoke via `/supra:scenario <feature>` after a predict GO/CAUTION, before `/supra:plan <feature>`.
 
 ## plan skill
 
-[`plan/SKILL.md`](plan/SKILL.md) — creates a structured task-by-task implementation plan for a feature and writes it to `.local/plans/<date>-<slug>/PLAN.md` (untracked). Gathers predict/scenario context, asks ≤3 clarifying questions, decomposes into atomic committable tasks with step + test checklists. Invoke via `/gflow:plan <feature>` after a predict GO/CAUTION verdict.
+[`plan/SKILL.md`](plan/SKILL.md) — creates a structured task-by-task implementation plan for a feature and writes it to `.local/plans/<date>-<slug>/PLAN.md` (untracked). Gathers predict/scenario context, asks ≤3 clarifying questions, decomposes into atomic committable tasks with step + test checklists. Invoke via `/supra:plan <feature>` after a predict GO/CAUTION verdict.
 
 ## status skill
 
-[`status/SKILL.md`](status/SKILL.md) — three variants for surfacing plan state at different detail levels: `status` (full state: plan path, goal, progress, next task), `next` (next task only), `active` (plan identity only). All variants run `scripts/dev/active_plan.py`. Invoke via `/gflow:status`, `/gflow:next`, or `/gflow:active`.
+[`status/SKILL.md`](status/SKILL.md) — three variants for surfacing plan state at different detail levels: `status` (full state: plan path, goal, progress, next task), `next` (next task only), `active` (plan identity only). All variants run `scripts/dev/active_plan.py`. Invoke via `/supra:status`, `/supra:next`, or `/supra:active`.
 
 ### Install for Claude Code
 
 ```bash
-git clone git@github.com:ffroliva/gflow-cli.git
-cd gflow-cli
-ln -s "$(pwd)/skills/gflow-cli" ~/.claude/skills/gflow-cli
+git clone git@github.com:ajithdo/C-F-mcp.git
+cd supra
+ln -s "$(pwd)/skills/supra" ~/.claude/skills/supra
 
 # Verify Claude Code picks it up:
-ls ~/.claude/skills/gflow-cli/SKILL.md
+ls ~/.claude/skills/supra/SKILL.md
 ```
 
 ### Use with other agents
@@ -61,7 +61,7 @@ The SKILL.md file is plain Markdown. Read it into your agent's context however y
 - **Codex / Antigravity**: read it as a reference doc when the user asks about video generation.
 - **Custom agents**: include it in your system prompt or knowledge base.
 
-The CLI itself (`gflow`) is identical regardless of which agent invokes it.
+The CLI itself (`supra`) is identical regardless of which agent invokes it.
 
 ## SkillOpt harness
 

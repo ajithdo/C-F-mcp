@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 import structlog
 
-from gflow_cli.config import get_settings
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.tools.registry import get_tool, iter_tools, reset_registry, tool_names
+from supra.config import get_settings
+from supra.errors import ConfigurationError
+from supra.tools.registry import get_tool, iter_tools, reset_registry, tool_names
 
 
 def setup_function() -> None:

@@ -1,6 +1,6 @@
 import pytest
 
-from gflow_cli.api import routes
+from supra.api import routes
 
 
 def test_scenes_url_interpolates_validated_project_id():

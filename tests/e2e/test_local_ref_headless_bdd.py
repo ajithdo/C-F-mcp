@@ -22,13 +22,13 @@ from typing import Any
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.config import reset_settings
-from gflow_cli.mcp import tools as mcp_tools
+from supra.config import reset_settings
+from supra.mcp import tools as mcp_tools
 from tests.e2e._redacted_env import RedactedEnv
 from tests.e2e._visibility import expected_visibility
 
 from .test_image_i2i_ref_cap_e2e import _tiny_png
-from .test_image_uuid_ref_e2e import _json_payload, _run_gflow
+from .test_image_uuid_ref_e2e import _json_payload, _run_supra
 
 scenarios("../features/local_ref_headless.feature")
 
@@ -41,7 +41,7 @@ def _fresh_png(tmp_path: Path) -> Path:
 @given("an existing project from a direct text-to-image run", target_fixture="world")
 def _project(e2e_env: RedactedEnv, tmp_path: Path) -> dict[str, Any]:
     args = ["image", "t2i", "a plain grey tile", "--model", "nano2", "--out", str(tmp_path)]
-    seed = _run_gflow([*args, "--json"], e2e_env)
+    seed = _run_supra([*args, "--json"], e2e_env)
     assert seed.returncode == 0, f"t2i failed; stderr tail: {seed.stderr[-800:]!r}"
     images = sorted(p for p in tmp_path.iterdir() if p.suffix in (".jpg", ".png", ".webp"))
     assert images, f"t2i saved no image in {tmp_path}"
@@ -52,7 +52,7 @@ def _project(e2e_env: RedactedEnv, tmp_path: Path) -> dict[str, Any]:
 def _cli_i2i(world: dict[str, Any], ref: Path, out: Path) -> None:
     args = ["image", "i2i", "the same tile, painted blue", "--ref", str(ref)]
     args += ["--project", world["project_id"], "--model", "nano2", "--out", str(out)]
-    world["proc"] = _run_gflow([*args, "--json"], world["env"])
+    world["proc"] = _run_supra([*args, "--json"], world["env"])
 
 
 @when("image i2i runs with that run's image file as --ref in that project")
@@ -71,16 +71,16 @@ def _mcp(
     e2e_profile_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    del e2e_profile_dir  # selects the real authenticated gflow home
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR"):
+    del e2e_profile_dir  # selects the real authenticated supra home
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR"):
         monkeypatch.setenv(key, world["env"][key])
     reset_settings()
     world["result"] = asyncio.run(
-        mcp_tools.gflow_generate_image(
+        mcp_tools.supra_generate_image(
             prompt="the same tile, painted green",
             model="nano2",
             reference_images=[str(world["seed_image"])],
-            profile=world["env"]["GFLOW_CLI_PROFILE"],
+            profile=world["env"]["SUPRA_CLI_PROFILE"],
             project=world["project_id"],
             wait=True,
         )

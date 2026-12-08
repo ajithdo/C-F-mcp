@@ -1,7 +1,7 @@
 """#1227 spike ($0): do project create, rename and upload work as direct batchexecute calls?
 
 No browser. The profile's saved cookies and the app shell's ``at``/``f.sid``/``bl`` are
-read exactly as ``src/gflow_cli/api/flow_wire.py`` reads them for ``nzlxg`` (its private
+read exactly as ``src/supra/api/flow_wire.py`` reads them for ``nzlxg`` (its private
 helpers are reused here; ``src`` is not changed and its allow-list is not widened). Each
 request copies the frame the app itself sent in the #1226 capture
 (``scripts/dev/spike_rpc_map_1226.py``), changing only the title, project id or file:
@@ -46,7 +46,7 @@ UTF-8 bytes. Titles are synthetic (``spike1227-`` then filler); only lengths are
 ZWJ sequence) with ``jHPbke``, compares the reply, ``ngNC2`` and ``UpteDb`` titles with the
 request, and deletes each project before the next create.
 
-The whole run holds the profile's ``ProfileLease``, so no other gflow process (or Chrome
+The whole run holds the profile's ``ProfileLease``, so no other supra process (or Chrome
 launch) uses the profile meanwhile.
 
 Usage:
@@ -69,10 +69,10 @@ from urllib.parse import urlencode
 
 import httpx
 
-from gflow_cli.api import flow_wire as fw
-from gflow_cli.api.transports.batchexecute import parse_frames, rpc_errors
-from gflow_cli.config import get_settings
-from gflow_cli.profile_lease import ProfileLease
+from supra.api import flow_wire as fw
+from supra.api.transports.batchexecute import parse_frames, rpc_errors
+from supra.config import get_settings
+from supra.profile_lease import ProfileLease
 
 OUT = Path("scripts/dev/_spike_out/1227")
 PREFIX = "spike1227-"

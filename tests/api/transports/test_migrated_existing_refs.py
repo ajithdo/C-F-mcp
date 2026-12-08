@@ -13,15 +13,15 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest, ImageRef, Model
-from gflow_cli.api.transports.migrated_composer import (
+from supra.api.image import Aspect, GenerateImageRequest, ImageRef, Model
+from supra.api.transports.migrated_composer import (
     PICKER_OPTION,
     MigratedComposer,
     _guard_image_submit,
     _unported_image_form,
 )
-from gflow_cli.api.transports.migrated_existing_refs import refreshed_from_picker
-from gflow_cli.errors import ReferenceNotFoundError
+from supra.api.transports.migrated_existing_refs import refreshed_from_picker
+from supra.errors import ReferenceNotFoundError
 from tests.api.transports._ogiz0b import submit_body
 
 PARENT = "3f4272fd-2897-4621-b0cd-0fb9576758d3"
@@ -30,7 +30,7 @@ PARENT = "3f4272fd-2897-4621-b0cd-0fb9576758d3"
 @pytest.fixture(autouse=True)
 def _short_grid_budget(monkeypatch: pytest.MonkeyPatch) -> None:
     # The fake page's waits return at once; keep the real-clock budget short.
-    from gflow_cli.api.transports import _mc_mention
+    from supra.api.transports import _mc_mention
 
     monkeypatch.setattr(_mc_mention, "EXISTING_REF_WAIT_S", 0.2)
 
@@ -39,7 +39,7 @@ def _short_grid_budget(monkeypatch: pytest.MonkeyPatch) -> None:
 def _reload_budget(monkeypatch: pytest.MonkeyPatch) -> None:
     """For a test that MUST reach the reload: 0.2 s of real clock expired before it
     under a loaded parallel suite (seen 2026-10-24, -n 6), raising the miss instead."""
-    from gflow_cli.api.transports import _mc_mention
+    from supra.api.transports import _mc_mention
 
     monkeypatch.setattr(_mc_mention, "EXISTING_REF_WAIT_S", 30.0)
 
@@ -189,7 +189,7 @@ async def test_a_search_miss_reloads_the_editor_and_tries_again() -> None:
 @pytest.mark.usefixtures("_reload_budget")
 async def test_a_reload_that_lands_on_the_agent_only_composer_is_refused() -> None:
     """#799: that composer has no `@` picker; carrying on would mention into a chat box."""
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.errors import FlowHostMigratedError
 
     page: Any = FakePage(grid={PARENT: "tokNew"}, options=[("c", "tokNew")], miss_first=1)
     composer = _composer()
@@ -429,7 +429,7 @@ async def test_a_caption_the_page_shows_that_cannot_be_typed_is_not_taken() -> N
 
 @pytest.mark.usefixtures("_reload_budget")
 async def test_the_run_heals_without_a_resolver_too() -> None:
-    """MCP, ``gflow run`` and image batch pass no resolver: the run still finds the image;
+    """MCP, ``supra run`` and image batch pass no resolver: the run still finds the image;
     only the catalog write needs one."""
     page: Any = _CaptionPage(grid={PARENT: "tokNew"}, options=[("a single red apple", "tokNew")])
     request = _req(refs=(_ref("renamed in the Flow UI"),))

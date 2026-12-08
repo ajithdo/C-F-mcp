@@ -11,11 +11,11 @@ import click
 import pytest
 from click.testing import CliRunner as _CliRunner
 
-from gflow_cli._cli_helpers import (
+from supra._cli_helpers import (
     OutputFormatOption,
     out_file_option,
 )
-from gflow_cli.cli import main
+from supra.cli import main
 from tests.cli.test_cli_data_errors_retention import _seed_failed_op
 from tests.cli.test_cli_image import _make_generated_image, _make_t2i_client
 from tests.mcp._cli_tree import cli_leaves
@@ -114,7 +114,7 @@ def test_nine_commands_have_out_file_option(cmd_path: tuple[str, ...]) -> None:
 
 
 def test_click_tree_guard() -> None:
-    """Click-tree guard: walk every leaf of gflow_cli.cli.main.
+    """Click-tree guard: walk every leaf of supra.cli.main.
 
     Exactly the nine commands, plus the --out-file bridge verbs, have --out-file.
     Any option anywhere spelled -o or --output must NOT be a Path.
@@ -193,9 +193,9 @@ def test_cli_runner_image_t2i(
     args = [str(tmp_path / a) if a.endswith(".png") else a for a in argv]
 
     with (
-        patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image.FlowApiClient", return_value=client),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
     ):
         result = CliRunner().invoke(main, ["image", "t2i", "a dog", *args])
 
@@ -214,9 +214,9 @@ def test_cli_runner_video_t2v(tmp_path: Path) -> None:
 
     mock_run = AsyncMock(return_value=None)
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_video._run_t2v", mock_run),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_video._run_t2v", mock_run),
     ):
         res_new = runner.invoke(
             main, ["video", "t2v", "a running horse", "--out-file", str(file_new)]
@@ -238,9 +238,9 @@ def test_cli_runner_scene_create(tmp_path: Path) -> None:
 
     mock_run_create = AsyncMock(return_value=None)
     with (
-        patch("gflow_cli.cli_scene._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_scene._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_scene._run_create", mock_run_create),
+        patch("supra.cli_scene._resolve_profile", return_value="default"),
+        patch("supra.cli_scene._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_scene._run_create", mock_run_create),
     ):
         res_new = runner.invoke(
             main,
@@ -260,9 +260,9 @@ def test_cli_runner_scene_create(tmp_path: Path) -> None:
 
 
 def test_cli_runner_data_errors_export(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
 
     runner = CliRunner()
     file_new = tmp_path / "export_new.jsonl"
@@ -306,10 +306,10 @@ def test_video_upscale_out_deprecation(tmp_path: Path) -> None:
     mock_client.upsample_video = AsyncMock(return_value=dir1 / "upscaled.mp4")
 
     with (
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video_upscale._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video_upscale._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video_upscale.FlowApiClient", return_value=mock_client),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_video_upscale._resolve_profile", return_value="default"),
+        patch("supra.cli_video_upscale._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video_upscale.FlowApiClient", return_value=mock_client),
     ):
         res_new = runner.invoke(
             main, ["video", "upscale", _MEDIA_ID, "--out", str(dir1), "--project", "PROJ1"]

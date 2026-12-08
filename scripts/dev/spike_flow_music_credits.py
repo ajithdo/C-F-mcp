@@ -37,9 +37,9 @@ from playwright.async_api import async_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 from spike_flow_music_signin import _find_session  # noqa: E402
 
-from gflow_cli.auth import profile_dir as resolve_profile_dir  # noqa: E402
-from gflow_cli.browser_manager import channel_for_profile  # noqa: E402
-from gflow_cli.profile_lease import ProfileLease  # noqa: E402
+from supra.auth import profile_dir as resolve_profile_dir  # noqa: E402
+from supra.browser_manager import channel_for_profile  # noqa: E402
+from supra.profile_lease import ProfileLease  # noqa: E402
 
 SITE = "https://www.flowmusic.app"
 _SECRET_STR = re.compile(r"access_token|refresh_token|provider|secret|password|apikey|cookie", re.I)

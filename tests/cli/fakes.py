@@ -6,7 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
-from gflow_cli.api.dto import GeneratedImage
+from supra.api.dto import GeneratedImage
 
 
 def _make_generated_image(
@@ -41,14 +41,14 @@ def _make_t2i_client(
     ``correct_image_extension`` so the CLI sees the post-rename path. Pass a
     JPEG header to exercise the issue-#96 codepath end-to-end.
     """
-    from gflow_cli.paths import correct_image_extension
+    from supra.paths import correct_image_extension
 
     images = images or [_make_generated_image()]
     client = MagicMock()
     client.__aenter__ = AsyncMock(return_value=client)
     client.__aexit__ = AsyncMock(return_value=None)
     client.create_project = AsyncMock(
-        return_value=MagicMock(project_id="proj-1", title="gflow-cli t2i")
+        return_value=MagicMock(project_id="proj-1", title="supra t2i")
     )
     client.generate_image = AsyncMock(return_value=images[0])
     client.generate_images_batch = AsyncMock(return_value=images)

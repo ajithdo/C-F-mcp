@@ -1,8 +1,8 @@
 # Spike image v2: REAL Google Chrome, not Playwright's bundled Chromium.
 #
-# gflow's own gate (browser_manager.is_playwright_chrome_channel_available) accepts
+# supra's own gate (browser_manager.is_playwright_chrome_channel_available) accepts
 # exactly one Linux path for channel="chrome": /opt/google/chrome/chrome. That is where
-# the google-chrome-stable .deb installs, so this image satisfies gflow's detector and
+# the google-chrome-stable .deb installs, so this image satisfies supra's detector and
 # not merely Playwright's.
 # 3.14, not 3.11. 3.11 is only the project's requires-python FLOOR — a reason for the
 # minimum SUPPORTED version, not for a runtime image.
@@ -15,8 +15,8 @@
 FROM python:3.14-slim
 
 ENV PYTHONUNBUFFERED=1 \
-    GFLOW_CLI_UPDATE_CHECK=false \
-    GFLOW_CLI_HOME=/data/gflow
+    SUPRA_CLI_UPDATE_CHECK=false \
+    SUPRA_CLI_HOME=/data/supra
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       xvfb xauth ca-certificates curl gnupg \
@@ -40,14 +40,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 #   ARG before the expensive layer -> that layer REBUILT
 #
 # Chrome above is most of this image's ~1.6 GB, so the wrong placement would turn every
-# gflow bump into a full Chrome reinstall. Keep this ARG below the apt layer.
+# supra bump into a full Chrome reinstall. Keep this ARG below the apt layer.
 #
 # Deliberately NOT pinned: google-chrome-stable. Chrome's apt repo keeps only the current
 # build, so a pinned version stops resolving within weeks. The trade-off is that this
 # layer caches indefinitely and a rebuild is what picks up a newer Chrome.
-ARG GFLOW_VERSION=0.115.0
-RUN pip install --no-cache-dir "gflow-cli[chain,tts]==${GFLOW_VERSION}"
+ARG SUPRA_VERSION=0.115.0
+RUN pip install --no-cache-dir "supra[chain,tts] @ git+https://github.com/ajithdo/C-F-mcp@v${SUPRA_VERSION}"
 
 VOLUME ["/data"]
 WORKDIR /data
-CMD ["gflow", "--help"]
+CMD ["supra", "--help"]

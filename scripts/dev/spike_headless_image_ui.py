@@ -11,7 +11,7 @@ headless?
 Method
 ------
 The real CLI as a subprocess, ``--runs`` times per command and mode (headless first, then the
-headed control), with ``GFLOW_CLI_BROWSER_VISIBILITY`` set to the mode:
+headed control), with ``SUPRA_CLI_BROWSER_VISIBILITY`` set to the mode:
 
 1. ``image upload <file>``: a new project with the uploaded asset; exit 0 and an asset UUID on
    stdout.
@@ -51,12 +51,12 @@ from typing import Any
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
-def _gflow(args: list[str], mode: str) -> tuple[int, str, str, float]:
-    env = {**os.environ, "GFLOW_CLI_BROWSER_VISIBILITY": mode, "PYTHONUTF8": "1"}
+def _supra(args: list[str], mode: str) -> tuple[int, str, str, float]:
+    env = {**os.environ, "SUPRA_CLI_BROWSER_VISIBILITY": mode, "PYTHONUTF8": "1"}
     started = time.monotonic()
     try:
         proc = subprocess.run(  # noqa: S603 - fixed argv, the spike's own CLI
-            [sys.executable, "-m", "gflow_cli", *args],
+            [sys.executable, "-m", "supra", *args],
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -107,7 +107,7 @@ def main() -> None:
             with tempfile.TemporaryDirectory() as tmp:
                 out = Path(tmp)
                 for name, argv in _commands(args, out).items():
-                    code, stdout, stderr, secs = _gflow(argv, mode)
+                    code, stdout, stderr, secs = _supra(argv, mode)
                     ok = _ok(name, code, stdout, out)
                     record: dict[str, Any] = {"mode": mode, "cmd": name, "exit": code, "ok": ok}
                     record["seconds"] = secs

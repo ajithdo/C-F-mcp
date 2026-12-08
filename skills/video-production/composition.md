@@ -2,7 +2,7 @@
 
 Companion to [`SKILL.md`](SKILL.md). Tags: **[CONSTRAINT]** engine refuses · **[CALIBRATED]** measured here · **[CONVENTION]** one workable shape · **[UNEXPLORED]** untested.
 
-Per-command syntax lives in the [`gflow-cli` skill](../gflow-cli/SKILL.md). This file is about which command a beat needs, and how the calls join up.
+Per-command syntax lives in the [`supra` skill](../supra/SKILL.md). This file is about which command a beat needs, and how the calls join up.
 
 ## Free versus paid, because it sets your risk appetite
 
@@ -47,23 +47,23 @@ Use `extend` where a cut would break the effect: a continuous camera move, an un
 A scene, an audition, a montage. Clip per beat, assembled locally or server-side.
 
 ```bash
-gflow project create --name "<piece>" --json > project.json     # redirect, never pipe to head
+supra project create --name "<piece>" --json > project.json     # redirect, never pipe to head
 
 # assets (free)
-gflow character create --project P --name Lead \
+supra character create --project P --name Lead \
   --face-prompt "<canon, plain background>" --body-prompt "<wardrobe, no print>" --voice <preset>
-gflow image t2i "<location, geometry only, no people>" --aspect 16:9 --project P --out-file plate_wide.png
-gflow image i2i "<same room, reverse angle>" --ref <ANCHOR_UUID> --aspect 16:9 --project P --out-file plate_rev.png
+supra image t2i "<location, geometry only, no people>" --aspect 16:9 --project P --out-file plate_wide.png
+supra image i2i "<same room, reverse angle>" --ref <ANCHOR_UUID> --aspect 16:9 --project P --out-file plate_rev.png
 
 # trial ONE beat, gate it, fix the template, then continue in pairs
-gflow video r2v "<style + geometry + cast + setup + action + dialogue + avoid>" \
+supra video r2v "<style + geometry + cast + setup + action + dialogue + avoid>" \
   --reference-entity <LEAD_ID> --ref <PLATE_UUID> \
   --model omni-1.2 --duration 8 --aspect 16:9 --count 1 --project P --json
 
 python clip_qa.py clips/
 
 # assemble (free)
-gflow scene create <wf1> <wf2> <wf3> --out-file final.mp4 --project P
+supra scene create <wf1> <wf2> <wf3> --out-file final.mp4 --project P
 ```
 
 ## Chain 2 — manifest-driven, re-run as the script is edited
@@ -71,9 +71,9 @@ gflow scene create <wf1> <wf2> <wf3> --out-file final.mp4 --project P
 The shape for a pipeline: a stable id per slot, one entity, resumable.
 
 ```bash
-gflow movie template movie.toml          # scaffold
-gflow movie run movie.toml --dry-run     # parses, prices, spends nothing
-gflow movie run movie.toml --continue-on-error --out-dir ./out
+supra movie template movie.toml          # scaffold
+supra movie run movie.toml --dry-run     # parses, prices, spends nothing
+supra movie run movie.toml --continue-on-error --out-dir ./out
 ```
 
 Manifest essentials: a fixed `project`; one `[[characters]]` block with `identity = "entity"` so the same character is created once and reused; one `[[scenes]]` block per slot with a **stable `id`**; and an explicit `model` on every scene so the duration is validated at parse time rather than mid-spend.
@@ -91,12 +91,12 @@ Two-speaker scenes use per-character entries rather than the single-speaker shor
 ## Chain 3 — a shot longer than eight seconds
 
 ```bash
-gflow video r2v "<opening beat>" --reference-entity <ID> --ref <PLATE> \
+supra video r2v "<opening beat>" --reference-entity <ID> --ref <PLATE> \
   --model omni-1.2 --duration 8 --project P --json          # note the media_id
 
-gflow video extend <media_id> "<next beat>" "<beat after>" --project P --aspect 16:9
+supra video extend <media_id> "<next beat>" "<beat after>" --project P --aspect 16:9
 
-gflow scene create <wf1> <wf2>:0-7 <wf3>:0-7 --out-file shot.mp4 --project P
+supra scene create <wf1> <wf2>:0-7 <wf3>:0-7 --out-file shot.mp4 --project P
 ```
 
 Trim every extension to `0-7`; see the 7-second constraint above. `1:1` is refused — there is no square extend model.
@@ -109,7 +109,7 @@ The pattern to reach for when a shot needs **both** a specific person and a spec
 # 1. compose the still: entity for the face, plates for the place and the prop.
 #    image i2i takes REPEATED --ref up to the model's cap (nano2: 10), so a plate
 #    and a prop sheet in one call is the normal case, not an advanced one. Free.
-gflow image i2i "<close crop, the action's start state, stated exactly>" \
+supra image i2i "<close crop, the action's start state, stated exactly>" \
   --reference-entity <CHARACTER_ID> --ref <PLATE_UUID> --ref <PROP_UUID> \
   --model nano2 --aspect 16:9 --project P --out-file frame_approved.png
 
@@ -118,7 +118,7 @@ gflow image i2i "<close crop, the action's start state, stated exactly>" \
 #    frame — a prop touching a surface it must leave will animate as attached to it.
 
 # 3. animate the approved frame. No identity flag: the identity is in the pixels.
-gflow video i2v --initial-frame frame_approved.png "<what happens next>" \
+supra video i2v --initial-frame frame_approved.png "<what happens next>" \
   --model omni-1.2 --duration 8 --aspect 16:9 --count 1 --project P --json
 ```
 
@@ -127,8 +127,8 @@ Use it for a mechanism-critical prop, a precise start state, or a shot that must
 ## Chain 5 — assembly only
 
 ```bash
-gflow data list videos --json                  # workflow ids
-gflow scene create <wf1> <wf2>:2.0-6.5 <wf3> --out-file cut.mp4 --project P
+supra data list videos --json                  # workflow ids
+supra scene create <wf1> <wf2>:2.0-6.5 <wf3> --out-file cut.mp4 --project P
 ```
 
 Free, server-side, no re-encode, per-clip trim windows in seconds.

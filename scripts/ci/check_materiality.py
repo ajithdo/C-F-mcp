@@ -34,17 +34,17 @@ ROOT = Path(__file__).resolve().parents[2]
 # any of these substrings. Kept in lockstep with skills/pr-council-review/
 # SKILL.md §1 by _check_material_list_sync().
 MATERIAL_PATHS: list[str] = [
-    "src/gflow_cli/api/transports/",
-    "src/gflow_cli/api/client.py",  # Bearer/access-token/SAPISID client (backtest: 3 fixes)
-    "src/gflow_cli/api/_flow_",  # what client.py held before #1249 split it (token, mint)
-    "src/gflow_cli/api/_sapisidhash.py",  # SAPISID hash primitive — auth credential
-    "src/gflow_cli/auth/",
-    "src/gflow_cli/data/",
+    "src/supra/api/transports/",
+    "src/supra/api/client.py",  # Bearer/access-token/SAPISID client (backtest: 3 fixes)
+    "src/supra/api/_flow_",  # what client.py held before #1249 split it (token, mint)
+    "src/supra/api/_sapisidhash.py",  # SAPISID hash primitive — auth credential
+    "src/supra/auth/",
+    "src/supra/data/",
     "recaptcha",
 ]
 
 SKILL_REF = "skills/pr-council-review/SKILL.md"
-DEFAULT_BASE = os.environ.get("GFLOW_MATERIALITY_BASE", "origin/develop")
+DEFAULT_BASE = os.environ.get("SUPRA_MATERIALITY_BASE", "origin/develop")
 
 
 # ---------------------------------------------------------------------------
@@ -90,12 +90,12 @@ def build_report(material: list[str], routine: list[str], signals: dict[str, boo
             *[f"- `{p}`" for p in material],
             "",
             "### Recommended gates",
-            "- Run **`/gflow:predict`** (Claude Code), **or**",
+            "- Run **`/supra:predict`** (Claude Code), **or**",
             "- Read **`skills/predict/SKILL.md`** and produce the 5-persona "
             "verdict yourself (Cursor / Codex / Antigravity / Aider), **or**",
             "- A human reviewer documents the risk assessment in the PR.",
             "",
-            "Then a council pass: `/gflow:pr-council-review` or read "
+            "Then a council pass: `/supra:pr-council-review` or read "
             "`skills/pr-council-review/SKILL.md`.",
             "",
         ]
@@ -116,7 +116,7 @@ def build_report(material: list[str], routine: list[str], signals: dict[str, boo
         f"- [{docs}] touches documentation (`.md` files)"
         + (
             "  — _src changed without documentation changes; "
-            "run `/gflow:doc-review` or verify if docs are current_"
+            "run `/supra:doc-review` or verify if docs are current_"
             if signals["src_touched"] and not signals["docs_touched"]
             else ""
         ),

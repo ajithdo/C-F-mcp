@@ -8,10 +8,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.api.transports import ui_automation as ua
-from gflow_cli.api.transports import ui_automation_video as uav
-from gflow_cli.config import reset_settings
+from supra.api.transports import migrated_composer as mc
+from supra.api.transports import ui_automation as ua
+from supra.api.transports import ui_automation_video as uav
+from supra.config import reset_settings
 
 
 @pytest.mark.asyncio
@@ -19,7 +19,7 @@ from gflow_cli.config import reset_settings
 async def test_debug_screenshots_follow_incident_capture(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capture: object
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_INCIDENT_CAPTURE", "false")
+    monkeypatch.setenv("SUPRA_CLI_INCIDENT_CAPTURE", "false")
     reset_settings()
     page = MagicMock()
     page.screenshot = AsyncMock(side_effect=AssertionError("no capture when opted out"))

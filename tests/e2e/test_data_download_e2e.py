@@ -1,4 +1,4 @@
-"""Live proof that `gflow data download` recovers an already-generated clip (#865, #871).
+"""Live proof that `supra data download` recovers an already-generated clip (#865, #871).
 
 **Why this can only be proved live.** The offline tests in
 `tests/api/transports/test_migrated_recover.py` replay a scripted `batchexecute` frame,
@@ -12,7 +12,7 @@ Spends **zero credits**: every asset it touches was generated and billed already
 test picks an existing video from the local catalog — preferring one with no local file,
 which is precisely the stranded state #865 reports — and proves it can be fetched.
 
-Opt-in: ``-m e2e_data`` with ``GFLOW_CLI_E2E_PROFILE`` set.
+Opt-in: ``-m e2e_data`` with ``SUPRA_CLI_E2E_PROFILE`` set.
 `[[feedback-e2e-is-the-required-evidence-layer]]`
 """
 
@@ -23,11 +23,11 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli._cli_helpers import client_visibility
-from gflow_cli.config import get_settings
-from gflow_cli.data.queries import VideoRow, list_videos
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra._cli_helpers import client_visibility
+from supra.config import get_settings
+from supra.data.queries import VideoRow, list_videos
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_data]
 
@@ -36,15 +36,15 @@ pytestmark = [pytest.mark.e2e, pytest.mark.e2e_data]
 def real_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
     """Read the user's actual catalog, not the per-test isolated one.
 
-    ``tests/conftest.py::_isolate_settings`` redirects ``GFLOW_CLI_DB_PATH`` to a tmp
-    file, and ``e2e_profile_dir`` restores only ``GFLOW_CLI_HOME``. Without this the
+    ``tests/conftest.py::_isolate_settings`` redirects ``SUPRA_CLI_DB_PATH`` to a tmp
+    file, and ``e2e_profile_dir`` restores only ``SUPRA_CLI_HOME``. Without this the
     lookup runs against an empty database and the test skips itself for "no catalogued
     videos" — a green run that verified nothing. Same idiom as
     ``test_asset_tagging_e2e``.
     """
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
     reset_settings()
 
 
@@ -68,9 +68,9 @@ async def test_download_recovers_a_billed_clip_and_records_it(
     e2e_profile_dir: Path, real_catalog: None, tmp_path: Path
 ) -> None:
     """The whole path: catalog row -> clip route -> signed URL -> verified bytes -> DB."""
-    from gflow_cli.services.media_recovery import download_media
+    from supra.services.media_recovery import download_media
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     row = _catalog_video(profile)
 
     result = await download_media(media_id=row.media_id, profile=profile, out_dir=tmp_path)
@@ -112,10 +112,10 @@ async def test_download_reports_an_unknown_media_id_as_a_catalog_miss(
     e2e_profile_dir: Path, real_catalog: None
 ) -> None:
     """An id with no catalog row fails before any browser work, with a typed error."""
-    from gflow_cli.errors import DataStoreError
-    from gflow_cli.services.media_recovery import download_media
+    from supra.errors import DataStoreError
+    from supra.services.media_recovery import download_media
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     with pytest.raises(DataStoreError, match="No local media record found"):
         await download_media(
             media_id="00000000-0000-0000-0000-000000000000",
@@ -132,9 +132,9 @@ async def test_download_recovers_after_the_first_as29s_reply_body_is_evicted_148
     from playwright.async_api import Error as PlaywrightError
     from playwright.async_api._generated import Response
 
-    from gflow_cli.services.media_recovery import download_media
+    from supra.services.media_recovery import download_media
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     row = _catalog_video(profile)
     real_text = Response.text
     evicted = {"count": 0}
@@ -172,14 +172,14 @@ async def test_a_lost_status_poll_settles_the_run_from_the_live_listing_1484(
     import asyncio
     import time
 
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.transports import _mc_submit_observe as observe
-    from gflow_cli.api.transports._mc_common import LISTING_RPC
-    from gflow_cli.api.transports.batchexecute import generation_record
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.exceptions import WireFormatError
+    from supra.api.client import FlowApiClient
+    from supra.api.transports import _mc_submit_observe as observe
+    from supra.api.transports._mc_common import LISTING_RPC
+    from supra.api.transports.batchexecute import generation_record
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.exceptions import WireFormatError
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     row = _catalog_video(profile)
     assert row.project_id is not None
     monkeypatch.setattr(observe, "RESULT_URL_GRACE_S", 0.5)

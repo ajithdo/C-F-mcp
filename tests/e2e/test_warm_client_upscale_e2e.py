@@ -5,7 +5,7 @@ page as labs, so the upscale minted reCAPTCHA there and failed with `RecaptchaEr
 (measured 2026-10-23). One image of quota, the 2K upscale is $0. No pause between the
 two calls: Flow lists a just-made tile late, and the upscale must reload for it (#1067).
 
-Needs GFLOW_CLI_E2E_PROFILE (served flow.google.com) and GFLOW_CLI_E2E_PROJECT.
+Needs SUPRA_CLI_E2E_PROFILE (served flow.google.com) and SUPRA_CLI_E2E_PROJECT.
 """
 
 from __future__ import annotations
@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.api.image_upscale import TargetResolution
+from supra.api.client import FlowApiClient
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.api.image_upscale import TargetResolution
 
 pytestmark = pytest.mark.e2e
 
@@ -27,9 +27,9 @@ pytestmark = pytest.mark.e2e
 async def test_e2e_upscale_after_an_image_run_on_one_warm_client(
     e2e_profile_dir: Path, tmp_path: Path
 ) -> None:
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing Flow project id")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing Flow project id")
     req = GenerateImageRequest(
         prompt="a small blue teapot on a shelf", aspect=Aspect.SQUARE, model=Model.NARWHAL
     )

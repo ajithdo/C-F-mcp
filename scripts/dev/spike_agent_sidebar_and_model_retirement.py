@@ -3,20 +3,20 @@
 Two questions, one $0 browser session (navigation, clicks on layout controls, DOM and
 network reads; nothing is submitted, no credits, no quota).
 
-**Q1 — the agent sidebar.** gflow calls a page "agent-only" (#799) when the settings trigger
+**Q1 — the agent sidebar.** supra calls a page "agent-only" (#799) when the settings trigger
 is hidden and no `button.agent-mode-chip` exists. A user report (2026-11-19, screenshots)
 shows the agent chat docked as a right-hand sidebar with a Close (X) button; closing it
 reveals the bottom composer with the Agent chip and an expand-arrows control, and turning
 the chip off shows the classic composer. The probe snapshots the composer before and after
 each step: S0 as loaded, S1 after clicking the sidebar's close button, S2 after clicking a
-pressed Agent chip, S3 after a reload, then asks gflow's own `ensure_editor` for a verdict.
+pressed Agent chip, S3 after a reload, then asks supra's own `ensure_editor` for a verdict.
 
 Pre-registered readings:
 
 | Outcome | Reading |
 |---|---|
 | S0 no chip + sidebar; S1 chip appears; S2 trigger visible; S3 still classic | "agent-only" is the sidebar state, recoverable in two clicks, and the recovery persists |
-| S1 chip appears but S3 reloads back to no chip | recoverable per load only; gflow must recover on every run |
+| S1 chip appears but S3 reloads back to no chip | recoverable per load only; supra must recover on every run |
 | S1 no chip, no composer | a real agent-only cohort on this account; the sidebar is not the explanation |
 | S0 already classic | does not reproduce on this account now; settles nothing |
 
@@ -38,7 +38,7 @@ values, and dumps the menu items' DOM structure.
 C2 click the composer's expand control (the ligature that appears only in agent mode), C3
 reload and ask `ensure_editor` for a verdict, then recover — C4 close the sidebar, C5 turn
 the chip off, C6 reload and ask again. Pre-registered: C3 verdict `agent_only` with C4
-revealing a pressed chip means gflow misclassifies the sidebar; C6 `classic` means the
+revealing a pressed chip means supra misclassifies the sidebar; C6 `classic` means the
 two-click recovery restores the account. The `finally` block always attempts the recovery,
 so the account is not left in agent mode by this script.
 
@@ -58,17 +58,17 @@ import time
 from pathlib import Path
 from typing import Any
 
-from gflow_cli.api.transports._mc_common import (
+from supra.api.transports._mc_common import (
     AGENT_MODE_CHIP,
     AGENT_MODE_CHIP_ANY,
     AGENT_ONLY_ANCHOR,
     MIGRATED_PROJECT_URL,
     READY_ANCHOR,
 )
-from gflow_cli.api.transports.batchexecute import parse_frames
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
+from supra.api.transports.batchexecute import parse_frames
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
 
 OUT_ROOT = Path(__file__).parent / "_spike_out"
 SIDEBAR_CLOSE = "flow-agent-panel button:has(mat-icon:text-is('close'))"
@@ -164,7 +164,7 @@ async def main(profile: str, project: str) -> None:
         ).first.wait_for(state="attached", timeout=45_000)
         await page.wait_for_timeout(4000)
         snaps["S3_after_reload"] = await page.evaluate(SNAPSHOT_JS)
-        snaps["S4_gflow_verdict"] = await MigratedComposer().ensure_editor(
+        snaps["S4_supra_verdict"] = await MigratedComposer().ensure_editor(
             page, project, timeout_s=45.0
         )
 
@@ -209,7 +209,7 @@ async def main(profile: str, project: str) -> None:
         "chip_was_pressed:",
         snaps.get("S2_chip_was_pressed"),
     )
-    print("gflow verdict after reload:", snaps.get("S4_gflow_verdict"))
+    print("supra verdict after reload:", snaps.get("S4_supra_verdict"))
     print(
         "pickers in pane:",
         snaps.get("Q2_pickers"),
@@ -293,8 +293,8 @@ async def cycle(profile: str, project: str) -> None:
         await page.reload(wait_until="domcontentloaded")
         await _settle(page)
         snaps["C3_after_reload"] = await page.evaluate(SNAPSHOT_JS)
-        # The verdict gflow reaches today, BEFORE any recovery of ours.
-        snaps["C3_gflow_verdict"] = await MigratedComposer().ensure_editor(
+        # The verdict supra reaches today, BEFORE any recovery of ours.
+        snaps["C3_supra_verdict"] = await MigratedComposer().ensure_editor(
             page, project, timeout_s=45.0
         )
     finally:
@@ -303,7 +303,7 @@ async def cycle(profile: str, project: str) -> None:
             await page.reload(wait_until="domcontentloaded")
             await _settle(page)
             snaps["C6_after_reload"] = await page.evaluate(SNAPSHOT_JS)
-            snaps["C6_gflow_verdict"] = await MigratedComposer().ensure_editor(
+            snaps["C6_supra_verdict"] = await MigratedComposer().ensure_editor(
                 page, project, timeout_s=45.0
             )
         finally:
@@ -331,14 +331,14 @@ async def cycle(profile: str, project: str) -> None:
         "clicked:",
         snaps.get("C2_clicked"),
     )
-    print("C3 gflow verdict (no recovery):", snaps.get("C3_gflow_verdict"))
+    print("C3 supra verdict (no recovery):", snaps.get("C3_supra_verdict"))
     print(
         "recovery: close_present",
         snaps.get("C4C5_close_present"),
         "chip_was_pressed",
         snaps.get("C4C5_chip_was_pressed"),
     )
-    print("C6 gflow verdict after recovery + reload:", snaps.get("C6_gflow_verdict"))
+    print("C6 supra verdict after recovery + reload:", snaps.get("C6_supra_verdict"))
     print("evidence:", out)
 
 

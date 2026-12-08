@@ -14,25 +14,25 @@ from typing import Any
 import pytest
 import structlog
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.dto import CreditsInfo
-from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.errors import (
+from supra.api import flow_wire
+from supra.api.dto import CreditsInfo
+from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
+from supra.config import get_settings, reset_settings
+from supra.errors import (
     AuthExpiredError,
     NetworkError,
     ProfileLockedError,
     RateLimitError,
     SecurityError,
 )
-from gflow_cli.profile_store import ProfileMeta
-from gflow_cli.services import credits
+from supra.profile_store import ProfileMeta
+from supra.services import credits
 
 
 @pytest.fixture(autouse=True)
 def _wire_on(monkeypatch: pytest.MonkeyPatch, fresh_wire: None) -> None:
     """The offline suite defaults the wire off (tests/conftest.py); these tests are about it."""
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
 
 
@@ -205,7 +205,7 @@ async def test_the_kill_switch_reads_no_cookie_and_sends_nothing(
     monkeypatch: pytest.MonkeyPatch, page: type[_Page]
 ) -> None:
     """Row 17 / G7."""
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "0")
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "0")
     reset_settings()
     seen = _wire(monkeypatch, _ok)
 
@@ -222,7 +222,7 @@ def test_the_wire_defaults_off_on_macos_only(
     monkeypatch: pytest.MonkeyPatch, platform: str, default: bool
 ) -> None:
     """Row 18: browser_cookie3 asks the Keychain on macOS, possibly on every read."""
-    monkeypatch.delenv("GFLOW_CLI_WIRE_READS", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_WIRE_READS", raising=False)
     monkeypatch.setattr(sys, "platform", platform)
     reset_settings()
 
@@ -236,7 +236,7 @@ async def test_a_profile_outside_home_raises_before_any_cookie_read(
     import browser_cookie3  # pyright: ignore[reportMissingTypeStubs]
 
     def never(**_k: Any) -> Any:
-        raise AssertionError("cookie jar read outside GFLOW_CLI_HOME")
+        raise AssertionError("cookie jar read outside SUPRA_CLI_HOME")
 
     monkeypatch.setattr(browser_cookie3, "chrome", never)
     meta = _meta()
@@ -430,8 +430,8 @@ def test_credits_user_json_reports_a_zero_balance(
 
     from click.testing import CliRunner
 
-    from gflow_cli import cli_credits
-    from gflow_cli.cli import main
+    from supra import cli_credits
+    from supra.cli import main
 
     monkeypatch.setattr(cli_credits, "_resolve_profile", lambda profile: profile or "one")
     monkeypatch.setattr(cli_credits, "_make_provider_dir", lambda profile: None)
@@ -447,11 +447,11 @@ def test_credits_user_json_reports_a_zero_balance(
 async def test_mcp_get_credits_reports_a_zero_balance(
     monkeypatch: pytest.MonkeyPatch, zero_wire: type[_Page]
 ) -> None:
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
     monkeypatch.setattr(tools, "_resolve_and_validate_profile", lambda _p: "one")
 
-    result = await tools.gflow_get_credits(profile="one")
+    result = await tools.supra_get_credits(profile="one")
 
     assert result["status"] == "ok" and result["credits"] == 0
     assert zero_wire.built == 0

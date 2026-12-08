@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.config import Settings
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.image_batch import BatchPromptItem, run_image_batch
+from supra.config import Settings
+from supra.data.recorder import OperationRecorder
+from supra.image_batch import BatchPromptItem, run_image_batch
 from tests.test_batch_outcomes import FakeClient
 
 
@@ -81,7 +81,7 @@ def test_two_children_share_one_parent(tmp_path: Path) -> None:
 
 @pytest.fixture
 def recorder(tmp_path: Path) -> OperationRecorder:
-    settings = Settings(home=tmp_path / "home", db_path=tmp_path / "gflow.db")
+    settings = Settings(home=tmp_path / "home", db_path=tmp_path / "supra.db")
     return OperationRecorder.open(settings)
 
 
@@ -95,7 +95,7 @@ def test_the_catalog_links_the_child_to_its_parent(
 ) -> None:
     rows = [BatchPromptItem("red", index=0), BatchPromptItem("green", index=1, ref="batch:0")]
     _run(tmp_path, rows, recorder=recorder)
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     modes = dict(_rows(db, "SELECT prompt, mode FROM operations"))
     assert modes == {"red": "t2i", "green": "i2i"}
     links = _rows(
@@ -112,7 +112,7 @@ def test_a_failed_child_is_recorded_as_image_to_image(
 ) -> None:
     rows = [BatchPromptItem("red", index=0), BatchPromptItem("green", index=1, ref="batch:0")]
     _run(tmp_path, rows, recorder=recorder, fail_generate={"green"})
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     failed = _rows(db, "SELECT prompt, mode, status FROM operations WHERE status = 'failed'")
     assert failed == [("green", "i2i", "failed")]
 
@@ -123,7 +123,7 @@ class UploadingClient(RecordingClient):
         self.uploads: list[Path] = []
 
     async def upload_reference(self, project_id: str, path: Path) -> Any:
-        from gflow_cli.api.image import ImageRef
+        from supra.api.image import ImageRef
 
         self.uploads.append(path)
         return ImageRef(name="up-1", display_name="photo-1a2b3c4d.png", in_project=True)
@@ -195,7 +195,7 @@ def test_a_failed_upload_fails_that_row_and_a_later_row_retries(tmp_path: Path) 
 
 class LostReplyUploadClient(UploadingClient):
     async def upload_reference(self, project_id: str, path: Path) -> Any:
-        from gflow_cli.errors import RpcResponseUnavailableError
+        from supra.errors import RpcResponseUnavailableError
 
         self.uploads.append(path)
         raise RpcResponseUnavailableError(detail="maseQ response body was unavailable")

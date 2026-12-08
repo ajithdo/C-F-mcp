@@ -2,7 +2,7 @@
 
 Binds ``tests/features/migrated_submit_body_loss.feature`` (``-m e2e_image``) and its video
 twin ``migrated_video_submit_body_loss.feature`` (``-m e2e_video``, opt in with
-``GFLOW_CLI_E2E_RUN_VIDEO=1``); see ``docs/E2E_TESTING.md`` § BDD-bound e2e.
+``SUPRA_CLI_E2E_RUN_VIDEO=1``); see ``docs/E2E_TESTING.md`` § BDD-bound e2e.
 
 **Why an e2e.** Offline, a fake page proves the composer types the error. Only a real
 submit proves the CLICK is the billed act the client must not repeat: before the fix this
@@ -39,10 +39,10 @@ from playwright.async_api import Error as PlaywrightError
 from playwright.async_api._generated import Response
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports import migrated_composer as mc
+from supra.api.client import FlowApiClient
+from supra.api.image import GenerateImageRequest
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports import migrated_composer as mc
 
 scenarios("../features/migrated_submit_body_loss.feature")
 scenarios("../features/migrated_video_submit_body_loss.feature")
@@ -105,7 +105,7 @@ def _armed(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     _lose_first_body(world, monkeypatch, (mc.IMAGE_SUBMIT_RPC,))
 
 
-@when("gflow generates the image on the migrated host")
+@when("supra generates the image on the migrated host")
 def _generate(world: dict[str, Any], tmp_path: Path) -> None:
     async def generate(client: FlowApiClient) -> Path:
         image = await client.generate_image(
@@ -141,7 +141,7 @@ def _png(path: Path, size: int = 256) -> Path:
     return path
 
 
-@when("gflow generates an image from a local reference on the migrated host")
+@when("supra generates an image from a local reference on the migrated host")
 def _generate_i2i(world: dict[str, Any], tmp_path: Path) -> None:
     ref = _png(tmp_path / "ref.png")
 
@@ -157,7 +157,7 @@ def _generate_i2i(world: dict[str, Any], tmp_path: Path) -> None:
     _run_counting(world, (mc.IMAGE_SUBMIT_RPC,), generate)
 
 
-@then("gflow returns the one image the submit made, not the uploaded reference")
+@then("supra returns the one image the submit made, not the uploaded reference")
 def _recovered_not_reference(world: dict[str, Any]) -> None:
     _recovered(world)
     # The reference is a 256x256 gradient; Flow's output is never that file back.
@@ -171,12 +171,12 @@ def _one_submit(world: dict[str, Any]) -> None:
 
 @given("a video submit whose reply body Chrome cannot return")
 def _armed_video(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend credits on the lost video reply e2e")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend credits on the lost video reply e2e")
     _lose_first_body(world, monkeypatch, mc.SUBMIT_RPCS)
 
 
-@then("gflow returns the one image the submit made, downloadable")
+@then("supra returns the one image the submit made, downloadable")
 def _recovered(world: dict[str, Any]) -> None:
     assert "error" not in world, repr(world.get("error"))
     path: Path = world["result"]
@@ -188,13 +188,13 @@ _R2V_PROMPT = "a blue card propped on a wooden jetty at dusk, static camera"
 
 @pytest.fixture
 def real_home(monkeypatch: pytest.MonkeyPatch) -> Any:
-    """The CLI row resolves ``--profile`` against the real gflow home, not the test's."""
-    from gflow_cli.config import Settings, reset_settings
+    """The CLI row resolves ``--profile`` against the real supra home, not the test's."""
+    from supra.config import Settings, reset_settings
 
     with monkeypatch.context() as m:
-        m.delenv("GFLOW_CLI_HOME", raising=False)
+        m.delenv("SUPRA_CLI_HOME", raising=False)
         home = Settings().home
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     reset_settings()
     yield home
     reset_settings()
@@ -207,7 +207,7 @@ _T2V_PROMPT = "a paper boat drifting on a calm pond, static camera"
 def _cli_t2v(world: dict[str, Any], tmp_path: Path, real_home: Path) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli_video import video
+    from supra.cli_video import video
 
     del real_home
     out = tmp_path / "cli"
@@ -222,7 +222,7 @@ def _cli_t2v(world: dict[str, Any], tmp_path: Path, real_home: Path) -> None:
             "--out-dir",
             str(out),
             "--profile",
-            os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
         ],
     )
     assert result.exit_code == 0, result.output
@@ -230,14 +230,14 @@ def _cli_t2v(world: dict[str, Any], tmp_path: Path, real_home: Path) -> None:
 
 @when("the MCP video tool generates a lite text-to-video clip")
 def _mcp_t2v(world: dict[str, Any]) -> None:
-    from gflow_cli.mcp import tools as mcp_tools
+    from supra.mcp import tools as mcp_tools
 
     result = asyncio.run(
-        mcp_tools.gflow_generate_video(
+        mcp_tools.supra_generate_video(
             prompt=_T2V_PROMPT,
             mode="t2v",
             model="lite",
-            profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
             wait=True,
         )
     )
@@ -249,7 +249,7 @@ def _mcp_t2v(world: dict[str, Any]) -> None:
 def _cli_r2v(world: dict[str, Any], tmp_path: Path, real_home: Path) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli_video import video
+    from supra.cli_video import video
 
     del real_home
     out = tmp_path / "cli"
@@ -266,7 +266,7 @@ def _cli_r2v(world: dict[str, Any], tmp_path: Path, real_home: Path) -> None:
             "--out-dir",
             str(out),
             "--profile",
-            os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
         ],
     )
     assert result.exit_code == 0, result.output
@@ -274,15 +274,15 @@ def _cli_r2v(world: dict[str, Any], tmp_path: Path, real_home: Path) -> None:
 
 @when("the MCP video tool generates an r2v clip from a local reference image")
 def _mcp_r2v(world: dict[str, Any], tmp_path: Path) -> None:
-    from gflow_cli.mcp import tools as mcp_tools
+    from supra.mcp import tools as mcp_tools
 
     result = asyncio.run(
-        mcp_tools.gflow_generate_video(
+        mcp_tools.supra_generate_video(
             prompt=_R2V_PROMPT,
             mode="r2v",
             aspect="16:9",
             reference_images=[str(_png(tmp_path / "card.png"))],
-            profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
             wait=True,
         )
     )
@@ -290,7 +290,7 @@ def _mcp_r2v(world: dict[str, Any], tmp_path: Path) -> None:
     world["files"] = [Path(p) for p in result["files"]]
 
 
-@then("exactly one video submit reply reached gflow")
+@then("exactly one video submit reply reached supra")
 def _one_reply(world: dict[str, Any]) -> None:
     assert world["lost"] == 1, "the ablation never fired: the run proves nothing"
     assert world.get("replies") == 1, world.get("replies")

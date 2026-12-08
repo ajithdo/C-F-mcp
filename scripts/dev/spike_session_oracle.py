@@ -1,7 +1,7 @@
 r"""Which signal still tells a signed-in Flow session from a signed-out one? ($0, #1023)
 
 #1023: since 2026-10-22 ``https://labs.google/fx/api/auth/session`` answers **HTTP 410
-Gone**, even without cookies. That URL is gflow's only session oracle
+Gone**, even without cookies. That URL is supra's only session oracle
 (``auth/verification.py::SESSION_API_URL``), so ``auth login`` rolls back its marker and
 ``auth status`` reports "could not verify" on a session that may be healthy. The
 2026-09-06 spike (``docs/superpowers/spikes/2026-09-06-labs-vs-migrated-session-credential.md``,
@@ -10,11 +10,11 @@ Q4) predicted exactly this and calibrated a DOM signal on ``flow.google.com/``.
 This re-measures that signal today, and records what the app itself fetches on load,
 with two arms:
 
-  ``profile``    the real profile (persistent context, real Chrome, as gflow runs it)
+  ``profile``    the real profile (persistent context, real Chrome, as supra runs it)
   ``anonymous``  a fresh bundled-Chromium context with no cookies (the control)
 
 Per arm and run it records: where ``flow.google.com/`` lands, the avatar / sign-in CTA
-counts, whether the profile's recorded account email (``.gflow_account``) appears in the
+counts, whether the profile's recorded account email (``.supra_account``) appears in the
 rendered DOM (a bool, never the value), every JSON-ish XHR/fetch the page makes (host +
 path + status, no query, no body), and ``request.get`` probes of the candidate session
 URLs (status + content type + top-level JSON keys only).
@@ -52,7 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.async_api import async_playwright  # noqa: E402
 
-from gflow_cli.profile_store import ACCOUNT_FILE  # noqa: E402
+from supra.profile_store import ACCOUNT_FILE  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 

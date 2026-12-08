@@ -2,7 +2,7 @@
 
 docs/SECURITY.md — "No cookies, no tokens, no API keys" in logs. The auth
 header is built per aisandbox request; this asserts the existing header
-redaction covers it even with GFLOW_CLI_LOG_REQUEST_HEADERS=1.
+redaction covers it even with SUPRA_CLI_LOG_REQUEST_HEADERS=1.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 import structlog
 
-from gflow_cli.api.client import FlowApiClient
+from supra.api.client import FlowApiClient
 
 
 class _FakeResp:
@@ -56,7 +56,7 @@ async def test_bearer_token_never_logged(
     monkeypatch,
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_LOG_REQUEST_HEADERS", "1")
+    monkeypatch.setenv("SUPRA_CLI_LOG_REQUEST_HEADERS", "1")
     secret = "ya29.SUPER_SECRET_TOKEN_VALUE"
     page = _FakePage()
     c = _client_with_page(page, token=secret)

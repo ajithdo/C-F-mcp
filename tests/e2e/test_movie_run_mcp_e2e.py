@@ -1,4 +1,4 @@
-"""Live proof, at $0, that `gflow_movie_run` resumes a run by fetching billed scenes (#1459).
+"""Live proof, at $0, that `supra_movie_run` resumes a run by fetching billed scenes (#1459).
 
 The offline tests fake the Flow client. This drives the real MCP tool, queue, worker and
 Flow client against a real profile: a run whose state names two already-generated,
@@ -6,7 +6,7 @@ catalogued clips with no local file must fetch both and generate nothing. The ca
 even a regression that tried to submit would be refused on Flow's quote before any submit.
 The queued (`wait=false`) path is driven too, read back through the task's reply.
 
-Opt-in: ``-m e2e_data`` with ``GFLOW_CLI_E2E_PROFILE`` set.
+Opt-in: ``-m e2e_data`` with ``SUPRA_CLI_E2E_PROFILE`` set.
 """
 
 from __future__ import annotations
@@ -18,10 +18,10 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.composition import compose_prompt, resume_hash
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.queries import VideoRow, list_videos
-from gflow_cli.movie_manifest import MovieManifest, MovieState, SceneState
+from supra.composition import compose_prompt, resume_hash
+from supra.config import get_settings, reset_settings
+from supra.data.queries import VideoRow, list_videos
+from supra.movie_manifest import MovieManifest, MovieState, SceneState
 from tests.e2e.test_data_download_e2e import real_catalog as real_catalog  # noqa: F401
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_data]
@@ -73,7 +73,7 @@ def _billed_run(out: Path, run: str, project: str, clips: list[VideoRow]) -> Pat
 def out_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     out = tmp_path / "out"
     out.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out))
     reset_settings()
     return out
 
@@ -93,13 +93,13 @@ def _assert_fetched(result: dict[str, Any], clips: list[VideoRow]) -> None:
 async def test_movie_run_fetches_two_billed_scenes_and_generates_none(
     e2e_profile_dir: Path, real_catalog: None, out_dir: Path
 ) -> None:
-    from gflow_cli.mcp import movie_tools
+    from supra.mcp import movie_tools
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     project, clips = _two_clips(profile)
     path = _billed_run(out_dir, "sync", project, clips)
 
-    result = await movie_tools.gflow_movie_run(
+    result = await movie_tools.supra_movie_run(
         manifest_path=str(path.relative_to(out_dir)), max_credits=0, profile=profile
     )
 
@@ -109,15 +109,15 @@ async def test_movie_run_fetches_two_billed_scenes_and_generates_none(
 async def test_a_queued_movie_run_is_read_back_from_its_task(
     e2e_profile_dir: Path, real_catalog: None, out_dir: Path
 ) -> None:
-    from gflow_cli.mcp import movie_tools
-    from gflow_cli.mcp.tasks_extension import DETACHED
-    from gflow_cli.mcp.tools import task_payload
+    from supra.mcp import movie_tools
+    from supra.mcp.tasks_extension import DETACHED
+    from supra.mcp.tools import task_payload
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     project, clips = _two_clips(profile)
     _billed_run(out_dir, "queued", project, clips)
 
-    handle = await movie_tools.gflow_movie_run(
+    handle = await movie_tools.supra_movie_run(
         manifest_path="movies/queued/movie.toml", max_credits=0, profile=profile, wait=False
     )
     assert handle["status"] == "pending", handle
@@ -134,13 +134,13 @@ async def test_two_refusals_cost_nothing(
 ) -> None:
     """An escaping manifest path and an inline manifest without a run id are refused
     before any browser starts."""
-    from gflow_cli.mcp import movie_tools
+    from supra.mcp import movie_tools
 
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
-    escape = await movie_tools.gflow_movie_run(
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
+    escape = await movie_tools.supra_movie_run(
         manifest_path="../movie.toml", max_credits=0, profile=profile
     )
-    no_run_id = await movie_tools.gflow_movie_run(
+    no_run_id = await movie_tools.supra_movie_run(
         manifest_toml='title = "t"\nproject = "p"\n', max_credits=0, profile=profile
     )
 

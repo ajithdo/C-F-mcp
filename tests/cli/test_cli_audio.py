@@ -8,9 +8,9 @@ from unittest.mock import patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.services import video_assembly
-from gflow_cli.services.audio_narration import NarrationResult
+from supra.cli import main
+from supra.services import video_assembly
+from supra.services.audio_narration import NarrationResult
 
 
 def test_audio_narrate_help_discloses_provider_data_transfer() -> None:
@@ -23,7 +23,7 @@ def test_audio_narrate_help_discloses_provider_data_transfer() -> None:
 def test_audio_narrate_json_reports_provider_and_output(tmp_path: Path) -> None:
     output = tmp_path / "voice.mp3"
     result = NarrationResult(output, "edge", "audio/mpeg")
-    with patch("gflow_cli.cli_audio.narrate", return_value=result):
+    with patch("supra.cli_audio.narrate", return_value=result):
         response = CliRunner().invoke(
             main, ["audio", "narrate", "hello", "--out-file", str(output), "--json"]
         )
@@ -51,7 +51,7 @@ def test_audio_narrate_defaults_to_edge_and_accepts_text_file(tmp_path: Path) ->
     script = tmp_path / "script.txt"
     script.write_text("Hello", encoding="utf-8")
     result = NarrationResult(output, "edge", "audio/mpeg")
-    with patch("gflow_cli.cli_audio.narrate", return_value=result) as handler:
+    with patch("supra.cli_audio.narrate", return_value=result) as handler:
         response = CliRunner().invoke(
             main,
             ["audio", "narrate", "--text-file", str(script), "--out-file", str(output)],
@@ -64,7 +64,7 @@ def test_audio_narrate_defaults_to_edge_and_accepts_text_file(tmp_path: Path) ->
 def test_audio_narrate_output_id_prints_only_the_output_path(tmp_path: Path) -> None:
     output = tmp_path / "voice.mp3"
     result = NarrationResult(output, "edge", "audio/mpeg")
-    with patch("gflow_cli.cli_audio.narrate", return_value=result):
+    with patch("supra.cli_audio.narrate", return_value=result):
         response = CliRunner().invoke(
             main, ["audio", "narrate", "hello", "--out-file", str(output), "-o", "id"]
         )
@@ -78,7 +78,7 @@ def test_audio_narrate_expands_home_in_paths(
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     result = NarrationResult(tmp_path / "voice.mp3", "edge", "audio/mpeg")
-    with patch("gflow_cli.cli_audio.narrate", return_value=result) as handler:
+    with patch("supra.cli_audio.narrate", return_value=result) as handler:
         response = CliRunner().invoke(
             main,
             ["audio", "narrate", "--text-file", "~/script.txt", "--out-file", "~/voice.mp3"],

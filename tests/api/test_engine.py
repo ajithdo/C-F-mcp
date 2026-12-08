@@ -1,4 +1,4 @@
-"""Unit tests for the browser-engine resolver (gflow_cli.api._engine).
+"""Unit tests for the browser-engine resolver (supra.api._engine).
 
 Covers the Critical/High scenarios from the patchright-engine plan: the
 missing-dependency path maps to a typed exit-24 error (not a raw ImportError),
@@ -13,9 +13,9 @@ import sys
 
 import pytest
 
-from gflow_cli.api import _engine
-from gflow_cli.config import BrowserEngine, reset_settings
-from gflow_cli.errors import EXIT_CODE_MAP, BrowserEngineUnavailableError
+from supra.api import _engine
+from supra.config import BrowserEngine, reset_settings
+from supra.errors import EXIT_CODE_MAP, BrowserEngineUnavailableError
 
 
 @pytest.fixture(autouse=True)
@@ -26,12 +26,12 @@ def _reset_settings_cache() -> None:
 
 
 def test_active_engine_defaults_to_playwright(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("GFLOW_CLI_BROWSER_ENGINE", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_BROWSER_ENGINE", raising=False)
     assert _engine.active_engine() == BrowserEngine.PLAYWRIGHT
 
 
 def test_active_engine_reads_patchright_override(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_ENGINE", "patchright")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_ENGINE", "patchright")
     assert _engine.active_engine() == BrowserEngine.PATCHRIGHT
 
 
@@ -47,7 +47,9 @@ def test_resolve_patchright_missing_raises_typed_exit_24(monkeypatch: pytest.Mon
     monkeypatch.setitem(sys.modules, "patchright.async_api", None)
     with pytest.raises(BrowserEngineUnavailableError) as excinfo:
         _engine.resolve_async_playwright(BrowserEngine.PATCHRIGHT)
-    assert "pip install 'gflow-cli[patchright]'" in (excinfo.value.remediation_hint or "")
+    assert "pip install 'supra[patchright] @ git+https://github.com/ajithdo/C-F-mcp'" in (
+        excinfo.value.remediation_hint or ""
+    )
     assert EXIT_CODE_MAP[BrowserEngineUnavailableError] == 24
 
 

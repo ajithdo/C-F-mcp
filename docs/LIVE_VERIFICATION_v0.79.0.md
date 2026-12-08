@@ -11,13 +11,13 @@ quota; no video was generated.
 
 ## 1. `model_name_type` is no longer echoed on the migrated host (#789)
 
-The release's claim: on `flow.google.com`, gflow reports no model rather than
+The release's claim: on `flow.google.com`, supra reports no model rather than
 echoing the requested one back, because the `ogiZ0b` reply carries no model field.
 
 **Layer 1 — e2e, both surfaces.**
 
 ```
-GFLOW_CLI_E2E_PROFILE=ci-probe GFLOW_CLI_E2E_PROJECT=23c192d5-… \
+SUPRA_CLI_E2E_PROFILE=ci-probe SUPRA_CLI_E2E_PROJECT=23c192d5-… \
   pytest -m e2e_image tests/e2e/test_migrated_host_e2e.py -v
 
 tests/e2e/test_migrated_host_e2e.py::test_e2e_t2i_runs_on_a_moved_account PASSED
@@ -27,7 +27,7 @@ tests/e2e/test_migrated_host_e2e.py::test_e2e_mcp_i2i_runs_on_the_migrated_host 
 
 The CLI path and the MCP twin are separate surfaces and were exercised separately.
 
-**Layer 2 — the field, in a populated envelope.** `gflow image t2i --json`:
+**Layer 2 — the field, in a populated envelope.** `supra image t2i --json`:
 
 ```json
 {
@@ -55,7 +55,7 @@ claim that Flow confirmed it.
 > reported. A `null` is only evidence when its neighbours are not.
 
 **Layer 3 — magic bytes and size.** `443,433` bytes at
-`~/Downloads/gflow-cli/images/2026-09-18/4814faa7-…_1.jpg`, header
+`~/Downloads/supra/images/2026-09-18/4814faa7-…_1.jpg`, header
 `ff d8 ff e0 00 10 4a 46 49 46` (JPEG/JFIF). `sha256
 b53e2a6f7b65c51ac3fa29894e227741d80a354417cd6389dac911e9c7ec35b3`.
 
@@ -65,12 +65,12 @@ b53e2a6f7b65c51ac3fa29894e227741d80a354417cd6389dac911e9c7ec35b3`.
 (`en`, `html_lang`).
 
 **Layer 5 — user-confirmable.** The image is in the Flow project and openable in
-the browser; `gflow data media 4814faa7-…` shows the catalog row with its
+the browser; `supra data media 4814faa7-…` shows the catalog row with its
 `local_path`.
 
 ---
 
-## 2. `gflow data download` — verified for video, **fails for images** (#865, #877)
+## 2. `supra data download` — verified for video, **fails for images** (#865, #877)
 
 The command recovers a billed asset whose download failed. Verified for video in
 the v0.78.0 cycle (two orphaned clips recovered byte-exact, $0).
@@ -79,7 +79,7 @@ the v0.78.0 cycle (two orphaned clips recovered byte-exact, $0).
 deleted locally and recovery attempted:
 
 ```
-gflow data download 4814faa7-caf6-4a3f-857e-3699d82b00fd --profile ci-probe
+supra data download 4814faa7-caf6-4a3f-857e-3699d82b00fd --profile ci-probe
 → exit 7 after 45s
   "migrated host: no signed media URL for 4814faa7-… within 45s of opening its
    clip route. The media id may belong to another project, or the clip may have
@@ -96,9 +96,9 @@ Filed as **#877** and **fixed in this release.** Re-run after the fix, same medi
 id, same profile:
 
 ```
-gflow data download 4814faa7-caf6-4a3f-857e-3699d82b00fd --profile ci-probe
+supra data download 4814faa7-caf6-4a3f-857e-3699d82b00fd --profile ci-probe
 → exit 11, immediately, no browser
-  "Media '4814faa7-…' is image, and `gflow data download` recovers video only.
+  "Media '4814faa7-…' is image, and `supra data download` recovers video only.
    The signed URL it needs comes from the record Flow emits when a clip's own
    route loads, and an image's route does not carry one."
   -> "Nothing to retry — this is a capability gap, not a fault. Open the image
@@ -123,7 +123,7 @@ non-JSON body or a token-less session. Attempting to reach one on this profile
 never got there:
 
 ```
-gflow character list --profile ci-probe --project 23c192d5-…
+supra character list --profile ci-probe --project 23c192d5-…
 → exit 7, WireFormatError, route projectInitialData, HTTP 404
   "Flow RPCs have been deprecated and disabled. Flow has migrated to
    https://flow.google.com."

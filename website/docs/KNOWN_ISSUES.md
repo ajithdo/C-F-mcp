@@ -1,12 +1,12 @@
 ---
-description: "Known gflow-cli issues: behaviour that is broken, surprising or limited by design when driving Google Flow, each with its workaround and tracking issue."
+description: "Known supra issues: behaviour that is broken, surprising or limited by design when driving Google Flow, each with its workaround and tracking issue."
 ---
 
 # Known Issues
 
 Living list of behaviour that's broken, surprising, or limited by design — alongside workarounds and a pointer to the issue / version where each is tracked or resolved.
 
-> Pair with [CHANGELOG.md](https://github.com/ffroliva/gflow-cli/blob/develop/CHANGELOG.md) (what shipped per version) and [DISCLAIMER.md](https://github.com/ffroliva/gflow-cli/blob/develop/DISCLAIMER.md) (legal/scope limits).
+> Pair with [CHANGELOG.md](https://github.com/ajithdo/C-F-mcp/blob/develop/CHANGELOG.md) (what shipped per version) and [DISCLAIMER.md](https://github.com/ajithdo/C-F-mcp/blob/develop/DISCLAIMER.md) (legal/scope limits).
 
 ## Conventions
 
@@ -22,30 +22,30 @@ Living list of behaviour that's broken, surprising, or limited by design — alo
 
 - **Status:** Open until Flow removes the models · **Severity:** Medium (a run on a retired model stops before submit, charged nothing) · **Affected:** `--model omni-flash`, `veo-fast` and `veo-quality` on the CLI; the same models over MCP (`model`) and in movie manifests. Since v0.116.0 the short spellings `omni` and `flash` resolve to Omni 1.2 Flash (#1379).
 - **Tracked:** [#1375](https://github.com/ffroliva/gflow-cli/issues/1375); the alias follow-up is [#1379](https://github.com/ffroliva/gflow-cli/issues/1379)
-- **Cause:** Flow's own model catalog lists these three families as leaving on 2026-12-07 (it said 2026-12-05 until 2026-12-04, [#1775](https://github.com/ffroliva/gflow-cli/issues/1775)). gflow shows the date (`gflow models` column `retires on`, `retires_on` in `--json` and `gflow_list_models`) and warns on every run that selects one (`model.retiring` on stderr; a `warnings` entry over MCP). It never refuses on the date, which carries no time zone and may move: once Flow's menu stops offering a model, the run stops before submit, charged nothing; on flow.google.com's composer (exit 11) the message also names the date, as the running profile's catalog snapshot gives it (the static table when that profile has none), and the models Flow does offer. The agent composer (exit 11) and the labs picker (exit 18) refuse without the date.
-- **Limits:** with no `--model` on t2v or r2v, Flow uses its own current menu default, which gflow cannot read yet, so no warning is printed even if that default is leaving (i2v defaults to `veo-lite`, which stays). Whether Flow removes a retired model from the menu or leaves it disabled is unobserved until the date; the exit-11 path assumes removal.
+- **Cause:** Flow's own model catalog lists these three families as leaving on 2026-12-07 (it said 2026-12-05 until 2026-12-04, [#1775](https://github.com/ffroliva/gflow-cli/issues/1775)). supra shows the date (`supra models` column `retires on`, `retires_on` in `--json` and `supra_list_models`) and warns on every run that selects one (`model.retiring` on stderr; a `warnings` entry over MCP). It never refuses on the date, which carries no time zone and may move: once Flow's menu stops offering a model, the run stops before submit, charged nothing; on flow.google.com's composer (exit 11) the message also names the date, as the running profile's catalog snapshot gives it (the static table when that profile has none), and the models Flow does offer. The agent composer (exit 11) and the labs picker (exit 18) refuse without the date.
+- **Limits:** with no `--model` on t2v or r2v, Flow uses its own current menu default, which supra cannot read yet, so no warning is printed even if that default is leaving (i2v defaults to `veo-lite`, which stays). Whether Flow removes a retired model from the menu or leaves it disabled is unobserved until the date; the exit-11 path assumes removal.
 - **Workaround:** use `veo-lite` or `omni-1.2` (`omni-1.2-flash`). Since v0.116.0 the short aliases `omni` and `flash` select Omni 1.2 Flash (#1379); `omni-flash` remains the explicit Omni 1.1 name while Flow still lists it.
-- **Evidence:** the dates are read from Flow's `HTrJv` catalog, recorded in `tests/fixtures/flow_htrjv_model_families.json` (re-record with `scripts/dev/record_htrjv_fixture.py`); `tests/api/test_model_catalog.py` fails when a refreshed capture moves a date or adds or drops a model, and `gflow doctor` (check `models.catalog_drift`) reports the same differences against Flow's live catalog (#1550).
+- **Evidence:** the dates are read from Flow's `HTrJv` catalog, recorded in `tests/fixtures/flow_htrjv_model_families.json` (re-record with `scripts/dev/record_htrjv_fixture.py`); `tests/api/test_model_catalog.py` fails when a refreshed capture moves a date or adds or drops a model, and `supra doctor` (check `models.catalog_drift`) reports the same differences against Flow's live catalog (#1550).
 
-### On Windows, `gflow update` from a pip install at 0.99.0 or older can leave gflow unusable
+### On Windows, `supra update` from a pip install at 0.99.0 or older can leave supra unusable
 
-- **Status:** Open for installs at 0.99.0 and below; fixed in the updater from 0.100.0 · **Severity:** High for the affected install (gflow stops working) · **Affected:** `gflow update` in a Windows pip virtual environment or `pip --user` install, run from 0.99.0 or older. uv tool and pipx installs are not affected.
+- **Status:** Open for installs at 0.99.0 and below; fixed in the updater from 0.100.0 · **Severity:** High for the affected install (supra stops working) · **Affected:** `supra update` in a Windows pip virtual environment or `pip --user` install, run from 0.99.0 or older. uv tool and pipx installs are not affected.
 - **Tracked:** [#1298](https://github.com/ffroliva/gflow-cli/issues/1298), fixed by [PR #1304](https://github.com/ffroliva/gflow-cli/pull/1304)
-- **Cause:** every running gflow process holds its own `gflow.exe` launcher open, and pip uninstalls the old files before it writes the new ones, so it fails halfway and never rolls back. From 0.100.0, `gflow update` renames the launchers aside first, but an older install still runs its old updater.
-- **Workaround:** upgrade once by hand. Close every gflow process (MCP servers, `gflow serve`), then run `<venv>\Scripts\python.exe -m pip install --upgrade gflow-cli` (with any extras you installed, e.g. `"gflow-cli[patchright]"`, or their pins stay behind), or for a `--user` install `py -3.X -m pip install --user --upgrade gflow-cli`, where `3.X` is the Python gflow was installed under (`py -0p` lists them). From then on `gflow update` works. Details: [USAGE § `gflow update`](USAGE.md#gflow-update).
-- **Evidence:** `tests/e2e/test_update_installer_e2e.py` (`e2e_update`), 4/4 on the v0.100.0 release tree; [LIVE_VERIFICATION_v0.100.0](https://github.com/ffroliva/gflow-cli/blob/develop/docs/LIVE_VERIFICATION_v0.100.0.md).
+- **Cause:** every running supra process holds its own `supra.exe` launcher open, and pip uninstalls the old files before it writes the new ones, so it fails halfway and never rolls back. From 0.100.0, `supra update` renames the launchers aside first, but an older install still runs its old updater.
+- **Workaround:** upgrade once by hand. Close every supra process (MCP servers, `supra serve`), then run `<venv>\Scripts\python.exe -m pip install --upgrade git+https://github.com/ajithdo/C-F-mcp` (with any extras you installed, e.g. `"supra[patchright]"`, or their pins stay behind), or for a `--user` install `py -3.X -m pip install --user --upgrade git+https://github.com/ajithdo/C-F-mcp`, where `3.X` is the Python supra was installed under (`py -0p` lists them). From then on `supra update` works. Details: [USAGE § `supra update`](USAGE.md#supra-update).
+- **Evidence:** `tests/e2e/test_update_installer_e2e.py` (`e2e_update`), 4/4 on the v0.100.0 release tree; [LIVE_VERIFICATION_v0.100.0](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/LIVE_VERIFICATION_v0.100.0.md).
 
 ### The direct credits read uses the profile's saved Google session outside Chrome
 
-- **Status:** Open (a risk under watch, not a failure seen) · **Severity:** Low as measured; the long-run effect on the account is unmeasured · **Affected:** `gflow credits user` / `list` and MCP `gflow_get_credits`, on Windows and Linux by default (off by default on macOS, and skipped while any proxy is configured)
+- **Status:** Open (a risk under watch, not a failure seen) · **Severity:** Low as measured; the long-run effect on the account is unmeasured · **Affected:** `supra credits user` / `list` and MCP `supra_get_credits`, on Windows and Linux by default (off by default on macOS, and skipped while any proxy is configured)
 - **Tracked:** [#1229](https://github.com/ffroliva/gflow-cli/issues/1229) · [#1222](https://github.com/ffroliva/gflow-cli/issues/1222)
 - **Evidence:** cookie-jar spike, [PR #1234](https://github.com/ffroliva/gflow-cli/pull/1234); live proof in [PR #1236](https://github.com/ffroliva/gflow-cli/pull/1236)
 
-To read the balance without starting Chrome, gflow takes the profile's saved Google session
+To read the balance without starting Chrome, supra takes the profile's saved Google session
 cookies from the profile's own cookie file and sends them to flow.google.com from its own HTTP
 client: one GET of the app page and one request for the balance. Flow's batchexecute wire is a
 private, undocumented API. Google has not said it accepts this use, and an account that sends
-its session from something other than Chrome takes that risk. gflow limits what it sends to what
+its session from something other than Chrome takes that risk. supra limits what it sends to what
 the app itself sends for this read, and asks for nothing else (an allow-list holding one rpc).
 
 **Rotation.** Chrome rotates some of these cookies (`*SIDCC`, `*PSIDRTS`, `*PSIDTS`) while it
@@ -55,11 +55,11 @@ browser session was still valid afterwards (`auth status` passed and a browser b
 succeeded). After a run of direct reads, the e2e suite checks that a browser read still works.
 
 **Cookies Flow sends back are dropped.** Every direct reply sets `SIDCC`, `__Secure-1PSIDCC`
-and `__Secure-3PSIDCC`. gflow keeps none of them and never writes to the profile's cookie
+and `__Secure-3PSIDCC`. supra keeps none of them and never writes to the profile's cookie
 file; in the measured run every later read passed with the original values.
 
 **While Chrome runs on the profile** (Windows, measured), Chrome holds the cookie file
-exclusively, so the direct read cannot open it. gflow does not work around that lock; it
+exclusively, so the direct read cannot open it. supra does not work around that lock; it
 falls back to the browser read (reason `store_unreadable`), which then reports the profile as
 in use (`ProfileLockedError`, exit 11) as before. Linux is unmeasured.
 
@@ -74,12 +74,12 @@ in use (`ProfileLockedError`, exit 11) as before. Linux is unmeasured.
   present on the measured profile; such a profile is expected to fail to decrypt and fall back,
   but that is not measured.
 
-**Remedy / opt-out:** set `GFLOW_CLI_WIRE_READS=0` to always read in the browser
-([CONFIGURATION](CONFIGURATION.md#gflow_cli_wire_reads)). If Flow ever answers signed out
+**Remedy / opt-out:** set `SUPRA_CLI_WIRE_READS=0` to always read in the browser
+([CONFIGURATION](CONFIGURATION.md#supra_cli_wire_reads)). If Flow ever answers signed out
 or HTTP 401, that process stops trying the direct read for that profile for 5 minutes (300 s),
 or until a `--refresh` renewal that Flow authenticated (including `labs_stale` renewals for
-`flow.google.com` targets), or a `gflow_auth_status` probe that clears or gets a Flow answer
-(`gflow doctor` runs in its own process, so it cannot lift another process's mark;
+`flow.google.com` targets), or a `supra_auth_status` probe that clears or gets a Flow answer
+(`supra doctor` runs in its own process, so it cannot lift another process's mark;
 pre-response `health()` failures preserve an active mark). If it answers HTTP 429 or 503, that
 profile is left alone for the throttle window (`Retry-After`, capped at 60 s) and nothing
 retries in the browser: `credits user` exits 4 or 6, and `credits list` records the error for
@@ -87,18 +87,18 @@ that profile and keeps the other balances.
 
 ---
 
-### Every command lands on `flow.google.com/about` (exit 31) while `gflow auth status` says the session is fine
+### Every command lands on `flow.google.com/about` (exit 31) while `supra auth status` says the session is fine
 
 - **Status:** Open · **Severity:** High for the affected account (nothing runs) · **Affected:** measured on one account (`my-profile`, 2026-09-23). Other `/about` occurrences are not yet shown to share the cause.
 - **Tracked:** [#902](https://github.com/ffroliva/gflow-cli/issues/902) (`auth login` could not clear it before v0.80.0; it now waits on the check) · [#888](https://github.com/ffroliva/gflow-cli/issues/888) · [#756](https://github.com/ffroliva/gflow-cli/issues/756)
-- **Evidence:** [spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-09-23-about-cta-leads-to-google-reauth.md)
+- **Evidence:** [spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-09-23-about-cta-leads-to-google-reauth.md)
 
 Flow sends every visit to its public landing page `/about`, while every Google and Flow cookie
-gflow checks is present and unexpired. On the measured account, the page's "Create with Google
+supra checks is present and unexpired. On the measured account, the page's "Create with Google
 Flow" button led to Google's **"Confirm it's you — sign in again to continue"** page: Google was
 waiting for the account to re-verify its identity.
 
-**Through v0.79.1, `gflow auth login` does not fix it.** It sees the valid cookies, reports
+**Through v0.79.1, `supra auth login` does not fix it.** It sees the valid cookies, reports
 `Flow session verified` in about half a second, and closes Chrome before Google can ask (#902).
 Since v0.80.0 the login watches where the page lands. If Flow sends it to `/about`, the
 login keeps Chrome open and asks you to press the page's main button and finish "Confirm it's
@@ -106,35 +106,35 @@ you". If you close the window or the time limit runs out first, it exits 12
 (`IdentityRecheckPendingError`) instead of reporting success. The failing state could not be
 reproduced live for this fix, because the one measured account was already cleared by hand. The
 detection is tested offline only. Since v0.89.1 a run that lands on `/about` (exit 31) names this
-cause in its hint and points at `gflow auth login --profile <name>` ([#1080](https://github.com/ffroliva/gflow-cli/pull/1080)).
+cause in its hint and points at `supra auth login --profile <name>` ([#1080](https://github.com/ffroliva/gflow-cli/pull/1080)).
 
-**Workaround (needs the account password):** with no gflow command running, open real Chrome on
+**Workaround (needs the account password):** with no supra command running, open real Chrome on
 the profile directory yourself:
 
 ```bash
-"<chrome.exe>" --user-data-dir="<GFLOW_CLI_HOME profile dir, e.g. …/profile_<name>>" --password-store=basic https://flow.google.com/
+"<chrome.exe>" --user-data-dir="<SUPRA_CLI_HOME profile dir, e.g. …/profile_<name>>" --password-store=basic https://flow.google.com/
 # On macOS, also add --use-mock-keychain so Chrome decrypts Playwright-sealed cookies (#1787):
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir="<GFLOW_CLI_HOME profile dir, e.g. …/profile_<name>>" --password-store=basic --use-mock-keychain https://flow.google.com/
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir="<SUPRA_CLI_HOME profile dir, e.g. …/profile_<name>>" --password-store=basic --use-mock-keychain https://flow.google.com/
 ```
 
 Click the landing page's main button, complete "Confirm it's you", wait for the Flow editor, then
 close Chrome yourself. On the measured account, `/about` was gone on the next run and
-`gflow project create` succeeded.
+`supra project create` succeeded.
 
 ### Flow is migrating to `flow.google.com`; generation coverage is partial but includes images
 
-- **Status:** Open (partially resolved) · **Severity:** High for unported forms · **Affected:** on accounts the rollout has reached, `gflow video t2v`, `video i2v` (local start/end frames and captioned image UUIDs the local catalog records in the same `--project`, #1542), local-file `video r2v`, `gflow image t2i`, `gflow image i2i` (local files or same-`--project` catalogued image UUIDs, #995), and a **single-segment** `gflow video extend` (#882: Flow's own Extend control, driven from the clip editor) now run on the migrated host. Image mode supports Nano Banana 2.1 (`nano2`, which replaced Nano Banana 2 there, #958) / 2 Lite / Pro, all five aspect ratios its radiogroup renders (16:9, 4:3, 1:1, 3:4, 9:16 — 3:4 appeared by 2026-09-17, #864), and count 1–4. Image prompts can tag a **character** with `@Name` / `--reference-entity` + `--reference-entity-name` since #723 (attached through the composer's `@` picker; an id without a name exits 36). Local-file `video r2v` takes a character the same way, by `--reference-entity` + `--reference-entity-name` (#723). That matrix is the **classic** migrated composer's. On an **agent-only** composer ([#799](https://github.com/ffroliva/gflow-cli/issues/799)) gflow drives `image t2i` (all five aspects; count 1–4) and `video t2v` (one 9:16 or 16:9 clip) only — i2i, i2v, r2v and character references are refused there before anything is clicked. Cross-project or un-captioned UUID image refs (except one `--ref <uuid>` with `nano2`, sent by id over direct HTTP, #933) / video frame refs, video `@Name` outside `r2v`, r2v UUID refs, `--reference-entity` on t2v/i2v, Agent instructions, Imagen 4, scenes, chained extend (`-n > 1`, `--scene`/`--resume-from`, `--seed`, an `--aspect` other than the source clip's), instructions and tools are not ported yet and fail before submit. **`character create` worked on the migrated host until its labs `createEntity` route was retired:** measured 2026-10-14 on a profile served flow.google.com, it exits 7 with "Flow RPCs have been deprecated" (404). Building a character from local images, `character create --image FILE [--body-image FILE]` (MCP `gflow_character_create`), drives the character editor on flow.google.com instead and generates nothing ([#639](https://github.com/ffroliva/gflow-cli/issues/639)); the prompt-generated create (`--face-prompt` / `--body-prompt`, MCP `face_prompt`) is driven in the same editor since [#1587](https://github.com/ffroliva/gflow-cli/issues/1587), with Flow's default model; `--model nanopro`, `--format-prompt` and `--locale` are not ported there yet (exit 36). `character list` and `character show` (and MCP `gflow_character_list` / `gflow_character_show`) now read `flow.google.com`'s `Zzl0ze` project reply ([#875](https://github.com/ffroliva/gflow-cli/issues/875), [#987](https://github.com/ffroliva/gflow-cli/pull/987)). `scenes`, multi-segment `extend` (`-n > 1`, `--scene`/`--resume-from`, `--seed`), `instructions` and `tools` remain *unported by gflow*, never proven impossible on the host.
+- **Status:** Open (partially resolved) · **Severity:** High for unported forms · **Affected:** on accounts the rollout has reached, `supra video t2v`, `video i2v` (local start/end frames and captioned image UUIDs the local catalog records in the same `--project`, #1542), local-file `video r2v`, `supra image t2i`, `supra image i2i` (local files or same-`--project` catalogued image UUIDs, #995), and a **single-segment** `supra video extend` (#882: Flow's own Extend control, driven from the clip editor) now run on the migrated host. Image mode supports Nano Banana 2.1 (`nano2`, which replaced Nano Banana 2 there, #958) / 2 Lite / Pro, all five aspect ratios its radiogroup renders (16:9, 4:3, 1:1, 3:4, 9:16 — 3:4 appeared by 2026-09-17, #864), and count 1–4. Image prompts can tag a **character** with `@Name` / `--reference-entity` + `--reference-entity-name` since #723 (attached through the composer's `@` picker; an id without a name exits 36). Local-file `video r2v` takes a character the same way, by `--reference-entity` + `--reference-entity-name` (#723). That matrix is the **classic** migrated composer's. On an **agent-only** composer ([#799](https://github.com/ffroliva/gflow-cli/issues/799)) supra drives `image t2i` (all five aspects; count 1–4) and `video t2v` (one 9:16 or 16:9 clip) only — i2i, i2v, r2v and character references are refused there before anything is clicked. Cross-project or un-captioned UUID image refs (except one `--ref <uuid>` with `nano2`, sent by id over direct HTTP, #933) / video frame refs, video `@Name` outside `r2v`, r2v UUID refs, `--reference-entity` on t2v/i2v, Agent instructions, Imagen 4, scenes, chained extend (`-n > 1`, `--scene`/`--resume-from`, `--seed`, an `--aspect` other than the source clip's), instructions and tools are not ported yet and fail before submit. **`character create` worked on the migrated host until its labs `createEntity` route was retired:** measured 2026-10-14 on a profile served flow.google.com, it exits 7 with "Flow RPCs have been deprecated" (404). Building a character from local images, `character create --image FILE [--body-image FILE]` (MCP `supra_character_create`), drives the character editor on flow.google.com instead and generates nothing ([#639](https://github.com/ffroliva/gflow-cli/issues/639)); the prompt-generated create (`--face-prompt` / `--body-prompt`, MCP `face_prompt`) is driven in the same editor since [#1587](https://github.com/ffroliva/gflow-cli/issues/1587), with Flow's default model; `--model nanopro`, `--format-prompt` and `--locale` are not ported there yet (exit 36). `character list` and `character show` (and MCP `supra_character_list` / `supra_character_show`) now read `flow.google.com`'s `Zzl0ze` project reply ([#875](https://github.com/ffroliva/gflow-cli/issues/875), [#987](https://github.com/ffroliva/gflow-cli/pull/987)). `scenes`, multi-segment `extend` (`-n > 1`, `--scene`/`--resume-from`, `--seed`), `instructions` and `tools` remain *unported by supra*, never proven impossible on the host.
 - **Tracked:** [#639](https://github.com/ffroliva/gflow-cli/issues/639) · Reported 2026-09-02 against 0.59.0, 0.62.1, 0.63.0 and 0.65.0
-- **Confirmed live 2026-09-03 on a second, independent account** (`ffroliva`) — see [LIVE_VERIFICATION_v0.66.0](https://github.com/ffroliva/gflow-cli/blob/develop/docs/LIVE_VERIFICATION_v0.66.0.md). A read-only probe of the migrated origin measured `i_total: 0`, reproducing the reporter's central measurement.
-- **`--reference-entity` was refused on `r2v` but not on `t2v`** ([#716](https://github.com/ffroliva/gflow-cli/issues/716), fixed in v0.71.0): the "not ported, exit 36" refusal above sat inside the r2v branch of the routing gate, so a `t2v` request carrying a character entity returned from that gate without its entities ever being inspected — and nothing downstream attaches one on this host. The generation was **submitted and billed** with the entity silently dropped, returning a plausible clip of the wrong person. The check is now mode-independent and ahead of every early return. If you ran `gflow video t2v @Name …` or `--reference-entity` on a moved account before this fix, the identity in those clips was never bound.
-- **The migrated composer image path is now driven** ([#692](https://github.com/ffroliva/gflow-cli/issues/692)): the first probe established a hit-testable Image mode; the 2026-09-08 follow-up captured real T2I and local-file I2I submissions on `ogiZ0b`, including page-owned reCAPTCHA, upload ids, response records and signed JPEG downloads. See [the submit-wire spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-09-08-migrated-image-submit-wire.md).
+- **Confirmed live 2026-09-03 on a second, independent account** (`ffroliva`) — see [LIVE_VERIFICATION_v0.66.0](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/LIVE_VERIFICATION_v0.66.0.md). A read-only probe of the migrated origin measured `i_total: 0`, reproducing the reporter's central measurement.
+- **`--reference-entity` was refused on `r2v` but not on `t2v`** ([#716](https://github.com/ffroliva/gflow-cli/issues/716), fixed in v0.71.0): the "not ported, exit 36" refusal above sat inside the r2v branch of the routing gate, so a `t2v` request carrying a character entity returned from that gate without its entities ever being inspected — and nothing downstream attaches one on this host. The generation was **submitted and billed** with the entity silently dropped, returning a plausible clip of the wrong person. The check is now mode-independent and ahead of every early return. If you ran `supra video t2v @Name …` or `--reference-entity` on a moved account before this fix, the identity in those clips was never bound.
+- **The migrated composer image path is now driven** ([#692](https://github.com/ffroliva/gflow-cli/issues/692)): the first probe established a hit-testable Image mode; the 2026-09-08 follow-up captured real T2I and local-file I2I submissions on `ogiZ0b`, including page-owned reCAPTCHA, upload ids, response records and signed JPEG downloads. See [the submit-wire spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-09-08-migrated-image-submit-wire.md).
 - **Image commands on a moved account** ([#673](https://github.com/ffroliva/gflow-cli/issues/673), fixed in v0.69.0): through v0.68.0 `image t2i` / `i2i` (and `upscale`, `extend`) died with exit 1 `RecaptchaError` within seconds, before any submit, instead of the exit 36 above, because the labs client minted the reCAPTCHA token on the `flow.google.com` project grid before any migration guard ran. The guard now runs at the mint; since v0.80.0 the browser transport no longer mints for images at all, and the flow.google.com composer itself refuses unported forms (#891). If you still see a `RecaptchaError` on a moved account right after `auth login`, that is the labs logged-out landing page from the [#644](https://github.com/ffroliva/gflow-cli/issues/644) cookie harvest, not this.
-- **A second image request on one client hit the same `RecaptchaError`** ([#891](https://github.com/ffroliva/gflow-cli/issues/891), fixed in v0.80.0): after a successful image on an account served flow.google.com, the page is parked on `about:blank`, and the client's pre-mint ran there, so an unported form (e.g. `--model imagen4`) failed with "the Flow editor page may have failed to load" instead of exit 36. The browser transport never used that token, so it no longer mints; the composer refuses the form by name. Reachable from `gflow run --config` with a per-prompt `"model": "imagen4"` after a successful prompt, where it also crashed the whole run (exit 1, results table lost); it now reports that prompt as exit 36 and the run completes.
+- **A second image request on one client hit the same `RecaptchaError`** ([#891](https://github.com/ffroliva/gflow-cli/issues/891), fixed in v0.80.0): after a successful image on an account served flow.google.com, the page is parked on `about:blank`, and the client's pre-mint ran there, so an unported form (e.g. `--model imagen4`) failed with "the Flow editor page may have failed to load" instead of exit 36. The browser transport never used that token, so it no longer mints; the composer refuses the form by name. Reachable from `supra run --config` with a per-prompt `"model": "imagen4"` after a successful prompt, where it also crashed the whole run (exit 1, results table lost); it now reports that prompt as exit 36 and the run completes.
 
 Google is moving Flow off Labs onto its own origin. On a migrated page load,
 `https://labs.google/fx/tools/flow/project/<id>` redirects to
 `https://flow.google.com/project/<id>` and serves a rewritten frontend that
-contains **zero `<i>` elements**. Every gflow selector anchors on Material
+contains **zero `<i>` elements**. Every supra selector anchors on Material
 Symbols ligatures (`i.google-symbols:text-is(...)`), so cohort detection and
 every mode control miss at once.
 
@@ -156,12 +156,12 @@ This is **not** selector rot, not [#493](https://github.com/ffroliva/gflow-cli/i
 and not the agentic cohort — the agentic indicators are absent too. It is a
 different origin serving different markup.
 
-**What works now — generation on the migrated host.** `gflow video t2v … --project <id>`
+**What works now — generation on the migrated host.** `supra video t2v … --project <id>`
 drives the migrated editor directly (settings through its option groups, prompt,
 submit, then it observes the app's own `batchexecute` status replies and downloads
 the clip). Two real clips were generated this way on 2026-09-05 — spike
 `docs/superpowers/spikes/2026-09-05-migrated-host-wire-protocol.md`. Routing
-(`GFLOW_CLI_FLOW_HOST=auto`): flow.google.com is the **default** host for that
+(`SUPRA_CLI_FLOW_HOST=auto`): flow.google.com is the **default** host for that
 command on every account — moved or not; `flow.google.com` forces it for
 everything, and `labs.google` switches the migrated composer off. Limits today: `t2v`, `i2v` from local start/end frames or captioned image UUIDs the catalog records in the same `--project` (#1542; matched by grid `/asb/<token>` with zero upload — cross-project or un-captioned UUIDs still exit 36 before submit, although Flow's own Frames picker reaches another project's images through its project selector and the app then submits that image's media id in place, with no copy or upload; Flow accepted such an `eb1hJf` submit and generated from that frame in one run on one account (2026-12-08, Veo 3.1 Lite, 10 credits as quoted; #1602). No copy or import action was observed on the screens opened (the grid tile overflow menu, the asset page and its share dialog); `@Name` frames fail earlier with a CLI usage error, exit 2), and `r2v` from local `--ref` files
 (see the next paragraph), plus `image t2i` and `image i2i` (local files or same-`--project` catalogued UUIDs, #995) — unsupported
@@ -179,7 +179,7 @@ References by `@Name` and unpaired character entity ids stay on labs: the picker
 exposes no media id to anchor on (saved characters work on `r2v` when paired with
 `--reference-entity-name`, #723, and same-`--project` captioned `i2v` frame UUIDs
 now anchor on the grid tile's `/asb/<token>`, #1542). Capture:
-[2026-09-05-migrated-r2v-attach-surface](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-09-05-migrated-r2v-attach-surface.md).
+[2026-09-05-migrated-r2v-attach-surface](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-09-05-migrated-r2v-attach-surface.md).
 
 **Images also run there (2026-09-08).** The driver selects Image mode, Nano Banana 2
 (2.1 by 2026-10-08 — before v0.83.1 that made every `nano2` run exit 7, "does not carry
@@ -207,11 +207,11 @@ is a per-account setting the labs.google app applies on every load (measured
 `docs/superpowers/spikes/2026-09-04-migrated-host-handoff-mechanism.md`), so
 once the account is flagged, re-running will not land the old frontend. Earlier text here said the rollout
 "flaps" and told you to retry; that observation straddled the account's one-time
-switch and is withdrawn. The REST surface (`gflow project list`, `gflow data …`)
-is unaffected, and so is `gflow credits` since [#795](https://github.com/ffroliva/gflow-cli/issues/795): it reads the balance from flow.google.com, not from a `labs.google` token (see the quota entry below). Automated callers now receive `retryable: false` so retry loops
+switch and is withdrawn. The REST surface (`supra project list`, `supra data …`)
+is unaffected, and so is `supra credits` since [#795](https://github.com/ffroliva/gflow-cli/issues/795): it reads the balance from flow.google.com, not from a `labs.google` token (see the quota entry below). Automated callers now receive `retryable: false` so retry loops
 stop instead of burning a doomed attempt each time.
 
-**What gflow does today for the rest of the matrix:** recognises the migrated
+**What supra does today for the rest of the matrix:** recognises the migrated
 origin — `page.url` is re-checked at every point the run is about to spend time,
 which Playwright updates in the same tick as the hand-off navigation — and fails
 with the distinct, non-retryable exit 36 instead of the misleading
@@ -241,7 +241,7 @@ tracked here — no retry helps for those until each is ported.
 - **Status:** Open · tracked in #1192 (spike) and the lifecycle tickets #1194, #1195, #1199
 - **Severity:** Low (slower, heavier reads; nothing fails)
 
-Every read gflow makes today (a clip's status, its finished file, the project listing, the
+Every read supra makes today (a clip's status, its finished file, the project listing, the
 credit balance) goes through the profile's Chrome page. The old idea of observing over
 `aisandbox-pa` REST with the SPA's `ya29.` Bearer does **not** work on the host Flow served
 here (`flow.google.com`, measured 2026-11-09):
@@ -267,7 +267,7 @@ serves the signed-out page, meaning the cookies were not accepted (#1221). A pag
 reader must treat that as an auth problem and fall back to the page. Cookie
 lifetime without a running browser is unmeasured. An account served `labs.google` could not
 be observed here. Full write-up:
-[`docs/superpowers/spikes/2026-11-09-page-free-reads.md`](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-11-09-page-free-reads.md).
+[`docs/superpowers/spikes/2026-11-09-page-free-reads.md`](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-11-09-page-free-reads.md).
 
 **Workaround:** none needed; the browser path works. It is the cost, not the correctness,
 that a page-free reader would change.
@@ -276,10 +276,10 @@ that a page-free reader would change.
 
 ### A Veo extend segment is 7 seconds, not the 8 Flow advertises — so concat pads a frozen second
 
-- **Status:** Open · **Severity:** Medium (audible/visible on every internal seam of a chained extend) · **Affected:** `gflow video extend -n >1` with `--out-file` (or legacy `-o`), and any scene mixing extend segments
+- **Status:** Open · **Severity:** Medium (audible/visible on every internal seam of a chained extend) · **Affected:** `supra video extend -n >1` with `--out-file` (or legacy `-o`), and any scene mixing extend segments
 - **Discovered:** 2026-09-01, by live verification of the extend feature. Offline tests could not have found it.
 
-**What happens.** `gflow video extend ... -n 2 --out-file out.mp4` produces a file whose
+**What happens.** `supra video extend ... -n 2 --out-file out.mp4` produces a file whose
 audio drops to digital silence (−91 dB) for exactly one second before each
 internal seam, over a **frozen video frame**. The seam itself is clean; the dead
 second sits immediately before it.
@@ -336,7 +336,7 @@ freeze-hold. Single-segment extends are unaffected.
 newer than anything this project has tested. Playwright ships the browser
 driver, so an untested minor is an untested product. Observed 2026-08-03: an
 install that resolved **1.62.0** against a project locked to **1.59.0** made
-every `gflow video i2v` run hang **silently** immediately after the frame
+every `supra video i2v` run hang **silently** immediately after the frame
 upload — last log line `ui_automation_video.frame_attached`, browser alive, no
 error, no timeout, indefinitely. Reinstalling with the locked version fixed it
 on the first try.
@@ -355,7 +355,7 @@ on the first try.
 
 **Workaround:** install from a local checkout with the lock carried explicitly —
 `uv tool install --force --with playwright==1.65.2 .` — and check what you have
-with `uv tool run --from gflow-cli python -c "import importlib.metadata as m; print(m.version('playwright'))"`.
+with `uv tool run --from git+https://github.com/ajithdo/C-F-mcp python -c "import importlib.metadata as m; print(m.version('playwright'))"`.
 Installs from PyPI are unaffected.
 
 ### Google's cookie-consent bar covers the composer on the migrated host — fixed in 0.73.1
@@ -375,7 +375,7 @@ single key, `localStorage["glue.CookieNotificationBar"]` on `flow.google.com` �
 cookie, which is why no profile here carries `SOCS`. A clean browser profile reads the
 bar visible 4/4, and removing that key on a consented profile brings it straight back
 with both controls covered again. So it is the **default state**, and a stored
-dismissal is what removes it: every new gflow profile meets it on its first Flow load,
+dismissal is what removes it: every new supra profile meets it on its first Flow load,
 and any profile whose stored dismissal Google resets meets it again — as `ci-probe` did
 within seventeen hours.
 
@@ -394,7 +394,7 @@ still refuses to go is reported as `div.glue-cookie-notification-bar`.
 **Workaround on 0.73.0 and earlier:** open that profile once in Chrome and dismiss
 the bar by hand. Consent persists in the profile.
 
-Evidence: [`docs/superpowers/spikes/2026-09-11-migrated-cookie-bar-blocks-the-composer.md`](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-09-11-migrated-cookie-bar-blocks-the-composer.md).
+Evidence: [`docs/superpowers/spikes/2026-09-11-migrated-cookie-bar-blocks-the-composer.md`](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-09-11-migrated-cookie-bar-blocks-the-composer.md).
 
 ### One-time Flow banner/modal can cover the composer on first load
 
@@ -404,7 +404,7 @@ Evidence: [`docs/superpowers/spikes/2026-09-11-migrated-cookie-bar-blocks-the-co
 A Flow-side one-time announcement banner/modal can overlay the composer and
 make the mode-switch / settings probes miss. It shows once per
 profile+cookie state, so it is gone on re-run and cannot be reproduced on
-demand. gflow does **not** guess a dismiss selector for unknown overlays
+demand. supra does **not** guess a dismiss selector for unknown overlays
 (clicking unknown UI is riskier than failing). Since v0.43.0 the automatic
 incident bundle records the overlay's bounded geometry, `role`,
 `aria-modal`, `z-index`, `pointer-events`, and inner Material-Symbol
@@ -418,13 +418,13 @@ banner.
 - **Status:** Resolved ([#370](https://github.com/ffroliva/gflow-cli/issues/370)) · remediation message clarified
 - **Severity:** Low (by design; fails closed — never corrupts) · **Affected:** `ProfileLease` acquisition (exit 11)
 
-`ProfileLockedError` can surface when no `chrome.exe` / `gflow` process is
+`ProfileLockedError` can surface when no `chrome.exe` / `supra` process is
 obvious. This is **working as intended, not a stale-file bug.** The profile
 lock is a kernel *advisory* byte-range lock, which the OS releases the instant
 its holder dies — so a leftover lock *file* can never block acquisition. If
 `acquire` is blocked, a **live** process genuinely holds it, most often a
-`python.exe` (a prior gflow run, or a pytest child that outlived its shell)
-that a scan for `chrome.exe` misses. gflow deliberately never auto-deletes a
+`python.exe` (a prior supra run, or a pytest child that outlived its shell)
+that a scan for `chrome.exe` misses. supra deliberately never auto-deletes a
 lock file or kills a recorded PID from metadata: an unlink→new-inode race could
 put two browsers on one profile — the exact corruption the lease exists to
 prevent. Since v0.43.0 contention reports the recorded owner's PID and observed
@@ -468,7 +468,7 @@ sensitivity is unidentified.
 ### i2v frame-slot picker selection by UUID — RESOLVED live 2026-07-11
 
 - **Status:** **Verified live** ([#287](https://github.com/ffroliva/gflow-cli/issues/287) / PR [#290](https://github.com/ffroliva/gflow-cli/pull/290))
-- **Affected:** `gflow video i2v --initial-frame/--end-frame <UUID>`
+- **Affected:** `supra video i2v --initial-frame/--end-frame <UUID>`
 
 #290 routes i2v frame slots through `_select_existing_asset` (the UUID picker
 live-proven in the **Add-Media** dialog: v0.26.0 i2i-by-UUID, #282 scroll
@@ -501,19 +501,19 @@ stores no name (observed live 2026-08-16 during the r2v e2e). Such rows skip
 the picker-selection path and use the integrity-verified local-file upload
 fallback instead — correct but a duplicate upload. Also by design, rows
 recorded before v0.58.0 and all rows under
-`GFLOW_CLI_HISTORY_PROMPTS=redacted` have no stored name. **Remedies:**
-`gflow data sync --names` (#543) backfills names credit-free from the Flow
+`SUPRA_CLI_HISTORY_PROMPTS=redacted` have no stored name. **Remedies:**
+`supra data sync --names` (#543) backfills names credit-free from the Flow
 listing endpoint on labs.google (privacy-gated to `store` history mode), and
-`gflow doctor` (#542) surfaces the affected-row count. On labs.google, freshly
+`supra doctor` (#542) surfaces the affected-row count. On labs.google, freshly
 generated rows whose caption has not landed yet stay nameless until the next
 sync sweep. On an account served flow.google.com, the sync updates project
 titles and then backfills captions and presence from each project's own listing
 (`Zzl0ze`), read directly with no browser (#1815); a row stays nameless only
 until its caption appears there.
 
-### `gflow run --config` references cannot resume (#913)
+### `supra run --config` references cannot resume (#913)
 
-- **Status:** Mitigated ([#934](https://github.com/ffroliva/gflow-cli/issues/934): `gflow run --resume`) · **Severity:** Low (a re-run regenerates; nothing is lost) · **Affected:** every `gflow run --config` with `"ref"` rows (`batch:N` or a local file)
+- **Status:** Mitigated ([#934](https://github.com/ffroliva/gflow-cli/issues/934): `supra run --resume`) · **Severity:** Low (a re-run regenerates; nothing is lost) · **Affected:** every `supra run --config` with `"ref"` rows (`batch:N` or a local file)
 - **Tracked:** [#913](https://github.com/ffroliva/gflow-cli/issues/913)
 
 A run with `"ref": "batch:N"` rows has no resume: a re-run creates a new project (or, with
@@ -522,7 +522,7 @@ it. The handle that makes in-place referencing work (Flow's reply for the parent
 only within the run that generated it. A local-file `ref` is uploaded again into the
 re-run's new project for the same reason.
 
-**Mitigation:** `gflow run --resume` with the same project and output folder skips every
+**Mitigation:** `supra run --resume` with the same project and output folder skips every
 row whose files are on disk and recorded in the catalog as that project's images, and its
 `batch:N` children reference it in place. A local-file `ref` is still uploaded again.
 
@@ -532,9 +532,9 @@ row whose files are on disk and recorded in the catalog as that project's images
   [#289](https://github.com/ffroliva/gflow-cli/pull/289).
   [#288](https://github.com/ffroliva/gflow-cli/issues/288) and
   [#451](https://github.com/ffroliva/gflow-cli/issues/451) are closed; the
-  Flow-side behaviour is unresolved and untracked upstream. gflow's own static
+  Flow-side behaviour is unresolved and untracked upstream. supra's own static
   gate was relaxed in [#650](https://github.com/ffroliva/gflow-cli/pull/650).
-- **Severity:** Medium · **Affected:** `gflow video` with an explicit
+- **Severity:** Medium · **Affected:** `supra video` with an explicit
   `--duration` (3/3 miss on a live 2026-07-11 run; re-confirmed by a $0
   capability capture 2026-09-03)
 
@@ -543,10 +543,10 @@ row whose files are on disk and recorded in the catalog as that project's images
 **Not this issue if your Flow UI is not in English.** Before v0.83.2, a translated duration
 unit (`8 giây` in Vietnamese) also raised exit 11 on `flow.google.com`, because the radio
 was matched on its English label ([#963](https://github.com/ffroliva/gflow-cli/issues/963)).
-Upgrade first (`gflow update`). The locale refutation below applies to the Portuguese
+Upgrade first (`supra update`). The locale refutation below applies to the Portuguese
 labs cohort it was measured on.
 
-**What actually happens today.** gflow accepts `--duration 4`, `6` or `8` on the
+**What actually happens today.** supra accepts `--duration 4`, `6` or `8` on the
 Veo 3.1 models, `10` on `omni-flash`, and every integer 3–15 on `omni-1.2-flash` (at most `10`
 with an end frame, #1178) — the CLI no longer refuses a
 duration it cannot know your account supports. What it still cannot do is tell
@@ -575,7 +575,7 @@ its picker, so it is unmeasured either way.) Some accounts have the control, som
 do not; the cohort key — region, account age, experiment bucket — is unknown.
 
 Because the gate is a static per-model table rather than a read of your session,
-gflow cannot express that difference: it now allows `4/6/8` on every Veo 3.1
+supra cannot express that difference: it now allows `4/6/8` on every Veo 3.1
 model, and an account without the control discovers this in the browser rather
 than at the CLI edge. Trading an instant, wrong rejection for a slower, correct
 attempt was the deliberate call in #650. A session-level capability probe would
@@ -591,11 +591,11 @@ signed URLs.
 
 - **Status:** **RESOLVED in v0.23.0** ([#222](https://github.com/ffroliva/gflow-cli/issues/222),
   fixed by [#230](https://github.com/ffroliva/gflow-cli/pull/230), @gunalak)
-- **Severity:** High · **Affected:** all `gflow` generation on **macOS** with a
+- **Severity:** High · **Affected:** all `supra` generation on **macOS** with a
   `chrome`-strategy profile; Windows was unaffected
 
 On macOS, generation calls failed with **HTTP 401** (`AuthExpiredError` at
-`project.createProject`) on a profile that `gflow auth login` and verification
+`project.createProject`) on a profile that `supra auth login` and verification
 accepted. Two corrections fixed it (verified end-to-end on macOS Apple Silicon):
 
 1. **Cookie-read bug (unconditional).** The Flow cookie snapshot read the jar via
@@ -607,13 +607,13 @@ accepted. Two corrections fixed it (verified end-to-end on macOS Apple Silicon):
    captured **pre-launch** via the working `--password-store=basic` reader. No-op on
    Windows and on runs where the context decrypts natively.
 
-Evidence: [LIVE_VERIFICATION_v0.23.0](https://github.com/ffroliva/gflow-cli/blob/develop/docs/LIVE_VERIFICATION_v0.23.0.md).
+Evidence: [LIVE_VERIFICATION_v0.23.0](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/LIVE_VERIFICATION_v0.23.0.md).
 
 ### Expanded chat sidebar left the composer unrecoverable (exit 23)
 
 - **Status:** **Resolved** in v0.60.0 — fixed and A/B-verified live;
   tracked in [#493](https://github.com/ffroliva/gflow-cli/issues/493)
-- **Severity:** High · **Affected:** `gflow image` / `gflow video` generation on
+- **Severity:** High · **Affected:** `supra image` / `supra video` generation on
   accounts whose chat sidebar lacks the `edit_square` affordance, any locale
 
 Reported 2026-08-13 (macOS, v0.53.1 and v0.55.0) as an unrecognized "third
@@ -648,7 +648,7 @@ Verified by an A/B on a real editor: with the scoped selector neutered the
 fallback recovers; with both neutered it does not. Two earlier hypotheses were
 tested and refuted first (a `crop_free` sub-mode trigger, and a composer
 hydration race) — see
-[the spike evidence](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-08-14-video-model-capability-matrix.md).
+[the spike evidence](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-08-14-video-model-capability-matrix.md).
 
 If you still hit exit 23 after upgrading, the run writes a PII-safe DOM
 signature to `diag_mode_switch_miss.json` (structural allowlist: ligature names
@@ -668,7 +668,7 @@ state genuinely different from the sidebar one.
 of v0.65.0 it **does** run — it never had before
 ([#615](https://github.com/ffroliva/gflow-cli/issues/615)), and the fix is A/B-verified
 live (see
-[LIVE_VERIFICATION_reference_entity_guard](https://github.com/ffroliva/gflow-cli/blob/develop/docs/LIVE_VERIFICATION_reference_entity_guard.md)).
+[LIVE_VERIFICATION_reference_entity_guard](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/LIVE_VERIFICATION_reference_entity_guard.md)).
 
 But it guards by registering a Playwright route handler, so it can only ever observe
 **browser-initiated** traffic. Every direct-wire route goes through `client._post_json`,
@@ -690,7 +690,7 @@ silently.
 
 - **Status:** **Open** — Flow-side staged rollout; tracked in
   [#174](https://github.com/ffroliva/gflow-cli/issues/174)
-- **Severity:** High · **Affects:** `gflow image t2i --reference-entity` and
+- **Severity:** High · **Affects:** `supra image t2i --reference-entity` and
   movie R2V entity attach on accounts that received the new UI, any locale
 
 Flow is A/B-rolling a new full-page media-library UI: clicking **Add Media**
@@ -704,7 +704,7 @@ returning a text-only generation as success.
 
 **Plain generation on this cohort now fails cleanly (#183).** When a project
 opens into this full-page library (or the agentic chat composer) there is no
-classic `crop_*` aspect/mode control, so `gflow image`/`gflow video` can't drive
+classic `crop_*` aspect/mode control, so `supra image`/`supra video` can't drive
 generation. Rather than the old opaque `UiSelectorDriftError` "file a bug", the
 mode-switch raise site now runs a runtime DOM scan and raises a clear, **retryable**
 `FlowAgentUiError` (**exit 25**, "this cohort flaps; retry shortly"), and dumps a
@@ -724,7 +724,7 @@ same day may simply work again.
 
 **Workaround:** none yet on affected accounts — the attach gesture for the new
 UI is being reverse-engineered (recon plan in
-[docs/superpowers/plans/2026-06-12-issue-174-library-ui-attach/PLAN.md](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/plans/2026-06-12-issue-174-library-ui-attach/PLAN.md)).
+[docs/superpowers/plans/2026-06-12-issue-174-library-ui-attach/PLAN.md](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/plans/2026-06-12-issue-174-library-ui-attach/PLAN.md)).
 If you have a second profile/account still on the old UI, entity attach works
 there. Follow [#174](https://github.com/ffroliva/gflow-cli/issues/174) for
 status; please report whether your account shows the dialog or the full-page
@@ -732,20 +732,20 @@ library (plus your locale) on that issue.
 
 ### 4K image upscale requires a Flow Ultra subscription
 
-- **Status:** **Open** (by design — a Flow platform limit, not a gflow bug)
-- **Severity:** Low · **Affects:** `gflow image upscale --scale 4k` on non-Ultra accounts
+- **Status:** **Open** (by design — a Flow platform limit, not a supra bug)
+- **Severity:** Low · **Affects:** `supra image upscale --scale 4k` on non-Ultra accounts
 
-`gflow image upscale <mediaId> --scale 4k` returns **exit code 22**
+`supra image upscale <mediaId> --scale 4k` returns **exit code 22**
 (`UpscaleUnavailableError`) on accounts below the Ultra tier — Flow gates 4K
 upscaling behind Ultra (the web UI shows an "Upgrade" button instead of an active 4K
-option). On `flow.google.com`, gflow inspects the menu item's disabled state directly
+option). On `flow.google.com`, supra inspects the menu item's disabled state directly
 in the UI and fails fast before submitting; on the legacy labs REST endpoint, the
-account tier is enforced server-side. gflow cannot grant 4K locally.
+account tier is enforced server-side. supra cannot grant 4K locally.
 
 **Workaround:** use `--scale 2k` (available on all tiers), or upgrade the Flow
-account to Ultra. If you just upgraded, re-run `gflow auth login --profile <name>`
+account to Ultra. If you just upgraded, re-run `supra auth login --profile <name>`
 to refresh the session before retrying 4K. Wire detail:
-[docs/IMAGE_UPSCALE_RECON.md](https://github.com/ffroliva/gflow-cli/blob/develop/docs/IMAGE_UPSCALE_RECON.md) (#171).
+[docs/IMAGE_UPSCALE_RECON.md](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/IMAGE_UPSCALE_RECON.md) (#171).
 
 ### Image generation returns HTTP 401 — `aisandbox-pa` generation endpoint
 
@@ -757,16 +757,16 @@ to refresh the session before retrying 4K. Wire detail:
 > full auth context — bypassing the 401 on the `aisandbox-pa` HTTP path
 > entirely. Live-verified end-to-end on the `ffroliva` profile across four
 > aspect ratios (`9:16`, `16:9`, `1:1`, `4:3`); see
-> [`docs/LIVE_VERIFICATION_v0.7.0.md`](https://github.com/ffroliva/gflow-cli/blob/develop/docs/LIVE_VERIFICATION_v0.7.0.md). The
+> [`docs/LIVE_VERIFICATION_v0.7.0.md`](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/LIVE_VERIFICATION_v0.7.0.md). The
 > 401 still hits the experimental HTTP transports
 > (`evaluate_fetch` / `bearer` / `sapisidhash`) under
-> `src/gflow_cli/api/transports/experimental/` — those are not the
+> `src/supra/api/transports/experimental/` — those are not the
 > production path. Historical detail preserved below for searchability.
 
 Image **generation** calls fail with HTTP 401 even on a profile that holds a
 fully verified Flow session. Discovered 2026-05-17 while building the e2e test
 suite, against a profile probed immediately after a successful
-`gflow auth login` (`auth_flow_session_verified`, `[OK] Flow session verified`).
+`supra auth login` (`auth_flow_session_verified`, `[OK] Flow session verified`).
 
 **What works vs. what fails — on the same freshly verified profile:**
 
@@ -785,7 +785,7 @@ gets 401 again, and raises:
 AuthExpiredError: evaluate_fetch: HTTP 401 persisted after refresh — session expired
 ```
 
-from `src/gflow_cli/api/transports/experimental/evaluate_fetch.py`
+from `src/supra/api/transports/experimental/evaluate_fetch.py`
 (`_handle_response`). Call chain: `FlowApiClient.generate_image` /
 `generate_images_batch` → `_drive_image_generation` → `transport.generate_images`
 → `_generate_images_inner` → `_handle_response`.
@@ -802,7 +802,7 @@ endpoint, a different surface from the `labs.google` tRPC API.
 > the `aisandbox-pa` 401 is NOT a SAPISIDHASH issue — live verification proved
 > the real header is **`Authorization: Bearer ya29.<oauth>`** (the SPA's OAuth2
 > access token, fetched from `GET /fx/api/auth/session`). `page.request` 401s
-> because it sends cookies but not that token. The `gflow scene` groundwork now
+> because it sends cookies but not that token. The `supra scene` groundwork now
 > fetches+caches the token and attaches the Bearer to the **`page.request` REST
 > path** (`_post_json` / `_patch_json`, host-scoped to `aisandbox-pa`) so
 > `uploadImage` / `scenes` / `commit` authenticate.
@@ -819,8 +819,8 @@ pre-existing), and the dropped `test_e2e_generate_images_batch_without_project_i
 It is **not** caused by recent test changes — `test_transports_e2e.py` is
 self-described scaffold ("Task D.1 scaffold; Task D.2 drives the real
 execution") that was never run green, and PR #20's e2e tests were merged
-without live execution. Whether the production CLI (`gflow image t2i` /
-`gflow video i2v`) is equally affected is **unconfirmed** — it uses the same
+without live execution. Whether the production CLI (`supra image t2i` /
+`supra video i2v`) is equally affected is **unconfirmed** — it uses the same
 `FlowApiClient` + transport, so it very likely is, but that has not been
 observed directly and should be checked first thing.
 
@@ -845,9 +845,9 @@ disproven the "bearer header" hypothesis for `create_project`.
   issue-#15 "bearer header" hypothesis was disproven for the `labs.google`
   tRPC `create_project` route, but may hold for this *different* Google API
   host.
-- Files: `src/gflow_cli/api/transports/experimental/evaluate_fetch.py`
+- Files: `src/supra/api/transports/experimental/evaluate_fetch.py`
   (`generate_images`, `_generate_images_inner`, `_handle_response`,
-  `refresh_auth`) and `src/gflow_cli/api/_flow_generation.py` (`_drive_image_generation`, split out of `client.py` in #1249).
+  `refresh_auth`) and `src/supra/api/_flow_generation.py` (`_drive_image_generation`, split out of `client.py` in #1249).
 
 **Workaround:** none known. Image generation against the live API does not
 currently succeed via the e2e transport path.
@@ -864,11 +864,11 @@ Google's web session cookies aren't permanent. They expire when:
 - You sign out from another device's session manager
 - Google flags the session as suspicious (geo-jump, new device fingerprint)
 
-When this happens, the next API call returns 401/403 and `gflow-cli` raises `AuthExpiredError`.
+When this happens, the next API call returns 401/403 and `supra` raises `AuthExpiredError`.
 
 **Workaround, stale session (the common case):**
 ```bash
-gflow auth renew --profile <name>        # or: gflow auth renew --all
+supra auth renew --profile <name>        # or: supra auth renew --all
 ```
 
 A profile that has just sat unused usually has rotated-out cookies, not a dead Google session.
@@ -881,14 +881,14 @@ is read from flow.google.com, so a renewal that gets the profile back into Flow 
 
 **Workaround, revoked session:**
 ```bash
-gflow auth login --profile <name>
+supra auth login --profile <name>
 ```
 
 Re-running `auth login` reuses the existing profile dir (you typically just click "Continue as <you>" on the Google account chooser). No data is lost; only the cookie jar is refreshed.
 
 **What renewal cannot do:** complete a step only a human can, such as CAPTCHA, device
 verification, or "Confirm it's you". The 3 profiles that did not recover on 2026-10-14 were held
-at Flow's public `/about` page ([entry above](#every-command-lands-on-flowgooglecomabout-exit-31-while-gflow-auth-status-says-the-session-is-fine)),
+at Flow's public `/about` page ([entry above](#every-command-lands-on-flowgooglecomabout-exit-31-while-supra-auth-status-says-the-session-is-fine)),
 and `auth renew` reports them as not renewed. See [docs/AUTHENTICATION.md § Refresh / expiry](AUTHENTICATION.md#refresh-expiry).
 
 ---
@@ -932,9 +932,9 @@ MediaUploadRejectedError (exit 27): migrated host: no maseQ reply within 60s of 
 the file — the upload never reached Flow or was dropped
 ```
 
-…and advised re-encoding the image to strip metadata. Neither the file nor the network was ever involved. Measured 2026-09-08 on three profiles, eight runs: the two accounts that had uploaded before never saw the dialog and uploaded fine; the account that never had failed 3/3. See [the spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-09-08-migrated-upload-fails-two-ways.md).
+…and advised re-encoding the image to strip metadata. Neither the file nor the network was ever involved. Measured 2026-09-08 on three profiles, eight runs: the two accounts that had uploaded before never saw the dialog and uploaded fine; the account that never had failed 3/3. See [the spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-09-08-migrated-upload-fails-two-ways.md).
 
-> **This entry previously said the opposite.** It read *"Affects: the legacy in-tree Compiled Growth worker, NOT `gflow-cli` itself"*, because *"gflow-cli's API-driven path bypasses this dialog entirely (the REST endpoint already implies acceptance)"*, with *"Workaround in gflow-cli: none needed."* That was true of the REST path and became false when the migrated driver started using the editor's **own** upload — so the entry a user hitting #719 would find was reassuring them about the exact thing that was breaking their run.
+> **This entry previously said the opposite.** It read *"Affects: the legacy in-tree Compiled Growth worker, NOT `supra` itself"*, because *"supra's API-driven path bypasses this dialog entirely (the REST endpoint already implies acceptance)"*, with *"Workaround in supra: none needed."* That was true of the REST path and became false when the migrated driver started using the editor's **own** upload — so the entry a user hitting #719 would find was reassuring them about the exact thing that was breaking their run.
 
 **Mitigation** (v0.71.1): when the upload budget expires, the driver checks whether a dialog opened *during* the upload window and, if so, says so and points the user at the one-time acceptance instead of blaming the file.
 
@@ -944,9 +944,9 @@ the file — the upload never reached Flow or was dropped
 
 > **Accepting does not make every upload succeed — there is a second, unrelated failure on this path.** See the next entry. If you have already accepted the dialog and an upload still times out, you are not looking at this issue and repeating the workaround will not help.
 
-**Video uploads are different: the acceptance is per browser profile, not per account** ([#1540](https://github.com/ffroliva/gflow-cli/issues/1540)). As reported on #1540 ([spike record](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-12-01-video-upload-consent-storage.md)), Flow records the video-rights acceptance only in the page's `localStorage` (`flow-video-upload-consent-dismissed`); no request reaches the account. A local video source (`video edit`, `video extend`) on a gflow profile that has never accepted it therefore meets `<flow-upload-consent-dialog>` even when the same Google account accepted it in your everyday Chrome. The driver fails with exit 46 as soon as that dialog appears before the upload request leaves the page. **To clear it, the account owner runs `gflow auth accept-upload-terms --profile <name>` once, in a terminal** ([#1496](https://github.com/ffroliva/gflow-cli/issues/1496), see [AUTHENTICATION](AUTHENTICATION.md#accepting-flows-video-upload-terms)); the value it writes was measured as the whole gate on 2026-12-07. By hand instead, with no gflow command using the profile (a running `gflow serve` or `gflow mcp run` counts), start Chrome with `--user-data-dir=<profile_dir>` (`gflow auth list --json` prints `profile_dir`), upload one video to a Flow project by hand, and accept. On Linux also pass `--password-store=basic`; on macOS pass `--password-store=basic --use-mock-keychain` — without `--use-mock-keychain`, macOS Chrome ignores `--password-store=basic`, queries the real macOS Keychain instead of Playwright's mock keychain, fails to decrypt gflow's sealed cookies (#222, [#1787](https://github.com/ffroliva/gflow-cli/issues/1787)), and wipes the saved session. Chrome ignores both flags on Windows.
+**Video uploads are different: the acceptance is per browser profile, not per account** ([#1540](https://github.com/ffroliva/gflow-cli/issues/1540)). As reported on #1540 ([spike record](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-12-01-video-upload-consent-storage.md)), Flow records the video-rights acceptance only in the page's `localStorage` (`flow-video-upload-consent-dismissed`); no request reaches the account. A local video source (`video edit`, `video extend`) on a supra profile that has never accepted it therefore meets `<flow-upload-consent-dialog>` even when the same Google account accepted it in your everyday Chrome. The driver fails with exit 46 as soon as that dialog appears before the upload request leaves the page. **To clear it, the account owner runs `supra auth accept-upload-terms --profile <name>` once, in a terminal** ([#1496](https://github.com/ffroliva/gflow-cli/issues/1496), see [AUTHENTICATION](AUTHENTICATION.md#accepting-flows-video-upload-terms)); the value it writes was measured as the whole gate on 2026-12-07. By hand instead, with no supra command using the profile (a running `supra serve` or `supra mcp run` counts), start Chrome with `--user-data-dir=<profile_dir>` (`supra auth list --json` prints `profile_dir`), upload one video to a Flow project by hand, and accept. On Linux also pass `--password-store=basic`; on macOS pass `--password-store=basic --use-mock-keychain` — without `--use-mock-keychain`, macOS Chrome ignores `--password-store=basic`, queries the real macOS Keychain instead of Playwright's mock keychain, fails to decrypt supra's sealed cookies (#222, [#1787](https://github.com/ffroliva/gflow-cli/issues/1787)), and wipes the saved session. Chrome ignores both flags on Windows.
 
-**gflow does not accept it on its own, by design.** The dialog affirms that *you* hold the rights to the content you upload; that is not a claim a tool may make on an account owner's behalf. For video, `gflow auth accept-upload-terms` records the owner's own acceptance: it needs a terminal and the profile name typed back, has no `--yes`, and has no MCP twin, so an agent is told to ask the owner (`next_action: "consent"`). There is deliberately no config flag: a setting would consent for every account on the machine and could not tell the owner from an agent. For images the acceptance follows the Google account; accept it once in Flow as above.
+**supra does not accept it on its own, by design.** The dialog affirms that *you* hold the rights to the content you upload; that is not a claim a tool may make on an account owner's behalf. For video, `supra auth accept-upload-terms` records the owner's own acceptance: it needs a terminal and the profile name typed back, has no `--yes`, and has no MCP twin, so an agent is told to ask the owner (`next_action: "consent"`). There is deliberately no config flag: a setting would consent for every account on the machine and could not tell the owner from an agent. For images the acceptance follows the Google account; accept it once in Flow as above.
 
 **Legacy worker:** Compiled Growth's `flow_video.py` clicks "Concordo" / "Agree" in its own consent-dismiss block. That is a different product decision, recorded here so the two are not confused.
 
@@ -954,9 +954,9 @@ the file — the upload never reached Flow or was dropped
 
 ### An upload request leaves the page and Flow never answers (intermittent, migrated host)
 
-- **Status:** Open (partly mitigated) · **Severity:** Medium (intermittent; costs a re-run, spends nothing) · **Affects:** the migrated `flow.google.com` host, uploads the page sends itself: most i2v start frames (only a video request that is itself sent direct uploads its start frame direct) and every i2v end frame, the references of `video r2v`, `video edit` and `video extend --ref`, a local video source for `video edit` or `video extend`, the images of `character create --image`, and the editor's toolbar upload whenever a direct upload does not run (a configured proxy, `GFLOW_CLI_TRANSPORT=ui_automation`, or a direct upload that stops before sending, such as a failed token mint) · **Tracked:** [#719](https://github.com/ffroliva/gflow-cli/issues/719)
+- **Status:** Open (partly mitigated) · **Severity:** Medium (intermittent; costs a re-run, spends nothing) · **Affects:** the migrated `flow.google.com` host, uploads the page sends itself: most i2v start frames (only a video request that is itself sent direct uploads its start frame direct) and every i2v end frame, the references of `video r2v`, `video edit` and `video extend --ref`, a local video source for `video edit` or `video extend`, the images of `character create --image`, and the editor's toolbar upload whenever a direct upload does not run (a configured proxy, `SUPRA_CLI_TRANSPORT=ui_automation`, or a direct upload that stops before sending, such as a failed token mint) · **Tracked:** [#719](https://github.com/ffroliva/gflow-cli/issues/719)
 
-**Partial mitigation (default since v0.108.0; opt-in with `GFLOW_CLI_TRANSPORT=direct_http` from v0.106.0).** Under the default transport, `image upload --project` (since v0.111.0), an `image i2i --ref` file, and the start frame of an i2v request that is itself sent direct go up as one `maseQ` request from gflow's own HTTP client, and gflow waits on that request's own reply. The page does not send those uploads, so the page re-initialisation described below cannot lose their reply. A direct reply can still be lost in transit; that ends as an indeterminate error that asks you to check the project before re-running, not as exit 27.
+**Partial mitigation (default since v0.108.0; opt-in with `SUPRA_CLI_TRANSPORT=direct_http` from v0.106.0).** Under the default transport, `image upload --project` (since v0.111.0), an `image i2i --ref` file, and the start frame of an i2v request that is itself sent direct go up as one `maseQ` request from supra's own HTTP client, and supra waits on that request's own reply. The page does not send those uploads, so the page re-initialisation described below cannot lose their reply. A direct reply can still be lost in transit; that ends as an indeterminate error that asks you to check the project before re-running, not as exit 27.
 
 Re-measured on 2026-12-08 on an account that had accepted the upload terms: 35 of 35 uploads answered, none lost. That was 20 direct CLI uploads, 10 CLI uploads through the toolbar and 5 MCP image runs with a local reference (3 direct, 2 through the toolbar). The toolbar went 12 for 12, against about 1 in 4 failing on 2026-09-08. No i2v or r2v upload was in that measurement, so it does not show the reported surfaces fixed, and the toolbar-route cause is still unknown.
 
@@ -969,7 +969,7 @@ the file — the request left the page and Flow did not answer in time
 
 The contrasting message, **`no upload request ever left the page`**, means something client-side stopped it before the network — the consent dialog above being the known cause.
 
-**Workaround:** re-run. For an i2v start or end frame, you can instead upload the image first with `gflow image upload --project` (a direct upload under the default transport) and pass the returned id in place of the file, in the same `--project` (#1542). There is no direct alternative for the r2v, edit and extend references yet. The same file usually succeeds on the next attempt, and nothing is spent when it fails — Flow refuses before any submit.
+**Workaround:** re-run. For an i2v start or end frame, you can instead upload the image first with `supra image upload --project` (a direct upload under the default transport) and pass the returned id in place of the file, in the same `--project` (#1542). There is no direct alternative for the r2v, edit and extend references yet. The same file usually succeeds on the next attempt, and nothing is spent when it fails — Flow refuses before any submit.
 
 **Not the file.** Three different images were ruled out in [#719](https://github.com/ffroliva/gflow-cli/issues/719), including a 4.3 KB synthetic flat colour with no metadata, and the same file uploads successfully on other attempts. Re-encoding does not help; the remediation text that used to suggest it was wrong.
 
@@ -979,17 +979,17 @@ The contrasting message, **`no upload request ever left the page`**, means somet
 
 - **Status:** Mitigated · **Severity:** Medium (intermittent; the write usually saved) · **Affects:** the migrated `flow.google.com` host, local uploads (`--initial-frame`, `--ref`, `i2i` files), project create and rename, image submits, video submits · **Tracked:** [#1009](https://github.com/ffroliva/gflow-cli/issues/1009), [#1075](https://github.com/ffroliva/gflow-cli/issues/1075), [#1112](https://github.com/ffroliva/gflow-cli/issues/1112), [#1141](https://github.com/ffroliva/gflow-cli/issues/1141)
 
-Distinct from #719 above, where no reply arrives at all. Here the reply arrives, but Chrome cannot hand its body over: `Network.getResponseBody: No data found for resource with given identifier`. Our spike saw it on 2 of 45 real `maseQ` uploads, and a fresh reload found both uploads saved ([spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-10-20-migrated-upload-reply-body-eviction.md)). Before the fix, gflow reported the upload as a refused file (exit 27).
+Distinct from #719 above, where no reply arrives at all. Here the reply arrives, but Chrome cannot hand its body over: `Network.getResponseBody: No data found for resource with given identifier`. Our spike saw it on 2 of 45 real `maseQ` uploads, and a fresh reload found both uploads saved ([spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-10-20-migrated-upload-reply-body-eviction.md)). Before the fix, supra reported the upload as a refused file (exit 27).
 
-A project create or rename whose reply is late, not lost, takes the same path: on a slow link a 40 s create used to end as a retryable exit 9 while Flow made the project, so a retry made a second one ([#1037](https://github.com/ffroliva/gflow-cli/issues/1037)). The reply wait is now 120 s, and past it gflow reads the new project's id from Flow's navigation to it.
+A project create or rename whose reply is late, not lost, takes the same path: on a slow link a 40 s create used to end as a retryable exit 9 while Flow made the project, so a retry made a second one ([#1037](https://github.com/ffroliva/gflow-cli/issues/1037)). The reply wait is now 120 s, and past it supra reads the new project's id from Flow's navigation to it.
 
-**Mitigation:** gflow now opens the project in a second tab and reads the outcome back: the new project's id, the saved title, or exactly one tile with the run's unique file name and a media id. Nothing is submitted twice. The readback can take up to about two minutes on a slow page.
+**Mitigation:** supra now opens the project in a second tab and reads the outcome back: the new project's id, the saved title, or exactly one tile with the run's unique file name and a media id. Nothing is submitted twice. The readback can take up to about two minutes on a slow page.
 
-**Image submits (since v0.89.1, [#1075](https://github.com/ffroliva/gflow-cli/issues/1075)).** Flow had made the image every reported time. gflow now reads the run's new tile(s) off the project grid and downloads them, taking exactly the requested count once it holds still for a few seconds; an i2i reference is never counted. Any other count, or a grid it cannot read, still ends in exit **9** (`retryable: false`) naming the project page: check the project before re-running.
+**Image submits (since v0.89.1, [#1075](https://github.com/ffroliva/gflow-cli/issues/1075)).** Flow had made the image every reported time. supra now reads the run's new tile(s) off the project grid and downloads them, taking exactly the requested count once it holds still for a few seconds; an i2i reference is never counted. Any other count, or a grid it cannot read, still ends in exit **9** (`retryable: false`) naming the project page: check the project before re-running.
 
-**Video submits ([#1112](https://github.com/ffroliva/gflow-cli/issues/1112)).** About 1 in 7 r2v submits lost this reply in a 21-clip run, and Flow made and billed every one. A video run that uploaded a file (`--ref`, `--initial-frame`, `--end-frame`) is now followed to its clip: Flow's own status replies name the clip by the id of that upload, and if none does within a minute, gflow reads the project listing in a second tab. The run then finishes and downloads as usual, with one `migrated.video_submit_reply_lost` warning and no second submit ([spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-10-27-lost-video-submit-recovery.md)). A one-clip text-to-video run uploads nothing, so since v0.93.0 it is found by its exact prompt and model, and the project listing must name exactly one such clip once it finishes ([#1141](https://github.com/ffroliva/gflow-cli/issues/1141), [spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-11-04-t2v-lost-submit-reply.md)). Text-to-video with `--count` above 1, an r2v run with characters only, or a clip the listing cannot name that way still ends in exit **9** (`retryable: false`) naming the project. So does a run where two clips carry the upload, or none appears in time. Check the project before re-running.
+**Video submits ([#1112](https://github.com/ffroliva/gflow-cli/issues/1112)).** About 1 in 7 r2v submits lost this reply in a 21-clip run, and Flow made and billed every one. A video run that uploaded a file (`--ref`, `--initial-frame`, `--end-frame`) is now followed to its clip: Flow's own status replies name the clip by the id of that upload, and if none does within a minute, supra reads the project listing in a second tab. The run then finishes and downloads as usual, with one `migrated.video_submit_reply_lost` warning and no second submit ([spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-10-27-lost-video-submit-recovery.md)). A one-clip text-to-video run uploads nothing, so since v0.93.0 it is found by its exact prompt and model, and the project listing must name exactly one such clip once it finishes ([#1141](https://github.com/ffroliva/gflow-cli/issues/1141), [spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-11-04-t2v-lost-submit-reply.md)). Text-to-video with `--count` above 1, an r2v run with characters only, or a clip the listing cannot name that way still ends in exit **9** (`retryable: false`) naming the project. So does a run where two clips carry the upload, or none appears in time. Check the project before re-running.
 
-**If it cannot confirm the outcome**, the command exits **7** with `RpcResponseUnavailableError` (`retryable: false`). The write may have saved. Open the project on flow.google.com and look for the title or the file name in the error before you re-run, or you may get a duplicate project or upload. `gflow run` does not re-upload a reference file after this error in the same run.
+**If it cannot confirm the outcome**, the command exits **7** with `RpcResponseUnavailableError` (`retryable: false`). The write may have saved. Open the project on flow.google.com and look for the title or the file name in the error before you re-run, or you may get a duplicate project or upload. `supra run` does not re-upload a reference file after this error in the same run.
 
 ### Flow's release-notes ("What's new") changelog popup blocks first-run UI automation
 
@@ -1024,10 +1024,10 @@ A block that survives dismissal now aborts pre-submit with exit 23 (probe `overl
 
 - **Status:** **Resolved** in v0.87.1 ([#795](https://github.com/ffroliva/gflow-cli/issues/795)); open on every account from 2026-10-22 until then
 
-**Fixed.** In v0.87.1 `gflow credits` began opening flow.google.com in the profile's browser and reading the
+**Fixed.** In v0.87.1 `supra credits` began opening flow.google.com in the profile's browser and reading the
 balance from the app's own `nzlxg` reply, the number Flow's account menu shows (measured 5/5,
 including after a spend:
-[spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-10-22-credits-balance-on-nzlxg.md)). It no longer needs a
+[spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-10-22-credits-balance-on-nzlxg.md)). It no longer needs a
 labs.google token. It cost one browser launch per profile; since
 [#1229](https://github.com/ffroliva/gflow-cli/issues/1229) the same reply is first asked for
 directly, with the profile's saved cookies and no browser, and the browser read is the fallback
@@ -1035,22 +1035,22 @@ directly, with the profile's saved cookies and no browser, and the browser read 
 The tier fields (`sku`,
 `service_tier`, `user_paygate_tier`, `subscription_credits`) are always `null`, because
 flow.google.com does not report them. It was verified on two accounts, neither on a paid plan; a paid plan may put a different
-balance in the field gflow reads, which would show a wrong number without an error. A page that never sends the reply fails with exit 31
+balance in the field supra reads, which would show a wrong number without an error. A page that never sends the reply fails with exit 31
 (`FlowAppError`), never an auth error. The rest of this section is the history.
 
 From 2026-10-22, labs.google's session URL, which minted the token below, answered HTTP 410
 Gone for everyone ([#1023](https://github.com/ffroliva/gflow-cli/issues/1023)), so every
 account failed the first way listed below until this fix.
 
-Use `gflow credits user` for the selected profile or `gflow credits list` for all saved
+Use `supra credits user` for the selected profile or `supra credits list` for all saved
 profiles; `--json` provides a stable automation contract. The equivalent MCP surface is
-`gflow_get_credits`. The reported balance funds Veo video generation; image generation consumes
+`supra_get_credits`. The reported balance funds Veo video generation; image generation consumes
 separate per-model daily quotas.
 
 **History: before the fix, accounts served from `flow.google.com` had no in-CLI quota
 visibility.** The credits endpoint was reached with a token minted by `labs.google`, and the
-move took that away in **two stages**, so `gflow credits user` / `list` and
-`gflow_get_credits` failed in one of two ways:
+move took that away in **two stages**, so `supra credits user` / `list` and
+`supra_get_credits` failed in one of two ways:
 
 - labs answers `200` with no `access_token` — it never mints one → *"the labs.google session
   returned no access token"*.
@@ -1064,7 +1064,7 @@ aisandbox-pa had either not been contacted or had answered, and SAPISID was pres
 On a profile with no browser-strategy marker that advice is worse than useless, since a failed
 *first* login rolls the marker back ([#791](https://github.com/ffroliva/gflow-cli/issues/791)).
 
-v0.74.0 corrected the two `gflow credits` sites; the same wording survived on **every other
+v0.74.0 corrected the two `supra credits` sites; the same wording survived on **every other
 aisandbox route** — `createScene`, `commitWorkflow`, `createEntity`, `projectInitialData`,
 `upsampleImage` and the rest — because they inherited the class default instead of passing a
 hint. Fixed in v0.79.0 ([#803](https://github.com/ffroliva/gflow-cli/issues/803)): each of the
@@ -1076,30 +1076,30 @@ own `nzlxg` reply (see the top of this entry).
 
 ---
 
-### `gflow serve` / MCP worker queue: interrupted post-submit tasks need manual reconciliation
+### `supra serve` / MCP worker queue: interrupted post-submit tasks need manual reconciliation
 
-- **Status:** Open (by design — no automated reconciliation) · **Severity:** Low · **Affects:** `gflow serve` daemon and MCP worker paths only (not the plain CLI, which has no queue)
+- **Status:** Open (by design — no automated reconciliation) · **Severity:** Low · **Affects:** `supra serve` daemon and MCP worker paths only (not the plain CLI, which has no queue)
 
-The worker queue (`generation_queue`, used by the `gflow serve` daemon and MCP tool calls) checkpoints every task's progress through `claimed` → `submit_attempted` → `remote_started` → terminal. If a task is interrupted (daemon restart, crash, or cancellation) while still `claimed` (before any submit), gflow-cli safely marks it `failed` — nothing was spent, safe to retry. But if it's interrupted at `submit_attempted` or `remote_started` — **after** the credit-spending submit click may have fired — it is marked `indeterminate` instead: a credit *may* have been spent and the outcome is unknown. An `indeterminate` task is **never** silently reported as `failed` and **never** auto-resubmitted (that could double-spend a credit for one generation).
+The worker queue (`generation_queue`, used by the `supra serve` daemon and MCP tool calls) checkpoints every task's progress through `claimed` → `submit_attempted` → `remote_started` → terminal. If a task is interrupted (daemon restart, crash, or cancellation) while still `claimed` (before any submit), supra safely marks it `failed` — nothing was spent, safe to retry. But if it's interrupted at `submit_attempted` or `remote_started` — **after** the credit-spending submit click may have fired — it is marked `indeterminate` instead: a credit *may* have been spent and the outcome is unknown. An `indeterminate` task is **never** silently reported as `failed` and **never** auto-resubmitted (that could double-spend a credit for one generation).
 
 **Why this can't be resolved automatically today:** Flow's generation-status REST endpoint rejects a bare, cookie-only `page.request` re-check with HTTP 401 — only a live, authenticated Playwright SPA re-poll (opening the project page and reading the DOM) can turn a preserved handle back into a real status, and that live re-poll path is not wired into recovery yet (tracked for a future phase; see the C1 handle-spike notes in `docs/superpowers/specs/2026-07-19-production-readiness-hardening-design.md` Appendix A).
 
 **Decision (2026-07-21):** keep the safe stub — `recover_processing` marks post-submit interruptions `indeterminate` and never auto-resubmits, which is already correct. Building the auto-reconciler is deferred until **F1** (credit-free project-page re-entry) is confirmed against live Flow; until then a blind reconciler would be speculative code against unverified blackbox behavior. The `client` reconcile-hook seam and the live-gated `tests/e2e/test_crash_recovery_e2e.py` are already in place for when F1 lands.
 
 **A server that is killed, not stopped (#1097).** An MCP `wait=false` job runs inside the
-`gflow mcp run` / `gflow serve` process that accepted it. Closing the client, or stopping
-`gflow serve`, cancels it and records the truthful state above. A process killed outright
+`supra mcp run` / `supra serve` process that accepted it. Closing the client, or stopping
+`supra serve`, cancels it and records the truthful state above. A process killed outright
 (`taskkill /F`, `kill -9`, a crashed client host) records nothing, so its row stays
 `processing` and `tasks/get` keeps answering `working`. A job killed before it was picked
-up stays `pending` the same way; `tasks/cancel` or `gflow cancel <id>` clears that one
+up stays `pending` the same way; `tasks/cancel` or `supra cancel <id>` clears that one
 (state `cancelled`). A narrower case ends the same way: a job whose browser takes longer
-than 10 s to close during shutdown. `gflow cancel <id>`, or a `tasks/cancel` sent to a
+than 10 s to close during shutdown. `supra cancel <id>`, or a `tasks/cancel` sent to a
 server other than the one running the job, cannot stop a worker in another process (each
 server stops only its own jobs), but it can stop the job being submitted: the row reads
 `cancelled` if the worker had not submitted yet (the worker stops at its submit gate) and
 `abandoned` if it had (#1198), where the generation may still have been charged. Reconcile it by hand as below.
 Nothing resets such rows on its own: a startup sweep would also fail a job that another
-live `gflow mcp run` (one per client session) is still running.
+live `supra mcp run` (one per client session) is still running.
 
 **Manual reconciliation:** an `indeterminate` row's checkpoint retains whatever handle/project info was captured before interruption. To resolve one by hand: open the relevant Flow project in the browser and check whether the expected asset appears.
 - **Found** — the generation completed; no action needed (the credit was spent as intended, just not auto-recorded locally).
@@ -1130,9 +1130,9 @@ Other ratios may be silently rejected or coerced server-side. We validate in the
 > **Resolution (2026-05-20, v0.7.0):** `UiAutomationTransport` drives the Flow
 > editor so Flow's own JS issues every generation request with full auth
 > context — image generation now succeeds end-to-end (see
-> [`docs/LIVE_VERIFICATION_v0.7.0.md`](https://github.com/ffroliva/gflow-cli/blob/develop/docs/LIVE_VERIFICATION_v0.7.0.md)). Video
+> [`docs/LIVE_VERIFICATION_v0.7.0.md`](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/LIVE_VERIFICATION_v0.7.0.md)). Video
 > T2V works at the library level via the same transport (Phase A, PR #23);
-> CLI wiring (`gflow video t2v/i2v/batch`) is queued for Phase B. The HTTP
+> CLI wiring (`supra video t2v/i2v/batch`) is queued for Phase B. The HTTP
 > transports under `experimental/` remain blocked by this 401 by design —
 > they are not on the production path.
 
@@ -1165,12 +1165,12 @@ the request directly. See the video-generation design spec §10.5.
 
 - **Status:** Open · **Severity:** Low · **By design**
 
-`gflow-cli` never deletes from `$GFLOW_CLI_OUTPUT_DIR`. Generated assets accumulate forever unless you clean them up.
+`supra` never deletes from `$SUPRA_CLI_OUTPUT_DIR`. Generated assets accumulate forever unless you clean them up.
 
 **Workaround:** schedule a cron / Task Scheduler job, e.g.:
 ```bash
 # Delete files older than 30 days
-find "$HOME/Downloads/gflow-cli" -type f -mtime +30 -delete
+find "$HOME/Downloads/supra" -type f -mtime +30 -delete
 ```
 
 ---
@@ -1178,26 +1178,26 @@ find "$HOME/Downloads/gflow-cli" -type f -mtime +30 -delete
 ### `batchGenerateImages` HTTP 403 — WAF / reCAPTCHA `PUBLIC_ERROR_UNUSUAL_ACTIVITY`
 
 - **Status:** Open · **Severity:** High (blocks affected profile until WAF score decays or profile is replaced)
-- **First observed:** 2026-05-23 on profile `my-profile` during `gflow image batch` runs
-- **Surfaces as:** `gflow_cli.errors.WafRejectionError: WAF rejection (HTTP 403): batchGenerateImages HTTP 403 — reCAPTCHA score too low or WAF fingerprint mismatch`
+- **First observed:** 2026-05-23 on profile `my-profile` during `supra image batch` runs
+- **Surfaces as:** `supra.errors.WafRejectionError: WAF rejection (HTTP 403): batchGenerateImages HTTP 403 — reCAPTCHA score too low or WAF fingerprint mismatch`
 - **On flow.google.com** (measured 2026-09-27): the same reason arrives as HTTP 200 with a
   `batchexecute` error envelope (`[7,null,[["type.googleapis.com/google.rpc.ErrorInfo",["PUBLIC_ERROR_UNUSUAL_ACTIVITY"]]]]`)
   and surfaces as `WafRejectionError: … Flow refused the submit: PUBLIC_ERROR_UNUSUAL_ACTIVITY`.
   Flow's grid shows *"We noticed some unusual activity… You have not been charged"*
-  ([spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-09-27-migrated-refusal-is-on-the-wire.md)).
+  ([spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-09-27-migrated-refusal-is-on-the-wire.md)).
 - **structlog signature:** `ui_automation.batch_response_seen` with `status=403` followed by `ui_automation.batch_403_body` containing `'message': 'reCAPTCHA evaluation failed', 'status': 'PERMISSION_DENIED', 'reason': 'PUBLIC_ERROR_UNUSUAL_ACTIVITY'`
 
 Distinct from the historical `aisandbox-pa` 401 (resolved in v0.7.0). The 403
 here means Flow accepted the session as authenticated but reCAPTCHA Enterprise
 scored the request as bot-like and blocked the generation call. The `my-profile`
 profile reproducibly 403s on `batchGenerateImages` even after a fresh
-`gflow auth login --browser chrome`; the same code path on profile `ffroliva`
+`supra auth login --browser chrome`; the same code path on profile `ffroliva`
 (re-authenticated the same day) succeeded end-to-end across one t2i + a 4-image
 batch — so it is not a global incompatibility but a per-profile WAF state.
 
-**What gflow does about it (v0.108.0, #1371):** a refused submit is not billed, and
-gflow retries it **once**, from a new headless browser process. In the
-[direct video and headless mint spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-11-27-direct-video-and-headless-mint.md),
+**What supra does about it (v0.108.0, #1371):** a refused submit is not billed, and
+supra retries it **once**, from a new headless browser process. In the
+[direct video and headless mint spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-11-27-direct-video-and-headless-mint.md),
 a page Flow had refused stayed refused for about 20 minutes, while fresh pages in new
 browser processes were accepted in both headless and headed mode: page freshness, not
 visibility, was the variable. Any refused page is discarded, so the next mint uses a new
@@ -1218,7 +1218,7 @@ it).
 
 **Workarounds:**
 1. **Use a profile with lower WAF heat** — re-test on a different Chrome-strategy
-   profile (`gflow auth login --profile <new> --browser chrome`). The profile
+   profile (`supra auth login --profile <new> --browser chrome`). The profile
    that has been driven by recent automation runs is usually the hottest.
 2. **Let the WAF score decay** — typically hours to a day. Manually using real
    Chrome on the same account in between can help (real interactions lower
@@ -1226,7 +1226,7 @@ it).
 3. **Avoid same-day repeated batch runs** on a profile after a 403 — each
    rejected request can raise the score further.
 4. **Widen the submission jitter** when composing multiple runs — `--jitter 10-30`
-   or `GFLOW_CLI_JITTER_RANGE` (#241); cadence guidance in
+   or `SUPRA_CLI_JITTER_RANGE` (#241); cadence guidance in
    [DEBUGGING § WAF cadence](DEBUGGING.md#waf-cadence).
 
 > **What this means for your account:** a 403 is a *per-profile* WAF score, not an
@@ -1253,7 +1253,7 @@ issue and not blocked by any code change in this repo.
   "Imagen 4", "Veo 3.1 - *", "Omni Flash") are confirmed locale-stable
   Google-branded identifiers. Locale is controlled by the `locale=locale_env`
   Playwright kwarg (persists across all in-session navigations). Full resolution
-  gate: live e2e with `gflow image t2i` (each model) on a non-EN Chrome profile.
+  gate: live e2e with `supra image t2i` (each model) on a non-EN Chrome profile.
 
   **2026-08-30 correction — locale-stable is not version-stable.** The claim
   above that branded product names are safe anchors holds for *translation* and
@@ -1271,7 +1271,7 @@ issue and not blocked by any code change in this repo.
   `tests/flow_selectors/test_model_governance.py` grades it against BOTH labels
   Flow has shipped plus a no-collision check against the four `Veo 3.1 - *`
   tiers. The rule this generalises to is NOT a blanket "always match tokens" —
-  it depends on whether gflow's own identifier pins the version. `omni_flash`
+  it depends on whether supra's own identifier pins the version. `omni_flash`
   carries no version, so the `1.1` in Flow's label is noise and the anchor must
   span it. The four `Veo 3.1 - *` selectors deliberately keep the contiguous
   version, because `VEO_3_1_FAST = "veo_3_1_fast"` makes `3.1` part of the
@@ -1280,7 +1280,7 @@ issue and not blocked by any code change in this repo.
   `has-text('Veo'):has-text('Fast')`-style token pairs would silently bind
   `--model veo-fast` to a different tier at a different credit price. Ask which
   of the two shapes you have before widening. The CLI alias (`--model omni-flash`) and the enum value
-  (`omni_flash`) are gflow's own identifiers and deliberately did NOT change —
+  (`omni_flash`) are supra's own identifiers and deliberately did NOT change —
   they are a stable contract for chain files, resume state, and JSON output.
 
   **2026-06-12 correction (issue #170):** the "all selector groups" claim above
@@ -1336,7 +1336,7 @@ issue and not blocked by any code change in this repo.
   and the prior `.nth(slot_index)` went out-of-bounds. Both fixes shipped
   together via [#63](https://github.com/ffroliva/gflow-cli/issues/63).
 
-- **`GFLOW_CLI_LOCALE`** — Playwright `locale=` env override from PR #51 remains
+- **`SUPRA_CLI_LOCALE`** — Playwright `locale=` env override from PR #51 remains
   available (default `en-US`).
 
 - **`--lang=en-US` dependency reduced** — `ONBOARDING_SELECTORS` and `_attach_frame`
@@ -1344,21 +1344,21 @@ issue and not blocked by any code change in this repo.
   broader live-e2e sweep (I2V/R2V across multiple locales); it will be dropped
   once that completes.
 
-- **Live e2e on `de-DE` (2026-05-25)** — `GFLOW_CLI_LOCALE=de-DE` T2V on
+- **Live e2e on `de-DE` (2026-05-25)** — `SUPRA_CLI_LOCALE=de-DE` T2V on
   `ffroliva` (Pro) completed in 70.9 s and returned `MEDIA_GENERATION_STATUS_SUCCESSFUL`
   with a 3.1 MB 1280×720 H.264 mp4 (8 s clip). Confirms the structural-first
-  selectors and `GFLOW_CLI_LOCALE` env override work end-to-end on a locale
+  selectors and `SUPRA_CLI_LOCALE` env override work end-to-end on a locale
   outside the original 9-entry English/PT-BR list.
 
 - **Live I2V e2e on `de-DE` (2026-05-26, issue #63 closure)** —
-  `GFLOW_CLI_LOCALE=de-DE` I2V (Start + End frames) on `ffroliva` via
+  `SUPRA_CLI_LOCALE=de-DE` I2V (Start + End frames) on `ffroliva` via
   `tests/e2e/test_transports_e2e.py::test_e2e_i2v_start_end_frame_attach`
   completed in 124 s and returned a terminal `SUCCESSFUL` `VideoResult` with a
   downloaded mp4 carrying valid `ftyp` magic bytes. The test asserts on the
   `ui_automation_video.frame_attached` structlog event for both Start and End,
   proving the structural cascade resolved both slots without falling through
   to the EN-text tier. Note: Chrome's UI rendered in pt-BR despite
-  `GFLOW_CLI_LOCALE=de-DE` (env affects Playwright's `Accept-Language`, not
+  `SUPRA_CLI_LOCALE=de-DE` (env affects Playwright's `Accept-Language`, not
   Chrome's profile language) — both are non-EN so the test still verifies the
   locale-leak fix.
 
@@ -1378,8 +1378,8 @@ issue and not blocked by any code change in this repo.
   lead and cover the common path, so these are maintenance debt rather than
   active blockers).
 
-**Remaining gate:** live e2e with `gflow image t2i --model <each>` on a non-EN
-Chrome profile (`GFLOW_CLI_LOCALE=<non-EN>`) to confirm model picker resolves
+**Remaining gate:** live e2e with `supra image t2i --model <each>` on a non-EN
+Chrome profile (`SUPRA_CLI_LOCALE=<non-EN>`) to confirm model picker resolves
 correctly without `--lang=en-US`. `--lang=en-US` has been removed (PR #127);
 `locale=locale_env` Playwright kwarg provides locale continuity across navigations.
 
@@ -1410,7 +1410,7 @@ recorded normally regardless.
 
 **Impact:** cosmetic/provenance-only — `media_id` is the canonical
 handle (poll, download, and every CLI lookup use it, not
-`flow_operation_id`). `gflow data media <id>` and provenance lookup by
+`flow_operation_id`). `supra data media <id>` and provenance lookup by
 Flow media ID still work. Nothing in the current CLI queries by
 `flow_operation_id`; a future feature that did would miss rows on any
 model whose response omits the operation name.
@@ -1425,19 +1425,19 @@ follow-up issue once samples are captured.
 
 ---
 
-### `gflow video chain` re-exposes the i2v→t2v silent-route risk (issue #125)
+### `supra video chain` re-exposes the i2v→t2v silent-route risk (issue #125)
 
-- **Status:** Mitigated · **Severity:** Medium · **Affects:** `gflow video chain` (v0.12.0)
+- **Status:** Mitigated · **Severity:** Medium · **Affects:** `supra video chain` (v0.12.0)
 
 Every chain link after the first is an image-to-video (I2V) generation seeded by
 the previous clip's last frame. The silent-route defect historically observed on
-`gflow video i2v` ([issue #125](https://github.com/ffroliva/gflow-cli/issues/125))
+`supra video i2v` ([issue #125](https://github.com/ffroliva/gflow-cli/issues/125))
 applies here: a model/mode mismatch can make Flow drop the seed frame and route
 the request to the plain text-to-video endpoint
 (`batchAsyncGenerateVideoText`) — burning a credit for a text-only clip that
 breaks continuity, with no error from Flow. (Observed live for omni-flash i2v
 on 2026-05-30; omni-flash *single-clip start-frame* i2v was re-verified working
-on the wire 2026-08-03 and re-enabled for `gflow video i2v`.)
+on the wire 2026-08-03 and re-enabled for `supra video i2v`.)
 
 **Mitigation (two layers):**
 1. **Model pin.** `omni-flash` is removed from the chain `--model` choices and
@@ -1457,9 +1457,9 @@ on the wire 2026-08-03 and re-enabled for `gflow video i2v`.)
 
 ---
 
-### `gflow video chain` continuity caveat — black / fade-out final frame
+### `supra video chain` continuity caveat — black / fade-out final frame
 
-- **Status:** Open · **Severity:** Low · **Affects:** `gflow video chain` (v0.12.0)
+- **Status:** Open · **Severity:** Low · **Affects:** `supra video chain` (v0.12.0)
 
 Chain seeds each link with the **last frame** of the previous clip. If a clip
 fades to black (or to a near-empty frame) at its very end — common with
@@ -1473,16 +1473,16 @@ your prompts.
 
 ---
 
-### `gflow-cli[chain]` ≤ 0.74.0 does not install Pillow — `video chain` fails with exit 1
+### `supra[chain]` ≤ 0.74.0 does not install Pillow — `video chain` fails with exit 1
 
-- **Status:** **Fixed in v0.75.0** · affects `gflow-cli` ≤ 0.74.0 · **Severity:** High (the command was unusable) · **Affects:** `gflow video chain` · **Tracked:** [#813](https://github.com/ffroliva/gflow-cli/issues/813)
+- **Status:** **Fixed in v0.75.0** · affects `supra` ≤ 0.74.0 · **Severity:** High (the command was unusable) · **Affects:** `supra video chain` · **Tracked:** [#813](https://github.com/ffroliva/gflow-cli/issues/813)
 
-Through 0.74.0 the `chain` extra declared `av` alone, but `gflow_cli/media.py`
+Through 0.74.0 the `chain` extra declared `av` alone, but `supra/media.py`
 imports `PIL` at module level. So the documented install produced a CLI that
 could not run the command it was installed for:
 
 ```console
-$ uvx --isolated --from 'gflow-cli[chain]==0.74.0' gflow video chain one.jsonl --dry-run
+$ uvx --isolated --from 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp@v0.74.0' supra video chain one.jsonl --dry-run
 Unexpected error ... file a bug          # exit 1; the real cause is No module named 'PIL'
 ```
 
@@ -1493,8 +1493,8 @@ already been generated and **paid for**.
 **Workaround on ≤ 0.74.0** — install Pillow alongside the extra:
 
 ```bash
-pip install 'gflow-cli[chain]' pillow
-# or:  uv tool install 'gflow-cli[chain]' --with pillow
+pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp' pillow
+# or:  uv tool install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp' --with pillow
 ```
 
 **Fixed in v0.75.0:** `pillow` ships in the `chain` extra, `av` moved to
@@ -1505,23 +1505,23 @@ cost prompt. Verified against a real wheel installed without extras: a
 **nonexistent** manifest still exits 20 on the dependency error rather than
 file-not-found, which is what shows the guard precedes the manifest read.
 The advice is also legible now — Rich used to eat `[chain]` out of it and print
-`pip install 'gflow-cli'`, i.e. reinstall what you already have.
+`pip install 'supra @ git+https://github.com/ajithdo/C-F-mcp'`, i.e. reinstall what you already have.
 
 ---
 
-### `gflow video chain` outputs N clips, not one file — auto-concat is deferred
+### `supra video chain` outputs N clips, not one file — auto-concat is deferred
 
-- **Status:** Open (by design) · **Severity:** Low · **Affects:** `gflow video chain` (v0.12.0)
+- **Status:** Open (by design) · **Severity:** Low · **Affects:** `supra video chain` (v0.12.0)
 
 A chain produces **N separate mp4s** (one per link), not a single stitched
 video. Auto-concatenation is deferred: Flow's server-side concatenation
-(`runVideoFxConcatenation`, used by `gflow scene`) is **project-scoped** — every
+(`runVideoFxConcatenation`, used by `supra scene`) is **project-scoped** — every
 clip must live in the same Flow project to be concatenated. But chain links are
 *generated* sequentially and generation cannot pin all links to one shared
 project, so there is no clip set the concat endpoint could combine at the end of
 a chain run.
 
-**Workaround:** stitch the link clips into one file with `gflow scene`
+**Workaround:** stitch the link clips into one file with `supra scene`
 (server-side, credit-free, no ffmpeg) after the chain completes. The chain
 prints its `chain_id` and a reminder to do this on success.
 
@@ -1530,9 +1530,9 @@ auto-concat its own output is under consideration — tracked as backlog.
 
 ---
 
-### `gflow video chain --resume-from` re-seeds the first resumed link as T2V
+### `supra video chain --resume-from` re-seeds the first resumed link as T2V
 
-- **Status:** Open · **Severity:** Low · **Affects:** `gflow video chain` (v0.12.0)
+- **Status:** Open · **Severity:** Low · **Affects:** `supra video chain` (v0.12.0)
 
 `--resume-from <chain-id>` skips links already paid for in a prior run (they are
 **not** re-billed) and continues from the first incomplete link. However, the
@@ -1544,7 +1544,7 @@ seamlessly from the clip before it.
 
 **Workaround:** if seamless continuity across a resume boundary matters, re-run
 the affected tail of the chain from scratch rather than resuming, or stitch with
-`gflow scene` and accept the cut at the resume boundary.
+`supra scene` and accept the cut at the resume boundary.
 
 **Roadmap:** persist and re-extract the boundary seed frame so a resumed link can
 continue as a seeded I2V generation — tracked as backlog.
@@ -1559,12 +1559,12 @@ Some accounts on `flow.google.com` are served a composer with **no classic arm a
 the only prompt box is the agent panel, there is no Agent toggle to turn off, and
 aspect / model / count are Agent-settings **defaults** rather than per-request controls.
 
-**Driven ([#799](https://github.com/ffroliva/gflow-cli/issues/799)):** `gflow image t2i` and
-`gflow video t2v` (and their MCP twins). gflow sets the request's aspect, count and model in
+**Driven ([#799](https://github.com/ffroliva/gflow-cli/issues/799)):** `supra image t2i` and
+`supra video t2v` (and their MCP twins). supra sets the request's aspect, count and model in
 Agent settings, saves, sends a natural-language request to the agent, and **restores those
 three defaults afterwards**. "Confirm before generating" follows
-[`GFLOW_CLI_AGENT_CONFIRM`](CONFIGURATION.md#gflow_cli_agent_confirm) and is not restored.
-With a confirmation step, gflow reads the count of the one its own submit produced, approves
+[`SUPRA_CLI_AGENT_CONFIRM`](CONFIGURATION.md#supra_cli_agent_confirm) and is not restored.
+With a confirmation step, supra reads the count of the one its own submit produced, approves
 it only when that count is within the request, and stops without approving a second (see
 the confirmation bullet below, #988). Live-verified 2026-09-15 on a Google AI Pro account (`en`):
 t2i 3:4 × 2 (896×1200 each), t2v 4 s 9:16 (ready 69 s after submit, MP4 downloaded).
@@ -1583,24 +1583,24 @@ reloads (log event `migrated.agent_only_reload`, #1142).
 - Finished **video** tiles re-render to opaque `/asb/` media with no media id, and the clip is
   fetched from the tile's hover player. The id comes from the agent's reply when its poster
   names one. When every URL on the page is `/asb/`, the reply's poster included
-  ([#1354](https://github.com/ffroliva/gflow-cli/issues/1354)), gflow reads the project's
+  ([#1354](https://github.com/ffroliva/gflow-cli/issues/1354)), supra reads the project's
   listing in a second tab, once a pending clip has been seen, and takes the record whose poster shares the new tile's `/asb/`
   token, finished, not on the page before the submit, and created after it (15 s are
   allowed for clock skew). A run whose clip it cannot match that way
-  still ends with exit 9 (exit 44 under `GFLOW_CLI_EXIT_CODES=2`) and `charged: "maybe"`.
+  still ends with exit 9 (exit 44 under `SUPRA_CLI_EXIT_CODES=2`) and `charged: "maybe"`.
   **Image** tiles also load an opaque `/asb/` src (a 512-px preview) but carry the media id on
-  `img[data-media-id]`; gflow downloads the original size by rewriting the size spec to `=s0`.
+  `img[data-media-id]`; supra downloads the original size by rewriting the size spec to `=s0`.
 - The request text is English. Whether the agent honours it on a non-English account is
   unmeasured (the original reporter's account is `ru`).
 - **The confirmation is read before it is approved
   ([#988](https://github.com/ffroliva/gflow-cli/issues/988)).** One confirmation can cover
-  several generations, so gflow reads the numbers in its title (count first, credits last,
+  several generations, so supra reads the numbers in its title (count first, credits last,
   measured on English and Russian) and **rejects** it when it quotes more than requested:
   nothing is approved, exit 25. A video confirmation whose numbers cannot be read is not
   approved either (exit 25; it stays open in Flow — reject it there). Not yet measured: the
   wording of a confirmation for several clips, and of an image confirmation; an image one
   that cannot be read is approved, and more images than requested still fail the run after
-  the fact. Only a confirmation is checked: with `GFLOW_CLI_AGENT_CONFIRM=never`, or an
+  the fact. Only a confirmation is checked: with `SUPRA_CLI_AGENT_CONFIRM=never`, or an
   account set to Never under `account`, Flow asks nothing, and an over-count is detected
   only after the credits are spent.
 - An image whose orientation does not match the requested aspect is kept (the run is
@@ -1616,14 +1616,14 @@ wait instead of the full 30 s readiness gate.
 [#1384](https://github.com/ffroliva/gflow-cli/issues/1384)).** While Flow's agent panel is
 docked open, the Agent toggle is not in the page at all, on both builds measured. That page
 used to be read as this composer (2026-11-19 build) or as selector drift, exit 23 (2026-11-20
-build). gflow now closes the panel first, through its own close button, then turns agent mode
+build). supra now closes the panel first, through its own close button, then turns agent mode
 off. **Flow keeps that across reloads**: agent mode stays off until it is switched on
 again, and the run logs `migrated.agent_mode_exited` at warning level when it happens. This
 composer is reported only when no toggle appears after the panel is closed.
 
 Flow's 2026-11-20 build replaced the Agent chip (`button.agent-mode-chip`) with a switch
 (`flow-agent-mode-switch`), and closes the panel through `right_panel_close` instead of
-`close`; gflow matches both builds. On the 2026-11-20 build an account with no classic arm at
+`close`; supra matches both builds. On the 2026-11-20 build an account with no classic arm at
 all has still not been observed. If one exists, it is still reported as selector drift (exit
 23), not driven ([#1387](https://github.com/ffroliva/gflow-cli/issues/1387)). That build's
 Agent-settings opener, a `settings_2` gear, also renders on recoverable accounts in agent mode,
@@ -1633,7 +1633,7 @@ is ported to that build: it opens Agent settings through the gear, waits out the
 saves before it submits, and opens a closed agent panel first (submitted from the compact prompt
 box alone, a run saw no credit gate and timed out). That port was measured on a recoverable
 account held in agent mode, not on such an account
-([spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-11-21-agent-settings-on-the-new-build.md)).
+([spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-11-21-agent-settings-on-the-new-build.md)).
 
 The **negative** controls were measured live at $0 on 2026-09-13, which is what makes the
 discriminator more than a guess: a healthy migrated composer carries its Agent toggle
@@ -1657,11 +1657,11 @@ retry loops must never key off the pinned signature.
 
 **Update 2026-08-28 ([#595](https://github.com/ffroliva/gflow-cli/issues/595)) — images
 now reach this fail-fast by default.** Two accounts flipped agentic on 2026-08-27 and a
-plain `gflow image t2i` failed on both, because `auto` bound whatever rendered and the
+plain `supra image t2i` failed on both, because `auto` bound whatever rendered and the
 agentic driver cannot satisfy an image request (either `image_mode_tab` selector drift or
 a `WireFormatError` about video bytes — neither naming the cause). `auto` now resolves to
 `classic` for images too, so a pinned account gets the exit-28 abort described above
-instead of a mid-run failure, and `GFLOW_CLI_PREFER_CLASSIC=1` is no longer the
+instead of a mid-run failure, and `SUPRA_CLI_PREFER_CLASSIC=1` is no longer the
 workaround anyone needs to discover.
 
 ### Flow's agent-mode chip hides the settings trigger on `flow.google.com` (exit 23)
@@ -1672,7 +1672,7 @@ The migrated composer has an **Agent** chip (a switch, `flow-agent-mode-switch`,
 2026-11-20 build, [#1384](https://github.com/ffroliva/gflow-cli/issues/1384)). Pressed, Flow swaps the prompt box and
 leaves `.settings-trigger-button` — the element this driver waits on — in the DOM under
 a bare `hidden` (`display: none`, 0×0). Flow **remembers the chip per account**, so a
-single click in a browser made every later `gflow video` run on that account die at 30 s
+single click in a browser made every later `supra video` run on that account die at 30 s
 as `UiSelectorDriftError` (exit 23), telling the user to file a frontend-drift bug about
 a frontend that was working correctly.
 
@@ -1683,7 +1683,7 @@ now names which of three things happened rather than blaming drift:
 | The message says | What it means | What to do |
 |---|---|---|
 | `the account is in Flow's agent mode … the agent panel's close button or the Agent switch could not be clicked` | something is covering the control (a modal); the click error at the end names which | dismiss it in a browser; re-run |
-| `the agent panel's close button (…) matched N elements, so none was clicked` | Flow's panel header no longer has exactly one close button; gflow does not guess (#1273) | close the agent panel by hand and switch **Agent** off; file a bug with the log |
+| `the agent panel's close button (…) matched N elements, so none was clicked` | Flow's panel header no longer has exactly one close button; supra does not guess (#1273) | close the agent panel by hand and switch **Agent** off; file a bug with the log |
 | `the Agent switch was clicked, and it is STILL on` | the mode is pinned on this account | switch **Agent** off in a browser; re-run |
 | `agent mode was left, but the settings trigger … still did not become visible` | the mode is off — this is real selector drift | file a bug; it is not this issue |
 | `the switch could not be read back, so whether the mode is still on is unknown` | the page went dark mid-recovery | check the **Agent** switch in a browser *before* filing this as drift |
@@ -1717,9 +1717,9 @@ The occluder is named by tag plus framework class only. That is deliberate — a
 Flow page carries the account email and signed media URLs on exactly the elements that
 tend to occlude things, and this message is printed, logged, and pasted into issues.
 
-### `gflow auth login --account` reports a mismatch but leaves the profile in place
+### `supra auth login --account` reports a mismatch but leaves the profile in place
 
-- **Status:** Fixed in the next release ([#773](https://github.com/ffroliva/gflow-cli/issues/773) item 3) · **Severity:** Medium (no data loss; the risk is *which account pays*) · **Affects:** `gflow auth login --account <email>`, v0.73.0 through v0.115.0
+- **Status:** Fixed in the next release ([#773](https://github.com/ffroliva/gflow-cli/issues/773) item 3) · **Severity:** Medium (no data loss; the risk is *which account pays*) · **Affects:** `supra auth login --account <email>`, v0.73.0 through v0.115.0
 
 `--account` asserts that the login authenticated as the account you named, and a mismatch
 raises **exit 38** with one `auth.account_assert_failed` log line. Through v0.115.0 nothing
@@ -1727,24 +1727,24 @@ marked the profile, so a later run re-read a profile authenticated as somebody e
 product that bills generations to the signed-in Google account, that is the wrong account
 paying.
 
-**Fix:** the mismatch now writes `.gflow_account_mismatch` into the profile directory, and
+**Fix:** the mismatch now writes `.supra_account_mismatch` into the profile directory, and
 every command and MCP tool that generates, edits, reads or renews with the profile refuses
-it with exit 38 until a `gflow auth login` signs in as the required account (see
+it with exit 38 until a `supra auth login` signs in as the required account (see
 [AUTHENTICATION](AUTHENTICATION.md#-account-email)).
 
 Two further items on the same issue are unfixed and worth knowing about: a second chooser
 hop (chooser → consent → chooser) is not handled and degrades into the landing timeout, and
 that timeout is still an unmeasured number. To clear such a screen by hand, run
-`gflow auth login --profile <name>`: its window is always visible and waits for you. The
+`supra auth login --profile <name>`: its window is always visible and waits for you. The
 generation browser opens off-screen since v0.81.0, and making it visible is not a remedy
-here, because the run gives up within 30 s (see [CONFIGURATION](CONFIGURATION.md#gflow_cli_browser_window_position)).
+here, because the run gives up within 30 s (see [CONFIGURATION](CONFIGURATION.md#supra_cli_browser_window_position)).
 
 ### Auth verification depends on Google's NextAuth session endpoint
 
-- **Status:** Mitigated for real-Chrome profiles and for `gflow credits` (#795); `--browser internal` logins fixed and live-verified on Windows (#1026) · **Severity:** Medium since 2026-10-22 · **Affects:** issue #15 fix onward · **Tracked:** issue #15, [#1023](https://github.com/ffroliva/gflow-cli/issues/1023), [#795](https://github.com/ffroliva/gflow-cli/issues/795)
+- **Status:** Mitigated for real-Chrome profiles and for `supra credits` (#795); `--browser internal` logins fixed and live-verified on Windows (#1026) · **Severity:** Medium since 2026-10-22 · **Affects:** issue #15 fix onward · **Tracked:** issue #15, [#1023](https://github.com/ffroliva/gflow-cli/issues/1023), [#795](https://github.com/ffroliva/gflow-cli/issues/795)
 
-`gflow auth login` verifies a real Flow sign-in by calling
-`https://labs.google/fx/api/auth/session` (see `src/gflow_cli/auth/verification.py`)
+`supra auth login` verifies a real Flow sign-in by calling
+`https://labs.google/fx/api/auth/session` (see `src/supra/auth/verification.py`)
 and by checking for the Google `SAPISID` cookie. These are **external Google
 surfaces** — if Google changes the endpoint path, the response shape, or the
 cookie names, verification degrades **fail-closed**: it reports
@@ -1752,16 +1752,16 @@ cookie names, verification degrades **fail-closed**: it reports
 success. The expected authenticated response shape is pinned by the
 `AUTHENTICATED_BODY` fixture in `tests/auth/test_verification.py` — a Google
 change surfaces there as a failing test. Start any investigation of a sudden
-`gflow auth login` verification failure at that fixture and `verification.py`.
+`supra auth login` verification failure at that fixture and `verification.py`.
 
 **Since 2026-10-22 that endpoint answers HTTP 410 Gone** for every account, with or
 without cookies ([#1023](https://github.com/ffroliva/gflow-cli/issues/1023),
-[spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-10-22-labs-session-oracle-gone.md)). A 410 is now
+[spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-10-22-labs-session-oracle-gone.md)). A 410 is now
 read as "no labs session": a profile without Google cookies is `NO_SESSION`, and one with
 them is checked by the server-attested migrated-host probe (#791), which needs the Google
 SSO and flow.google.com session cookies, then reads `myaccount.google.com` (or, only if that
 request cannot complete, Flow's rendered workspace). **Still open:**
-some access-token consumers that read the same URL are not ported. `gflow credits` is
+some access-token consumers that read the same URL are not ported. `supra credits` is
 (#795: it reads flow.google.com's own balance reply). A login with `--browser internal` (bundled
 Chromium, also what `--browser auto` picks when Chrome is missing) runs the same on-disk
 check after the window closes ([#1026](https://github.com/ffroliva/gflow-cli/issues/1026));
@@ -1786,36 +1786,36 @@ key — surfaces as a `RuntimeError` that `auth/cookies.py` normalizes to
 
 - **Status:** Mitigated (crash → typed fail-fast rejection) · **Severity:** Low · **Affects:** all versions
 
-Chromium refuses to open two persistent contexts on the same `user-data-dir` simultaneously. Historically this surfaced as an unhelpful Chromium "ProcessSingleton: profile is locked" error partway through a run. As of the profile-lease hardening (production-readiness plan, slice D1/D3), gflow-cli enforces this itself: a cross-process advisory lock (`ProfileLease`, kernel `flock` on POSIX / `msvcrt.locking` on Windows) guards every profile directory. A second `gflow` invocation, `gflow serve` daemon task, or MCP call against an already-leased profile is rejected **immediately** by default — before any Chrome process starts — with a typed `ProfileLockedError` (**exit code 11**); it never silently corrupts the profile. Since #478, setting [`GFLOW_CLI_LEASE_WAIT_SECONDS`](CONFIGURATION.md#gflow_cli_lease_wait_seconds) opts a waiter into a bounded wait that takes over as soon as the current holder finishes (holders always run to completion and are never asked to release early; same-process contention still fails fast — waiting on yourself would deadlock). Since #864 an MCP server waits 180 s by default, and queues its own calls on one profile rather than rejecting the second.
+Chromium refuses to open two persistent contexts on the same `user-data-dir` simultaneously. Historically this surfaced as an unhelpful Chromium "ProcessSingleton: profile is locked" error partway through a run. As of the profile-lease hardening (production-readiness plan, slice D1/D3), supra enforces this itself: a cross-process advisory lock (`ProfileLease`, kernel `flock` on POSIX / `msvcrt.locking` on Windows) guards every profile directory. A second `supra` invocation, `supra serve` daemon task, or MCP call against an already-leased profile is rejected **immediately** by default — before any Chrome process starts — with a typed `ProfileLockedError` (**exit code 11**); it never silently corrupts the profile. Since #478, setting [`SUPRA_CLI_LEASE_WAIT_SECONDS`](CONFIGURATION.md#supra_cli_lease_wait_seconds) opts a waiter into a bounded wait that takes over as soon as the current holder finishes (holders always run to completion and are never asked to release early; same-process contention still fails fast — waiting on yourself would deadlock). Since #864 an MCP server waits 180 s by default, and queues its own calls on one profile rather than rejecting the second.
 
-**Not every `ProcessSingleton` failure is contention.** On Windows, a `ProcessSingleton` error carrying access-denied code `(0x5)` means Chrome cannot write the profile directory; at the generation client's launch gflow reports it as `ProfileAccessError` — see [CONFIGURATION § Profile-directory permissions at browser launch](CONFIGURATION.md#profile-directory-permissions-at-browser-launch).
+**Not every `ProcessSingleton` failure is contention.** On Windows, a `ProcessSingleton` error carrying access-denied code `(0x5)` means Chrome cannot write the profile directory; at the generation client's launch supra reports it as `ProfileAccessError` — see [CONFIGURATION § Profile-directory permissions at browser launch](CONFIGURATION.md#profile-directory-permissions-at-browser-launch).
 
 **Workaround:** use different profiles for parallel work — different profiles acquire independent leases and run fully concurrently.
 
-### gflow refuses to open my profile after a downgrade ("written by a newer Chromium", exit 11)
+### supra refuses to open my profile after a downgrade ("written by a newer Chromium", exit 11)
 
 - **Status:** Working as intended (guard shipped in v0.56.0, #477)
-- **Affects:** any bundled-Chromium open of a persisted profile after gflow-cli
+- **Affects:** any bundled-Chromium open of a persisted profile after supra
   (and with it the bundled Playwright Chromium) was downgraded
 
 This refusal is deliberate: opening a Chrome profile with an older Chromium
 **major** version than last wrote it triggers Chromium's downgrade cleanup,
 which can shred the newer session store and surface later as a mystery logout.
-The error names both versions and the remedy. Fix: upgrade gflow-cli (and run
+The error names both versions and the remedy. Fix: upgrade supra (and run
 `playwright install chromium`), or re-create the profile with
-`gflow auth login` — login is deliberately unguarded as the recovery path.
+`supra auth login` — login is deliberately unguarded as the recovery path.
 `chrome`-strategy profiles are exempt (real Chrome manages its own lifecycle).
 Full detail: [AUTHENTICATION § Chromium downgrade guard](AUTHENTICATION.md#chromium-downgrade-guard).
 
 ```bash
 # Terminal 1
-gflow image batch ./batch-a.tsv --profile work
+supra image batch ./batch-a.tsv --profile work
 
 # Terminal 2 — different profile, same time, OK
-gflow image batch ./batch-b.tsv --profile personal
+supra image batch ./batch-b.tsv --profile personal
 ```
 
-**Roadmap:** Phase 4 (v0.4.0a2) added a per-worker Page pool on one shared BrowserContext (`GFLOW_CLI_CONCURRENCY=N`), intended to let one `gflow-cli` process fan out multiple in-flight generations, but no current CLI command drives more than one generation at a time through it — the only feature that did (a manifest-driven video batch runner) never worked and was removed. Cross-process same-profile serialization remains a hard constraint (Chromium can only own one persistent context per `user-data-dir`) — but it is now a clean, typed, fail-fast rejection instead of an unstructured crash. Multiple shells against the same profile can either use different profiles (fully parallel) or opt into the bounded wait via `GFLOW_CLI_LEASE_WAIT_SECONDS` (serialized, waiter takes over when the holder finishes).
+**Roadmap:** Phase 4 (v0.4.0a2) added a per-worker Page pool on one shared BrowserContext (`SUPRA_CLI_CONCURRENCY=N`), intended to let one `supra` process fan out multiple in-flight generations, but no current CLI command drives more than one generation at a time through it — the only feature that did (a manifest-driven video batch runner) never worked and was removed. Cross-process same-profile serialization remains a hard constraint (Chromium can only own one persistent context per `user-data-dir`) — but it is now a clean, typed, fail-fast rejection instead of an unstructured crash. Multiple shells against the same profile can either use different profiles (fully parallel) or opt into the bounded wait via `SUPRA_CLI_LEASE_WAIT_SECONDS` (serialized, waiter takes over when the holder finishes).
 
 ---
 
@@ -1825,18 +1825,18 @@ gflow image batch ./batch-b.tsv --profile personal
 
 - **Status:** Resolved ([#395](https://github.com/ffroliva/gflow-cli/issues/395)) · **Severity:** Was-High · **Was-affecting:** v0.44.0 and unreleased `develop` · **Fixed in:** v0.45.0
 
-Every `gflow character create` spent an Imagen credit, produced an image, and
+Every `supra character create` spent an Imagen credit, produced an image, and
 left the character empty ("Untitled Character", null thumbnail). Flow filed the
 generation as an ordinary project image because the request carried no
-`entityContext`. Two independent gflow defects caused it:
+`entityContext`. Two independent supra defects caused it:
 
 1. **Overlay dismissal Escaped Flow's own UI.** `[role='dialog']` and
    `[role='alert']` had been added to the overlay detector, but Flow's character
-   composer — and the media picker — carry those roles. gflow pressed Escape on
+   composer — and the media picker — carry those roles. supra pressed Escape on
    the app itself and the submit lost its entity context.
 2. **The character route could bounce to the project page.** Flow redirects
    `/project/{id}/character/{entityId}` while the entity is not yet queryable
-   (gflow navigates immediately after `flow.createEntity`). The project page
+   (supra navigates immediately after `flow.createEntity`). The project page
    also mounts a prompt box, so the readiness gate passed on the wrong surface
    and the prompt was typed into the **project** composer.
 
@@ -1846,14 +1846,14 @@ re-navigating and then failing loudly instead of generating on the wrong
 surface. The `parentEntityId` guard that surfaced this was correct throughout —
 it refused to report a portrait-less character as success.
 
-Wire contract: [CHARACTER_RECON § entity binding](https://github.com/ffroliva/gflow-cli/blob/develop/docs/CHARACTER_RECON.md#entity-binding-entitycontext-captured-live-2026-07-28).
-Evidence: [LIVE_VERIFICATION_v0.45.0 §2](https://github.com/ffroliva/gflow-cli/blob/develop/docs/LIVE_VERIFICATION_v0.45.0.md).
+Wire contract: [CHARACTER_RECON § entity binding](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/CHARACTER_RECON.md#entity-binding-entitycontext-captured-live-2026-07-28).
+Evidence: [LIVE_VERIFICATION_v0.45.0 §2](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/LIVE_VERIFICATION_v0.45.0.md).
 
-### `gflow video`'s manifest-driven batch subcommand didn't skip already-completed entries — RESOLVED as obsolete
+### `supra video`'s manifest-driven batch subcommand didn't skip already-completed entries — RESOLVED as obsolete
 
 - **Status:** Resolved (obsolete) · **Severity:** Was-Medium · **Was-affecting:** v0.2.0a1 through the command's removal · **Fixed in:** n/a — removed in production-readiness hardening (see `fix: remove nonfunctional video batch command`)
 
-This entry described a gap in `gflow video`'s `batch` subcommand: it never
+This entry described a gap in `supra video`'s `batch` subcommand: it never
 maintained a local manifest-of-outputs, so rerunning a partially completed
 TSV manifest after a mid-run failure would re-submit already-rendered rows
 and could burn additional credits. The command itself, however, never
@@ -1861,8 +1861,8 @@ actually worked end-to-end — it always exited with a stub error before
 reaching Flow — so no run could have been "partially completed" in the
 first place. It has since been removed entirely as a nonfunctional stub.
 The underlying command no longer exists, so this gap is moot rather than
-fixed; kept here for searchability. `gflow image batch` (the real, working
-batch command) is unaffected. For video, loop `gflow video t2v`/`i2v` from
+fixed; kept here for searchability. `supra image batch` (the real, working
+batch command) is unaffected. For video, loop `supra video t2v`/`i2v` from
 the shell — see [`docs/USAGE.md` § Batch video generation (shell loop)](USAGE.md#batch-video-generation-shell-loop).
 
 ### False "forced agentic — not recoverable" aborts from an icon-heuristic cohort probe
@@ -1878,13 +1878,13 @@ Agent toggle's `aria-pressed` attribute (false = classic media, true = agent —
 locale-invariant), closes the expanded chat sidebar first, toggles off only when
 actually in agent mode, and re-verifies. Live-verified with a full
 classic→agent→classic round-trip and a real agentic→classic recovery in the v0.38.0
-release run ([evidence](https://github.com/ffroliva/gflow-cli/blob/develop/docs/LIVE_VERIFICATION_v0.38.0.md)).
+release run ([evidence](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/LIVE_VERIFICATION_v0.38.0.md)).
 
 ### Agentic image generation could silently attribute a pre-existing project asset as the "generated" image
 
 - **Status:** Resolved · **Severity:** Was-High (wrong file downloaded and reported as success, silently) · **Was-affecting:** the agentic driver through v0.30.0 (and, for the pre-download guard below, every transport) · **Fixed in:** unreleased (0.31.0) · **Tracked:** [#281](https://github.com/ffroliva/gflow-cli/issues/281); related picker fix [#282](https://github.com/ffroliva/gflow-cli/issues/282)
 
-Discovered 2026-07-10 in a live production run: `gflow image t2i` under the
+Discovered 2026-07-10 in a live production run: `supra image t2i` under the
 agentic driver downloaded an **old project logo** and reported it as a freshly
 generated "portrait" — no error, just the pre-existing warn-only line
 `"Generated media was saved, but local history was not updated."` — and 11
@@ -1967,7 +1967,7 @@ poll before the 180s deadline). Narrowed, not closed — the dedicated-project
 mitigation still applies.
 
 **Known gap: the shell multi-prompt path records no history at all.**
-`gflow run --config <file>` and `gflow image t2i` with multiple prompts
+`supra run --config <file>` and `supra image t2i` with multiple prompts
 (positional, `--prompts-file`, or `--stdin`) both go through
 `image_batch.run_image_batch` / `run_one_image_prompt`, which never opens an
 `OperationRecorder` or calls `record_generated_images` — no local history row
@@ -1978,7 +1978,7 @@ it lives in the transport, independent of recording. Layers 2 and 3
 collision escalation) both depend on local history via
 `OperationRecorder.is_media_recorded()` / `record_generated_images()`, so
 neither guard exists on this path — this is a pre-existing gap, not a
-regression from this fix. `gflow image batch` (the manifest path, via
+regression from this fix. `supra image batch` (the manifest path, via
 `run_manifest_image_batch`) already threads a recorder through and is covered
 by all three layers. Accepted low-risk gap (#283 closed with this noted as
 un-shipped remainder; re-file if it bites in practice).
@@ -1995,38 +1995,38 @@ downloaded file matches the prompt before trusting a `t2i`/`i2i` result.
 The first-run default profile name `default` gave no indication of which Google
 account it belonged to, what locale it used, or whether it was valid. On
 developer machines with multiple Google Pro/Ultra accounts, this caused confusion
-when test profiles, expired sessions, or stale `gflow auth login` runs silently
+when test profiles, expired sessions, or stale `supra auth login` runs silently
 wrote to the wrong directory.
 
-**Resolution:** `gflow auth login` now writes a `.gflow_account` file to the
+**Resolution:** `supra auth login` now writes a `.supra_account` file to the
 profile directory immediately after the session is verified. `profile_store.list_profiles()`
-surfaces this as `ProfileMeta.google_account`, and `gflow auth list` (both table
+surfaces this as `ProfileMeta.google_account`, and `supra auth list` (both table
 and `--json`) now includes a **Google account** column. The first-run `default`
 profile is automatically renamed to the email local-part (e.g. `profile_your-name`)
 once the email is known, and `config.toml` is updated atomically.
 
 Profiles created before this fix continue to work and display `unknown` in the
-account column. Re-running `gflow auth login` against an existing profile backfills
-the `.gflow_account` file.
+account column. Re-running `supra auth login` against an existing profile backfills
+the `.supra_account` file.
 
 See [AUTHENTICATION.md § Profile naming](AUTHENTICATION.md#profile-naming) for the
-new naming convention and [AUTHENTICATION.md § gflow auth list](AUTHENTICATION.md#gflow-auth-list)
+new naming convention and [AUTHENTICATION.md § supra auth list](AUTHENTICATION.md#supra-auth-list)
 for the updated `--json` schema.
 
 ---
 
-### `gflow image t2i/i2i --model` was a silent no-op on `ui_automation`
+### `supra image t2i/i2i --model` was a silent no-op on `ui_automation`
 
 - **Status:** Resolved · **Severity:** Was-Medium (wrong model = wrong cost + quality, silently) · **Was-affecting:** v0.7.0 through v0.8.1 · **Fixed in:** develop post-v0.8.1 via PR #48 (2026-05-24)
 
-Pre-fix, `gflow image t2i --model nano-banana-2` (or any other model) under
+Pre-fix, `supra image t2i --model nano-banana-2` (or any other model) under
 `ui_automation` would set the wire-level model field correctly but **never
 click the model picker in the editor UI**, so Flow used whichever model the
 UI's dropdown was last set to (typically the account default). Users got
 their requested model silently substituted for the default — no error, just
 wrong output and wrong credit cost. Fixed by `_select_image_model` in
-`src/gflow_cli/api/transports/ui_automation.py` which mirrors the new
-`_select_video_model` helper. If you ran `gflow image t2i --model <X>`
+`src/supra/api/transports/ui_automation.py` which mirrors the new
+`_select_video_model` helper. If you ran `supra image t2i --model <X>`
 against v0.7.0–v0.8.1 and noticed the output didn't match `<X>`, this is
 why; re-run on the next release (≥ v0.9.0).
 
@@ -2036,15 +2036,15 @@ why; re-run on the next release (≥ v0.9.0).
 
 - **Status:** Resolved · **Severity:** Was-High (blocked image gen via HTTP transports) · **Fixed in:** v0.7.0
 
-The two long Open-section entries above (*Image generation returns HTTP 401* and *REST API 401 — all `aisandbox-pa.googleapis.com` generation endpoints blocked*) were closed by the same architectural change: `UiAutomationTransport` drives the Flow web UI so Flow's own JavaScript issues every generation request with the full browser auth context (cookies, reCAPTCHA, `Origin`/`Referer` headers). The 401 had affected every direct HTTP call from `evaluate_fetch` / `bearer` / `sapisidhash`; those transports now live under `src/gflow_cli/api/transports/experimental/` and are not on the production path.
+The two long Open-section entries above (*Image generation returns HTTP 401* and *REST API 401 — all `aisandbox-pa.googleapis.com` generation endpoints blocked*) were closed by the same architectural change: `UiAutomationTransport` drives the Flow web UI so Flow's own JavaScript issues every generation request with the full browser auth context (cookies, reCAPTCHA, `Origin`/`Referer` headers). The 401 had affected every direct HTTP call from `evaluate_fetch` / `bearer` / `sapisidhash`; those transports now live under `src/supra/api/transports/experimental/` and are not on the production path.
 
-End-to-end live-verified on the `ffroliva` profile across `9:16`, `16:9`, `1:1`, and `4:3` aspect ratios; see [`docs/LIVE_VERIFICATION_v0.7.0.md`](https://github.com/ffroliva/gflow-cli/blob/develop/docs/LIVE_VERIFICATION_v0.7.0.md) for timing, file sizes, and exact filenames. Video T2V uses the same approach (Phase A — PR #23 — merged 2026-05-19).
+End-to-end live-verified on the `ffroliva` profile across `9:16`, `16:9`, `1:1`, and `4:3` aspect ratios; see [`docs/LIVE_VERIFICATION_v0.7.0.md`](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/LIVE_VERIFICATION_v0.7.0.md) for timing, file sizes, and exact filenames. Video T2V uses the same approach (Phase A — PR #23 — merged 2026-05-19).
 
 ---
 
 ### G12 "browser not secure" block — Google rejects automated sign-in
 
-- **Status:** Resolved · **Severity:** Critical (blocked `gflow auth login`) · **Fixed in:** v0.6.0a2 · **Mitigation reimplemented + re-measured:** 2026-09-08
+- **Status:** Resolved · **Severity:** Critical (blocked `supra auth login`) · **Fixed in:** v0.6.0a2 · **Mitigation reimplemented + re-measured:** 2026-09-08
 
 Google's sign-in flow (`accounts.google.com/v3/signin/rejected`) rejects a browser that
 advertises itself as automated, and refuses the login with no user-facing error.
@@ -2055,10 +2055,10 @@ native property at Chrome startup — before any JavaScript (including `add_init
 can run. The `Object.defineProperty` override silently fails. With the flag, the property
 is never set; the JS override then works as belt-and-suspenders.
 
-**Resolution:** `gflow auth login` launches the system's real Google Chrome through
+**Resolution:** `supra auth login` launches the system's real Google Chrome through
 Playwright's `channel="chrome"` with `chromium_sandbox=True`, `no_viewport=True`, and both
 stealth flags — `--disable-blink-features=AutomationControlled` and
-`ignore_default_args=["--enable-automation"]`. Because gflow owns that browser it also
+`ignore_default_args=["--enable-automation"]`. Because supra owns that browser it also
 detects the completed Flow sign-in and closes the window itself; see
 [docs/AUTHENTICATION.md](AUTHENTICATION.md). When no Chrome channel resolves, or
 Google rejects the browser anyway, login falls back automatically to launching Chrome as a
@@ -2067,24 +2067,24 @@ make, and closing the window yourself works on either path.
 
 > **This entry described that Playwright implementation long before it existed.**
 > It read *"`v0.6.0a2` adds `RealChromeStrategy` — launches the system's real Google Chrome
-> via Playwright's `channel="chrome"` with stealth flags."* `src/gflow_cli/auth/real_chrome.py`
+> via Playwright's `channel="chrome"` with stealth flags."* `src/supra/auth/real_chrome.py`
 > was created at `eb0de133` (2026-07-19) as a bare `subprocess.Popen` passive capture, and
-> `git log -S'channel="chrome"' -- src/gflow_cli/auth/` returned **zero** commits until the
+> `git log -S'channel="chrome"' -- src/supra/auth/` returned **zero** commits until the
 > auto-close change. The paragraph above is the same shape restated deliberately as current
 > fact, not the same accident left standing.
 
 ```bash
 # Ask for real Chrome explicitly:
-gflow auth login --browser chrome
+supra auth login --browser chrome
 
 # Or rely on auto-detection (default behaviour; picks real Chrome if installed):
-gflow auth login
+supra auth login
 ```
 
 **The block is current Google behaviour — "Resolved" means the mitigation holds, not that
 Google stopped.** Re-measured 2026-09-08 across three throwaway *unauthenticated* profiles,
 each signed into by hand
-([spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-09-08-g12-blocks-webdriver-not-playwright.md)): a
+([spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-09-08-g12-blocks-webdriver-not-playwright.md)): a
 browser advertising `navigator.webdriver === true` — real Chrome, no stealth flags — was
 rejected at `/v3/signin/rejected` **17.5 s** into the flow, while the same real Chrome
 *with* the flags reported `false`, never saw the rejection, and reached a Flow session
@@ -2108,7 +2108,7 @@ injects by default, and `chromium_sandbox=True` stops the injection.
 
 - **Status:** Resolved · **Severity:** Critical (blocked usage) · **Fixed in:** v0.2.0a1
 
-The v0.1 scaffold left `upload_image`, `start_generation`, `get_job`, `download` raising `NotImplementedError`. v0.2.0a1 wired the video routes (T2V/I2V/batch) on a new `gflow_cli.api.client.FlowApiClient` and removed the legacy `providers/` + `models` modules. v0.3.0a1 added the image routes (`gflow image upload/t2i/i2i`) on the same client.
+The v0.1 scaffold left `upload_image`, `start_generation`, `get_job`, `download` raising `NotImplementedError`. v0.2.0a1 wired the video routes (T2V/I2V/batch) on a new `supra.api.client.FlowApiClient` and removed the legacy `providers/` + `models` modules. v0.3.0a1 added the image routes (`supra image upload/t2i/i2i`) on the same client.
 
 ---
 
@@ -2116,9 +2116,9 @@ The v0.1 scaffold left `upload_image`, `start_generation`, `get_job`, `download`
 
 If you hit something not listed here:
 
-1. Search existing issues at <https://github.com/ffroliva/gflow-cli/issues>.
+1. Search existing issues at <https://github.com/ajithdo/C-F-mcp/issues>.
 2. If none match, open a new issue with:
-   - `gflow-cli` version (`gflow --version`)
+   - `supra` version (`supra --version`)
    - Python version (`python --version`)
    - OS + version
    - Exact command that failed + full error output

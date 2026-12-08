@@ -17,9 +17,9 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.cli import main
-from gflow_cli.cli_gen import resolve_image_mode, resolve_video_mode
+from supra.api.dto import ProjectInfo
+from supra.cli import main
+from supra.cli_gen import resolve_image_mode, resolve_video_mode
 
 _UUID = "11111111-1111-1111-1111-111111111111"
 
@@ -94,26 +94,26 @@ def _usage_error(args: list[str]) -> str:
 def test_image_t2i_only_option_with_ref_is_a_usage_error(extra: list[str], png: Path) -> None:
     out = _usage_error(["image", "generate", "a cat", "--ref", str(png), *extra])
     assert f"No such option '{extra[0]}'" in out
-    assert "`gflow image i2i`" in out
+    assert "`supra image i2i`" in out
 
 
 def test_image_several_prompts_with_ref_is_i2is_own_usage_error(png: Path) -> None:
     out = _usage_error(["image", "generate", "one", "two", "--ref", str(png)])
     assert "unexpected extra argument (two)" in out
-    assert "resolved to `gflow image i2i` (--ref was given)" in out
+    assert "resolved to `supra image i2i` (--ref was given)" in out
 
 
 def test_image_ref_without_prompt_reports_the_bad_option_not_the_prompt_count(png: Path) -> None:
     out = _usage_error(["image", "generate", "--ref", str(png), "--stdin"])
     assert "No such option '--stdin'" in out
-    assert "resolved to `gflow image i2i`" in out
+    assert "resolved to `supra image i2i`" in out
 
 
 # Routing reads only the routing inputs; every other option is the resolved verb's to judge.
 def test_an_option_the_resolved_verb_lacks_is_never_validated_by_the_bridge(png: Path) -> None:
     out = _usage_error(["image", "generate", "a", "--ref", str(png), "--jitter", "bad"])
     assert "No such option '--jitter'" in out
-    assert "resolved to `gflow image i2i`" in out
+    assert "resolved to `supra image i2i`" in out
 
 
 def test_frame_and_ref_is_refused_before_any_file_is_checked(png: Path) -> None:
@@ -132,9 +132,9 @@ def test_video_gen_refuses_an_image_file_as_the_prompt(
     argv = ["video", "generate", *(p.replace("{png}", str(png)) for p in prompts)]
     runs = {r: AsyncMock() for r in ("_run_t2v", "_run_i2v", "_run_r2v")}
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch.multiple("gflow_cli.cli_video", **runs),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch.multiple("supra.cli_video", **runs),
     ):
         out = _usage_error(argv)
     assert f"--initial-frame {png}" in out
@@ -144,7 +144,7 @@ def test_video_gen_refuses_an_image_file_as_the_prompt(
 
 def test_a_prompt_the_filesystem_cannot_stat_is_still_a_prompt() -> None:
     # Python 3.11/3.12 on POSIX raise ENAMETOOLONG from is_file() for a long "name.png" prompt.
-    from gflow_cli.cli_gen import _refuse_an_image_as_the_prompt
+    from supra.cli_gen import _refuse_an_image_as_the_prompt
 
     with patch("pathlib.Path.is_file", side_effect=OSError(36, "File name too long")):
         _refuse_an_image_as_the_prompt(("a very long prompt about a sunset.png",))
@@ -153,8 +153,8 @@ def test_a_prompt_the_filesystem_cannot_stat_is_still_a_prompt() -> None:
 @pytest.mark.parametrize(
     ("argv", "line"),
     [
-        (["image", "generate", "a", "b", "--out-file", "x.png"], "resolved to `gflow image t2i`"),
-        (["video", "generate", "x", "--ui-mode", "agentic"], "resolved to `gflow video t2v`"),
+        (["image", "generate", "a", "b", "--out-file", "x.png"], "resolved to `supra image t2i`"),
+        (["video", "generate", "x", "--ui-mode", "agentic"], "resolved to `supra video t2v`"),
     ],
 )
 def test_a_usage_error_from_the_resolved_verbs_own_code_names_the_route(
@@ -164,9 +164,9 @@ def test_a_usage_error_from_the_resolved_verbs_own_code_names_the_route(
 
 
 def test_a_bridge_invoked_without_its_parsed_arguments_is_a_usage_error() -> None:
-    from gflow_cli.cli_gen import image_gen
+    from supra.cli_gen import image_gen
 
-    parent = click.Context(main, info_name="gflow")
+    parent = click.Context(main, info_name="supra")
     ctx = click.Context(image_gen, info_name="generate", parent=parent)
     ctx.params = {"positionals": ("a cat",), "refs": ()}
     with ctx, pytest.raises(click.UsageError, match="command line"):
@@ -191,7 +191,7 @@ def test_video_mode_only_inputs_on_the_wrong_mode(
     argv = ["video", "generate", "a knight", *(a.replace("{png}", str(png)) for a in args)]
     out = _usage_error(argv)
     assert f"No such option '{flag}'" in out
-    assert f"`gflow video {mode}`" in out
+    assert f"`supra video {mode}`" in out
 
 
 def test_video_frame_and_ref_is_ambiguous(png: Path) -> None:
@@ -208,12 +208,12 @@ def test_video_end_frame_alone_is_a_usage_error(png: Path) -> None:
 
 # Every usage-error example docs/USAGE.md shows, with the message it promises.
 _DOCUMENTED = [
-    ('gflow image generate "a cat" --ref a.png --stdin', ["No such option '--stdin'", "image i2i"]),
+    ('supra image generate "a cat" --ref a.png --stdin', ["No such option '--stdin'", "image i2i"]),
     (
-        'gflow video generate "a knight" --ref a.png --ui-mode classic',
+        'supra video generate "a knight" --ref a.png --ui-mode classic',
         ["No such option '--ui-mode'", "video r2v"],
     ),
-    ('gflow video generate "a knight" --end-frame a.png', ["--end-frame needs --initial-frame"]),
+    ('supra video generate "a knight" --end-frame a.png', ["--end-frame needs --initial-frame"]),
 ]
 
 
@@ -277,13 +277,13 @@ def test_gen_help_defers_defaults_and_limits_to_the_resolved_verb(group: str) ->
 
 def test_image_gen_help_does_not_reuse_mode_only_wording() -> None:
     text = _flat_help(["image", "generate"])
-    assert "use `gflow image t2i` instead" not in text
+    assert "use `supra image t2i` instead" not in text
 
 
 @pytest.mark.parametrize("name", ["reference_entities", "ui_mode"])
 def test_image_gen_help_keeps_t2is_single_prompt_limit(name: str) -> None:
     # Several prompts resolve to `image t2i`, which refuses these with more than one.
-    from gflow_cli.cli_gen import image_gen
+    from supra.cli_gen import image_gen
 
     (param,) = [p for p in image_gen.params if p.name == name]
     assert isinstance(param, click.Option)
@@ -296,8 +296,8 @@ def test_video_gen_help_does_not_promise_t2vs_model_default() -> None:
 
 def test_same_named_options_agree_across_bridged_verbs() -> None:
     """The bridge parses once with the first verb's copy of an option: they must agree."""
-    from gflow_cli.cli_image import i2i, t2i
-    from gflow_cli.cli_video import i2v, r2v, t2v
+    from supra.cli_image import i2i, t2i
+    from supra.cli_video import i2v, r2v, t2v
 
     def shape(param: click.Parameter) -> dict[str, Any]:
         info = param.to_info_dict()
@@ -319,9 +319,9 @@ def test_same_named_options_agree_across_bridged_verbs() -> None:
 
 def _captured(module: str, runner_name: str, argv: list[str], tmp_path: Path) -> Any:
     with (
-        patch(f"gflow_cli.{module}._resolve_profile", return_value="default"),
-        patch(f"gflow_cli.{module}._make_provider_dir", return_value=tmp_path),
-        patch(f"gflow_cli.{module}.{runner_name}", new_callable=AsyncMock) as run,
+        patch(f"supra.{module}._resolve_profile", return_value="default"),
+        patch(f"supra.{module}._make_provider_dir", return_value=tmp_path),
+        patch(f"supra.{module}.{runner_name}", new_callable=AsyncMock) as run,
     ):
         result = CliRunner().invoke(main, argv, catch_exceptions=False)
     assert result.exit_code == 0, result.output
@@ -366,7 +366,7 @@ def test_video_gen_forwards_the_same_arguments(
     mode: str, runner_name: str, args: list[str], png: Path, tmp_path: Path
 ) -> None:
     args = [a.replace("{png}", str(png)) for a in args]
-    with patch("gflow_cli.cli_video._media_picker_metadata", return_value=({}, {}, {})):
+    with patch("supra.cli_video._media_picker_metadata", return_value=({}, {}, {})):
         direct = _captured("cli_video", runner_name, ["video", mode, *args], tmp_path)
         bridged = _captured("cli_video", runner_name, ["video", "generate", *args], tmp_path)
         aliased = _captured("cli_video", runner_name, ["video", "gen", *args], tmp_path)
@@ -392,7 +392,7 @@ def test_gen_out_file_reaches_the_modes_output_file(
     out = tmp_path / "x.out"
     argv = [*(a.replace("{png}", str(png)) for a in args), "--out-file", str(out)]
     module = f"cli_{group}"
-    with patch("gflow_cli.cli_video._media_picker_metadata", return_value=({}, {}, {})):
+    with patch("supra.cli_video._media_picker_metadata", return_value=({}, {}, {})):
         direct = _captured(module, runner_name, [group, mode, *argv], tmp_path)
         bridged = _captured(module, runner_name, [group, "generate", *argv], tmp_path)
     assert bridged == direct
@@ -420,9 +420,9 @@ def test_image_gen_json_adds_the_resolved_mode(extra: list[str], mode: str, tmp_
 
     client = _make_t2i_client(images=[_make_generated_image(media_name=f"m-{mode}")])
     with (
-        patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image.FlowApiClient", return_value=client),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
     ):
         argv = ["image", "generate", "a cat", *extra, "--json", "--out", str(tmp_path)]
         result = CliRunner().invoke(main, argv)
@@ -437,9 +437,9 @@ def test_mode_verb_json_has_no_top_level_mode(tmp_path: Path) -> None:
 
     client = _make_t2i_client(images=[_make_generated_image(media_name="m1")])
     with (
-        patch("gflow_cli.cli_image.FlowApiClient", return_value=client),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image.FlowApiClient", return_value=client),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
     ):
         result = CliRunner().invoke(
             main, ["image", "t2i", "a cat", "--json", "--out", str(tmp_path)]
@@ -449,8 +449,8 @@ def test_mode_verb_json_has_no_top_level_mode(tmp_path: Path) -> None:
 
 
 def test_video_gen_json_adds_the_resolved_mode(tmp_path: Path) -> None:
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.video import VideoResult, VideoStarted, VideoStatus
+    from supra.api.client import FlowApiClient
+    from supra.api.video import VideoResult, VideoStarted, VideoStatus
     from tests.cli.fakes import FakeVideoRecorder
 
     stub = VideoResult(
@@ -469,11 +469,11 @@ def test_video_gen_json_adds_the_resolved_mode(tmp_path: Path) -> None:
         return stub
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
-        patch("gflow_cli.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
-        patch("gflow_cli.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
+        patch("supra.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
+        patch("supra.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
     ):
         client = MagicMock(spec=FlowApiClient)
         client.create_project = AsyncMock(return_value=ProjectInfo(project_id="p1", title="t"))
@@ -487,13 +487,13 @@ def test_video_gen_json_adds_the_resolved_mode(tmp_path: Path) -> None:
 
 
 def test_gen_json_error_payload_carries_the_mode(tmp_path: Path) -> None:
-    from gflow_cli.errors import ConfigurationError
+    from supra.errors import ConfigurationError
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
         patch(
-            "gflow_cli.cli_video._run_t2v",
+            "supra.cli_video._run_t2v",
             new_callable=AsyncMock,
             side_effect=ConfigurationError("nope"),
         ),
@@ -510,20 +510,20 @@ def test_gen_json_error_keeps_the_exit_code_fields(
     codes: str | None, exit_code: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # "mode" is added on top of the #1202 envelope; it must not displace exit_code(_legacy).
-    from gflow_cli.config import get_settings
-    from gflow_cli.errors import NetworkError
+    from supra.config import get_settings
+    from supra.errors import NetworkError
 
     if codes is None:
-        monkeypatch.delenv("GFLOW_CLI_EXIT_CODES", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_EXIT_CODES", raising=False)
     else:
-        monkeypatch.setenv("GFLOW_CLI_EXIT_CODES", codes)
+        monkeypatch.setenv("SUPRA_CLI_EXIT_CODES", codes)
     get_settings.cache_clear()
     try:
         with (
-            patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_image._resolve_profile", return_value="default"),
+            patch("supra.cli_image._make_provider_dir", return_value=tmp_path),
             patch(
-                "gflow_cli.cli_image._run_t2i",
+                "supra.cli_image._run_t2i",
                 new_callable=AsyncMock,
                 side_effect=NetworkError("down"),
             ),
@@ -544,14 +544,14 @@ def test_video_gen_keeps_where_project_name_came_from(
     """`default_project` ignores an env-sourced --project-name: keep the source visible."""
     from click.core import ParameterSource
 
-    monkeypatch.setenv("GFLOW_CLI_PROJECT_NAME", "pinned title")
+    monkeypatch.setenv("SUPRA_CLI_PROJECT_NAME", "pinned title")
     seen: list[ParameterSource | None] = []
 
     def spy(project_id: str | None, project_name: str | None, profile: str) -> str | None:
         seen.append(click.get_current_context().get_parameter_source("project_name"))
         return project_id
 
-    with patch("gflow_cli.cli_video.default_project", side_effect=spy):
+    with patch("supra.cli_video.default_project", side_effect=spy):
         for verb in ("t2v", "generate"):
             _captured("cli_video", "_run_t2v", ["video", verb, "a sunset"], tmp_path)
     assert seen == [ParameterSource.ENVIRONMENT, ParameterSource.ENVIRONMENT]
@@ -561,15 +561,15 @@ def test_video_gen_keeps_where_project_name_came_from(
 
 
 def test_entrypoint_usage_error_exits_2_before_any_browser(png: Path, tmp_path: Path) -> None:
-    # One subprocess proves the real `python -m gflow_cli` path; the rest run in-process.
+    # One subprocess proves the real `python -m supra` path; the rest run in-process.
     import os
     import subprocess
     import sys
 
-    env = {**os.environ, "GFLOW_CLI_HOME": str(tmp_path / "home"), "PYTHONUTF8": "1"}
+    env = {**os.environ, "SUPRA_CLI_HOME": str(tmp_path / "home"), "PYTHONUTF8": "1"}
     args = ["video", "generate", "x", "--initial-frame", str(png), "--ref", str(png)]
     proc = subprocess.run(  # noqa: S603 - fixed argv, our own interpreter
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         env=env,
@@ -592,8 +592,8 @@ def test_entrypoint_usage_error_exits_2_before_any_browser(png: Path, tmp_path: 
 def test_usage_errors_exit_2_before_any_browser(
     argv: list[str], names: list[str], png: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
-    with patch("gflow_cli.cli_video._make_provider_dir") as browser:
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
+    with patch("supra.cli_video._make_provider_dir") as browser:
         out = _usage_error([a.replace("{png}", str(png)) for a in argv])
     browser.assert_not_called()
     for name in names:
@@ -602,7 +602,7 @@ def test_usage_errors_exit_2_before_any_browser(
 
 def test_emit_adds_the_mode_a_bridge_recorded(capsys: pytest.CaptureFixture[str]) -> None:
     """One chokepoint: every --json document printed under a bridge carries the mode."""
-    from gflow_cli import json_output
+    from supra import json_output
 
     with click.Context(click.Command("x")) as ctx:
         json_output.emit({"status": "ok"})

@@ -1,4 +1,4 @@
-# gitleaks configuration for gflow-cli
+# gitleaks configuration for supra
 # Docs: https://github.com/gitleaks/gitleaks#configuration
 #
 # This file tells gitleaks which patterns to IGNORE (allowlist) so that
@@ -6,7 +6,7 @@
 # positives. The default ruleset catches: Google API keys, OAuth tokens,
 # GitHub tokens, generic secrets, private keys, and more.
 
-title = "gflow-cli gitleaks config"
+title = "supra gitleaks config"
 
 [allowlist]
   description = "Known-safe patterns in this repo"

@@ -59,7 +59,7 @@ def test_required_top_level_fields_are_present(server: dict[str, Any]) -> None:
 def test_name_matches_the_schema_pattern(server: dict[str, Any]) -> None:
     """Exactly one slash, and the namespace must be the GitHub one we authenticate as."""
     assert _NAME_PATTERN.match(server["name"]), server["name"]
-    assert server["name"] == "io.github.ffroliva/gflow-cli"
+    assert server["name"] == "io.github.ajithdo/supra"
 
 
 def test_description_is_within_the_schema_cap(server: dict[str, Any]) -> None:
@@ -92,7 +92,7 @@ def test_the_advertised_command_is_actually_installed(
 ) -> None:
     """`uvx <identifier> <args>` only works if a console script is named for the package.
 
-    Without a `gflow-cli` entry point, uv answers "Use `uvx --from gflow-cli
+    Without a `supra` entry point, uv answers "Use `uvx --from git+https://github.com/ajithdo/C-F-mcp
     <EXECUTABLE-NAME>` instead" and every client built from this file fails to start the
     server. The schema has no field for an executable that differs from the identifier, so
     the entry point is the contract.
@@ -122,16 +122,16 @@ def test_readme_carries_the_ownership_token(server: dict[str, Any]) -> None:
 
 def test_repository_points_at_this_project(server: dict[str, Any]) -> None:
     assert server["repository"]["source"] == "github"
-    assert server["repository"]["url"] == "https://github.com/ffroliva/gflow-cli"
+    assert server["repository"]["url"] == "https://github.com/ajithdo/C-F-mcp"
 
 
 def test_declared_environment_variables_are_real_settings(package: dict[str, Any]) -> None:
     """Anything advertised here is a knob a client will offer to set — it must exist."""
-    from gflow_cli.config import Settings
+    from supra.config import Settings
 
     aliases: set[str] = set()
     for name, field in Settings.model_fields.items():
-        aliases.add(f"GFLOW_CLI_{name.upper()}")
+        aliases.add(f"SUPRA_CLI_{name.upper()}")
         choices = getattr(field.validation_alias, "choices", None)
         if choices:
             aliases.update(str(c) for c in choices)

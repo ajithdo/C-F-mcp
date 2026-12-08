@@ -20,11 +20,11 @@ from typing import Any
 import pytest
 from playwright.async_api import Error as PwError
 
-from gflow_cli.api.transports.batchexecute import STATUS_DONE, GenerationRecord
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.transports.migrated_recover import _fetch_verified
-from gflow_cli.errors import EXIT_CODE_MAP, NetworkError, is_retryable
-from gflow_cli.exceptions import WireFormatError
+from supra.api.transports.batchexecute import STATUS_DONE, GenerationRecord
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.migrated_recover import _fetch_verified
+from supra.errors import EXIT_CODE_MAP, NetworkError, is_retryable
+from supra.exceptions import WireFormatError
 
 MEDIA_ID = "9ad33c78-5762-4cbc-bcbe-07a4c3b061c7"
 WORKFLOW_ID = "5354d486-d9b0-4c2b-b906-517249f09dc3"
@@ -129,7 +129,7 @@ class TestRetryIsRequested:
 
 
 class TestExhaustedTransferIsTyped:
-    """A reset that outlives the retries must arrive as a gflow error, not as a raw
+    """A reset that outlives the retries must arrive as a supra error, not as a raw
     Playwright exception rendered ``Unexpected error … retryable: False``."""
 
     async def test_it_raises_network_error(self) -> None:
@@ -140,7 +140,7 @@ class TestExhaustedTransferIsTyped:
     async def test_it_names_the_generated_clip_for_the_recorder(self) -> None:
         """#896: the recorder marks THIS media id generated only because the error says
         which clip it was. Reverting to a bare NetworkError silently restores 'pending'."""
-        from gflow_cli.errors import MediaDownloadError
+        from supra.errors import MediaDownloadError
 
         page = FakePage(PlaywrightError())
         with pytest.raises(MediaDownloadError) as caught:
@@ -149,7 +149,7 @@ class TestExhaustedTransferIsTyped:
 
     async def test_it_exits_6_and_is_not_retryable_after_billing(self) -> None:
         """#941: the clip exists and was billed, so a scheduler that re-runs anything
-        `retryable: true` would bill it again; the free recovery is `gflow data download`."""
+        `retryable: true` would bill it again; the free recovery is `supra data download`."""
         page = FakePage(PlaywrightError())
         with pytest.raises(NetworkError) as caught:
             await MigratedComposer.fetch_mp4(page, _record())  # pyright: ignore[reportArgumentType]
@@ -157,8 +157,8 @@ class TestExhaustedTransferIsTyped:
         assert is_retryable(caught.value) is False
 
     async def test_the_free_recovery_download_stays_retryable(self) -> None:
-        """`gflow_download_media` spends nothing, so calling it again is the right move."""
-        from gflow_cli.api.transports._common import get_signed_media
+        """`supra_download_media` spends nothing, so calling it again is the right move."""
+        from supra.api.transports._common import get_signed_media
 
         page = FakePage(PlaywrightError())
         with pytest.raises(NetworkError) as caught:
@@ -186,10 +186,10 @@ class TestExhaustedTransferIsTyped:
             await MigratedComposer.fetch_mp4(page, _record())  # pyright: ignore[reportArgumentType]
         rendered = _rendered(caught.value)
         assert MEDIA_ID in rendered
-        assert "gflow data download" in rendered
+        assert "supra data download" in rendered
 
     async def test_the_recovery_path_is_typed_too(self) -> None:
-        """``gflow data download`` is where the composer error sends people. If its own
+        """``supra data download`` is where the composer error sends people. If its own
         GET dies untyped, the escape hatch is as broken as the thing it rescues."""
         page = FakePage(PlaywrightError())
         with pytest.raises(NetworkError):
@@ -201,7 +201,7 @@ class TestExhaustedTransferIsTyped:
             )
 
     async def test_the_recovery_hint_is_not_circular(self) -> None:
-        """Telling someone running ``gflow data download`` to run ``gflow data download``
+        """Telling someone running ``supra data download`` to run ``supra data download``
         is not advice. It must say what a re-run changes."""
         page = FakePage(PlaywrightError())
         with pytest.raises(NetworkError) as caught:
@@ -271,7 +271,7 @@ class TestWhatRetryMustNotChange:
             )
         rendered = _rendered(caught.value)  # pyright: ignore[reportArgumentType]
         assert MEDIA_ID in rendered
-        assert "gflow data download" in rendered
+        assert "supra data download" in rendered
         assert "simpler prompt" not in rendered
         # The record is done, so Flow has billed it; the envelope must agree with the hint.
         assert caught.value.to_problem_details()["charged"] == "yes"
@@ -288,7 +288,7 @@ class TestWhatRetryMustNotChange:
         assert page.request.calls == []
         rendered = _rendered(caught.value)  # pyright: ignore[reportArgumentType]
         assert MEDIA_ID in rendered
-        assert "gflow data download" in rendered
+        assert "supra data download" in rendered
         assert "simpler prompt" not in rendered
         # The record is done, so Flow has billed it; the envelope must agree with the hint.
         assert caught.value.to_problem_details()["charged"] == "yes"
@@ -314,13 +314,13 @@ class TestAnHttpErrorOnTheSignedUrlIsADownloadFailure:
     stay not retryable, and point at the free recovery."""
 
     async def test_composer_download(self) -> None:
-        from gflow_cli.errors import MediaDownloadError
+        from supra.errors import MediaDownloadError
 
         page = FakePage(_Response(b"", status=403))
         with pytest.raises(MediaDownloadError) as ei:
             await MigratedComposer.fetch_mp4(page, _record())  # pyright: ignore[reportArgumentType]
         assert ei.value.media_id == MEDIA_ID
-        from gflow_cli.errors import exit_code_for as _exit_code_for
+        from supra.errors import exit_code_for as _exit_code_for
 
         assert _exit_code_for(ei.value) == 6
         assert not is_retryable(ei.value)

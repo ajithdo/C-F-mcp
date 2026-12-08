@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-_TRANSPORTS = Path(__file__).resolve().parents[3] / "src" / "gflow_cli" / "api"
+_TRANSPORTS = Path(__file__).resolve().parents[3] / "src" / "supra" / "api"
 
 #: Sites whose existing wait already absorbs the redirect. `networkidle` waits for
 #: the network to go quiet, which a redirect cannot do without being observed; the

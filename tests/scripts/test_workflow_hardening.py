@@ -405,7 +405,7 @@ def test_skills_and_docs_match_ci_coverage_floor_and_target() -> None:
         assert not stale_80_re.search(text), f"{rel} still states a stale 80% coverage floor"
 
 
-# --- /gflow:workflow routing and isolation ----------------------------------
+# --- /supra:workflow routing and isolation ----------------------------------
 # Structural locks for the workflow skill and the skills and docs it cites. The
 # markdown is hard-wrapped, so prose asserts run on whitespace-normalised text.
 
@@ -480,7 +480,7 @@ def test_fork_routes_report_back_unless_a_takeover_is_needed() -> None:
 def test_fork_gate_snippet_and_e2e_exemption_do_not_contradict_their_rules() -> None:
     council = _text("skills/pr-council-review/SKILL.md")
     snippet = council.split("```bash", 1)[1].split("```", 1)[0]
-    assert "GFLOW_CLI_HOME" in snippet and "GFLOW_CLI_OUTPUT_DIR" in snippet
+    assert "SUPRA_CLI_HOME" in snippet and "SUPRA_CLI_OUTPUT_DIR" in snippet
     assert "`tests/`.:" not in council
     agents = _flat(_text("AGENTS.md"))
     assert "exit-code plumbing)" not in agents, "an exit code is command behaviour"
@@ -517,7 +517,7 @@ def test_iron_law_is_stated_once_and_cited() -> None:
 
 def test_contributor_code_isolation_does_not_overclaim() -> None:
     standing = _flat(_section(_text(_WORKFLOW), "## Standing rules — every phase, every lane"))
-    assert "`GFLOW_CLI_HOME` and `GFLOW_CLI_OUTPUT_DIR`" in standing
+    assert "`SUPRA_CLI_HOME` and `SUPRA_CLI_OUTPUT_DIR`" in standing
     assert "no secret" in standing and "`.env`" in standing
     assert "only stops accidental use" in standing and "`conftest.py`" in standing
     assert "no saved profile or credential is in reach" not in standing

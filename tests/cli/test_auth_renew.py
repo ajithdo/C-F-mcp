@@ -1,4 +1,4 @@
-"""`gflow auth renew` — headless session refresh, one profile or all.
+"""`supra auth renew` — headless session refresh, one profile or all.
 
 `renew_profile` is mocked (browser-free); its own behavior is covered by
 tests/auth/test_renew.py. Pinned here: which profiles are visited, how each
@@ -13,11 +13,11 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.auth.renew import RenewResult
-from gflow_cli.auth.verification import FlowSessionOutcome, FlowSessionStatus
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings
-from gflow_cli.errors import ProfileEngineDowngradeError, ProfileLockedError
+from supra.auth.renew import RenewResult
+from supra.auth.verification import FlowSessionOutcome, FlowSessionStatus
+from supra.cli import main
+from supra.config import get_settings
+from supra.errors import ProfileEngineDowngradeError, ProfileLockedError
 
 
 def _make_profile(name: str) -> Path:
@@ -47,7 +47,7 @@ def _mock_renew(
         )
         return RenewResult(verdict=verdict, landing=landing, labs_stale=labs_stale)
 
-    monkeypatch.setattr("gflow_cli.auth.renew.renew_profile", fake_renew)
+    monkeypatch.setattr("supra.auth.renew.renew_profile", fake_renew)
     return visited
 
 
@@ -69,7 +69,7 @@ def test_dead_session_exits_1_and_points_at_login(monkeypatch: pytest.MonkeyPatc
     result = CliRunner().invoke(main, ["auth", "renew", "--profile", "alice"])
 
     assert result.exit_code == 1
-    assert "gflow auth login --profile alice" in result.output
+    assert "supra auth login --profile alice" in result.output
 
 
 def test_verification_error_points_at_network_not_login(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -80,7 +80,7 @@ def test_verification_error_points_at_network_not_login(monkeypatch: pytest.Monk
 
     assert result.exit_code == 1
     assert "connectivity" in result.output
-    assert "gflow auth login" not in result.output
+    assert "supra auth login" not in result.output
 
 
 def test_unavailable_profile_fails_with_a_local_retry_hint(
@@ -97,7 +97,7 @@ def test_unavailable_profile_fails_with_a_local_retry_hint(
     assert result.exit_code == 1
     assert "could not run" in result.output
     assert "retry" in result.output
-    assert "gflow auth login" not in result.output
+    assert "supra auth login" not in result.output
     assert "connectivity" not in result.output
     assert json.loads(as_json.output)[0]["result"] == "profile_unavailable"
 
@@ -152,7 +152,7 @@ def test_bracketed_email_renders_without_markup_loss(monkeypatch: pytest.MonkeyP
         )
         return RenewResult(verdict=verdict, landing=None, labs_stale=False)
 
-    monkeypatch.setattr("gflow_cli.auth.renew.renew_profile", fake_renew)
+    monkeypatch.setattr("supra.auth.renew.renew_profile", fake_renew)
 
     result = CliRunner().invoke(main, ["auth", "renew", "--profile", "alice"])
 

@@ -2,7 +2,7 @@
 
 These probe the REAL Google `/api/auth/session` endpoint via
 `verify_flow_profile`, and (positive case) confirm a verified profile is
-actually usable by `FlowApiClient`. Opt-in: `-m e2e` + `GFLOW_CLI_E2E_PROFILE`.
+actually usable by `FlowApiClient`. Opt-in: `-m e2e` + `SUPRA_CLI_E2E_PROFILE`.
 Zero Flow credits are spent - no image generation.
 
 Async tests need no `@pytest.mark.asyncio` decorator: `asyncio_mode = "auto"`
@@ -19,8 +19,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.auth.verification import FlowSessionOutcome, verify_flow_profile
+from supra.api.client import FlowApiClient
+from supra.auth.verification import FlowSessionOutcome, verify_flow_profile
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -35,7 +35,7 @@ async def test_e2e_verify_flow_profile_authenticated(e2e_profile_dir: Path) -> N
     status = await verify_flow_profile(e2e_profile_dir, source="chrome")
     assert status.outcome is FlowSessionOutcome.AUTHENTICATED, (
         f"expected AUTHENTICATED, got {status.outcome} - is the profile's "
-        "Flow session still valid? Re-run `gflow auth login` if not."
+        "Flow session still valid? Re-run `supra auth login` if not."
     )
     assert isinstance(status.user_email, str) and status.user_email, (
         "an AUTHENTICATED status must carry a non-empty user_email"
@@ -101,7 +101,7 @@ async def test_e2e_bootstrap_completes_with_chooser_callsite_present(
     renders, so this pins the no-op path; a maintainer can run it against a
     profile signed out of Flow to exercise the click-through branch.
     """
-    from gflow_cli.profile_store import ACCOUNT_FILE
+    from supra.profile_store import ACCOUNT_FILE
 
     account_file = e2e_profile_dir / ACCOUNT_FILE
     recorded = account_file.read_text(encoding="utf-8").strip() if account_file.exists() else ""

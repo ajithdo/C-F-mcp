@@ -8,8 +8,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from gflow_cli.display_names import NameRuleError
-from gflow_cli.services.character_create import character_create, character_create_from_files
+from supra.display_names import NameRuleError
+from supra.services.character_create import character_create, character_create_from_files
 
 _BAD = "a\u202eb"
 

@@ -9,10 +9,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import structlog
 
-from gflow_cli.api.dto import GenerationCheckpoint
-from gflow_cli.api.transports.migrated_recover import RecoveredClip
-from gflow_cli.api.video import VideoResult, VideoStarted, VideoStatus
-from gflow_cli.composition import (
+from supra.api.dto import GenerationCheckpoint
+from supra.api.transports.migrated_recover import RecoveredClip
+from supra.api.video import VideoResult, VideoStarted, VideoStatus
+from supra.composition import (
     ManifestCard,
     Scene,
     SceneInstructions,
@@ -20,11 +20,11 @@ from gflow_cli.composition import (
     compose_prompt,
     resume_hash,
 )
-from gflow_cli.config import Settings
-from gflow_cli.errors import CreditCapExceededError, FlowHostMigratedError, UiSelectorDriftError
-from gflow_cli.movie_manifest import MovieManifest, MovieState, SceneState
-from gflow_cli.observability import configure_logging
-from gflow_cli.services import movie_run
+from supra.config import Settings
+from supra.errors import CreditCapExceededError, FlowHostMigratedError, UiSelectorDriftError
+from supra.movie_manifest import MovieManifest, MovieState, SceneState
+from supra.observability import configure_logging
+from supra.services import movie_run
 
 
 def _manifest(*scene_ids: str) -> MovieManifest:
@@ -211,7 +211,7 @@ async def test_a_cancel_at_the_submit_gate_stops_the_run_even_continuing_on_erro
 ) -> None:
     """Scenario 16: `tasks/cancel` stops scene k at its submit gate; the scenes after it never
     start, though the run continues on ordinary scene errors."""
-    from gflow_cli.errors import TaskCancelledError
+    from supra.errors import TaskCancelledError
 
     client = _Client(["m1", TaskCancelledError(detail="cancelled"), "m3"])
     state = MovieState(title="T", project="p")
@@ -227,7 +227,7 @@ async def test_a_cancel_at_the_submit_gate_stops_the_run_even_continuing_on_erro
 async def test_a_failed_fetch_after_a_stop_keeps_the_stopping_error(tmp_path: Path) -> None:
     """A cap stop must surface as the cap error (exit 45), even when the follow-up fetch of
     an earlier billed scene fails with something untyped."""
-    from gflow_cli.errors import CreditCapExceededError
+    from supra.errors import CreditCapExceededError
 
     state = MovieState(title="T", project="p")
     state.scenes["s1"] = SceneState(
@@ -309,8 +309,8 @@ async def test_a_submitting_scene_is_never_sent_again_on_resume(tmp_path: Path) 
 
 
 async def test_an_unbilled_refusal_restores_the_scene_record(tmp_path: Path) -> None:
-    from gflow_cli.api.credit_cap import CreditBudget
-    from gflow_cli.services.movie_run import MovieRunContext, _BriefSyncCache, _scene_observer
+    from supra.api.credit_cap import CreditBudget
+    from supra.services.movie_run import MovieRunContext, _BriefSyncCache, _scene_observer
 
     state = MovieState(title="T", project="p")
     before = SceneState(media_id="m0", flow_operation_id=None, local_path="x", status="completed")
@@ -602,7 +602,7 @@ async def test_movie_run_refuses_host_switching_plan_on_auto_before_scene_1(
     assert exc.value.resolved_next_action() == "none"
 
     # When pinned to labs.google on a labs page, prefer_migrated=True stays "labs" and proceeds.
-    from gflow_cli.api.image import ProjectBrief
+    from supra.api.image import ProjectBrief
 
     client_labs = _Client(["m1", "m2"])
     client_labs.served_route = lambda *, prefer_migrated=False: "labs"  # type: ignore[attr-defined]
@@ -619,7 +619,7 @@ async def test_movie_run_refuses_host_switching_plan_on_auto_before_scene_1(
 
 def _labs_client(outcomes: list[Any]) -> _Client:
     """A client on a labs.google page whose ``auto`` text-to-video goes to flow.google.com."""
-    from gflow_cli.api.image import ProjectBrief
+    from supra.api.image import ProjectBrief
 
     client = _Client(outcomes)
     client.served_route = (  # type: ignore[attr-defined]

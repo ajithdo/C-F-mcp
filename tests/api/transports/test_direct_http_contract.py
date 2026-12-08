@@ -1,6 +1,6 @@
 """Golden master characterization for ``direct_http`` before package split.
 
-Pins every name and signature of ``gflow_cli.api.transports.direct_http`` that
+Pins every name and signature of ``supra.api.transports.direct_http`` that
 the package split (Task 2) must preserve.
 """
 
@@ -9,9 +9,9 @@ from __future__ import annotations
 import inspect
 from typing import Any
 
-from gflow_cli.api.transports import direct_http
+from supra.api.transports import direct_http
 
-# Every name read from gflow_cli.api.transports.direct_http by src/ and tests/
+# Every name read from supra.api.transports.direct_http by src/ and tests/
 EXPECTED_NAMES = frozenset(
     {
         "DirectHttpTransport",

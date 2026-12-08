@@ -1,13 +1,13 @@
-"""MCP twin of ``gflow doctor --composer`` (#1386): ``gflow_doctor_composer``."""
+"""MCP twin of ``supra doctor --composer`` (#1386): ``supra_doctor_composer``."""
 
 from __future__ import annotations
 
 import pytest
 
-from gflow_cli.mcp import doctor_tools
-from gflow_cli.mcp import tools as mcp_tools
-from gflow_cli.mcp.server import _SPEND_TOOLS  # pyright: ignore[reportPrivateUsage]
-from gflow_cli.services import doctor
+from supra.mcp import doctor_tools
+from supra.mcp import tools as mcp_tools
+from supra.mcp.server import _SPEND_TOOLS  # pyright: ignore[reportPrivateUsage]
+from supra.services import doctor
 
 _PROJECT = "11111111-2222-3333-4444-555555555555"
 
@@ -22,7 +22,7 @@ async def test_the_tool_returns_the_shared_verdict(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(doctor, "read_composer", fake)
     monkeypatch.setattr(mcp_tools, "_resolve_and_validate_profile", lambda p: "alt")
 
-    result = await doctor_tools.gflow_doctor_composer(project=_PROJECT, profile="alt")
+    result = await doctor_tools.supra_doctor_composer(project=_PROJECT, profile="alt")
 
     assert result == {"status": "ok", "project": _PROJECT, "composer": "agent_mode"}
     assert calls == [("alt", _PROJECT)]
@@ -38,8 +38,8 @@ async def test_an_unresolvable_profile_returns_the_error_and_opens_nothing(
         raise AssertionError("no browser without a profile")
 
     monkeypatch.setattr(doctor, "read_composer", boom)
-    assert await doctor_tools.gflow_doctor_composer(project=_PROJECT) == error
+    assert await doctor_tools.supra_doctor_composer(project=_PROJECT) == error
 
 
 def test_the_tool_is_free() -> None:
-    assert "gflow_doctor_composer" not in _SPEND_TOOLS
+    assert "supra_doctor_composer" not in _SPEND_TOOLS

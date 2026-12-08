@@ -1,15 +1,15 @@
-"""Red spec for the `gflow doctor` CLI surface (#542, Task D1 → D3).
+"""Red spec for the `supra doctor` CLI surface (#542, Task D1 → D3).
 
 Contract pinned here:
 
-- module ``gflow_cli.cli_doctor`` exposes the command, registered on
-  ``gflow_cli.cli.main`` as ``gflow doctor``; it imports ``run_all`` into its
-  own namespace (tests monkeypatch ``gflow_cli.cli_doctor.run_all``).
+- module ``supra.cli_doctor`` exposes the command, registered on
+  ``supra.cli.main`` as ``supra doctor``; it imports ``run_all`` into its
+  own namespace (tests monkeypatch ``supra.cli_doctor.run_all``).
 - exit codes: 33 when any warn/fail finding, 0 clean, 16 on DataStoreError.
 - ``--json``: parseable envelope with ``overall_status`` + per-check
   ``checks`` entries; marked experimental in ``--help``.
 - redaction in EVERY rendered output (text and JSON): row UUIDs instead of
-  display-name values, paths through ``gflow_cli._cli_helpers.safe_path_text``,
+  display-name values, paths through ``supra._cli_helpers.safe_path_text``,
   profile emails never in plaintext, C0/C1 control chars stripped.
 """
 
@@ -23,12 +23,12 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import cli_doctor
-from gflow_cli.cli import main
-from gflow_cli.config import reset_settings
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import DataStoreError
-from gflow_cli.profile_store import ProfileMeta
+from supra import cli_doctor
+from supra.cli import main
+from supra.config import reset_settings
+from supra.data.store import DataStore
+from supra.errors import DataStoreError
+from supra.profile_store import ProfileMeta
 from tests.fixtures.doctor_env import CHECK_IDS
 
 _NOW_TS = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
@@ -72,7 +72,7 @@ def _seed_db(
 
 
 def _use_db(monkeypatch: pytest.MonkeyPatch, db: Path) -> None:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     reset_settings()  # never let a cached Settings resolve a stale DB path
 
 
@@ -83,7 +83,7 @@ def _use_db(monkeypatch: pytest.MonkeyPatch, db: Path) -> None:
 
 @pytest.mark.usefixtures("healthy_doctor_env")
 def test_doctor_clean_exits_0(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_db(db, display_name="fine")
     _use_db(monkeypatch, db)
     result = CliRunner().invoke(main, ["doctor"])
@@ -92,7 +92,7 @@ def test_doctor_clean_exits_0(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
 @pytest.mark.usefixtures("healthy_doctor_env")
 def test_doctor_findings_exit_33(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_db(db, display_name=None)  # catalog.display_name_missing
     _use_db(monkeypatch, db)
     result = CliRunner().invoke(main, ["doctor"])
@@ -104,7 +104,7 @@ def test_doctor_datastore_error_exits_16(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_db(db, display_name="fine")
     _use_db(monkeypatch, db)
 
@@ -123,7 +123,7 @@ def test_doctor_datastore_error_exits_16(
 
 @pytest.mark.usefixtures("healthy_doctor_env")
 def test_doctor_json_envelope_clean(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_db(db, display_name="fine")
     _use_db(monkeypatch, db)
     result = CliRunner().invoke(main, ["doctor", "--json"])
@@ -137,7 +137,7 @@ def test_doctor_json_envelope_clean(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 
 @pytest.mark.usefixtures("healthy_doctor_env")
 def test_doctor_json_findings_exit_33(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_db(db, display_name=None)
     _use_db(monkeypatch, db)
     result = CliRunner().invoke(main, ["doctor", "--json"])
@@ -153,7 +153,7 @@ def test_doctor_text_report_names_every_check(
 ) -> None:
     """TEXT report covers the full inventory — a check id with a prefix outside
     the renderer's group table would silently vanish from the report."""
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_db(db, display_name="fine")
     _use_db(monkeypatch, db)
     result = CliRunner().invoke(main, ["doctor"])
@@ -181,7 +181,7 @@ def test_doctor_output_has_uuids_never_display_names(
     monkeypatch: pytest.MonkeyPatch,
     flags: list[str],
 ) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     asset_id = _seed_db(db, display_name="TOP-SECRET-CLIENT-NAME", missing_file_dir=tmp_path)
     _use_db(monkeypatch, db)
     result = CliRunner().invoke(main, ["doctor", *flags])
@@ -198,16 +198,16 @@ def test_doctor_paths_render_via_safe_path_text(
     """Every rendered filesystem path must route through safe_path_text.
 
     Finding texts (paths included) are composed in the SERVICE layer; the
-    module-namespace patch of ``gflow_cli._cli_helpers.safe_path_text``
+    module-namespace patch of ``supra._cli_helpers.safe_path_text``
     catches either layer (service or CLI) as long as the caller resolves it
     through the module. Assert the sentinel is what reaches the terminal
     instead of the raw absolute path.
     """
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_db(db, display_name="fine", missing_file_dir=tmp_path)
     _use_db(monkeypatch, db)
     monkeypatch.setattr(
-        "gflow_cli._cli_helpers.safe_path_text",
+        "supra._cli_helpers.safe_path_text",
         lambda path: f"<SAFE:{Path(path).name}>",
     )
     result = CliRunner().invoke(main, ["doctor"])
@@ -221,11 +221,11 @@ def test_doctor_never_prints_profile_email_plaintext(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_db(db, display_name="fine")
     _use_db(monkeypatch, db)
     monkeypatch.setattr(
-        "gflow_cli.profile_store.list_profiles",
+        "supra.profile_store.list_profiles",
         lambda: [
             ProfileMeta(
                 name="default",
@@ -247,7 +247,7 @@ def test_doctor_strips_control_chars_from_output(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     # Inject the control chars into a local_files.path filename: the missing
     # file guarantees a catalog.local_file_missing finding that RENDERS the
     # path, so this test cannot pass vacuously on a value doctor never prints.
@@ -284,7 +284,7 @@ def test_doctor_absent_db_exits_0_text_and_json(
     monkeypatch: pytest.MonkeyPatch,
     flags: list[str],
 ) -> None:
-    db = tmp_path / "fresh" / "gflow.db"
+    db = tmp_path / "fresh" / "supra.db"
     _use_db(monkeypatch, db)
     result = CliRunner().invoke(main, ["doctor", *flags])
     assert result.exit_code == 0, result.output

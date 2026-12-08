@@ -11,8 +11,8 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.cli import main
+from supra import config
+from supra.cli import main
 
 scenarios("audio_narrate.feature")
 
@@ -20,8 +20,8 @@ scenarios("audio_narrate.feature")
 @pytest.fixture
 def narration_case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
-    monkeypatch.delenv("GFLOW_CLI_GEMINI_TTS_API_KEY", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("SUPRA_CLI_GEMINI_TTS_API_KEY", raising=False)
     config.reset_settings()
     case: dict[str, Any] = {"root": tmp_path, "requests": 0}
     yield case
@@ -56,8 +56,8 @@ def gemini_key(monkeypatch: pytest.MonkeyPatch, narration_case: dict[str, Any]) 
             case["requests"] += 1
             pytest.fail("Gemini request was sent unexpectedly")
 
-    monkeypatch.setenv("GFLOW_CLI_GEMINI_TTS_API_KEY", "test-key")
-    monkeypatch.setattr("gflow_cli.services.speech_synthesizers.gemini.httpx.Client", SpyClient)
+    monkeypatch.setenv("SUPRA_CLI_GEMINI_TTS_API_KEY", "test-key")
+    monkeypatch.setattr("supra.services.speech_synthesizers.gemini.httpx.Client", SpyClient)
     config.reset_settings()
 
 
@@ -79,8 +79,8 @@ def gemini_error(monkeypatch: pytest.MonkeyPatch, narration_case: dict[str, Any]
             case["requests"] += 1
             return httpx.Response(500, text="private narration test-key")
 
-    monkeypatch.setenv("GFLOW_CLI_GEMINI_TTS_API_KEY", "test-key")
-    monkeypatch.setattr("gflow_cli.services.speech_synthesizers.gemini.httpx.Client", Client)
+    monkeypatch.setenv("SUPRA_CLI_GEMINI_TTS_API_KEY", "test-key")
+    monkeypatch.setattr("supra.services.speech_synthesizers.gemini.httpx.Client", Client)
     config.reset_settings()
 
 
@@ -119,7 +119,8 @@ def configuration_error(narration_case: dict[str, Any]) -> None:
     result = narration_case["result"]
     assert result.exit_code == 11, result.stdout
     assert (
-        json.loads(result.stdout)["error"]["type"] == "https://gflow-cli.dev/errors/configuration"
+        json.loads(result.stdout)["error"]["type"]
+        == "https://ajithdo.github.io/C-F-mcp/errors/configuration"
     )
 
 
@@ -128,7 +129,7 @@ def provider_error(narration_case: dict[str, Any]) -> None:
     result = narration_case["result"]
     assert result.exit_code == 6, result.stdout
     error = json.loads(result.stdout)["error"]
-    assert error["type"] == "https://gflow-cli.dev/errors/network"
+    assert error["type"] == "https://ajithdo.github.io/C-F-mcp/errors/network"
     assert error["charged"] == "maybe"  # the request reached Google, which may bill it
 
 

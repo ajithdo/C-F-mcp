@@ -30,18 +30,18 @@ class TestMcpToolListing:
         tools = mcp_server._tool_manager._tools
         tool_names = set(tools.keys())
         expected = {
-            "gflow_generate_image",
-            "gflow_generate_video",
-            "gflow_list_projects",
-            "gflow_list_tools",
+            "supra_generate_image",
+            "supra_generate_video",
+            "supra_list_projects",
+            "supra_list_tools",
         }
         assert expected.issubset(tool_names), (
             f"Missing tools: {expected - tool_names}. Found: {tool_names}"
         )
 
     def test_generate_image_tool_has_required_params(self, mcp_server: Any) -> None:
-        """gflow_generate_image should accept prompt + model/aspect/count/tools/profile."""
-        tool = mcp_server._tool_manager._tools["gflow_generate_image"]
+        """supra_generate_image should accept prompt + model/aspect/count/tools/profile."""
+        tool = mcp_server._tool_manager._tools["supra_generate_image"]
         schema = tool.parameters
         required_fields = {"prompt"}
         assert required_fields.issubset(set(schema.get("required", []))), (
@@ -53,8 +53,8 @@ class TestMcpToolListing:
         )
 
     def test_generate_video_tool_has_required_params(self, mcp_server: Any) -> None:
-        """gflow_generate_video should accept prompt, mode, aspect, image_path, tools, profile."""
-        tool = mcp_server._tool_manager._tools["gflow_generate_video"]
+        """supra_generate_video should accept prompt, mode, aspect, image_path, tools, profile."""
+        tool = mcp_server._tool_manager._tools["supra_generate_video"]
         schema = tool.parameters
         required_fields = {"prompt"}
         assert required_fields.issubset(set(schema.get("required", []))), (
@@ -65,7 +65,7 @@ class TestMcpToolListing:
             "MCP video tool missing 'tools' (CLI parity)"
         )
 
-    @pytest.mark.parametrize("tool_name", ["gflow_generate_image", "gflow_generate_video"])
+    @pytest.mark.parametrize("tool_name", ["supra_generate_image", "supra_generate_video"])
     def test_generate_tools_schema_has_out_file_and_no_deprecated_output(
         self, mcp_server: Any, tool_name: str
     ) -> None:
@@ -90,7 +90,7 @@ class TestMcpToolListing:
         root = Path(__file__).resolve().parents[2]
         registered = {
             name
-            for path in (root / "src" / "gflow_cli" / "mcp").glob("*.py")
+            for path in (root / "src" / "supra" / "mcp").glob("*.py")
             for name in re.findall(
                 r'@server\.tool\(\s*name="(\w+)"', path.read_text(encoding="utf-8")
             )
@@ -125,35 +125,35 @@ class TestMcpToolListing:
         assert stale == []
 
     def test_every_docs_pointer_in_a_tool_resolves(self, mcp_server: Any) -> None:
-        """A tool or parameter description that names ``gflow://docs/<topic>`` names a
+        """A tool or parameter description that names ``supra://docs/<topic>`` names a
         topic the docs resource serves, so the pointer cannot go dead silently."""
         import json
         import re
 
-        from gflow_cli.mcp.resources import MCP_DOC_SLUGS
+        from supra.mcp.resources import MCP_DOC_SLUGS
 
         text = json.dumps(
             [(t.description, t.parameters) for t in mcp_server._tool_manager._tools.values()]
         )
-        topics = set(re.findall(r"gflow://docs/([a-z0-9-]+)", text))
+        topics = set(re.findall(r"supra://docs/([a-z0-9-]+)", text))
         assert "browser-modes" in topics
         assert topics <= MCP_DOC_SLUGS, sorted(topics - MCP_DOC_SLUGS)
 
 
 # ---------------------------------------------------------------------------
-# gflow_list_tools
+# supra_list_tools
 # ---------------------------------------------------------------------------
 
 
 class TestListTools:
     def test_list_tools_registered(self, mcp_server: Any) -> None:
-        assert "gflow_list_tools" in mcp_server._tool_manager._tools
+        assert "supra_list_tools" in mcp_server._tool_manager._tools
 
     @pytest.mark.asyncio
     async def test_list_tools_payload_shape(self) -> None:
-        from gflow_cli.mcp.tools import gflow_list_tools
+        from supra.mcp.tools import supra_list_tools
 
-        payload = await gflow_list_tools()
+        payload = await supra_list_tools()
         names = {t["name"] for t in payload["tools"]}
         assert "creative-director" in names
         cd = next(t for t in payload["tools"] if t["name"] == "creative-director")
@@ -162,10 +162,10 @@ class TestListTools:
     @pytest.mark.asyncio
     async def test_list_tools_carries_options_and_styles(self) -> None:
         """An agent refused for an unknown option or style can look up the valid ones (#1831),
-        as ``gflow tools show`` prints them."""
-        from gflow_cli.mcp.tools import gflow_list_tools
+        as ``supra tools show`` prints them."""
+        from supra.mcp.tools import supra_list_tools
 
-        payload = await gflow_list_tools()
+        payload = await supra_list_tools()
         cd = next(t for t in payload["tools"] if t["name"] == "creative-director")
         assert "style" in cd["options"]
         assert {"name": "cinema", "category": "image"} in cd["styles"]
@@ -179,15 +179,15 @@ class TestListTools:
 
         from click.testing import CliRunner
 
-        from gflow_cli.cli import main
-        from gflow_cli.mcp.tools import gflow_list_tools
+        from supra.cli import main
+        from supra.mcp.tools import supra_list_tools
 
         cli = CliRunner().invoke(main, ["tools", "list", "--json"])
         assert cli.exit_code == 0, cli.output
         expected = {t["name"]: t["requires_env"] for t in json.loads(cli.stdout)["tools"]}
-        payload = await gflow_list_tools()
+        payload = await supra_list_tools()
         assert {t["name"]: t["requires_env"] for t in payload["tools"]} == expected
-        assert expected["creative-director"] == ["GFLOW_CLI_LLM_API_KEY"]
+        assert expected["creative-director"] == ["SUPRA_CLI_LLM_API_KEY"]
 
 
 # ---------------------------------------------------------------------------
@@ -203,7 +203,7 @@ class TestStdoutRedirection:
         import io
         import sys
 
-        from gflow_cli.mcp.server import _redirect_stdout_to_stderr
+        from supra.mcp.server import _redirect_stdout_to_stderr
 
         mock_stdout = object()
 
@@ -213,7 +213,7 @@ class TestStdoutRedirection:
         with (
             patch("sys.stdout", mock_stdout),
             patch("sys.stderr", MockStderr()),
-            patch("gflow_cli.mcp.server.io.TextIOWrapper") as mock_wrapper,
+            patch("supra.mcp.server.io.TextIOWrapper") as mock_wrapper,
         ):
             _redirect_stdout_to_stderr()
 
@@ -225,7 +225,7 @@ class TestStdoutRedirection:
         import sys
         from unittest.mock import MagicMock
 
-        from gflow_cli.mcp.server import _configure_utf8_pipes
+        from supra.mcp.server import _configure_utf8_pipes
 
         mock_stream = MagicMock()
         mock_stream.reconfigure = MagicMock()
@@ -251,7 +251,7 @@ class TestTokenBucketRateLimiter:
     @pytest.mark.asyncio
     async def test_acquire_succeeds_within_capacity(self) -> None:
         """Acquisitions within bucket capacity should succeed."""
-        from gflow_cli.mcp.tools import _TokenBucket
+        from supra.mcp.tools import _TokenBucket
 
         bucket = _TokenBucket(capacity=3, refill_rate=0.0)
         assert await bucket.acquire() is True
@@ -261,7 +261,7 @@ class TestTokenBucketRateLimiter:
     @pytest.mark.asyncio
     async def test_acquire_fails_when_empty(self) -> None:
         """Acquisitions beyond capacity should fail (rate-limited)."""
-        from gflow_cli.mcp.tools import _TokenBucket
+        from supra.mcp.tools import _TokenBucket
 
         bucket = _TokenBucket(capacity=1, refill_rate=0.0)
         assert await bucket.acquire() is True
@@ -270,7 +270,7 @@ class TestTokenBucketRateLimiter:
     @pytest.mark.asyncio
     async def test_bucket_refills_over_time(self) -> None:
         """Tokens should refill at the configured rate."""
-        from gflow_cli.mcp.tools import _TokenBucket
+        from supra.mcp.tools import _TokenBucket
 
         bucket = _TokenBucket(capacity=1, refill_rate=100.0)  # fast refill for testing
         assert await bucket.acquire() is True
@@ -281,7 +281,7 @@ class TestTokenBucketRateLimiter:
     @pytest.mark.asyncio
     async def test_rate_limiter_concurrent_access(self) -> None:
         """Rate limiter should handle concurrent acquisitions safely."""
-        from gflow_cli.mcp.tools import _TokenBucket
+        from supra.mcp.tools import _TokenBucket
 
         bucket = _TokenBucket(capacity=4, refill_rate=0.0)
 
@@ -302,18 +302,18 @@ class TestToolExecution:
 
     @pytest.mark.asyncio
     async def test_generate_image_returns_structured_response(self) -> None:
-        """gflow_generate_image should return a dict with status and params when wired."""
+        """supra_generate_image should return a dict with status and params when wired."""
         from unittest.mock import AsyncMock, patch
 
-        from gflow_cli.mcp.tools import gflow_generate_image
+        from supra.mcp.tools import supra_generate_image
 
         with (
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.mcp.tools._run_generation_task",
+                "supra.mcp.tools._run_generation_task",
                 new=AsyncMock(
                     return_value={
                         "status": "completed",
@@ -324,7 +324,7 @@ class TestToolExecution:
                 ),
             ),
         ):
-            result = await gflow_generate_image(prompt="test sunset", model="nano2")
+            result = await supra_generate_image(prompt="test sunset", model="nano2")
 
         assert isinstance(result, dict)
         assert result["status"] == "completed"
@@ -333,18 +333,18 @@ class TestToolExecution:
 
     @pytest.mark.asyncio
     async def test_generate_video_returns_structured_response(self) -> None:
-        """gflow_generate_video should return a dict with status and params when wired."""
+        """supra_generate_video should return a dict with status and params when wired."""
         from unittest.mock import AsyncMock, patch
 
-        from gflow_cli.mcp.tools import gflow_generate_video
+        from supra.mcp.tools import supra_generate_video
 
         with (
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.mcp.tools._run_generation_task",
+                "supra.mcp.tools._run_generation_task",
                 new=AsyncMock(
                     return_value={
                         "status": "completed",
@@ -355,7 +355,7 @@ class TestToolExecution:
                 ),
             ),
         ):
-            result = await gflow_generate_video(prompt="cinematic drone shot")
+            result = await supra_generate_video(prompt="cinematic drone shot")
 
         assert isinstance(result, dict)
         assert result["status"] == "completed"
@@ -367,15 +367,15 @@ class TestToolExecution:
         """A valid MCP `tools` array is adapted to CLI --tool specs in params."""
         from unittest.mock import AsyncMock, patch
 
-        from gflow_cli.mcp.tools import gflow_generate_image
+        from supra.mcp.tools import supra_generate_image
 
         with (
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.mcp.tools._run_generation_task",
+                "supra.mcp.tools._run_generation_task",
                 new=AsyncMock(
                     return_value={
                         "status": "completed",
@@ -386,7 +386,7 @@ class TestToolExecution:
                 ),
             ),
         ):
-            result = await gflow_generate_image(
+            result = await supra_generate_image(
                 prompt="a cat",
                 tools=[{"name": "creative-director", "options": {"style": "cinema"}}],
             )
@@ -398,18 +398,18 @@ class TestToolExecution:
         """A malformed `tools` item returns a structured invalid_tools RFC 9457 error."""
         from unittest.mock import patch
 
-        from gflow_cli.mcp.tools import gflow_generate_image
+        from supra.mcp.tools import supra_generate_image
 
         # Profile resolution must succeed first so tools validation is reached.
         with patch(
-            "gflow_cli.mcp.tools._resolve_and_validate_profile",
+            "supra.mcp.tools._resolve_and_validate_profile",
             return_value="default",
         ):
-            result = await gflow_generate_image(prompt="a cat", tools=[{"options": {"style": "x"}}])
+            result = await supra_generate_image(prompt="a cat", tools=[{"options": {"style": "x"}}])
         assert result["status"] == "invalid_tools"
         err = result["error"]
         assert isinstance(err, dict)
-        assert err["type"] == "https://gflow-cli.dev/errors/bad-parameter"
+        assert err["type"] == "https://ajithdo.github.io/C-F-mcp/errors/bad-parameter"
         assert err["status"] == 400
         assert (err["charged"], err["next_action"], err["retryable"]) == ("no", "fix_input", False)
         assert "Item 0" in err["detail"]
@@ -419,15 +419,15 @@ class TestToolExecution:
     async def test_generate_video_adapts_tools_to_specs(self) -> None:
         from unittest.mock import AsyncMock, patch
 
-        from gflow_cli.mcp.tools import gflow_generate_video
+        from supra.mcp.tools import supra_generate_video
 
         with (
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.mcp.tools._run_generation_task",
+                "supra.mcp.tools._run_generation_task",
                 new=AsyncMock(
                     return_value={
                         "status": "completed",
@@ -438,7 +438,7 @@ class TestToolExecution:
                 ),
             ),
         ):
-            result = await gflow_generate_video(
+            result = await supra_generate_video(
                 prompt="a dog",
                 tools=[{"name": "creative-director"}],
             )
@@ -447,13 +447,13 @@ class TestToolExecution:
 
     @pytest.mark.asyncio
     async def test_list_projects_returns_empty_list(self) -> None:
-        """gflow_list_projects should return an empty list when no data."""
+        """supra_list_projects should return an empty list when no data."""
         from unittest.mock import patch
 
-        from gflow_cli.mcp.tools import gflow_list_projects
+        from supra.mcp.tools import supra_list_projects
 
-        with patch("gflow_cli.mcp.tools.list_projects", return_value=[]):
-            result = await gflow_list_projects()
+        with patch("supra.mcp.tools.list_projects", return_value=[]):
+            result = await supra_list_projects()
         assert result["status"] == "ok"
         assert result["projects"] == []
 
@@ -461,9 +461,9 @@ class TestToolExecution:
         """#499: the old stub answered ok+[] — an agent reads that as "you
         have no characters" and acts on the lie. The tool stays absent until
         it can return real data."""
-        from gflow_cli.mcp import tools
+        from supra.mcp import tools
 
-        assert not hasattr(tools, "gflow_list_characters")
+        assert not hasattr(tools, "supra_list_characters")
 
 
 # ---------------------------------------------------------------------------
@@ -476,18 +476,18 @@ class TestMcpResources:
 
     @pytest.mark.asyncio
     async def test_mcp_guide_returns_content(self) -> None:
-        """gflow://docs/mcp-guide should return agent instructions."""
-        from gflow_cli.mcp.resources import mcp_guide
+        """supra://docs/mcp-guide should return agent instructions."""
+        from supra.mcp.resources import mcp_guide
 
         content = await mcp_guide()
-        assert "gflow_generate_image" in content
-        assert "gflow_generate_video" in content
+        assert "supra_generate_image" in content
+        assert "supra_generate_video" in content
         assert "Use tools, not shell commands" in content
 
     @pytest.mark.asyncio
     async def test_db_schema_resource(self) -> None:
-        """gflow://db/schema should return SQL or a not-found message."""
-        from gflow_cli.mcp.resources import db_schema
+        """supra://db/schema should return SQL or a not-found message."""
+        from supra.mcp.resources import db_schema
 
         content = await db_schema()
         assert isinstance(content, str)
@@ -501,14 +501,14 @@ class TestMcpResources:
 
     @pytest.mark.asyncio
     async def test_known_issues_resource_returns_bounded_index(self) -> None:
-        """gflow://docs/known-issues returns the #501 bounded index."""
-        from gflow_cli.mcp.resources import known_issues
+        """supra://docs/known-issues returns the #501 bounded index."""
+        from supra.mcp.resources import known_issues
 
         content = await known_issues()
         assert isinstance(content, str)
         assert len(content) > 0
         assert len(content.encode()) < 16 * 1024
-        assert "gflow://docs/known-issues/" in content
+        assert "supra://docs/known-issues/" in content
 
 
 # ---------------------------------------------------------------------------
@@ -524,8 +524,8 @@ class TestCliMcpParameterSymmetry:
     """
 
     def test_image_t2i_params_mirrored(self, mcp_server: Any) -> None:
-        """Key parameters of `gflow image t2i` must appear in gflow_generate_image."""
-        tool = mcp_server._tool_manager._tools["gflow_generate_image"]
+        """Key parameters of `supra image t2i` must appear in supra_generate_image."""
+        tool = mcp_server._tool_manager._tools["supra_generate_image"]
         schema_props = set(tool.parameters.get("properties", {}).keys())
         # Core params that must be mirrored
         required_in_both = {"prompt", "model", "aspect", "count", "profile", "instructions"}
@@ -535,12 +535,12 @@ class TestCliMcpParameterSymmetry:
 
     def test_image_tool_has_no_seed_param(self, mcp_server: Any) -> None:
         """#1013: the image path never sends a seed (CLI --seed went in v0.8.0), so no param."""
-        tool = mcp_server._tool_manager._tools["gflow_generate_image"]
+        tool = mcp_server._tool_manager._tools["supra_generate_image"]
         assert "seed" not in tool.parameters.get("properties", {})
 
     def test_video_t2v_params_mirrored(self, mcp_server: Any) -> None:
-        """Key parameters of `gflow video t2v` must appear in gflow_generate_video."""
-        tool = mcp_server._tool_manager._tools["gflow_generate_video"]
+        """Key parameters of `supra video t2v` must appear in supra_generate_video."""
+        tool = mcp_server._tool_manager._tools["supra_generate_video"]
         schema_props = set(tool.parameters.get("properties", {}).keys())
         required_in_both = {"prompt", "mode", "aspect", "profile"}
         assert required_in_both.issubset(schema_props), (
@@ -548,7 +548,7 @@ class TestCliMcpParameterSymmetry:
         )
 
     def test_video_tool_schema_exposes_nullable_integer_max_credits(self, mcp_server: Any) -> None:
-        tool = mcp_server._tool_manager._tools["gflow_generate_video"]
+        tool = mcp_server._tool_manager._tools["supra_generate_video"]
         properties = tool.parameters["properties"]
         assert "max_credits" in properties
         assert "integer" in str(properties["max_credits"])
@@ -561,18 +561,18 @@ async def test_negative_video_cap_is_rejected_before_rate_limit(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.mcp import tools as mcp_tools
+    from supra.mcp import tools as mcp_tools
 
     acquire = AsyncMock(return_value=False)
     monkeypatch.setattr(mcp_tools._rate_limiter, "acquire", acquire)
-    result = await mcp_tools.gflow_generate_video(prompt="cat", max_credits=-1)
+    result = await mcp_tools.supra_generate_video(prompt="cat", max_credits=-1)
     assert result["error"]["title"] == "Invalid max_credits"
     acquire.assert_not_awaited()
 
 
 def test_video_payload_round_trips_max_credits() -> None:
-    from gflow_cli.mcp.generation_params import VideoPayloadInputs
-    from gflow_cli.mcp.tools import _build_video_payload
+    from supra.mcp.generation_params import VideoPayloadInputs
+    from supra.mcp.tools import _build_video_payload
 
     common: dict[str, Any] = dict(
         prompt="cat",
@@ -606,7 +606,7 @@ class TestMcpPrompts:
     @pytest.mark.asyncio
     async def test_expand_prompt_returns_formula(self) -> None:
         """expand_prompt must return a structured prompt formula."""
-        from gflow_cli.mcp.prompts import expand_prompt
+        from supra.mcp.prompts import expand_prompt
 
         result = expand_prompt(subject="sunset over mountains")
         assert isinstance(result, str)
@@ -618,7 +618,7 @@ class TestMcpPrompts:
         """The client-visible description (docstring) must flag deprecation and
         point to the creative-director tool, so MCP clients steer to the
         maintained surface. Functionality is retained for backward compatibility."""
-        from gflow_cli.mcp.prompts import expand_prompt
+        from supra.mcp.prompts import expand_prompt
 
         doc = expand_prompt.__doc__ or ""
         first_line = doc.lstrip().splitlines()[0]
@@ -628,7 +628,7 @@ class TestMcpPrompts:
     @pytest.mark.asyncio
     async def test_expand_prompt_with_all_params(self) -> None:
         """expand_prompt must include all provided parameters."""
-        from gflow_cli.mcp.prompts import expand_prompt
+        from supra.mcp.prompts import expand_prompt
 
         result = expand_prompt(
             subject="cat",
@@ -646,7 +646,7 @@ class TestMcpPrompts:
     @pytest.mark.asyncio
     async def test_create_character_returns_profile(self) -> None:
         """create_character must return a character profile prompt."""
-        from gflow_cli.mcp.prompts import create_character
+        from supra.mcp.prompts import create_character
 
         result = create_character(name="Alice")
         assert isinstance(result, str)
@@ -656,7 +656,7 @@ class TestMcpPrompts:
     @pytest.mark.asyncio
     async def test_create_character_with_all_params(self) -> None:
         """create_character must include all provided parameters."""
-        from gflow_cli.mcp.prompts import create_character
+        from supra.mcp.prompts import create_character
 
         result = create_character(
             name="Bob",
@@ -682,7 +682,7 @@ class TestMcpServerEntryPoints:
         """run_stdio must be an async function."""
         import inspect
 
-        from gflow_cli.mcp.server import run_stdio
+        from supra.mcp.server import run_stdio
 
         assert inspect.iscoroutinefunction(run_stdio)
 
@@ -690,19 +690,19 @@ class TestMcpServerEntryPoints:
         """run_sse must be an async function."""
         import inspect
 
-        from gflow_cli.mcp.server import run_sse
+        from supra.mcp.server import run_sse
 
         assert inspect.iscoroutinefunction(run_sse)
 
     def test_main_stdio_is_callable(self) -> None:
         """main_stdio must be a callable function."""
-        from gflow_cli.mcp.server import main_stdio
+        from supra.mcp.server import main_stdio
 
         assert callable(main_stdio)
 
     def test_main_sse_is_callable(self) -> None:
         """main_sse must be a callable function."""
-        from gflow_cli.mcp.server import main_sse
+        from supra.mcp.server import main_sse
 
         assert callable(main_sse)
 
@@ -717,7 +717,7 @@ class TestMcpServerEntryPoints:
         from contextlib import asynccontextmanager
         from unittest.mock import AsyncMock, MagicMock, patch
 
-        from gflow_cli.mcp.server import run_stdio
+        from supra.mcp.server import run_stdio
 
         captured = {}
 
@@ -727,12 +727,12 @@ class TestMcpServerEntryPoints:
             yield (MagicMock(), MagicMock())
 
         with (
-            patch("gflow_cli.mcp.server.server") as mock_server,
-            patch("gflow_cli.mcp.server._apply_mcp_lease_wait_default"),
-            patch("gflow_cli.mcp.server._configure_utf8_pipes"),
-            patch("gflow_cli.mcp.server._redirect_stdout_to_stderr"),
-            patch("gflow_cli.mcp.server.sys.stdout", MagicMock()),
-            patch("gflow_cli.mcp.server.io.TextIOWrapper"),
+            patch("supra.mcp.server.server") as mock_server,
+            patch("supra.mcp.server._apply_mcp_lease_wait_default"),
+            patch("supra.mcp.server._configure_utf8_pipes"),
+            patch("supra.mcp.server._redirect_stdout_to_stderr"),
+            patch("supra.mcp.server.sys.stdout", MagicMock()),
+            patch("supra.mcp.server.io.TextIOWrapper"),
             patch("anyio.wrap_file", return_value="PROTOCOL_STDOUT"),
             patch("mcp.server.stdio.stdio_server", fake_stdio_server),
         ):
@@ -746,7 +746,7 @@ class TestMcpServerEntryPoints:
     async def test_run_http_starts_streamable_http_on_mcp_path(self) -> None:
         """run_http must serve Streamable HTTP on /mcp with the given bind.
 
-        ``stateless_http`` must NOT be forced on: gflow's value is a warm daemon
+        ``stateless_http`` must NOT be forced on: supra's value is a warm daemon
         holding one Chromium profile behind a ProfileLease, so the SDK default
         (False) is the deliberate choice.
 
@@ -758,13 +758,13 @@ class TestMcpServerEntryPoints:
         """
         from unittest.mock import AsyncMock, MagicMock, patch
 
-        from gflow_cli.mcp.server import HTTP_PATH, run_http
+        from supra.mcp.server import HTTP_PATH, run_http
 
         with (
-            patch("gflow_cli.mcp.server.server") as mock_server,
-            patch("gflow_cli.mcp.server._apply_mcp_lease_wait_default"),
-            patch("gflow_cli.mcp.server._configure_utf8_pipes"),
-            patch("gflow_cli.mcp.server._serve", new_callable=AsyncMock) as mock_serve,
+            patch("supra.mcp.server.server") as mock_server,
+            patch("supra.mcp.server._apply_mcp_lease_wait_default"),
+            patch("supra.mcp.server._configure_utf8_pipes"),
+            patch("supra.mcp.server._serve", new_callable=AsyncMock) as mock_serve,
         ):
             app = MagicMock()
             mock_server.streamable_http_app.return_value = app
@@ -788,13 +788,13 @@ class TestMcpServerEntryPoints:
         """
         from unittest.mock import AsyncMock, MagicMock, patch
 
-        from gflow_cli.mcp.server import run_sse
+        from supra.mcp.server import run_sse
 
         with (
-            patch("gflow_cli.mcp.server.server") as mock_server,
-            patch("gflow_cli.mcp.server._apply_mcp_lease_wait_default"),
-            patch("gflow_cli.mcp.server._configure_utf8_pipes"),
-            patch("gflow_cli.mcp.server._serve", new_callable=AsyncMock) as mock_serve,
+            patch("supra.mcp.server.server") as mock_server,
+            patch("supra.mcp.server._apply_mcp_lease_wait_default"),
+            patch("supra.mcp.server._configure_utf8_pipes"),
+            patch("supra.mcp.server._serve", new_callable=AsyncMock) as mock_serve,
         ):
             app = MagicMock()
             mock_server.sse_app.return_value = app
@@ -806,14 +806,14 @@ class TestMcpServerEntryPoints:
 def test_mcp_retryable_matches_cli() -> None:
     """§6.5 (S24): the MCP error envelope's retryable flag must derive from the
     same shared classification the CLI JSON surface uses — no drift lists."""
-    from gflow_cli.errors import (
+    from supra.errors import (
         ContentPolicyError,
         FlowAgentUiError,
         FlowAppError,
         WafRejectionError,
         is_retryable,
     )
-    from gflow_cli.mcp.tools import _gflow_error_dict
+    from supra.mcp.tools import _supra_error_dict
 
     for exc in (
         FlowAppError("crash"),
@@ -821,11 +821,11 @@ def test_mcp_retryable_matches_cli() -> None:
         WafRejectionError("blocked"),
         ContentPolicyError("nope"),
     ):
-        error = _gflow_error_dict(exc)
+        error = _supra_error_dict(exc)
         assert error["retryable"] is is_retryable(exc)
         # RFC 9457 fields still carried through unchanged.
         assert error["title"]
-        assert error["type"].startswith("https://gflow-cli.dev/errors/")
+        assert error["type"].startswith("https://ajithdo.github.io/C-F-mcp/errors/")
 
 
 def test_mcp_error_envelope_omits_local_path() -> None:
@@ -834,18 +834,18 @@ def test_mcp_error_envelope_omits_local_path() -> None:
     import json
     from pathlib import Path
 
-    from gflow_cli.diagnostics import IncidentRef
-    from gflow_cli.errors import FlowAppError
-    from gflow_cli.mcp.tools import _gflow_error_dict
+    from supra.diagnostics import IncidentRef
+    from supra.errors import FlowAppError
+    from supra.mcp.tools import _supra_error_dict
 
     exc = FlowAppError("crash")
     exc.incident_ref = IncidentRef(
         id="corr-fp",
         capture_status="complete",
-        path=Path("/home/CANARYUSER/gflow/incidents/x"),
+        path=Path("/home/CANARYUSER/supra/incidents/x"),
         artifacts=("ui.json", "sensitive/screenshot.png"),
     )
-    error = _gflow_error_dict(exc)
+    error = _supra_error_dict(exc)
     assert error["incident"] == {"id": "corr-fp", "capture_status": "complete"}
     blob = json.dumps(error)
     assert "CANARYUSER" not in blob
@@ -878,7 +878,7 @@ class TestProtocolEras:
         """One server binary must answer both the modern and handshake eras."""
         from mcp import Client
 
-        import gflow_cli.mcp.prompts  # noqa: F401
+        import supra.mcp.prompts  # noqa: F401
 
         async with Client(mcp_server, mode=mode) as client:
             assert client.protocol_version == expected_version
@@ -890,7 +890,7 @@ class TestProtocolEras:
             # than papering over the difference.
             if mode == "legacy":
                 assert client.server_info is not None
-                assert client.server_info.name == "gflow-cli"
+                assert client.server_info.name == "supra"
             else:
                 assert client.server_info is None
 
@@ -907,14 +907,14 @@ class TestProtocolEras:
         """
         from mcp import Client
 
-        import gflow_cli.mcp.prompts  # noqa: F401
-        from gflow_cli.mcp.server import _FIVE_MIN_MS, _HOUR_MS
+        import supra.mcp.prompts  # noqa: F401
+        from supra.mcp.server import _FIVE_MIN_MS, _HOUR_MS
 
         async with Client(mcp_server, mode="2026-07-28") as client:
             tools = await client.list_tools()
             resources = await client.list_resources()
             prompts = await client.list_prompts()
-            read = await client.read_resource("gflow://db/schema")
+            read = await client.read_resource("supra://db/schema")
 
         # Listing surfaces are fixed at import time by decorators.
         assert tools.ttl_ms == _HOUR_MS
@@ -925,7 +925,7 @@ class TestProtocolEras:
         # KNOWN_ISSUES.md off disk, so it gets a much shorter TTL.
         assert read.ttl_ms == _FIVE_MIN_MS
 
-        # gflow is a local single-user daemon driving one authenticated browser
+        # supra is a local single-user daemon driving one authenticated browser
         # profile — responses are user-scoped, so shared caching is never
         # authorized.
         assert tools.cache_scope == "private"
@@ -941,7 +941,7 @@ class TestProtocolEras:
         """
         from mcp import Client
 
-        import gflow_cli.mcp.prompts  # noqa: F401
+        import supra.mcp.prompts  # noqa: F401
 
         async with Client(mcp_server, mode="legacy") as client:
             tools = await client.list_tools()
@@ -957,7 +957,7 @@ class TestUiModeParity:
     (no agentic video driver exists)."""
 
     def test_both_generate_tools_expose_ui_mode(self, mcp_server: Any) -> None:
-        for tool_name in ("gflow_generate_image", "gflow_generate_video"):
+        for tool_name in ("supra_generate_image", "supra_generate_video"):
             tool = mcp_server._tool_manager._tools[tool_name]
             assert "ui_mode" in tool.parameters.get("properties", {}), (
                 f"{tool_name} missing 'ui_mode' (CLI parity, refs #299)"
@@ -965,17 +965,17 @@ class TestUiModeParity:
 
     @pytest.mark.asyncio
     async def test_video_tool_rejects_agentic_ui_mode(self) -> None:
-        from gflow_cli.mcp.tools import gflow_generate_video
+        from supra.mcp.tools import supra_generate_video
 
-        result = await gflow_generate_video(prompt="x", ui_mode="agentic")
+        result = await supra_generate_video(prompt="x", ui_mode="agentic")
         assert result["status"] == "error"
         assert "agentic" in str(result).lower()
 
     @pytest.mark.asyncio
     async def test_video_tool_rejects_unknown_ui_mode(self) -> None:
-        from gflow_cli.mcp.tools import gflow_generate_video
+        from supra.mcp.tools import supra_generate_video
 
-        result = await gflow_generate_video(prompt="x", ui_mode="bogus")
+        result = await supra_generate_video(prompt="x", ui_mode="bogus")
         assert result["status"] == "error"
         assert "ui_mode" in str(result).lower()
 
@@ -986,26 +986,26 @@ class TestUiModeEnvelopeShape:
 
     @pytest.mark.asyncio
     async def test_invalid_ui_mode_returns_dict_envelope(self) -> None:
-        from gflow_cli.mcp.tools import gflow_generate_video
+        from supra.mcp.tools import supra_generate_video
 
-        result = await gflow_generate_video(prompt="x", ui_mode="bogus")
+        result = await supra_generate_video(prompt="x", ui_mode="bogus")
         assert result["status"] == "error"
         assert result["error"]["title"] == "Invalid ui_mode"
 
     @pytest.mark.asyncio
     async def test_ui_mode_is_case_insensitive(self) -> None:
-        from gflow_cli.mcp.tools import gflow_generate_video
+        from supra.mcp.tools import supra_generate_video
 
-        result = await gflow_generate_video(prompt="x", ui_mode="AGENTIC")
+        result = await supra_generate_video(prompt="x", ui_mode="AGENTIC")
         # Normalized first, THEN rejected as agentic — not as an unknown value.
         assert result["error"]["title"] == "Unsupported ui_mode for video"
 
     @pytest.mark.asyncio
     async def test_duration_10_on_veo_lite_is_a_400(self) -> None:
         """#630 / #451: duration 10 is only available for omni-flash."""
-        from gflow_cli.mcp.tools import gflow_generate_video
+        from supra.mcp.tools import supra_generate_video
 
-        result = await gflow_generate_video(prompt="x", model="veo_lite", duration=10)
+        result = await supra_generate_video(prompt="x", model="veo_lite", duration=10)
         assert result["status"] == "error"
         assert result["error"]["status"] == 400
         assert "duration" in result["error"]["title"].lower()
@@ -1014,9 +1014,9 @@ class TestUiModeEnvelopeShape:
     @pytest.mark.asyncio
     async def test_duration_10_on_i2v_without_model_is_a_400(self) -> None:
         """The no-``model`` i2v path binds I2V_DEFAULT_MODEL (veo-lite), capping at 8s."""
-        from gflow_cli.mcp.tools import gflow_generate_video
+        from supra.mcp.tools import supra_generate_video
 
-        result = await gflow_generate_video(
+        result = await supra_generate_video(
             prompt="x", mode="i2v", initial_frame="a.png", duration=10
         )
         assert result["status"] == "error"
@@ -1027,10 +1027,10 @@ class TestUiModeEnvelopeShape:
 
     @pytest.mark.asyncio
     async def test_duration_8_on_veo_lite_is_not_rejected(self) -> None:
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
-        with patch("gflow_cli.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)):
-            result = await gflow_generate_video(prompt="x", model="veo_lite", duration=8)
+        with patch("supra.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)):
+            result = await supra_generate_video(prompt="x", model="veo_lite", duration=8)
         title = (result.get("error") or {}).get("title", "")
         assert "duration" not in title.lower(), result
 
@@ -1038,13 +1038,13 @@ class TestUiModeEnvelopeShape:
     async def test_duration_on_omni_flash_is_not_rejected(self) -> None:
         """Negative control: the one model that DOES render a duration row must
         get past this check rather than being rejected by an over-broad guard."""
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
         # This call gets PAST the duration check, so unlike the two above it
         # reaches the module-global rate limiter. Patch it, or the token this
         # test consumes starves an unrelated later test in the same session.
-        with patch("gflow_cli.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)):
-            result = await gflow_generate_video(prompt="x", model="omni_flash", duration=8)
+        with patch("supra.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)):
+            result = await supra_generate_video(prompt="x", model="omni_flash", duration=8)
         title = (result.get("error") or {}).get("title", "")
         assert "duration" not in title.lower(), result
 
@@ -1056,9 +1056,9 @@ class TestUiModeEnvelopeShape:
         ``resp["error"]["title"]`` crashed with ``TypeError`` — the exact hazard
         the video tool's own comment says it added ``_bad_param`` to prevent.
         """
-        from gflow_cli.mcp.tools import gflow_generate_image
+        from supra.mcp.tools import supra_generate_image
 
-        result = await gflow_generate_image(prompt="x", ui_mode="bogus")
+        result = await supra_generate_image(prompt="x", ui_mode="bogus")
         assert result["status"] == "error"
         assert result["error"]["title"] == "Invalid ui_mode"
         assert result["error"]["status"] == 400
@@ -1068,9 +1068,9 @@ class TestUiModeEnvelopeShape:
         """CLI ``--ui-mode`` is ``click.Choice(case_sensitive=False)``; the MCP
         image param must match. Asserted via the echoed value in the detail so
         the test never reaches a real generation."""
-        from gflow_cli.mcp.tools import gflow_generate_image
+        from supra.mcp.tools import supra_generate_image
 
-        result = await gflow_generate_image(prompt="x", ui_mode="BOGUS")
+        result = await supra_generate_image(prompt="x", ui_mode="BOGUS")
         assert "'bogus'" in result["error"]["detail"]
 
 
@@ -1078,9 +1078,9 @@ async def test_generate_video_rejects_unsupported_duration_without_model() -> No
     """#659: with `model` omitted the tool used to skip duration validation, so
     duration=99 queued a browser run that died at claim (exit 30). The CLI never
     accepted it (click.Choice); the MCP surface now matches."""
-    from gflow_cli.mcp.tools import gflow_generate_video
+    from supra.mcp.tools import supra_generate_video
 
-    result = await gflow_generate_video(prompt="a crane", duration=99)
+    result = await supra_generate_video(prompt="a crane", duration=99)
     assert result["status"] == "error"
     assert "Unsupported duration" in str(result)
 
@@ -1088,9 +1088,9 @@ async def test_generate_video_rejects_unsupported_duration_without_model() -> No
 @pytest.mark.asyncio
 async def test_omni12_end_frame_above_10s_is_a_400() -> None:
     """#1178: the MCP twin refuses before queueing, with the CLI's reason."""
-    from gflow_cli.mcp.tools import gflow_generate_video
+    from supra.mcp.tools import supra_generate_video
 
-    result = await gflow_generate_video(
+    result = await supra_generate_video(
         prompt="x",
         mode="i2v",
         model="omni_1_2_flash",
@@ -1108,7 +1108,7 @@ async def test_omni12_start_only_15s_reaches_generation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Start-only Omni 1.2 keeps 3-15s: the 15s request is queued, not refused."""
-    from gflow_cli.mcp import tools as mcp_tools
+    from supra.mcp import tools as mcp_tools
 
     start = tmp_path / "start.png"
     start.write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -1126,7 +1126,7 @@ async def test_omni12_start_only_15s_reaches_generation(
     monkeypatch.setattr(mcp_tools, "_run_generation_task", fake_run)
     monkeypatch.setattr(mcp_tools, "_resolve_and_validate_profile", lambda p: "testprofile")
     monkeypatch.setattr(mcp_tools._rate_limiter, "acquire", always_allow)
-    result = await mcp_tools.gflow_generate_video(
+    result = await mcp_tools.supra_generate_video(
         prompt="x", mode="i2v", model="omni_1_2_flash", initial_frame=str(start), duration=15
     )
     assert result.get("status") == "queued", result

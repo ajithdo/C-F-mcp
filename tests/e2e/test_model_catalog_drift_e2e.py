@@ -1,12 +1,12 @@
-"""E2E for #1550: `gflow doctor --json` reads Flow's live model catalog and compares it.
+"""E2E for #1550: `supra doctor --json` reads Flow's live model catalog and compares it.
 
 Doctor runs as a real subprocess with the direct read switched on. The check must have
 read and compared the catalog: ``pass`` (no drift), ``warn`` (a breaking difference) or
 ``info`` naming the differences (only additions, scheduled retirements or ignored families).
 A ``skipped`` info means nothing was read, which proves nothing, so it fails here. No
-``retirement date moved`` line may name a family gflow lists as leaving (#1775).
+``retirement date moved`` line may name a family supra lists as leaving (#1775).
 
-Opt-in: ``-m e2e_auth`` with ``GFLOW_CLI_E2E_PROFILE`` set. **Cost: zero.** One shell GET, one
+Opt-in: ``-m e2e_auth`` with ``SUPRA_CLI_E2E_PROFILE`` set. **Cost: zero.** One shell GET, one
 ``nzlxg`` balance read and one ``HTrJv`` catalog read; no browser, nothing generated.
 """
 
@@ -28,11 +28,11 @@ pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 def test_doctor_compares_the_live_model_catalog(
     e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", os.environ["GFLOW_CLI_E2E_PROFILE"].strip())
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", os.environ["SUPRA_CLI_E2E_PROFILE"].strip())
 
     proc = subprocess.run(  # noqa: S603 - our own CLI, fixed arguments
-        [sys.executable, "-m", "gflow_cli", "doctor", "--json"],
+        [sys.executable, "-m", "supra", "doctor", "--json"],
         capture_output=True,
         text=True,
         timeout=120,
@@ -48,6 +48,6 @@ def test_doctor_compares_the_live_model_catalog(
     if check["severity"] == "pass":
         assert check["summary"].endswith("families, all mapped"), check
     elif not check["summary"].startswith("Flow's credit prices changed"):  # #1555 price-only
-        assert "difference(s) from gflow's model mapping" in check["summary"], check
-    # #1775: gflow's static retirement dates agree with Flow's for every family that has one.
+        assert "difference(s) from supra's model mapping" in check["summary"], check
+    # #1775: supra's static retirement dates agree with Flow's for every family that has one.
     assert "retirement date moved" not in check["summary"], check

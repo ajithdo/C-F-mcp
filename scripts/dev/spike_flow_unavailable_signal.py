@@ -1,7 +1,7 @@
 """Spike: what signal identifies "this account has no Flow entitlement"? (2026-09-15)
 
 QUESTION
-    gflow must distinguish "the user abandoned the Flow sign-in" from "this account
+    supra must distinguish "the user abandoned the Flow sign-in" from "this account
     can never sign in to Flow". The session API cannot: both are HTTP 200 with an
     empty `user`. The browser lands on `flow.google.com/unavailable` (sometimes
     `/u/<n>/unavailable`) — but a URL path is the weakest anchor available, and the
@@ -12,7 +12,7 @@ QUESTION
 PRE-REGISTERED READINGS — decided before running, so the data can refute them.
 
     R1  A response carries an explicit entitlement/eligibility/tier field
-        -> anchor the fix there. Also fixes the non-browser paths: `gflow project
+        -> anchor the fix there. Also fixes the non-browser paths: `supra project
            list` currently exits 0 with an empty list on this account.
 
     R2  Only the redirect to /unavailable distinguishes it
@@ -50,20 +50,20 @@ sys.path.insert(0, str(_ROOT / "scripts" / "dev"))
 
 from _spike_common import resolve_profile_dir  # noqa: E402
 
-from gflow_cli.profile_lease import ProfileLease  # noqa: E402
-from gflow_cli.redaction import redact_sensitive_text  # noqa: E402
+from supra.profile_lease import ProfileLease  # noqa: E402
+from supra.redaction import redact_sensitive_text  # noqa: E402
 
 # This spike needs a profile for an account with NO Flow entitlement, and which one
 # that is cannot be checked in: it names a real account. Taken from argv, or from
-# GFLOW_SPIKE_PROFILE, and resolved through gflow's own profile root rather than a
+# SUPRA_SPIKE_PROFILE, and resolved through supra's own profile root rather than a
 # typed-out path, which is both machine-specific and what `check_repo_hygiene.py`
 # rejects. A brand-new free Google account reproduces it; so does any account whose
 # browser lands on https://flow.google.com/unavailable.
-PROFILE = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("GFLOW_SPIKE_PROFILE", "")
+PROFILE = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("SUPRA_SPIKE_PROFILE", "")
 if not PROFILE:
     print(
         "[spike] usage: python scripts/dev/spike_flow_unavailable_signal.py <profile>",
-        "(or set GFLOW_SPIKE_PROFILE). Use a profile whose account has NO Flow access",
+        "(or set SUPRA_SPIKE_PROFILE). Use a profile whose account has NO Flow access",
         "- the one whose browser lands on flow.google.com/unavailable.",
         sep="\n",
         file=sys.stderr,

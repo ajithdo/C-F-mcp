@@ -17,12 +17,12 @@ from typing import Any
 import pytest
 from playwright.async_api import Error as PlaywrightError
 
-from gflow_cli.api._flow_session import _is_target_closed  # pyright: ignore[reportPrivateUsage]
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.transports import _mc_common, _mc_submit_observe
-from gflow_cli.api.transports._mc_common import IMAGE_SUBMIT_RPC
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import GFlowError
+from supra.api._flow_session import _is_target_closed  # pyright: ignore[reportPrivateUsage]
+from supra.api.image import GenerateImageRequest
+from supra.api.transports import _mc_common, _mc_submit_observe
+from supra.api.transports._mc_common import IMAGE_SUBMIT_RPC
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import SupraError
 
 CLOSED = "Target page, context or browser has been closed"
 PROJECT = "11111111-2222-3333-4444-555555555555"
@@ -134,7 +134,7 @@ def composer(monkeypatch: pytest.MonkeyPatch) -> MigratedComposer:
 
 
 def _assert_reconcile(error: BaseException) -> None:
-    assert isinstance(error, GFlowError), type(error)
+    assert isinstance(error, SupraError), type(error)
     assert error.retryable is False
     assert error.charged == "maybe"
     assert error.to_problem_details()["next_action"] == "reconcile"  # what every surface emits

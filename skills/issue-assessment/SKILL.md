@@ -2,14 +2,14 @@
 name: issue-assessment
 version: "1.0"
 description: >
-  Use when triaging a GitHub issue for gflow-cli — a reporter's bug claim, a
+  Use when triaging a GitHub issue for supra — a reporter's bug claim, a
   freshly-filed issue, or deciding whether and how to act on one. Also use when
   an autonomous agent (hermes-ops) picks up a labelled issue. Read-only: produces
   a verdict, an end-to-end-verifiability judgment, and a reporter-facing reply.
   Does not modify code or post anything on its own.
 ---
 
-# `issue-assessment` — triage a gflow-cli issue honestly
+# `issue-assessment` — triage a supra issue honestly
 
 Read-only conductor. Verify the reporter's claim against the code, tests, docs,
 `KNOWN_ISSUES.md`, and auto-memory; classify it; judge whether it can be
@@ -39,11 +39,11 @@ already-triaged issues entering implementation.
 ## Invocation
 
 ```
-/gflow:issue-assessment <issue number or URL>
+/supra:issue-assessment <issue number or URL>
 ```
 
 This repo's `skills/*/SKILL.md` are plain Markdown — invoke by **reading** the
-file (via the `.claude/commands/gflow/*` wrapper), never `Skill(skill=...)`.
+file (via the `.claude/commands/supra/*` wrapper), never `Skill(skill=...)`.
 
 ---
 
@@ -67,7 +67,7 @@ Disprove parts of the reporter's framing where the code says otherwise (e.g.
 correction is more useful than agreement.
 
 **Name the affected SURFACES, not just the affected code.** A reporter hits one
-surface; the defect usually spans both. gflow ships most capabilities twice — CLI
+surface; the defect usually spans both. supra ships most capabilities twice — CLI
 command and MCP tool — so state explicitly whether the issue reproduces on the CLI,
 on the MCP tool, or on both, and whether a fix in one automatically fixes the other
 (it does when both route through the same transport; it does not when the MCP path
@@ -123,22 +123,22 @@ What we need next:
 ### Pipeline Continuation (Next Step Handoff)
 
 Upon completing an Issue Assessment:
-1. **Confirmed Bug / Feature Request:** Proactively announce: **"Issue assessed. Next step: Phase 2 Pre-Implementation (`/gflow:predict <proposal>`) or Phase 9 Issue Resolve (`/gflow:issue-resolve <N>`)."**
+1. **Confirmed Bug / Feature Request:** Proactively announce: **"Issue assessed. Next step: Phase 2 Pre-Implementation (`/supra:predict <proposal>`) or Phase 9 Issue Resolve (`/supra:issue-resolve <N>`)."**
 2. **Needs Info / Unconfirmed:** Request the specific diagnostic and await information before moving to Phase 2.
 
 ---
 
 ## Skill routing (do not hallucinate skill names)
 
-Re-derive this from `ls skills/` + `ls .claude/commands/gflow/` before relying on
+Re-derive this from `ls skills/` + `ls .claude/commands/supra/` before relying on
 it — names drift. Current map:
 
 | Need | Use | How |
 |---|---|---|
-| The issue claims a surface is broken/missing/impossible | `/gflow:spike` | read `skills/spike/SKILL.md` — **do this before classifying** |
-| High-stakes change (auth/transport/selector/schema) | `/gflow:predict` | read `skills/predict/SKILL.md` |
-| Edge cases + BDD skeleton | `/gflow:scenario` | read `skills/scenario/SKILL.md` |
-| Touching auth/reCAPTCHA | `/gflow:known-issues` | `.claude/commands/gflow/known-issues.md` |
+| The issue claims a surface is broken/missing/impossible | `/supra:spike` | read `skills/spike/SKILL.md` — **do this before classifying** |
+| High-stakes change (auth/transport/selector/schema) | `/supra:predict` | read `skills/predict/SKILL.md` |
+| Edge cases + BDD skeleton | `/supra:scenario` | read `skills/scenario/SKILL.md` |
+| Touching auth/reCAPTCHA | `/supra:known-issues` | `.claude/commands/supra/known-issues.md` |
 | Drive the fix | `issue-resolve` | read `skills/issue-resolve/SKILL.md` |
 | Worktree / TDD | superpowers | `Skill()` tool (these *are* invocable) |
 

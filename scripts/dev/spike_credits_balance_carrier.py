@@ -1,6 +1,6 @@
 r"""Where does flow.google.com carry the user's credit balance? ($0, read-only) — #795
 
-QUESTION. `gflow credits` reads the balance through a labs.google access token and
+QUESTION. `supra credits` reads the balance through a labs.google access token and
 aisandbox-pa `routes.CREDITS`. Since 2026-10-22 the labs session BFF answers 410 for every
 account, so that path is dead everywhere. The 2026-09-14 spike
 (docs/superpowers/spikes/2026-09-14-credits-on-migrated-host.md) never found the balance on
@@ -70,7 +70,7 @@ from _spike_common import (  # noqa: E402, isort: skip
     resolve_profile_dir,
     step,
 )
-from gflow_cli.api import routes  # noqa: E402
+from supra.api import routes  # noqa: E402
 
 ROOT = "https://flow.google.com/"
 _STEM = "spike_credits_balance_carrier"

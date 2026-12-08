@@ -1,21 +1,21 @@
 ---
-description: "How Google Flow stores, names and lists project media, and the pitfalls gflow-cli found while driving it, reverse-engineered from live observation."
+description: "How Google Flow stores, names and lists project media, and the pitfalls supra found while driving it, reverse-engineered from live observation."
 ---
 
 # Flow's Media Library — component reference
 
 > How Flow stores, names, lists, and surfaces project media — and every pitfall
-> gflow-cli has hit driving it. All claims here are reverse-engineered from
+> supra has hit driving it. All claims here are reverse-engineered from
 > live recon (2026-08-15/16, evidence in [#529](https://github.com/ffroliva/gflow-cli/issues/529)
 > / [#543](https://github.com/ffroliva/gflow-cli/issues/543) and the
-> [#529 picker spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-08-15-picker-tile-alt-text.md));
+> [#529 picker spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-08-15-picker-tile-alt-text.md));
 > Google documents none of it publicly and may change any of it without notice.
 
 ## Why this doc exists
 
 Media management touches every generation surface: image refs (`--ref`), i2v
 frame slots, r2v ingredients, character entities, voices, uploads, and the
-catalog that mirrors them locally. Most historical gflow bugs in this area
+catalog that mirrors them locally. Most historical supra bugs in this area
 (#237, #245, #287, #529, #541) came from wrong assumptions about *one* of the
 facts below. Read this before touching any picker, listing, or reference code.
 
@@ -34,7 +34,7 @@ live). The library holds, per the `flow.projectInitialData` payload
 | `externalReferenceMedia[]` | Flow's **preset voices** ("Vozes" tab): 30 star-named entries (`achernar` … `zubenelgenubi`), `audio.generatedAudio` with `isPresetAudioSample: true` and a gstatic sample URL. These are platform presets, not user assets. |
 | `agentInfo` | `agentToggleState` (the [#299](https://github.com/ffroliva/gflow-cli/issues/299) classic/agentic arm) + default generation settings. |
 
-**Characters** (`gflow character`, "Personagens") are project-scoped entities
+**Characters** (`supra character`, "Personagens") are project-scoped entities
 managed through their own routes — they are referenced *by* media generation
 but are not `media[]` rows. User-uploaded audio was not observed in recon;
 audio appears only as the preset voices and as `reference_audio` on video
@@ -59,7 +59,7 @@ else is display sugar. Rules, each live-verified:
 3. **Uploads keep their original filename verbatim** — no captioning pass.
 4. **Captions are computed asynchronously.** A fresh generation's response may
    not carry `displayName` yet; the recorder then (correctly) stores no name.
-   (Backfill shipped as `gflow data sync --names`,
+   (Backfill shipped as `supra data sync --names`,
    [#543](https://github.com/ffroliva/gflow-cli/issues/543).)
 5. **Names are mutable**: users can rename assets via the Flow Agent (per
    [Google's own docs](https://support.google.com/flow/answer/16935308)) —
@@ -68,7 +68,7 @@ else is display sugar. Rules, each live-verified:
    the #529 spike); disambiguation is only possible via the UUID.
 
 Consequence for all tooling: **search by name, verify by UUID, never treat a
-name as identity.** gflow's picker code asserts the exact UUID in the selected
+name as identity.** supra's picker code asserts the exact UUID in the selected
 tile's thumbnail URL (`media.getMediaUrlRedirect?name=<uuid>`).
 
 ### Rename staleness and the freshness model
@@ -90,7 +90,7 @@ Freshness is layered, cheapest-first:
 
 1. **Write-through** — every path that learns a name (generation response,
    listing fetch, sync) writes it to the catalog immediately, with
-   provenance. A gflow-initiated rename (if ever built) must update the
+   provenance. A supra-initiated rename (if ever built) must update the
    catalog in the same operation, never as a follow-up.
 2. **Refresh-on-miss** ([#546](https://github.com/ffroliva/gflow-cli/issues/546),
    shipped) — on a picker miss, one `projectInitialData` GET (~0.5 s)
@@ -103,17 +103,17 @@ Freshness is layered, cheapest-first:
    warning and the pre-#546 fallback chain proceeds unchanged.
 
    Where Flow serves **flow.google.com**, `projectInitialData` answered "Flow RPCs
-   have been deprecated and disabled" (observed on one profile, 2026-11-12), so gflow
+   have been deprecated and disabled" (observed on one profile, 2026-11-12), so supra
    reads the page instead: on the first miss with a grid tile it opens the `@` picker
    with nothing typed, matches the image by its thumbnail token, takes the option's
    title as the current caption, and retries after a reload within the usual reload
-   budget. This heals the run on every surface (CLI, MCP, `gflow run`); the catalog
+   budget. This heals the run on every surface (CLI, MCP, `supra run`); the catalog
    write still needs the CLI's resolver (`store` mode only). Reach is what the empty
    picker lists: 15 of 21 assets in the measured project
-   ([spike](https://github.com/ffroliva/gflow-cli/blob/develop/docs/superpowers/spikes/2026-11-12-migrated-listing-captions.md)).
-3. **Bulk reconciliation** — `gflow data sync --names`
+   ([spike](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/superpowers/spikes/2026-11-12-migrated-listing-captions.md)).
+3. **Bulk reconciliation** — `supra data sync --names`
    ([#543](https://github.com/ffroliva/gflow-cli/issues/543), shipped) for
-   cold catalogs and ghost detection; `gflow doctor`
+   cold catalogs and ghost detection; `supra doctor`
    ([#542](https://github.com/ffroliva/gflow-cli/issues/542), shipped)
    reports the gap. Neither is load-bearing for a working generation once
    layers 1–2 exist.
@@ -147,7 +147,7 @@ surfaces that support character entities (the tab set varies by mode), and a
 
 1. **The picker has its own active project** (the Recentes dropdown), which is
    *not* the editor's project ([#287](https://github.com/ffroliva/gflow-cli/issues/287)):
-   `--project` navigates the editor only. gflow aligns the picker before every
+   `--project` navigates the editor only. supra aligns the picker before every
    lookup (`_sync_picker_project`).
 2. **The grid is virtualized.** On a 267-asset project the scroller spans the
    full content (13,348 px for a 515 px viewport — every asset is reachable by
@@ -164,14 +164,14 @@ surfaces that support character entities (the tab set varies by mode), and a
    appends with no separator (`…mapImagem` on a pt profile).
 5. **Clicking a result tile attaches it directly and closes the dialog**
    (2026-08-16 redesign). The include button ("Incluir no comando") exists
-   only in the hover-preview pane; gflow treats a closed dialog as success and
+   only in the hover-preview pane; supra treats a closed dialog as success and
    keeps the include-button flow as a legacy fallback.
 6. **Thumbnail URLs carry the media UUID** — the one DOM-visible identity
    anchor, used for exact-tile verification.
 
 ## Pitfall summary
 
-| Pitfall | Consequence | Mitigation in gflow |
+| Pitfall | Consequence | Mitigation in supra |
 | --- | --- | --- |
 | Caption ≠ prompt | Prompt-text searches never match | Search recorded `display_name` only; typed `ReferenceNotFoundError` explains it |
 | Caption is async | Fresh assets may have no name to search | Verified local-file upload fallback; #543 backfill |
@@ -183,9 +183,9 @@ surfaces that support character entities (the tab set varies by mode), and a
 | Localized type badge in tile text | Exact text match fails off-English | Badge-tolerant anchored regex |
 | Single-click attach | Include-button waits time out | Dialog-closed = success; legacy fallback kept |
 | Listing shape ≠ generation shape | Reusing the generation parser crashes | Dedicated `primaryMediaId → displayName` join |
-| `redacted` history mode | Captions deliberately not stored locally | Picker path skipped by design; see [CONFIGURATION § GFLOW_CLI_HISTORY_PROMPTS](CONFIGURATION.md#gflow_cli_history_prompts) |
+| `redacted` history mode | Captions deliberately not stored locally | Picker path skipped by design; see [CONFIGURATION § SUPRA_CLI_HISTORY_PROMPTS](CONFIGURATION.md#supra_cli_history_prompts) |
 
-## How gflow-cli maps onto this
+## How supra maps onto this
 
 - **Catalog**: `assets.flow_media_id` (identity), `metadata_json.display_name`
   (search key, store-mode only), `local_files` (SHA-256-verified fallback
@@ -193,17 +193,17 @@ surfaces that support character entities (the tab set varies by mode), and a
 - **Reference resolution** (v0.58.0, #529):
   `catalog UUID → display name → picker search → exact-UUID tile → attach`,
   falling back to a verified local upload, else a typed error. See
-  [REFERENCE_STRATEGIES.md](https://github.com/ffroliva/gflow-cli/blob/develop/docs/REFERENCE_STRATEGIES.md).
-- **Shipped**: `gflow doctor` ([#542](https://github.com/ffroliva/gflow-cli/issues/542))
-  reports nameless/ghost rows; `gflow data sync --names`
+  [REFERENCE_STRATEGIES.md](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/REFERENCE_STRATEGIES.md).
+- **Shipped**: `supra doctor` ([#542](https://github.com/ffroliva/gflow-cli/issues/542))
+  reports nameless/ghost rows; `supra data sync --names`
   ([#543](https://github.com/ffroliva/gflow-cli/issues/543)) reconciles the
   catalog from the listing endpoint; refresh-on-miss
   ([#546](https://github.com/ffroliva/gflow-cli/issues/546)) heals a stale
   name mid-generation.
-- **Trash and restore**: `gflow media trash` / `gflow media restore` (MCP
-  `gflow_media_trash` / `gflow_media_restore`) move a generated item to Flow's
+- **Trash and restore**: `supra media trash` / `supra media restore` (MCP
+  `supra_media_trash` / `supra_media_restore`) move a generated item to Flow's
   restorable Trash and back, credit-free, and keep the catalog row's status in step. See
-  [USAGE § `gflow media trash` and `gflow media restore`](USAGE.md#gflow-media-trash-and-gflow-media-restore).
+  [USAGE § `supra media trash` and `supra media restore`](USAGE.md#supra-media-trash-and-supra-media-restore).
 - **Local post-processing**: assembling, captioning and transcribing library videos
   needs an optional extra; see
-  [USAGE § `gflow video transcribe`](USAGE.md#gflow-video-transcribe-and-gflow-video-captions).
+  [USAGE § `supra video transcribe`](USAGE.md#supra-video-transcribe-and-supra-video-captions).

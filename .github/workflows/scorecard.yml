@@ -5,13 +5,12 @@ name: OpenSSF Scorecard
 # hardening landed, so the first published public score reflects the hardened
 # state — Token-Permissions and Pinned-Dependencies are heavily weighted.
 # publish_results feeds the public API/badge:
-#   https://api.scorecard.dev/projects/github.com/ffroliva/gflow-cli/badge
+#   https://api.scorecard.dev/projects/github.com/ajithdo/C-F-mcp/badge
 
 on:
   # Re-evaluates the Branch-Protection check when protection rules change.
   branch_protection_rule:
-  schedule:
-    - cron: "30 3 * * 1" # weekly, Monday 03:30 UTC
+  # Weekly scheduled run turned off; still runs on push to develop and branch-protection changes.
   push:
     branches: [develop] # default branch — required for publish_results
 

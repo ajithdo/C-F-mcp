@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.recaptcha import (
+from supra.api.recaptcha import (
     RecaptchaError,
     TokenMinter,  # noqa: F401 — imported to assert it is exported from the module
     discover_site_key,
@@ -59,21 +59,21 @@ class TestTokenMinter:
 
 
 class TestTyped:
-    """#915: a mint failure is a GFlowError, retryable only where the spike measured it."""
+    """#915: a mint failure is a SupraError, retryable only where the spike measured it."""
 
     async def test_is_a_domain_error_with_its_own_type_and_remediation(self) -> None:
-        from gflow_cli.errors import GFlowError
+        from supra.errors import SupraError
 
         page = AsyncMock()
         page.evaluate.return_value = None
-        with pytest.raises(GFlowError) as info:
+        with pytest.raises(SupraError) as info:
             await discover_site_key(page)
         assert isinstance(info.value, RecaptchaError)
-        assert info.value.problem_type == "https://gflow-cli.dev/errors/recaptcha-mint"
+        assert info.value.problem_type == "https://ajithdo.github.io/C-F-mcp/errors/recaptcha-mint"
         assert info.value.remediation_hint
 
     async def test_missing_site_key_off_the_web_is_not_retryable(self) -> None:
-        from gflow_cli.errors import is_retryable
+        from supra.errors import is_retryable
 
         page = AsyncMock()
         page.url = "about:blank"
@@ -86,7 +86,7 @@ class TestTyped:
         assert "not a Flow page" in str(info.value)
 
     async def test_missing_site_key_on_a_web_page_is_retryable(self) -> None:
-        from gflow_cli.errors import is_retryable
+        from supra.errors import is_retryable
 
         page = AsyncMock()
         page.url = "https://flow.google.com/project/p"
@@ -99,7 +99,7 @@ class TestTyped:
         assert "yet" in str(info.value)
 
     async def test_a_page_without_a_url_string_is_not_claimed_retryable(self) -> None:
-        from gflow_cli.errors import is_retryable
+        from supra.errors import is_retryable
 
         page = AsyncMock()  # a mock url attribute is not a str
         page.evaluate.return_value = None
@@ -108,7 +108,7 @@ class TestTyped:
         assert is_retryable(info.value) is False
 
     async def test_a_site_key_evaluate_that_raises_is_typed_and_retryable(self) -> None:
-        from gflow_cli.errors import is_retryable
+        from supra.errors import is_retryable
 
         page = AsyncMock()
         page.evaluate.side_effect = RuntimeError("Execution context was destroyed")
@@ -118,7 +118,7 @@ class TestTyped:
         assert isinstance(info.value.__cause__, RuntimeError)
 
     async def test_an_execute_failure_is_retryable(self) -> None:
-        from gflow_cli.errors import is_retryable
+        from supra.errors import is_retryable
 
         page = AsyncMock()
         page.evaluate.side_effect = ["site-key", RuntimeError("Execution context was destroyed")]
@@ -128,7 +128,7 @@ class TestTyped:
         assert is_retryable(info.value) is True
 
     async def test_an_empty_token_keeps_the_class_default(self) -> None:
-        from gflow_cli.errors import is_retryable
+        from supra.errors import is_retryable
 
         page = AsyncMock()
         page.evaluate.side_effect = ["site-key", ""]

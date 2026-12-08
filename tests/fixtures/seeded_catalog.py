@@ -19,7 +19,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from gflow_cli.data.models import (
+from supra.data.models import (
     AssetKind,
     AssetRecord,
     LocalFileRecord,
@@ -29,8 +29,8 @@ from gflow_cli.data.models import (
     OperationStatus,
     ProjectRecord,
 )
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 
 def build_seeded_catalog(db_path: Path) -> tuple[DataStore, DataRepository]:
@@ -58,7 +58,7 @@ def build_seeded_catalog(db_path: Path) -> tuple[DataStore, DataRepository]:
 
     # Seed profiles first — projects/assets/operations all FK-reference profiles.
     for _, (profile, _) in enumerate(profiles_with_project_counts):
-        repo.upsert_profile(name=profile, profile_dir=Path(f"/home/{profile}/.config/gflow"))
+        repo.upsert_profile(name=profile, profile_dir=Path(f"/home/{profile}/.config/supra"))
 
     for prof_idx, (profile, n_projects) in enumerate(profiles_with_project_counts):
         for proj_idx in range(n_projects):
@@ -141,7 +141,7 @@ def build_seeded_catalog(db_path: Path) -> tuple[DataStore, DataRepository]:
                         id=str(uuid.uuid4()),
                         profile_name=profile,
                         asset_id=asset_id,
-                        path=Path(f"/tmp/gflow/{profile}/{flow_project_id}/img_{img_idx}.png"),
+                        path=Path(f"/tmp/supra/{profile}/{flow_project_id}/img_{img_idx}.png"),
                         media_type="image/png",
                         bytes=204800,
                         sha256=None,
@@ -210,7 +210,7 @@ def build_seeded_catalog(db_path: Path) -> tuple[DataStore, DataRepository]:
                         id=str(uuid.uuid4()),
                         profile_name=profile,
                         asset_id=vid_asset_id,
-                        path=Path(f"/tmp/gflow/{profile}/{flow_project_id}/video_{proj_idx}.mp4"),
+                        path=Path(f"/tmp/supra/{profile}/{flow_project_id}/video_{proj_idx}.mp4"),
                         media_type="video/mp4",
                         bytes=5242880,
                         sha256=None,

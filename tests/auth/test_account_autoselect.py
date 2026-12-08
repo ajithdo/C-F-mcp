@@ -7,26 +7,26 @@ from pathlib import Path
 import pytest
 import structlog
 
-from gflow_cli.errors import (
+from supra.errors import (
     EXIT_CODE_MAP,
     FlowAccountChooserError,
-    GFlowError,
+    SupraError,
     is_retryable,
 )
 
 
 def test_flow_account_chooser_error_class_invariants() -> None:
-    """FlowAccountChooserError is a non-retryable GFlowError with RFC 9457 attributes."""
+    """FlowAccountChooserError is a non-retryable SupraError with RFC 9457 attributes."""
     err = FlowAccountChooserError(
         detail=(
             "Account chooser displayed but recorded account 'user@example.com' was not selectable."
         )
     )
-    assert isinstance(err, GFlowError)
+    assert isinstance(err, SupraError)
     assert not is_retryable(err)
-    assert err.problem_type == "https://gflow-cli.dev/errors/flow-account-chooser"
+    assert err.problem_type == "https://ajithdo.github.io/C-F-mcp/errors/flow-account-chooser"
     assert err.title == "Recorded Google account not selectable"
-    assert "gflow auth login" in err.remediation_hint
+    assert "supra auth login" in err.remediation_hint
     assert "complete the account chooser" in err.remediation_hint
 
 
@@ -41,7 +41,7 @@ def test_flow_account_chooser_error_exit_code_38() -> None:
 
 def test_read_account_file_returns_email(tmp_path: Path) -> None:
     """read_account_file helper returns stripped email or None."""
-    from gflow_cli.profile_store import ACCOUNT_FILE, read_account_file
+    from supra.profile_store import ACCOUNT_FILE, read_account_file
 
     profile_dir = tmp_path / "profile_test"
     profile_dir.mkdir()
@@ -54,20 +54,20 @@ def test_read_account_file_returns_email(tmp_path: Path) -> None:
 def test_auth_login_with_account_mismatch_raises(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """gflow auth login --account asserts against verified session email and fails with exit 38."""
+    """supra auth login --account asserts against verified session email and fails with exit 38."""
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main as cli
+    from supra.cli import main as cli
 
     # Mock login to write one email, but caller asked for a different account
     async def _mock_login(name: str, browser: str = "auto", headless: bool = False) -> Path:
         pdir = tmp_path / f"profile_{name}"
         pdir.mkdir(parents=True, exist_ok=True)
-        (pdir / ".gflow_account").write_text("actual@example.com", encoding="utf-8")
+        (pdir / ".supra_account").write_text("actual@example.com", encoding="utf-8")
         return pdir
 
-    monkeypatch.setattr("gflow_cli.auth.login", _mock_login)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setattr("supra.auth.login", _mock_login)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
 
     runner = CliRunner()
     result = runner.invoke(
@@ -83,19 +83,19 @@ def test_auth_login_with_account_mismatch_raises(
 def test_auth_login_with_account_match_succeeds(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """gflow auth login --account passes when verified email matches (success path)."""
+    """supra auth login --account passes when verified email matches (success path)."""
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main as cli
+    from supra.cli import main as cli
 
     async def _mock_login(name: str, browser: str = "auto", headless: bool = False) -> Path:
         pdir = tmp_path / f"profile_{name}"
         pdir.mkdir(parents=True, exist_ok=True)
-        (pdir / ".gflow_account").write_text("actual@example.com", encoding="utf-8")
+        (pdir / ".supra_account").write_text("actual@example.com", encoding="utf-8")
         return pdir
 
-    monkeypatch.setattr("gflow_cli.auth.login", _mock_login)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setattr("supra.auth.login", _mock_login)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
 
     runner = CliRunner()
     result = runner.invoke(
@@ -122,19 +122,19 @@ def test_account_mismatch_event_carries_signal_not_two_identical_tokens(
     """
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main as cli
+    from supra.cli import main as cli
 
     async def _mock_login(name: str, browser: str = "auto", headless: bool = False) -> Path:
         pdir = tmp_path / f"profile_{name}"
         pdir.mkdir(parents=True, exist_ok=True)
-        (pdir / ".gflow_account").write_text("actual@example.com", encoding="utf-8")
+        (pdir / ".supra_account").write_text("actual@example.com", encoding="utf-8")
         return pdir
 
-    monkeypatch.setattr("gflow_cli.auth.login", _mock_login)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setattr("supra.auth.login", _mock_login)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
     # The CLI reconfigures structlog on entry, which would replace the capture
     # processor installed by the fixture and swallow every event.
-    monkeypatch.setattr("gflow_cli.cli.configure_logging", lambda *a, **k: None)
+    monkeypatch.setattr("supra.cli.configure_logging", lambda *a, **k: None)
 
     CliRunner().invoke(
         cli, ["auth", "login", "--profile", "test", "--account", "expected@example.com"]
@@ -152,7 +152,7 @@ def test_account_mismatch_event_carries_signal_not_two_identical_tokens(
 
 
 class TestAccountFileIsUntrustedInput:
-    """`.gflow_account` is a file on disk, so its content is untrusted.
+    """`.supra_account` is a file on disk, so its content is untrusted.
 
     It is interpolated into a CSS attribute selector
     (`[data-email="{email}" i]`). A value containing a double quote produces
@@ -161,32 +161,32 @@ class TestAccountFileIsUntrustedInput:
     FlowAccountChooserError handler — a generic exit 1, which is the symptom
     class #763 exists to remove. Guarding the shared reader fixes every caller
     at once: the chooser raises its own typed "nothing recorded" error, and
-    `gflow auth list` keeps working.
+    `supra auth list` keeps working.
     """
 
     def test_a_quote_bearing_value_reads_as_absent(self, tmp_path: Path) -> None:
-        from gflow_cli.profile_store import ACCOUNT_FILE, read_account_file
+        from supra.profile_store import ACCOUNT_FILE, read_account_file
 
         (tmp_path / ACCOUNT_FILE).write_text('a"b@x.com', encoding="utf-8")
         assert read_account_file(tmp_path) is None
 
     def test_non_utf8_content_reads_as_absent(self, tmp_path: Path) -> None:
-        from gflow_cli.profile_store import ACCOUNT_FILE, read_account_file
+        from supra.profile_store import ACCOUNT_FILE, read_account_file
 
         # read_text catches only OSError today, so this raises UnicodeDecodeError
-        # out of every caller — including list_profiles(), breaking `gflow auth
+        # out of every caller — including list_profiles(), breaking `supra auth
         # list` for every profile, not just the damaged one.
         (tmp_path / ACCOUNT_FILE).write_bytes(b"\xff\xfe not utf 8")
         assert read_account_file(tmp_path) is None
 
     def test_a_value_with_no_at_sign_reads_as_absent(self, tmp_path: Path) -> None:
-        from gflow_cli.profile_store import ACCOUNT_FILE, read_account_file
+        from supra.profile_store import ACCOUNT_FILE, read_account_file
 
         (tmp_path / ACCOUNT_FILE).write_text("truncated-write", encoding="utf-8")
         assert read_account_file(tmp_path) is None
 
     def test_an_ordinary_address_still_reads(self, tmp_path: Path) -> None:
-        from gflow_cli.profile_store import ACCOUNT_FILE, read_account_file
+        from supra.profile_store import ACCOUNT_FILE, read_account_file
 
         (tmp_path / ACCOUNT_FILE).write_text("me@example.com\n", encoding="utf-8")
         assert read_account_file(tmp_path) == "me@example.com"

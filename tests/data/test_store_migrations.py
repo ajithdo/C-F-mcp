@@ -3,13 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.data.store import (
+from supra.data.store import (
     DataStore,
     _checksum_sql,
     _iter_sql_statements,
     _normalize_sql_for_checksum,
 )
-from gflow_cli.errors import DataMigrationError
+from supra.errors import DataMigrationError
 
 
 def test_normalize_sql_for_checksum_trims_line_endings() -> None:
@@ -23,7 +23,7 @@ def test_checksum_sql_uses_sha256() -> None:
 
 
 def test_open_creates_schema_and_migration_row(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     with DataStore.open(db) as store:
         rows = store.conn.execute("SELECT version FROM schema_migrations").fetchall()
         assert [row["version"] for row in rows] == [
@@ -45,7 +45,7 @@ def test_open_creates_schema_and_migration_row(tmp_path: Path) -> None:
 
 
 def test_newer_schema_raises(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     with sqlite3.connect(db) as conn:
         conn.execute(
             "CREATE TABLE schema_migrations(version TEXT PRIMARY KEY, filename TEXT, "
@@ -60,7 +60,7 @@ def test_newer_schema_raises(tmp_path: Path) -> None:
 
 
 def test_checksum_drift_raises(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     with DataStore.open(db):
         pass
     with sqlite3.connect(db) as conn:
@@ -70,7 +70,7 @@ def test_checksum_drift_raises(tmp_path: Path) -> None:
 
 
 def test_foreign_keys_reject_orphan_rows(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         with pytest.raises(sqlite3.IntegrityError):
             store.conn.execute(
                 "INSERT INTO local_files(id, profile_name, asset_id, path, media_type, created_at) "
@@ -80,7 +80,7 @@ def test_foreign_keys_reject_orphan_rows(tmp_path: Path) -> None:
 
 
 def test_transaction_uses_begin_immediate_for_writes(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         with store.transaction(immediate=True):
             store.conn.execute(
                 "INSERT INTO profiles(name, profile_dir, first_seen_at, last_used_at) "
@@ -92,9 +92,9 @@ def test_transaction_uses_begin_immediate_for_writes(tmp_path: Path) -> None:
 
 
 def test_migration_statement_batch_rolls_back_on_failure(tmp_path: Path) -> None:
-    from gflow_cli.errors import DataStoreError
+    from supra.errors import DataStoreError
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         # Typed since #900; what this pins is the rollback below.
         with pytest.raises(DataStoreError):
             with store.transaction(immediate=True):
@@ -119,24 +119,24 @@ def test_iter_sql_statements_preserves_semicolon_inside_string_literal() -> None
 def test_open_wraps_oserror_into_datastoreerror(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.errors import DataStoreError
+    from supra.errors import DataStoreError
 
     def boom(*args: object, **kwargs: object) -> None:
         raise PermissionError("denied")
 
     monkeypatch.setattr(Path, "mkdir", boom)
     with pytest.raises(DataStoreError):
-        DataStore.open(tmp_path / "gflow.db")
+        DataStore.open(tmp_path / "supra.db")
 
 
 def test_0010_keeps_every_queue_column_and_allows_the_abort_states(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The 0010 rebuild (#1198) copies a claimed, checkpointed row whole; 0009 copied 9 of 12."""
-    from gflow_cli.data import store as store_module
-    from gflow_cli.worker.queue import QueueRepository
+    from supra.data import store as store_module
+    from supra.worker.queue import QueueRepository
 
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     every = store_module._load_migrations()
     # A narrow patch: monkeypatch.undo() would also revert the autouse env isolation.
     with monkeypatch.context() as patched:

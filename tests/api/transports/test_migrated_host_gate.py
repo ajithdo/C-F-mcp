@@ -26,7 +26,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli.errors import EXIT_CODE_MAP, FlowHostMigratedError, is_retryable
+from supra.errors import EXIT_CODE_MAP, FlowHostMigratedError, is_retryable
 
 pytestmark = pytest.mark.asyncio
 
@@ -38,7 +38,7 @@ _CROP = "i.google-symbols:text-is('crop_16_9')"
 class _FlippingPage:
     """`labs.google` when the run starts; `flow.google.com` once it touches the DOM.
 
-    The redirect lands while gflow is already probing, which is the whole defect:
+    The redirect lands while supra is already probing, which is the whole defect:
     a guard that reads ``page.url`` once, at entry, is reading it too early.
     ``flip=False`` models the old host, which — measured 68/68 on two profiles
     2026-09-03 — never changes URL after ``goto`` at all.
@@ -89,7 +89,7 @@ async def test_a_flip_after_entry_still_raises_exit_36() -> None:
     then died ~54 s later with `UiSelectorDriftError`, telling the user to file a
     selector bug for a host change.
     """
-    from gflow_cli.api.transports.drivers.factory import get_ui_driver
+    from supra.api.transports.drivers.factory import get_ui_driver
 
     page = _FlippingPage()
 
@@ -112,7 +112,7 @@ async def test_the_flip_is_caught_before_the_agent_dismissal_burns(
     must ask *why* before spending ~10.6 s dismissing Agent affordances that are
     not there. `_media_panel_present` uses `.count()` and does not wait, so this
     check costs the old host nothing."""
-    from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
+    from supra.api.transports.ui_automation_video import VideoGenerationMixin
 
     dismissed = False
 
@@ -139,7 +139,7 @@ async def test_old_host_adds_no_wait_and_no_navigation() -> None:
     `goto`, `wait_for_url` and `evaluate` all raise on this fake, so any added
     wait or navigation fails the test rather than merely slowing the suite.
     """
-    from gflow_cli.api.transports.drivers.factory import detect_ui_mode
+    from supra.api.transports.drivers.factory import detect_ui_mode
 
     page = _FlippingPage(present={_CROP}, flip=False)
 
@@ -151,7 +151,7 @@ async def test_guard_reads_the_page_it_is_about_to_drive() -> None:
     is where an account's server-assigned flag takes effect. A bail on one must
     not abort the other, which rules out any module-level 'this account is
     migrated' flag: the record lives on the page object."""
-    from gflow_cli.api.transports.drivers.factory import detect_ui_mode
+    from supra.api.transports.drivers.factory import detect_ui_mode
 
     migrating = _FlippingPage()
     healthy = _FlippingPage(present={_CROP}, flip=False)
@@ -165,7 +165,7 @@ async def test_guard_reads_the_page_it_is_about_to_drive() -> None:
 async def test_unreadable_url_is_never_migrated() -> None:
     """A page whose `.url` is not a usable string must keep probing. Classifying
     it as migrated would turn a transient into a permanent-looking abort."""
-    from gflow_cli.api.transports.drivers.factory import detect_ui_mode
+    from supra.api.transports.drivers.factory import detect_ui_mode
 
     page = MagicMock()  # .url is a MagicMock, never assigned
 
@@ -185,7 +185,7 @@ async def test_unreadable_url_is_never_migrated() -> None:
 async def test_bail_emits_a_stable_event_naming_the_host_and_the_site() -> None:
     """This defect survived a release because the fast path was *inferred* from a
     function measured in isolation. A field timeline has to be able to show it."""
-    from gflow_cli.api.transports.drivers.factory import get_ui_driver
+    from supra.api.transports.drivers.factory import get_ui_driver
 
     page = _FlippingPage()
 
@@ -211,8 +211,8 @@ async def test_agentic_arm_does_not_burn_the_composer_poll_on_a_migrated_host() 
     entry guard, so it is the same point-in-time snapshot. Only a per-tick re-check
     inside the poll can see a flip that happens *during* it.
     """
-    from gflow_cli.api.transports.drivers.factory import get_ui_driver
-    from gflow_cli.config import UiMode
+    from supra.api.transports.drivers.factory import get_ui_driver
+    from supra.config import UiMode
 
     page = _FlippingPage()
 
@@ -229,7 +229,7 @@ async def test_mode_control_poll_re_reads_the_host_every_tick() -> None:
     """The same gap on the CLASSIC path: `_exit_agent_mode`'s guard is taken before
     `ensure_media_mode` starts, so a redirect landing inside that poll was unseen
     until the caller's failure classifier ran ~10 s later."""
-    from gflow_cli.api.transports.mode_control import _wait_until
+    from supra.api.transports.mode_control import _wait_until
 
     page = _FlippingPage()
 
@@ -245,7 +245,7 @@ async def test_mode_control_poll_re_reads_the_host_every_tick() -> None:
 
 async def test_mode_control_poll_is_untouched_on_the_old_host() -> None:
     """No regression: the guard must not disturb a probe that simply times out."""
-    from gflow_cli.api.transports.mode_control import _wait_until
+    from supra.api.transports.mode_control import _wait_until
 
     page = _FlippingPage(flip=False)
 

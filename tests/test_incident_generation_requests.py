@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import json
 
-from gflow_cli.api.transports.ui_automation import _reference_field_count
-from gflow_cli.diagnostics import GenerationRequestRecord, IncidentJournal
+from supra.api.transports.ui_automation import _reference_field_count
+from supra.diagnostics import GenerationRequestRecord, IncidentJournal
 
 BODY = json.dumps(
     {

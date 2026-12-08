@@ -1,6 +1,6 @@
 """Live E2E for the SQLite data layer.
 
-Drives `gflow image t2i` and `gflow video t2v` end-to-end via subprocess
+Drives `supra image t2i` and `supra video t2v` end-to-end via subprocess
 against a real Pro/Ultra Google Flow account, then asserts the
 ``OperationRecorder`` actually persisted:
 
@@ -11,7 +11,7 @@ against a real Pro/Ultra Google Flow account, then asserts the
   - the ``operation_assets`` link (output, position 0)
   - the ``local_files`` row (resolved absolute path, sha256, bytes)
 
-Also drives ``gflow data media <media_id>`` and asserts the persisted row
+Also drives ``supra data media <media_id>`` and asserts the persisted row
 round-trips through the read CLI.
 
 Spec: ``docs/superpowers/specs/2026-05-24-data-layer-design.md``
@@ -20,8 +20,8 @@ Doc:  ``docs/DATA_LAYER.md``
 
 # Opt-in gates
 
-  - ``GFLOW_CLI_E2E_PROFILE``    master gate; Chrome-strategy profile name
-  - ``GFLOW_CLI_E2E_RUN_VIDEO``  default "0"; set to "1" to run the Veo step
+  - ``SUPRA_CLI_E2E_PROFILE``    master gate; Chrome-strategy profile name
+  - ``SUPRA_CLI_E2E_RUN_VIDEO``  default "0"; set to "1" to run the Veo step
                                   (only runs an image generation then)
 
 # Spending
@@ -46,7 +46,7 @@ import pytest
 
 pytestmark = pytest.mark.e2e
 
-_E2E_RUN_VIDEO_ENV = "GFLOW_CLI_E2E_RUN_VIDEO"
+_E2E_RUN_VIDEO_ENV = "SUPRA_CLI_E2E_RUN_VIDEO"
 
 _IMAGE_PROMPT = "a single red apple on a wooden table, soft daylight"
 _VIDEO_PROMPT = "a single red apple on a wooden table, soft daylight"
@@ -63,15 +63,15 @@ _VIDEO_TIMEOUT_S = 600
 
 def _run_video_enabled() -> bool:
     # Default "0": video tests are opt-in to avoid unintended Veo credit burn.
-    # Set GFLOW_CLI_E2E_RUN_VIDEO=1 to include video generation in data-layer e2e.
+    # Set SUPRA_CLI_E2E_RUN_VIDEO=1 to include video generation in data-layer e2e.
     return os.environ.get(_E2E_RUN_VIDEO_ENV, "0").strip() == "1"
 
 
-def _run_gflow(
+def _run_supra(
     args: list[str], env: dict[str, str], timeout: float
 ) -> subprocess.CompletedProcess[str]:
-    """Run ``gflow`` in a subprocess and capture stdout/stderr/exit-code."""
-    cmd = [sys.executable, "-m", "gflow_cli", *args]
+    """Run ``supra`` in a subprocess and capture stdout/stderr/exit-code."""
+    cmd = [sys.executable, "-m", "supra", *args]
     return subprocess.run(
         cmd,
         env=env,
@@ -83,7 +83,7 @@ def _run_gflow(
 
 
 def _open_db(env: dict[str, str]) -> sqlite3.Connection:
-    db_path = Path(env["GFLOW_CLI_DB_PATH"])
+    db_path = Path(env["SUPRA_CLI_DB_PATH"])
     assert db_path.exists(), f"data layer never wrote to {db_path}"
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
@@ -116,17 +116,17 @@ def _is_mp4(path: Path) -> bool:
 def test_t2i_records_full_provenance(e2e_env: dict[str, str]) -> None:
     """Live t2i: 1 image generation (zero credits). Asserts file lands AND DB carries the full
     profile→project→asset→operation→operation_assets→local_files chain."""
-    profile = e2e_env["GFLOW_CLI_PROFILE"]
-    out_dir = Path(e2e_env["GFLOW_CLI_OUTPUT_DIR"])
+    profile = e2e_env["SUPRA_CLI_PROFILE"]
+    out_dir = Path(e2e_env["SUPRA_CLI_OUTPUT_DIR"])
 
-    result = _run_gflow(
+    result = _run_supra(
         ["image", "t2i", _IMAGE_PROMPT, "--aspect", "1:1", "--profile", profile],
         env=e2e_env,
         timeout=_IMAGE_TIMEOUT_S,
     )
 
     assert result.returncode == 0, (
-        f"gflow image t2i exited {result.returncode}\n"
+        f"supra image t2i exited {result.returncode}\n"
         f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
     )
 
@@ -222,13 +222,13 @@ def test_t2i_records_full_provenance(e2e_env: dict[str, str]) -> None:
         conn.close()
 
     # ---- read CLI round-trip ----
-    lookup = _run_gflow(
+    lookup = _run_supra(
         ["data", "media", flow_media_id, "--profile", profile],
         env=e2e_env,
         timeout=30,
     )
     assert lookup.returncode == 0, (
-        f"gflow data media exited {lookup.returncode}\n"
+        f"supra data media exited {lookup.returncode}\n"
         f"STDOUT:\n{lookup.stdout}\nSTDERR:\n{lookup.stderr}"
     )
     assert flow_media_id in lookup.stdout, (
@@ -249,16 +249,16 @@ def test_t2v_records_started_and_completed_lifecycle(e2e_env: dict[str, str]) ->
     AND DB shows the operation went through started → succeeded plus a
     video-kind asset and a local_files row.
 
-    Skipped when ``GFLOW_CLI_E2E_RUN_VIDEO=1`` is not set (video is opt-in)."""
+    Skipped when ``SUPRA_CLI_E2E_RUN_VIDEO=1`` is not set (video is opt-in)."""
     if not _run_video_enabled():
         pytest.skip(f"{_E2E_RUN_VIDEO_ENV}=0 — skipping live Veo run")
 
-    profile = e2e_env["GFLOW_CLI_PROFILE"]
-    out_dir = Path(e2e_env["GFLOW_CLI_OUTPUT_DIR"])
+    profile = e2e_env["SUPRA_CLI_PROFILE"]
+    out_dir = Path(e2e_env["SUPRA_CLI_OUTPUT_DIR"])
 
-    # gflow video t2v does NOT honor GFLOW_CLI_OUTPUT_DIR (defaults to ./tmp);
+    # supra video t2v does NOT honor SUPRA_CLI_OUTPUT_DIR (defaults to ./tmp);
     # pass --out-dir explicitly so the test's tmp_path captures the mp4.
-    result = _run_gflow(
+    result = _run_supra(
         [
             "video",
             "t2v",
@@ -279,7 +279,7 @@ def test_t2v_records_started_and_completed_lifecycle(e2e_env: dict[str, str]) ->
     )
 
     assert result.returncode == 0, (
-        f"gflow video t2v exited {result.returncode}\n"
+        f"supra video t2v exited {result.returncode}\n"
         f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
     )
 
@@ -349,13 +349,13 @@ def test_t2v_records_started_and_completed_lifecycle(e2e_env: dict[str, str]) ->
         conn.close()
 
     # ---- read CLI round-trip ----
-    lookup = _run_gflow(
+    lookup = _run_supra(
         ["data", "media", flow_media_id, "--profile", profile],
         env=e2e_env,
         timeout=30,
     )
     assert lookup.returncode == 0, (
-        f"gflow data media exited {lookup.returncode}\n"
+        f"supra data media exited {lookup.returncode}\n"
         f"STDOUT:\n{lookup.stdout}\nSTDERR:\n{lookup.stderr}"
     )
     assert flow_media_id in lookup.stdout
@@ -371,11 +371,11 @@ def test_t2v_records_started_and_completed_lifecycle(e2e_env: dict[str, str]) ->
 def test_data_media_unknown_id_exits_non_zero(e2e_env: dict[str, str]) -> None:
     """Sanity: an unknown media ID against a freshly-created DB exits non-zero
     via DataStoreError (exit 16). This does NOT spend credits."""
-    profile = e2e_env["GFLOW_CLI_PROFILE"]
+    profile = e2e_env["SUPRA_CLI_PROFILE"]
     # Touch the DB so it exists (open + migrate happens on first command).
-    _run_gflow(["data", "media", "ignored", "--profile", profile], env=e2e_env, timeout=30)
+    _run_supra(["data", "media", "ignored", "--profile", profile], env=e2e_env, timeout=30)
     # Now query for a media ID we KNOW isn't there.
-    result = _run_gflow(
+    result = _run_supra(
         ["data", "media", "does-not-exist", "--profile", profile],
         env=e2e_env,
         timeout=30,

@@ -1,4 +1,4 @@
-"""Is gflow ACTUALLY language-agnostic? Drive the REAL code, per locale.
+"""Is supra ACTUALLY language-agnostic? Drive the REAL code, per locale.
 
 Language agnosticism is a core design claim: the selector cascades try
 structural / ARIA / icon-ligature tiers FIRST and fall back to human-language

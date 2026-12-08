@@ -2,7 +2,7 @@
 
 These tests drive the real CLI orchestrators (`video t2v`, `image t2i`) with a
 FlowApiClient whose generate call raises, and assert against the REAL isolated
-catalog DB (the autouse settings fixture points GFLOW_CLI_DB_PATH at a tmp dir)
+catalog DB (the autouse settings fixture points SUPRA_CLI_DB_PATH at a tmp dir)
 that a terminal FAILED row landed with the problem_type-derived error_type —
 then that the original exit code still surfaced (record-then-re-raise).
 """
@@ -17,14 +17,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.cli_image import image
-from gflow_cli.cli_video import video
-from gflow_cli.errors import WafRejectionError
+from supra.api.dto import ProjectInfo
+from supra.cli_image import image
+from supra.cli_video import video
+from supra.errors import WafRejectionError
 
 
 def _failed_ops() -> list[tuple[str, str, str | None, str | None]]:
-    db = Path(os.environ["GFLOW_CLI_DB_PATH"])
+    db = Path(os.environ["SUPRA_CLI_DB_PATH"])
     if not db.exists():
         return []
     with sqlite3.connect(db) as conn:
@@ -34,7 +34,7 @@ def _failed_ops() -> list[tuple[str, str, str | None, str | None]]:
 
 
 def test_video_t2v_failure_persists_failed_operation(tmp_path: Path) -> None:
-    from gflow_cli.api.video import VideoStarted
+    from supra.api.video import VideoStarted
 
     async def fake_generate_video(
         *,
@@ -49,18 +49,18 @@ def test_video_t2v_failure_persists_failed_operation(tmp_path: Path) -> None:
         raise WafRejectionError("blocked mid-poll", status=403)
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
         # return_value=False: a truthy AsyncMock return would swallow the
         # in-context exception and defeat the funnel under test.
         patch(
-            "gflow_cli.api.client.FlowApiClient.__aexit__",
+            "supra.api.client.FlowApiClient.__aexit__",
             new_callable=AsyncMock,
             return_value=False,
         ),
     ):
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         fake_client = MagicMock(spec=FlowApiClient)
 
@@ -78,7 +78,7 @@ def test_video_t2v_failure_persists_failed_operation(tmp_path: Path) -> None:
     assert error_type == "waf-rejection"
     assert error_detail == "blocked mid-poll"
     # The on_started STARTED row was UPDATED in place, not duplicated.
-    db = Path(os.environ["GFLOW_CLI_DB_PATH"])
+    db = Path(os.environ["SUPRA_CLI_DB_PATH"])
     with sqlite3.connect(db) as conn:
         (total,) = conn.execute("SELECT COUNT(*) FROM operations").fetchone()
     assert total == 1
@@ -89,17 +89,17 @@ def test_image_t2i_failure_persists_failed_operation(tmp_path: Path) -> None:
         raise WafRejectionError("blocked at submit", status=403)
 
     with (
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
+        patch("supra.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path),
+        patch("supra.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
         patch(
-            "gflow_cli.api.client.FlowApiClient.__aexit__",
+            "supra.api.client.FlowApiClient.__aexit__",
             new_callable=AsyncMock,
             return_value=False,
         ),
     ):
-        from gflow_cli.api.client import FlowApiClient
-        from gflow_cli.api.dto import ProjectInfo
+        from supra.api.client import FlowApiClient
+        from supra.api.dto import ProjectInfo
 
         fake_client = MagicMock(spec=FlowApiClient)
 
@@ -122,10 +122,10 @@ def test_batch_prompt_failure_persists_failed_operation(tmp_path: Path) -> None:
     recorder context is threaded through run_one_image_prompt."""
     import asyncio
 
-    from gflow_cli.data.recorder import OperationRecorder
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
-    from gflow_cli.image_batch import BatchPromptItem, run_one_image_prompt
+    from supra.data.recorder import OperationRecorder
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
+    from supra.image_batch import BatchPromptItem, run_one_image_prompt
 
     async def fake_generate_image(*, project_id: Any, req: Any) -> Any:
         raise WafRejectionError("blocked in batch", status=403)
@@ -133,7 +133,7 @@ def test_batch_prompt_failure_persists_failed_operation(tmp_path: Path) -> None:
     client = MagicMock()
     client.generate_image = fake_generate_image
 
-    db_path = tmp_path / "gflow.db"
+    db_path = tmp_path / "supra.db"
     with DataStore.open(db_path) as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         outcome = asyncio.run(

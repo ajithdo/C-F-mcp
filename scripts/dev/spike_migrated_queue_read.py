@@ -1,7 +1,7 @@
 """What is in this project's queue, right now? — $0, read-only (#741).
 
 The migrated frontend polls its own generations on a ~5 s timer (``jwpduf``) and
-fetches finished records with ``as29s``. gflow has no surface that shows them, so a
+fetches finished records with ``as29s``. supra has no surface that shows them, so a
 run that lost its observer (#723 — a ``MZZa6b`` submit reply with a null payload) is
 indistinguishable from a generation that never started. It is not: it queues, renders,
 and lands in the project while the CLI reports exit 9.
@@ -39,8 +39,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api.transports.batchexecute import _at, _is_record, parse_frames  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import MigratedComposer  # noqa: E402
+from supra.api.transports.batchexecute import _at, _is_record, parse_frames  # noqa: E402
+from supra.api.transports.migrated_composer import MigratedComposer  # noqa: E402
 
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402, isort: skip
 
@@ -136,7 +136,7 @@ def main() -> int:
     parser.add_argument("--seconds", type=float, default=45.0)
     parser.add_argument("--dump", type=Path, default=None, help="write every decoded frame here")
     args = parser.parse_args()
-    # Downloading a done clip is `gflow data download` (#759: a spike copy was never run).
+    # Downloading a done clip is `supra data download` (#759: a spike copy was never run).
     return asyncio.run(_main(args.profile, args.project_id, args.seconds, args.dump))
 
 

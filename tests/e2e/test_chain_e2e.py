@@ -1,13 +1,13 @@
-"""Opt-in live e2e for ``gflow video chain`` — last-frame I2V chaining.
+"""Opt-in live e2e for ``supra video chain`` — last-frame I2V chaining.
 
 Hits the **real Google Flow API** and therefore:
   - Is NOT collected by default ``pytest`` runs (gated behind ``e2e`` +
     ``e2e_video``). It NEVER runs in normal CI and spends NO credits unless you
     explicitly opt in.
-  - Opt-in: ``GFLOW_CLI_E2E_PROFILE=<profile_name> pytest -m e2e_video``.
+  - Opt-in: ``SUPRA_CLI_E2E_PROFILE=<profile_name> pytest -m e2e_video``.
   - Requires a logged-in Chrome profile (Pro/Ultra account) AND the ``chain``
     optional extra (PyAV) for the last-frame extractor:
-    ``pip install 'gflow-cli[chain]'``.
+    ``pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'``.
   - **Submits one pending Veo video operation per link, which may consume
     credits.** This test uses a 2-link manifest (2 operations per run); current
     credit use varies by model, duration, account tier, and Flow policy — check
@@ -36,9 +36,9 @@ import pytest
 import pytest_asyncio  # noqa: F401 — ensures asyncio mode is registered
 import structlog
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.video import Aspect, VideoModel
-from gflow_cli.chain import ChainLinkResult, ChainLinkSpec, run_chain
+from supra.api.client import FlowApiClient
+from supra.api.video import Aspect, VideoModel
+from supra.chain import ChainLinkResult, ChainLinkSpec, run_chain
 
 # ---------------------------------------------------------------------------
 # Module-level marker — every test in this file is e2e (opt-in only), and
@@ -53,8 +53,8 @@ pytestmark = [pytest.mark.e2e, pytest.mark.e2e_video]
 # Override via env for variation (per [[e2e-tests-parameterize]]).
 # ---------------------------------------------------------------------------
 
-_E2E_ASPECT_ENV = "GFLOW_CLI_E2E_VIDEO_ASPECT"
-_E2E_MODEL_ENV = "GFLOW_CLI_E2E_VIDEO_MODEL"
+_E2E_ASPECT_ENV = "SUPRA_CLI_E2E_VIDEO_ASPECT"
+_E2E_MODEL_ENV = "SUPRA_CLI_E2E_VIDEO_MODEL"
 
 # Short, safe prompts — generic enough to pass content-policy, with motion so
 # the seeded I2V link has something to continue.
@@ -123,20 +123,20 @@ async def test_chain_two_link_seeds_i2v_from_last_frame(
     # (per [[test-isolation-real-env-opt-out]]: without this the e2e silently
     # skips when intentionally run), but keep a throwaway DB so we never pollute
     # the real catalog.
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / "e2e_chain.db"))
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / "e2e_chain.db"))
     reset_settings()
 
-    name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not name:
-        pytest.skip("set GFLOW_CLI_E2E_PROFILE to a logged-in profile, then run with -m e2e_video")
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
+        pytest.skip("set SUPRA_CLI_E2E_PROFILE to a logged-in profile, then run with -m e2e_video")
+    from supra.auth import profile_dir as _resolve_profile_dir
 
     profile = _resolve_profile_dir(name)
     if not profile.exists():
-        pytest.skip(f"profile not found: {profile} — run `gflow auth login --profile {name}`")
+        pytest.skip(f"profile not found: {profile} — run `supra auth login --profile {name}`")
 
     aspect = _aspect()
     model = _model()
@@ -202,7 +202,7 @@ def test_chain_cli_out_file_writes_numbered_mp4s_and_seeds_link_2(
 ) -> None:
     """CHAIN-E2E-2 (#1293, #1300): the CLI, not ``run_chain``, honours ``--out-file``.
 
-    ``gflow video chain <2-link manifest> --out-file <tmp>/out/clip.mp4 --yes --json``
+    ``supra video chain <2-link manifest> --out-file <tmp>/out/clip.mp4 --yes --json``
     writes ``clip_1.mp4`` and ``clip_2.mp4`` as mp4 files, ``--json`` reports exactly
     those paths, and the catalog recorded link 2 as an i2v (a misrouted seeded link
     aborts the chain with ``WireFormatError``, so exit 0 is itself route evidence).
@@ -214,22 +214,22 @@ def test_chain_cli_out_file_writes_numbered_mp4s_and_seeds_link_2(
 
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
-    from gflow_cli.config import reset_settings
-    from gflow_cli.paths import looks_like_video
+    from supra.cli import main
+    from supra.config import reset_settings
+    from supra.paths import looks_like_video
 
     db = tmp_path / "e2e_chain_cli.db"
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     reset_settings()
 
-    name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not name:
-        pytest.skip("set GFLOW_CLI_E2E_PROFILE to a logged-in profile, then run with -m e2e_video")
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
+        pytest.skip("set SUPRA_CLI_E2E_PROFILE to a logged-in profile, then run with -m e2e_video")
+    from supra.auth import profile_dir as _resolve_profile_dir
 
     if not _resolve_profile_dir(name).exists():
-        pytest.skip(f"profile not found for {name!r} — run `gflow auth login --profile {name}`")
+        pytest.skip(f"profile not found for {name!r} — run `supra auth login --profile {name}`")
 
     _model()  # skips on an alias chains refuse
     model_alias = os.environ.get(_E2E_MODEL_ENV, "veo-lite").strip().lower()
@@ -286,22 +286,22 @@ def test_chain_cli_resume_keeps_the_manifest_index_and_seeds_from_the_last_clip(
 
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
-    from gflow_cli.config import reset_settings
-    from gflow_cli.paths import looks_like_video
+    from supra.cli import main
+    from supra.config import reset_settings
+    from supra.paths import looks_like_video
 
     db = tmp_path / "e2e_chain_resume.db"
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     reset_settings()
 
-    name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not name:
-        pytest.skip("set GFLOW_CLI_E2E_PROFILE to a logged-in profile, then run with -m e2e_video")
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
+        pytest.skip("set SUPRA_CLI_E2E_PROFILE to a logged-in profile, then run with -m e2e_video")
+    from supra.auth import profile_dir as _resolve_profile_dir
 
     if not _resolve_profile_dir(name).exists():
-        pytest.skip(f"profile not found for {name!r} — run `gflow auth login --profile {name}`")
+        pytest.skip(f"profile not found for {name!r} — run `supra auth login --profile {name}`")
 
     _model()  # skips on an alias chains refuse
     model_alias = os.environ.get(_E2E_MODEL_ENV, "veo-lite").strip().lower()

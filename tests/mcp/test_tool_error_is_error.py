@@ -12,20 +12,20 @@ from typing import Any
 import pytest
 from mcp import Client
 
-from gflow_cli.mcp.media_trash_tools import gflow_media_trash
-from gflow_cli.mcp.server import GflowMCPServer
-from gflow_cli.mcp.tools import _guarded  # pyright: ignore[reportPrivateUsage]
+from supra.mcp.media_trash_tools import supra_media_trash
+from supra.mcp.server import SupraMCPServer
+from supra.mcp.tools import _guarded  # pyright: ignore[reportPrivateUsage]
 
 pytestmark = pytest.mark.asyncio
 
 
 async def test_envelope_built_outside_guarded_is_flagged(mcp_server: Any) -> None:
     """The confirmation-required envelope is built by hand in media_trash_tools."""
-    direct = await gflow_media_trash(media_id="m-1")
+    direct = await supra_media_trash(media_id="m-1")
     assert direct["status"] == "error"
 
     async with Client(mcp_server, mode="2026-07-28") as client:
-        result = await client.call_tool("gflow_media_trash", {"media_id": "m-1"})
+        result = await client.call_tool("supra_media_trash", {"media_id": "m-1"})
 
     assert result.is_error is True
     assert result.structured_content == direct
@@ -33,7 +33,7 @@ async def test_envelope_built_outside_guarded_is_flagged(mcp_server: Any) -> Non
 
 async def test_bad_parameter_envelope_is_flagged(mcp_server: Any) -> None:
     async with Client(mcp_server, mode="2026-07-28") as client:
-        result = await client.call_tool("gflow_media_trash", {"media_id": "  "})
+        result = await client.call_tool("supra_media_trash", {"media_id": "  "})
 
     assert result.is_error is True
     assert result.structured_content is not None
@@ -43,15 +43,15 @@ async def test_bad_parameter_envelope_is_flagged(mcp_server: Any) -> None:
 
 async def test_successful_call_is_not_flagged(mcp_server: Any) -> None:
     async with Client(mcp_server, mode="2026-07-28") as client:
-        result = await client.call_tool("gflow_list_models", {})
+        result = await client.call_tool("supra_list_models", {})
 
     assert result.is_error is False
     assert result.structured_content is not None
     assert result.structured_content.get("status") != "error"
 
 
-def _probe_server() -> GflowMCPServer:
-    probe = GflowMCPServer(name="probe")
+def _probe_server() -> SupraMCPServer:
+    probe = SupraMCPServer(name="probe")
 
     @probe.tool(name="raises")
     @_guarded
@@ -75,7 +75,7 @@ def _probe_server() -> GflowMCPServer:
         return {
             "status": "invalid_tools",
             "error": {
-                "type": "https://gflow-cli.dev/errors/bad-parameter",
+                "type": "https://ajithdo.github.io/C-F-mcp/errors/bad-parameter",
                 "title": "Invalid Tools",
                 "status": 400,
                 "detail": "Item 0 in 'tools' is invalid.",
@@ -136,10 +136,10 @@ async def test_malformed_tools_argument_is_flagged(mcp_server: Any) -> None:
     """The real ``invalid_tools`` envelope, through the generate tool a client calls."""
     from unittest.mock import patch
 
-    with patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"):
+    with patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"):
         async with Client(mcp_server, mode="2026-07-28") as client:
             result = await client.call_tool(
-                "gflow_generate_image",
+                "supra_generate_image",
                 {"prompt": "a cat", "tools": [{"options": {"secret_opt_key": "secret-val"}}]},
             )
 
@@ -148,7 +148,7 @@ async def test_malformed_tools_argument_is_flagged(mcp_server: Any) -> None:
     assert result.structured_content["status"] == "invalid_tools"
     err = result.structured_content["error"]
     assert isinstance(err, dict)
-    assert err["type"] == "https://gflow-cli.dev/errors/bad-parameter"
+    assert err["type"] == "https://ajithdo.github.io/C-F-mcp/errors/bad-parameter"
     assert (err["charged"], err["next_action"], err["retryable"]) == ("no", "fix_input", False)
     assert "secret-val" not in str(result.structured_content)
     assert "secret_opt_key" not in str(result.structured_content)
@@ -159,8 +159,8 @@ async def test_malformed_tools_argument_is_flagged(mcp_server: Any) -> None:
 
 async def test_is_error_and_telemetry_share_one_failure_set() -> None:
     """Every status the server flags is a telemetry failure; successes are neither."""
-    from gflow_cli.mcp.envelope_status import FAILURE_STATUSES, is_failure
-    from gflow_cli.mcp.tools import outcome_of
+    from supra.mcp.envelope_status import FAILURE_STATUSES, is_failure
+    from supra.mcp.tools import outcome_of
 
     for status in FAILURE_STATUSES:
         envelope = {"status": status, "error": {"exit_code": 7}}

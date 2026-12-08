@@ -33,8 +33,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.transports.ui_automation_video import (  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.transports.ui_automation_video import (  # noqa: E402
     AGENT_CHAT_PANEL_CLOSE_SELECTOR,
     COMPOSER_AGENT_TOGGLE_SELECTOR,
     MODE_SWITCH_TRIGGER_SELECTORS,

@@ -15,11 +15,11 @@ from unittest.mock import patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.config import Settings, parse_jitter_range, reset_settings
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.image_batch import (
+from supra.api.dto import ProjectInfo
+from supra.api.submit_policy import BrowserVisibility
+from supra.config import Settings, parse_jitter_range, reset_settings
+from supra.errors import ConfigurationError
+from supra.image_batch import (
     JITTER_MAX_SECONDS,
     JITTER_MIN_SECONDS,
     BatchOutcome,
@@ -31,7 +31,7 @@ from gflow_cli.image_batch import (
 @pytest.fixture(autouse=True)
 def _clean_jitter_env(monkeypatch: pytest.MonkeyPatch):
     """Isolate each test from ambient env and the cached Settings singleton."""
-    monkeypatch.delenv("GFLOW_CLI_JITTER_RANGE", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_JITTER_RANGE", raising=False)
     reset_settings()
     yield
     reset_settings()
@@ -47,7 +47,7 @@ def _clean_jitter_env(monkeypatch: pytest.MonkeyPatch):
     [
         ("10-30", (10.0, 30.0)),
         ("2.5-7.5", (2.5, 7.5)),
-        # Single value mirrors `gflow video chain --jitter N`: uniform [0, N).
+        # Single value mirrors `supra video chain --jitter N`: uniform [0, N).
         ("5", (0.0, 5.0)),
         ("0", (0.0, 0.0)),
     ],
@@ -73,25 +73,25 @@ def test_default_when_no_flag_and_no_env() -> None:
 
 
 def test_env_var_used_when_no_flag(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_JITTER_RANGE", "10-30")
+    monkeypatch.setenv("SUPRA_CLI_JITTER_RANGE", "10-30")
     reset_settings()
     assert resolve_jitter_range(None) == (10.0, 30.0)
 
 
 def test_flag_overrides_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_JITTER_RANGE", "10-30")
+    monkeypatch.setenv("SUPRA_CLI_JITTER_RANGE", "10-30")
     reset_settings()
     assert resolve_jitter_range("1-2") == (1.0, 2.0)
 
 
 def test_invalid_env_fails_at_settings_load(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_JITTER_RANGE", "banana")
+    monkeypatch.setenv("SUPRA_CLI_JITTER_RANGE", "banana")
     with pytest.raises(Exception, match="[Ii]nvalid jitter"):
         Settings(_env_file=None)
 
 
 def test_empty_env_means_unset(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_JITTER_RANGE", "")
+    monkeypatch.setenv("SUPRA_CLI_JITTER_RANGE", "")
     reset_settings()
     assert resolve_jitter_range(None) == (JITTER_MIN_SECONDS, JITTER_MAX_SECONDS)
 
@@ -130,7 +130,7 @@ def _run_batch(jitter_range: tuple[float, float] | None, n_items: int = 3) -> li
         await real_sleep(0)
 
     async def _go() -> None:
-        with unittest.mock.patch("gflow_cli.image_batch.asyncio.sleep", recording_sleep):
+        with unittest.mock.patch("supra.image_batch.asyncio.sleep", recording_sleep):
             await run_sequential_batch(
                 profile_dir=Path("unused"),
                 visibility=BrowserVisibility.HEADLESS,
@@ -158,14 +158,14 @@ def test_sequential_batch_zero_range_never_sleeps() -> None:
 
 def test_sequential_batch_none_resolves_configured_default() -> None:
     # None = "use the configured range" — the small built-in default here.
-    # This is the contract that keeps every caller (incl. `gflow run`) paced.
+    # This is the contract that keeps every caller (incl. `supra run`) paced.
     sleeps = _run_batch(None, n_items=3)
     assert len(sleeps) == 2
     assert all(JITTER_MIN_SECONDS <= s <= JITTER_MAX_SECONDS for s in sleeps)
 
 
 def test_sequential_batch_none_honours_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_JITTER_RANGE", "0")
+    monkeypatch.setenv("SUPRA_CLI_JITTER_RANGE", "0")
     reset_settings()
     assert _run_batch(None, n_items=3) == []
 
@@ -183,20 +183,18 @@ def test_sequential_batch_sleep_within_range() -> None:
 
 def _invoke_cli(args: list[str], tmp_path: Path) -> tuple[object, dict[str, object]]:
     """Invoke the CLI with the batch runners patched; return (result, runner kwargs)."""
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     async def _fake_run(**_kwargs: object) -> list[object]:
         return []
 
     captured: dict[str, object] = {}
     with (
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "profile"),
-        patch("gflow_cli.cli_image.run_image_batch", side_effect=_fake_run) as run_t2i,
-        patch(
-            "gflow_cli.cli_image.run_manifest_image_batch", side_effect=_fake_run
-        ) as run_manifest,
-        patch("gflow_cli.cli_image.render_image_batch_summary", return_value=0),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "profile"),
+        patch("supra.cli_image.run_image_batch", side_effect=_fake_run) as run_t2i,
+        patch("supra.cli_image.run_manifest_image_batch", side_effect=_fake_run) as run_manifest,
+        patch("supra.cli_image.render_image_batch_summary", return_value=0),
     ):
         result = CliRunner().invoke(main, args, catch_exceptions=False)
     for mock in (run_t2i, run_manifest):
@@ -224,7 +222,7 @@ def test_t2i_defaults_to_small_jitter(tmp_path: Path) -> None:
 
 
 def test_t2i_env_var_sets_jitter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_JITTER_RANGE", "10-30")
+    monkeypatch.setenv("SUPRA_CLI_JITTER_RANGE", "10-30")
     reset_settings()
     result, kwargs = _invoke_cli(
         ["image", "t2i", "p1", "p2", "--out", str(tmp_path / "out")],

@@ -1,5 +1,5 @@
 ---
-description: "From install to your first AI-generated Google Flow image in about five minutes with gflow-cli, or hand the whole setup to your AI assistant."
+description: "From install to your first AI-generated Google Flow image in about five minutes with supra, or hand the whole setup to your AI assistant."
 ---
 
 # Onboarding
@@ -7,7 +7,7 @@ description: "From install to your first AI-generated Google Flow image in about
 From install to your first AI-generated image in about 5 minutes — or hand the whole thing to your AI assistant.
 
 !!! warning "Before you begin"
-    gflow-cli is an **independent project, not affiliated with Google**. It drives a headed browser on *your own* Google Flow session — treat it as your own account risk. It works with any Google account that has Flow access, and every video generation bills your Flow credits (images spend none but count against a daily image quota).
+    supra is an **independent project, not affiliated with Google**. It drives a headed browser on *your own* Google Flow session — treat it as your own account risk. It works with any Google account that has Flow access, and every video generation bills your Flow credits (images spend none but count against a daily image quota).
 
 ## Prerequisites
 
@@ -23,23 +23,23 @@ From install to your first AI-generated image in about 5 minutes — or hand the
 Install the CLI:
 
 ```bash
-uv tool install gflow-cli
+uv tool install git+https://github.com/ajithdo/C-F-mcp
 ```
 
 Install Chromium (one-time, required by the browser transport):
 
 ```bash
-uv tool run --from gflow-cli playwright install chromium
+uv tool run --from git+https://github.com/ajithdo/C-F-mcp playwright install chromium
 ```
 
 Verify the installation:
 
 ```bash
-gflow --version
+supra --version
 ```
 
 ```
-gflow, version X.Y.Z
+supra, version X.Y.Z
 ```
 
 ---
@@ -49,14 +49,14 @@ gflow, version X.Y.Z
 Use `--browser chrome` — the default `auto` picks the same real Chrome when it is installed, and only this strategy marks the profile as a real-Chrome profile.
 
 ```bash
-gflow auth login --browser chrome
+supra auth login --browser chrome
 ```
 
-A Chrome window opens at the Flow sign-in page. Sign in with your Google account (2FA included) and keep going until the Flow editor loads — **gflow closes the window for you** and verifies the session automatically. Closing it yourself also works.
+A Chrome window opens at the Flow sign-in page. Sign in with your Google account (2FA included) and keep going until the Flow editor loads — **supra closes the window for you** and verifies the session automatically. Closing it yourself also works.
 
 ```
 Session saved.
-Profile dir: ~/.local/share/gflow-cli/profile_default
+Profile dir: ~/.local/share/supra/profile_default
 Renamed profile from default to your-name (derived from Google account).
 ```
 
@@ -68,10 +68,10 @@ On first run, the profile is created as `default` then auto-renamed to your emai
 
 ### Your first image
 
-Generate a text-to-image with the `--tool creative-director` flag, which expands your prompt with Google's 5-component formula before any credits are spent. Prompt tools call an LLM, so set `GFLOW_CLI_LLM_API_KEY` first ([configuration](CONFIGURATION.md#gflow_cli_llm_api_key)).
+Generate a text-to-image with the `--tool creative-director` flag, which expands your prompt with Google's 5-component formula before any credits are spent. Prompt tools call an LLM, so set `SUPRA_CLI_LLM_API_KEY` first ([configuration](CONFIGURATION.md#supra_cli_llm_api_key)).
 
 ```bash
-gflow image t2i \
+supra image t2i \
   "a lighthouse in a storm, moody, cinematic" \
   --tool creative-director
 ```
@@ -79,28 +79,28 @@ gflow image t2i \
 ```
 Flow project created: project/abc123
 Generating images…
-✓ ~/Downloads/gflow-cli/images/2026-07-20/8f3a1b2c_1.png
+✓ ~/Downloads/supra/images/2026-07-20/8f3a1b2c_1.png
 ```
 
-Files are saved to the output directory automatically — by default `~/Downloads/gflow-cli/images/`. Route outputs to S3, MinIO, or GCS with [external storage](EXTERNAL_STORAGE.md).
+Files are saved to the output directory automatically — by default `~/Downloads/supra/images/`. Route outputs to S3, MinIO, or GCS with [external storage](EXTERNAL_STORAGE.md).
 
 ### Turn it into a video
 
 Turn that still into an 8-second Veo clip. This step costs 1 Veo credit.
 
 ```bash
-gflow video i2v \
-  ~/Downloads/gflow-cli/images/2026-07-20/8f3a1b2c_1.png \
+supra video i2v \
+  ~/Downloads/supra/images/2026-07-20/8f3a1b2c_1.png \
   "slow cinematic push-in" \
   --aspect 9:16
 ```
 
 ```
 Generating video… (~60-90s)
-✓ ~/Downloads/gflow-cli/videos/2026-07-20/9e4d7f2a.mp4
+✓ ~/Downloads/supra/videos/2026-07-20/9e4d7f2a.mp4
 ```
 
-Video outputs land in `~/Downloads/gflow-cli/videos/`.
+Video outputs land in `~/Downloads/supra/videos/`.
 
 ---
 
@@ -110,10 +110,10 @@ Your first generation is ready. Image generations are free — only Veo video co
 
 **Try next:**
 
-- `gflow video t2v "..."` — text-to-video
-- `gflow character create` — reusable face + body reference
-- `gflow image batch` — manifest-driven batch generation
-- `gflow mcp run` — let your AI assistant drive it
+- `supra video t2v "..."` — text-to-video
+- `supra character create` — reusable face + body reference
+- `supra image batch` — manifest-driven batch generation
+- `supra mcp run` — let your AI assistant drive it
 
 ---
 
@@ -128,7 +128,7 @@ Google's sign-in rejected the login browser for advertising automation (`navigat
 **Fix:** Install Google Chrome from [chrome.com](https://chrome.com), then restart your terminal and run:
 
 ```bash
-gflow auth login --browser chrome
+supra auth login --browser chrome
 ```
 
 ### No profiles found (exit 2)
@@ -138,7 +138,7 @@ You ran a generation command before authenticating.
 **Fix:** Run the one-time login first:
 
 ```bash
-gflow auth login --browser chrome
+supra auth login --browser chrome
 ```
 
 ### Authentication expired (exit 3)
@@ -148,14 +148,14 @@ Your browser session is no longer valid.
 **Fix:** Re-authenticate:
 
 ```bash
-gflow auth login --browser chrome
+supra auth login --browser chrome
 ```
 
 ### Profile locked (exit 11)
 
 Another process holds this profile directory.
 
-**Fix:** Close any running `gflow serve` daemon or stray Chrome windows, then retry.
+**Fix:** Close any running `supra serve` daemon or stray Chrome windows, then retry.
 
 ---
 
@@ -164,13 +164,13 @@ Another process holds this profile directory.
 Everything above, an agent can do for you. Start the MCP server and point Claude Code, Cursor, Codex, or VS Code at it.
 
 ```bash
-gflow mcp run
+supra mcp run
 ```
 
 ```
 serving over stdio:
-  • gflow_generate_image
-  • gflow_generate_video
+  • supra_generate_image
+  • supra_generate_video
 ready — your assistant can drive Flow.
 ```
 
@@ -182,5 +182,5 @@ Just ask in plain language — the agent picks the model, aspect, and prompt too
 
 - [**Authentication →**](AUTHENTICATION.md) — profiles, reCAPTCHA, and the headed-browser transport in depth.
 - [**User Guide →**](USER_GUIDE.md) — 15 task-oriented walkthroughs.
-- [**Agent-driven (MCP) →**](agents.md) — wire gflow-cli into your agent.
+- [**Agent-driven (MCP) →**](agents.md) — wire supra into your agent.
 - [**Known issues →**](KNOWN_ISSUES.md) — WAF/403 pacing, credit traps, and current limitations.

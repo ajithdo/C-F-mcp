@@ -24,12 +24,12 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from gflow_cli.api.image import Model
-from gflow_cli.api.transports.ui_automation import (
+from supra.api.image import Model
+from supra.api.transports.ui_automation import (
     IMAGE_MODEL_OPTION_SELECTORS,
     UiAutomationTransport,
 )
-from gflow_cli.errors import UiSelectorDriftError
+from supra.errors import UiSelectorDriftError
 
 
 class _Loc:
@@ -151,7 +151,7 @@ async def test_panel_miss_warns_loudly_and_names_the_unapplied_model() -> None:
             UiAutomationTransport, "_open_gen_settings_panel", AsyncMock(return_value=False)
         ),
         patch.object(UiAutomationTransport, "_capture_diag_screenshot", AsyncMock()),
-        patch("gflow_cli.api.transports._ui_settings.log") as mock_log,
+        patch("supra.api.transports._ui_settings.log") as mock_log,
     ):
         await UiAutomationTransport._configure_generation_settings(
             page, None, None, model=Model.GEM_PIX_2

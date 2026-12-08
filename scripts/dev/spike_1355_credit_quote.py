@@ -18,7 +18,7 @@ PRE-REGISTERED READINGS (written before the live run):
   difference is a safety failure and terminates the run.
 
 The survey only navigates, opens settings, and selects controls. It never types a
-prompt, presses Enter, submits, or approves a gate. Run only after `gflow auth status`
+prompt, presses Enter, submits, or approves a gate. Run only after `supra auth status`
 has verified the selected profile. Outputs are gitignored and contain no tokens,
 cookies, account email, prompts, or raw response bodies.
 """
@@ -42,12 +42,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402
 
-from gflow_cli.api.image import GenerateImageRequest  # noqa: E402
-from gflow_cli.api.image import Model as ImageModel  # noqa: E402
-from gflow_cli.api.transports._mc_common import MIGRATED_ROOT_URL  # noqa: E402
-from gflow_cli.api.transports._mc_settings_pane import SettingsPaneMixin  # noqa: E402
-from gflow_cli.api.transports.batchexecute import parse_frames  # noqa: E402
-from gflow_cli.api.video import GenerateVideoRequest, VideoModel  # noqa: E402
+from supra.api.image import GenerateImageRequest  # noqa: E402
+from supra.api.image import Model as ImageModel  # noqa: E402
+from supra.api.transports._mc_common import MIGRATED_ROOT_URL  # noqa: E402
+from supra.api.transports._mc_settings_pane import SettingsPaneMixin  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames  # noqa: E402
+from supra.api.video import GenerateVideoRequest, VideoModel  # noqa: E402
 
 OUT_ROOT = Path(__file__).parent / "_spike_out"
 BILLED = ("YhhmEf", "eb1hJf", "MZZa6b", "nprQif", "fZytfe", "ogiZ0b")
@@ -78,13 +78,13 @@ def self_test() -> None:
 
 def run_cli(*args: str) -> str:
     result = subprocess.run(  # noqa: S603 - fixed executable; arguments are constructed here
-        ["uv", "run", "gflow", *args],  # noqa: S607 - uv is intentionally PATH-resolved
+        ["uv", "run", "supra", *args],  # noqa: S607 - uv is intentionally PATH-resolved
         capture_output=True,
         text=True,
         check=False,
     )
     if result.returncode:
-        raise RuntimeError(f"gflow {' '.join(args[:2])} failed (exit {result.returncode})")
+        raise RuntimeError(f"supra {' '.join(args[:2])} failed (exit {result.returncode})")
     return result.stdout
 
 

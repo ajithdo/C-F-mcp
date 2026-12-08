@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli import json_output
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.api.video import (
+from supra import json_output
+from supra.api.dto import GeneratedImage
+from supra.api.video import (
     Aspect,
     GenerateVideoRequest,
     Mode,
@@ -17,7 +17,7 @@ from gflow_cli.api.video import (
     VideoResult,
     VideoStatus,
 )
-from gflow_cli.errors import (
+from supra.errors import (
     ContentPolicyError,
     FlowAgentUiError,
     FlowAppError,
@@ -242,7 +242,7 @@ class TestErrorPayload:
 
     def test_retryable_derives_from_shared_classification(self) -> None:
         """CLI JSON must key off errors.is_retryable — no private drift list (S24)."""
-        from gflow_cli.errors import is_retryable
+        from supra.errors import is_retryable
 
         for exc in (
             FlowAppError("x"),
@@ -255,7 +255,7 @@ class TestErrorPayload:
     def test_local_cli_json_includes_path_and_artifacts(self) -> None:
         """S21 (local half): the CLI --json error carries the full local
         incident object so the operator can find the bundle."""
-        from gflow_cli.diagnostics import IncidentRef
+        from supra.diagnostics import IncidentRef
 
         exc = FlowAppError("crash")
         exc.incident_ref = IncidentRef(
@@ -288,7 +288,7 @@ class TestErrorPayload:
     def test_unexpected_payload_surfaces_incident_ref(self) -> None:
         """Review fix: unexpected exceptions also get bundles — the JSON
         surface must point at them or the evidence is never found."""
-        from gflow_cli.diagnostics import IncidentRef
+        from supra.diagnostics import IncidentRef
 
         ref = IncidentRef(
             id="corr-fp",

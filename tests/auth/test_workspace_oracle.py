@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.auth.verification import _verify_migrated_workspace, record_account
+from supra.auth.verification import _verify_migrated_workspace, record_account
 
 
 def page_mock(url="https://flow.google.com/", ready=True, status=200):
@@ -62,11 +62,11 @@ async def test_a_workspace_without_a_readable_address_is_authenticated_with_no_e
 
 def test_record_account_writes_the_address(tmp_path):
     record_account(tmp_path, "a@example.com")
-    assert (tmp_path / ".gflow_account").read_text(encoding="utf-8") == "a@example.com"
+    assert (tmp_path / ".supra_account").read_text(encoding="utf-8") == "a@example.com"
 
 
 def test_no_address_clears_a_stale_account_rather_than_keeping_the_old_one(tmp_path):
-    (tmp_path / ".gflow_account").write_text("old@example.com", encoding="utf-8")
+    (tmp_path / ".supra_account").write_text("old@example.com", encoding="utf-8")
     record_account(tmp_path, None)
-    assert not (tmp_path / ".gflow_account").exists()
+    assert not (tmp_path / ".supra_account").exists()
     record_account(tmp_path, None)  # nothing to clear is not an error

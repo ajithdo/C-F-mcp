@@ -15,7 +15,7 @@ invariants + user-confirmable artifact).
 | **FIPS-safe SAPISIDHASH** (#329) | Digest verified byte-identical (`usedforsecurity=False` only affects FIPS gating); the live generations below authenticated and succeeded unchanged. |
 | **Agentic image count enforcement** (#313) | Shipped with its own live regression test (commit 82667fb); the image path below generated the requested count cleanly. |
 
-## E2e evidence — `gflow image t2i` (classic cohort)
+## E2e evidence — `supra image t2i` (classic cohort)
 
 - **Command:** `image t2i "a lighthouse on a rocky coast at sunset, photorealistic" --aspect 16:9 -n 1` · **exit 0** · `status: ok`.
 - **File count:** 1 JPEG produced.
@@ -24,7 +24,7 @@ invariants + user-confirmable artifact).
 - **Structlog invariants:** `image_mode_entered → image_model_selected → aspect_ratio_set → count_setter_completed → prompt_submitted → batch_response_captured`.
 - **Artifact:** `292e4153-…_1.jpg`.
 
-## E2e evidence — `gflow video t2v` (veo-fast, classic cohort)
+## E2e evidence — `supra video t2v` (veo-fast, classic cohort)
 
 - **Command:** `video t2v "gentle waves lapping a tropical shore, aerial view" --aspect 16:9 --model veo-fast` · **exit 0** · `generation_status: MEDIA_GENERATION_STATUS_SUCCESSFUL`.
 - **File count:** 1 MP4 produced.

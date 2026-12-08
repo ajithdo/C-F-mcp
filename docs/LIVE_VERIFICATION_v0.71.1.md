@@ -140,7 +140,7 @@ This ships as an instrument only; no user-facing command reads the queue yet (#7
   `ci-probe` all redirect from `labs.google/fx/tools/flow` to `flow.google.com/` — so there is
   no labs cohort to test against. Both fixes are scoped to `migrated_composer` and cannot
   affect the labs driver.
-- **`gflow image` / scenes / extend / instructions on the migrated host**
+- **`supra image` / scenes / extend / instructions on the migrated host**
   ([#639](https://github.com/ffroliva/gflow-cli/issues/639)). Untouched by this release and
   still exit 36. **Blocker:** not implemented rather than unverifiable — PR #750 addresses the
   image half and was excluded from this release because it is branched pre-#751 and conflicts

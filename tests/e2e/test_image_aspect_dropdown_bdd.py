@@ -23,10 +23,10 @@ import pytest
 from playwright.async_api import async_playwright
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.image import Aspect, Model
-from gflow_cli.api.transports._mc_settings_pane import SETTINGS_PANE
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import EXIT_CODE_MAP, UiSelectorDriftError
+from supra.api.image import Aspect, Model
+from supra.api.transports._mc_settings_pane import SETTINGS_PANE
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import EXIT_CODE_MAP, UiSelectorDriftError
 
 scenarios("../features/image_aspect_dropdown_e2e.feature")
 

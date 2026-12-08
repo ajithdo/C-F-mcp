@@ -18,16 +18,16 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.cli import main
-from gflow_cli.config import reset_settings
-from gflow_cli.data.models import (
+from supra.cli import main
+from supra.config import reset_settings
+from supra.data.models import (
     AssetKind,
     AssetRecord,
     ProjectRecord,
 )
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.profile_store import ProfileMeta
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.profile_store import ProfileMeta
 
 scenarios("media_trash.feature")
 
@@ -64,15 +64,15 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         "tmp_path": tmp_path,
     }
 
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
 
     # Intercept wire/client mutations to record calls in tests
     try:
-        from gflow_cli.api import flow_wire
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api import flow_wire
+        from supra.api.client import FlowApiClient
 
         async def fake_direct_trash(
             profile_dir: Path, media_id: str, project_id: str
@@ -125,7 +125,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         pass
 
     try:
-        from gflow_cli import profile_store
+        from supra import profile_store
 
         monkeypatch.setattr(
             profile_store,
@@ -155,7 +155,7 @@ def _seed_catalog_asset(
     repo: DataRepository = world["repo"]
     now_str = datetime.now(UTC).isoformat()
 
-    repo.upsert_profile(name=profile_name, profile_dir=Path(f"/home/{profile_name}/.config/gflow"))
+    repo.upsert_profile(name=profile_name, profile_dir=Path(f"/home/{profile_name}/.config/supra"))
     repo.upsert_project(
         ProjectRecord(
             id=str(uuid.uuid4()),
@@ -231,7 +231,7 @@ def given_trashed_media(world: dict[str, Any], media_id: str, project_id: str) -
     _seed_catalog_asset(world, media_id=media_id, project_id=project_id)
 
 
-@given("an MCP client connected to gflow-cli")
+@given("an MCP client connected to supra")
 def given_mcp_client(world: dict[str, Any]) -> None:
     world["mcp_client"] = True
 
@@ -244,7 +244,7 @@ def given_mcp_client(world: dict[str, Any]) -> None:
 @when(parsers.parse('the user runs "{cmd}"'))
 def when_user_runs(runner: CliRunner, world: dict[str, Any], cmd: str) -> None:
     tokens = shlex.split(cmd)
-    if tokens and tokens[0] == "gflow":
+    if tokens and tokens[0] == "supra":
         tokens = tokens[1:]
     result = runner.invoke(main, tokens, catch_exceptions=False)
     world["cli_result"] = result
@@ -262,10 +262,10 @@ def when_agent_calls_mcp(
     is_confirmed = confirm.strip().lower() == "true"
     # Call MCP tool directly through the handler module
     try:
-        from gflow_cli.mcp import media_trash_tools
+        from supra.mcp import media_trash_tools
 
         handler = getattr(media_trash_tools, tool_name, None) or getattr(
-            media_trash_tools, f"gflow_{tool_name}", None
+            media_trash_tools, f"supra_{tool_name}", None
         )
         if handler is None:
             world["mcp_result"] = {"error": f"Tool {tool_name} not found"}
@@ -321,7 +321,7 @@ def then_json_restore_hint_names(world: dict[str, Any], media_id: str) -> None:
     result = world["cli_result"]
     assert result is not None
     data = json.loads(result.stdout)
-    assert f"gflow media restore {media_id}" in (data.get("restore_hint") or ""), data
+    assert f"supra media restore {media_id}" in (data.get("restore_hint") or ""), data
 
 
 @then("no network request is sent to Flow")

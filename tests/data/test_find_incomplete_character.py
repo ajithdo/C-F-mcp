@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import ReferenceNotFoundError
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import ReferenceNotFoundError
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -21,7 +21,7 @@ from gflow_cli.errors import ReferenceNotFoundError
 
 
 def _open(tmp_path: Path) -> tuple[DataStore, OperationRecorder, DataRepository]:
-    store = DataStore.open(tmp_path / "gflow.db")
+    store = DataStore.open(tmp_path / "supra.db")
     repo = DataRepository(store)
     recorder = OperationRecorder(repo, prompt_mode="store")
     return store, recorder, repo
@@ -51,7 +51,7 @@ def _start(
 
 def test_finds_started_row_returns_entity_id_and_empty_ids(tmp_path: Path) -> None:
     """A STARTED row for (project, name) is returned; entity_id matches flow_operation_id."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
 
@@ -67,7 +67,7 @@ def test_finds_started_row_returns_entity_id_and_empty_ids(tmp_path: Path) -> No
 
 def test_finds_started_row_returns_recorded_workflow_and_media_ids(tmp_path: Path) -> None:
     """After record_character_partial, workflow_ids and primary_media_ids survive the query."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
 
@@ -95,7 +95,7 @@ def test_succeeded_row_not_returned(tmp_path: Path) -> None:
 
     Recovery is only for STARTED rows.
     """
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
 
@@ -117,7 +117,7 @@ def test_succeeded_row_not_returned(tmp_path: Path) -> None:
 
 def test_different_name_not_returned(tmp_path: Path) -> None:
     """STARTED row for a different character name is not returned."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
 
@@ -134,7 +134,7 @@ def test_different_name_not_returned(tmp_path: Path) -> None:
 
 def test_different_project_not_returned(tmp_path: Path) -> None:
     """STARTED row for a different project_id is not returned."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
 
@@ -151,7 +151,7 @@ def test_different_project_not_returned(tmp_path: Path) -> None:
 
 def test_no_matching_op_returns_none(tmp_path: Path) -> None:
     """Empty DB returns None (no crash, no stale data)."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
 
         result = repo.find_incomplete_character("P1", "Ana")
@@ -173,14 +173,14 @@ def test_most_recent_started_row_returned(tmp_path: Path) -> None:
     """
     import time
 
-    from gflow_cli.data.models import OperationKind, OperationRecord, OperationStatus
+    from supra.data.models import OperationKind, OperationRecord, OperationStatus
 
     def _new_id() -> str:
         import uuid
 
         return str(uuid.uuid4())
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
 
@@ -232,7 +232,7 @@ def test_abandoned_row_is_not_returned(tmp_path: Path) -> None:
     stop matching — otherwise the next run resumes onto an entity id that no
     longer exists in the project.
     """
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
 
@@ -247,7 +247,7 @@ def test_abandoned_row_is_not_returned(tmp_path: Path) -> None:
 
 
 def test_abandon_redacts_reference_error_detail(tmp_path: Path) -> None:
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
         row_id = _start(recorder, tmp_path, project_id="P1", entity_id="ent-001", name="Ana")
         recorder.record_character_abandoned(row_id=row_id, exc=ReferenceNotFoundError("Silver Fox"))
@@ -264,7 +264,7 @@ def test_abandon_redacts_reference_error_detail(tmp_path: Path) -> None:
 def test_finds_a_row_stored_with_the_name_unstripped(tmp_path: Path, stored: str) -> None:
     """A row started before #1808 kept the name as typed; the saga now looks it up with
     str.strip(), and must still resume it rather than create and generate a second one."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         repo = DataRepository(store)
         recorder = OperationRecorder(repo, prompt_mode="store")
 

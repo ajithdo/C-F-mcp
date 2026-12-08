@@ -2,7 +2,7 @@
 
 Release ledger for v0.109.0, a minor release. It covers the issue wave merged since v0.108.0:
 partial image results (#1477), saved-image checks (#1534), the default video upscale scale
-(#1344), the read-only composer report in `gflow doctor` (#1386), the start+end guard's model-key
+(#1344), the read-only composer report in `supra doctor` (#1386), the start+end guard's model-key
 read (#1596, #1583), stray-verdict ordering on the migrated submit (#1529), Playwright 1.65
 (#1337), the transport cleanups (#1577), and changes with no Flow surface (#1559, #1526, #1176,
 #1407). It also records the issues closed with evidence and no code change (#1110, #1535, #1160,
@@ -32,15 +32,15 @@ requests that carry their evidence.
 | Partial image result (#1477, PR #1614) | `test_direct_image_e2e.py::test_two_images_on_the_ui_transport_raise_no_missing_warning`, `test_direct_image_worker_e2e.py::test_the_worker_runs_a_queued_i2i_with_one_local_ref_at_count_two` | ✅ 2 passed: the full-count path is unchanged on the CLI and through the queued worker, with no partial members. A partial download cannot be provoked on demand; covered offline on both doors | daily image quota |
 | Saved-image checks (#1534, PR #1621) | the same two tests, then `image t2i --json` (direct route) | ✅ 2 passed; the direct t2i returned `status: ok` with no `warnings` member — no false `aspect_mismatch`, `echoed_reference` or `tiny_file` on real Flow output | daily image quota |
 | Default video upscale scale (#1344, PR #1615) | `test_upscale_json_cli_e2e.py::test_video_upscale_without_scale_exports_a_scale_flow_lists`, `test_migrated_upscale_e2e.py::test_mcp_video_upscale_default_scale_on_a_lite_clip_e2e` | ✅ 2 passed: a bare upscale of a catalogued Veo 3.1 Lite clip exports a listed free scale on the CLI and over MCP instead of exiting 22. The direct-refusal fallback has no live case (no clip is known to make Flow refuse direct 1080p) | $0 |
-| Composer report (#1386, PR #1618) | `tests/e2e/test_doctor_composer_e2e.py`; `gflow doctor --composer <project> --profile <p> --json` | ✅ passed on both profiles (CLI and MCP agree); `composer.served` → `pass`, `composer=classic`. With the profile held by another local process the check reported the typed `ProfileLockedError` finding | $0 |
+| Composer report (#1386, PR #1618) | `tests/e2e/test_doctor_composer_e2e.py`; `supra doctor --composer <project> --profile <p> --json` | ✅ passed on both profiles (CLI and MCP agree); `composer.served` → `pass`, `composer=classic`. With the profile held by another local process the check reported the typed `ProfileLockedError` finding | $0 |
 | Shared agent-only rule in the generation gate (#1386) | `test_direct_image_e2e.py::test_two_images_on_the_ui_transport_raise_no_missing_warning` on a tree containing #1618 | ✅ passed: a UI-composer image run goes through the gate that now calls the shared classifier | daily image quota |
 | Stray-verdict ordering (#1529, PR #1622) | `test_migrated_host_e2e.py::test_e2e_mcp_i2i_runs_on_the_migrated_host`, the UI image test above | ✅ 2 passed. `test_e2e_t2i_runs_on_a_moved_account` fails identically on `develop` without this change (a stale assertion after t2i moved to the direct route, #1624). Stray and abort-failure orderings cannot be staged at $0; covered offline | daily image quota |
 | Playwright 1.65 (#1337, PR #1616) | `test_auth_status_mcp_e2e.py`, `test_auth_verification_e2e.py`, the UI image test, `test_omni12_start_end_guard_e2e.py` | ✅ 6 + 1 + 4 passed on playwright 1.65.2, including the frame-upload path where 1.62 hung `video i2v` | $0 / daily image quota |
 | Missing character in the `@` picker (#1110, closed, already fixed by #1333) | `tests/e2e/test_migrated_missing_character_mention_bdd.py` | ✅ 2 passed (CLI and MCP end in exit 32) | $0 |
 | CJK caption font (#1535, closed, fixed by #1536) | `pytest -m e2e_media tests/e2e/test_video_captions_e2e.py` | ✅ 7 passed, 2 skipped, including the installed-wheel and MCP CJK glyph checks | $0 |
-| Extend record and teardown warnings (#1160, closed) | `gflow video extend <clip> "<prompt>" --duration 4 --aspect 16:9` under `PYTHONASYNCIODEBUG=1 PYTHONTRACEMALLOC=20` | ✅ exit 0, extension written; no `extend_record_failed`, no `Future exception was never retrieved` | one billed extend |
+| Extend record and teardown warnings (#1160, closed) | `supra video extend <clip> "<prompt>" --duration 4 --aspect 16:9` under `PYTHONASYNCIODEBUG=1 PYTHONTRACEMALLOC=20` | ✅ exit 0, extension written; no `extend_record_failed`, no `Future exception was never retrieved` | one billed extend |
 | Windows WAL/SHM sidecars (#1559, PR #1611) | local SQLite files | Not a Flow surface. Windows ACL tests 247 passed locally; CI's Windows job ran the two dangling-symlink tests (12 skips there are the POSIX-mode tests) | $0 |
-| AI-attribution check (#1526, PR #1612), skill follow-ups (#1176, PR #1609), documentation follow-ups (#1407, PR #1623), token-format audit (#1401, closed) | CI scripts, skills, docs | Not a Flow surface. The Docker image with the `chain` and `tts` extras was built and `gflow --version` ran in it (#1407) | $0 |
+| AI-attribution check (#1526, PR #1612), skill follow-ups (#1176, PR #1609), documentation follow-ups (#1407, PR #1623), token-format audit (#1401, closed) | CI scripts, skills, docs | Not a Flow surface. The Docker image with the `chain` and `tts` extras was built and `supra --version` ran in it (#1407) | $0 |
 
 ## Merged by other branches in this cycle
 
@@ -66,7 +66,7 @@ text-to-video above exercised the capped text-to-video headless default.
 
 ## Pre-tag gates
 
-- `/gflow:doc-review`: mechanical sections 1–7 pass (doc links, website mirror and PII, CHANGELOG
+- `/supra:doc-review`: mechanical sections 1–7 pass (doc links, website mirror and PII, CHANGELOG
   footer, version sites); older `LIVE_VERIFICATION_v0.x` files absent from `docs/INDEX.md` are
   pre-existing. Council verdict: YELLOW across all three auditors, no RED and no fictional claim.
   Fixed in the release-prep commit: the MCP tool count in the README comparison tables (29 → 30),
@@ -74,4 +74,4 @@ text-to-video above exercised the capped text-to-video headless default.
   `_win_owner_only.py` in `AGENTS.md`, the `image upload` headless wording, #1542 in
   `docs/PROJECT_STATUS.md`, and the browser-mode table headers. Deferred: the README-count test
   checks only the first match per file (filed separately).
-- `/gflow:check` on the release commit: recorded on the release pull request.
+- `/supra:check` on the release commit: recorded on the release pull request.

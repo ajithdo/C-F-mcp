@@ -1,13 +1,13 @@
 ---
-description: "gflow movie turns one TOML manifest into a sequence of Veo clips that reuse the same characters in every scene, on a best-effort basis. The manifest reference."
+description: "supra movie turns one TOML manifest into a sequence of Veo clips that reuse the same characters in every scene, on a best-effort basis. The manifest reference."
 ---
 
 # Movie — multi-scene, character-consistent films
 
-`gflow movie` turns a single TOML manifest into a sequence of generated video
+`supra movie` turns a single TOML manifest into a sequence of generated video
 clips that share the **same characters** (face + voice) across every scene. It
-is the orchestration layer on top of `gflow character` (entity creation) and
-`gflow video` (R2V generation).
+is the orchestration layer on top of `supra character` (entity creation) and
+`supra video` (R2V generation).
 
 > Status: shipped (since v0.14.0) and evolving. The CLI surface below is
 > release-stable per SemVer; pre-1.0 (`0.x`) minor versions may still extend or
@@ -17,10 +17,10 @@ is the orchestration layer on top of `gflow character` (entity creation) and
 
 ```bash
 # 1. Scaffold a manifest
-gflow movie template movie.toml
+supra movie template movie.toml
 
 # 2. Edit movie.toml (characters + scenes), then run
-gflow movie run movie.toml --profile <chrome-profile>
+supra movie run movie.toml --profile <chrome-profile>
 ```
 
 `movie run` is **generate-only** by default: each scene becomes its own clip in
@@ -143,7 +143,7 @@ tools (Remotion, editors) can introspect it.
 prompt. If you edit the style (or anything else that changes a scene's
 prompt) and re-run, only the affected scenes are regenerated — unchanged
 scenes are still skipped and cost no credits. State files written by older
-gflow-cli versions fall back to comparing the stored prompt text; scenes with
+supra versions fall back to comparing the stored prompt text; scenes with
 no stored prompt are never re-run automatically.
 
 A scene is saved as `submitted` the moment Flow accepts it. If the run stops before the
@@ -155,10 +155,10 @@ A scene whose submit was sent but not answered before the run stopped is reporte
 `unconfirmed` and is not sent again automatically, because Flow may have taken it: check
 the Flow project, and give the scene a new `id` to generate it again. A state file that
 exists but cannot be read stops the run (exit 11) rather than starting over and billing
-every scene again. One run of a manifest holds a lock beside it, so `gflow movie run` and
-`gflow_movie_run` never run the same manifest at once.
+every scene again. One run of a manifest holds a lock beside it, so `supra movie run` and
+`supra_movie_run` never run the same manifest at once.
 
-> **Consistency is best-effort, not pixel-exact.** gflow guarantees the *right
+> **Consistency is best-effort, not pixel-exact.** supra guarantees the *right
 > entity rides the wire* (`consistency_method = entity`); the final on-screen
 > fidelity is Flow's Veo R2V model, which may reinterpret minimalist or
 > hand-drawn references (e.g. a single round body can render as stacked
@@ -168,7 +168,7 @@ every scene again. One run of a manifest holds a lock beside it, so `gflow movie
 
 ## Run lifecycle — keep the browser open
 
-`gflow movie run` drives the **real Flow web UI** in your `--browser chrome`
+`supra movie run` drives the **real Flow web UI** in your `--browser chrome`
 profile. Under the default `auto` visibility, a plain movie (no characters and
 no instruction cards) runs in a headless browser; a movie with characters or
 instruction cards runs in a headed window ([BROWSER_MODES](BROWSER_MODES.md)).
@@ -202,17 +202,17 @@ The exit code says what was delivered: **0** when every scene's clip is on disk,
 when some are and some are not (failed, or billed and not downloaded; the same code as a
 partial image run, see [ERRORS.md](ERRORS.md#partial-image-results)), and the first
 scene's own error code when no scene was delivered. A run stopped by `--fail-fast` or by
-the credit cap exits with that error's code, as before. A clip stored in cloud storage (`GFLOW_CLI_STORAGE_URI`) counts as on disk without a check. Before #1717, a run with failed
+the credit cap exits with that error's code, as before. A clip stored in cloud storage (`SUPRA_CLI_STORAGE_URI`) counts as on disk without a check. Before #1717, a run with failed
 scenes exited 0 under the default `--continue-on-error`.
 
 ## Over MCP
 
-`gflow_movie_run` runs the same pipeline for an MCP client ([#1459](https://github.com/ffroliva/gflow-cli/issues/1459)): pass a manifest under the output directory, or the manifest as text with a `run_id`. A repeated call with the same manifest or `run_id` resumes, and the reply reports each scene's status. Every path must be inside the configured output directory, a credit cap is required, and instruction cards or face-prompt characters are refused while `GFLOW_CLI_FLOW_HOST` is not `labs.google` (gflow cannot drive them on flow.google.com yet, [#639](https://github.com/ffroliva/gflow-cli/issues/639), [#1587](https://github.com/ffroliva/gflow-cli/issues/1587)). Details: [MCP](MCP.md).
+`supra_movie_run` runs the same pipeline for an MCP client ([#1459](https://github.com/ffroliva/gflow-cli/issues/1459)): pass a manifest under the output directory, or the manifest as text with a `run_id`. A repeated call with the same manifest or `run_id` resumes, and the reply reports each scene's status. Every path must be inside the configured output directory, a credit cap is required, and instruction cards or face-prompt characters are refused while `SUPRA_CLI_FLOW_HOST` is not `labs.google` (supra cannot drive them on flow.google.com yet, [#639](https://github.com/ffroliva/gflow-cli/issues/639), [#1587](https://github.com/ffroliva/gflow-cli/issues/1587)). Details: [MCP](MCP.md).
 
 > **Future — fire-and-forget.** Flow's status-poll and download endpoints are
 > non-generative and *could* be driven browser-free over Bearer REST (no
 > reCAPTCHA, no extra credits), letting the browser close right after submit
-> while gflow finishes over the API. That mode is **not implemented yet**; today
+> while supra finishes over the API. That mode is **not implemented yet**; today
 > the browser is required for the full generate → poll → download cycle.
 
 ## Character consistency (how the entity rides)
@@ -241,7 +241,7 @@ media[].mediaMetadata.requestData.videoGenerationRequestData
       .videoGenerationEntityInputs[].entityId
 ```
 
-gflow asserts this on every entity scene (`_assert_entities_attached`) and
+supra asserts this on every entity scene (`_assert_entities_attached`) and
 **refuses to report success** if the entity did not ride — a text/image-only
 clip is never silently passed off as character-consistent. The recorded
 `consistency_method` in the run state is `entity` when the entity rode (vs
@@ -308,12 +308,12 @@ Scenes then name the costume state, and continuity is a lookup rather than a hop
 **The full identity resolution ladder** — entity, then the entity's own plate, then a plate cut
 from a take, then prose canon, with the rule that descending a rung is recorded next to the
 shot — lives in
-[`skills/video-production/SKILL.md`](https://github.com/ffroliva/gflow-cli/blob/develop/skills/video-production/SKILL.md) step 4a. Read it
+[`skills/video-production/SKILL.md`](https://github.com/ajithdo/C-F-mcp/blob/develop/skills/video-production/SKILL.md) step 4a. Read it
 before planning a multi-shot piece; a manifest that silently lands on the bottom rung produces
 a different actor in every scene.
 
 See [CHARACTER.md](CHARACTER.md) for the underlying entity model and
-[CHARACTER_RECON.md](https://github.com/ffroliva/gflow-cli/blob/develop/docs/CHARACTER_RECON.md) for the reverse-engineered wire
+[CHARACTER_RECON.md](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/CHARACTER_RECON.md) for the reverse-engineered wire
 protocol.
 
 ## Scene instructions (project brief cards)
@@ -339,9 +339,9 @@ title = "Fog Atmosphere"
 text  = "Dense volumetric fog, low contrast"
 ```
 
-For each scene, `gflow movie` merges global manifest cards with scene overrides (applying `disable` lists and adding/overriding `card` definitions), fetches the current project brief from the Flow server, uploads any local reference images to generate media UUIDs, preserves existing card IDs to prevent state drift, and `PATCH`es the brief to set the master switch and update cards before generating that scene's clip. See [INSTRUCTIONS.md](INSTRUCTIONS.md) for the project-level instructions surface.
+For each scene, `supra movie` merges global manifest cards with scene overrides (applying `disable` lists and adding/overriding `card` definitions), fetches the current project brief from the Flow server, uploads any local reference images to generate media UUIDs, preserves existing card IDs to prevent state drift, and `PATCH`es the brief to set the master switch and update cards before generating that scene's clip. See [INSTRUCTIONS.md](INSTRUCTIONS.md) for the project-level instructions surface.
 
-> **The manifest is authoritative — this is a full-sync, like `gflow instructions apply`.** The `PATCH` **replaces** the project's brief with exactly the manifest's card set, so any card added out-of-band in the Flow web UI that is not in `movie.toml` is **removed** when a scene runs. Keep every card you want in the brief under `[instructions]` / `[scenes.instructions]`. Consecutive scenes that resolve to the same card set are synced only once per run (no redundant re-upload / `PATCH`).
+> **The manifest is authoritative — this is a full-sync, like `supra instructions apply`.** The `PATCH` **replaces** the project's brief with exactly the manifest's card set, so any card added out-of-band in the Flow web UI that is not in `movie.toml` is **removed** when a scene runs. Keep every card you want in the brief under `[instructions]` / `[scenes.instructions]`. Consecutive scenes that resolve to the same card set are synced only once per run (no redundant re-upload / `PATCH`).
 
 ## `movie run` options
 
@@ -352,7 +352,7 @@ For each scene, `gflow movie` merges global manifest cards with scene overrides 
 | `--dry-run` | off | Print the pending video operation plan; make **no** API calls. |
 | `--fail-fast` / `--continue-on-error` | continue | Stop on the first scene failure, or attempt the rest (default). |
 | `--stitch` | off | After generating, hard-concat all clips into one preview mp4 (ffmpeg, no transitions). |
-| `--browser-visibility [auto\|headless\|headed]` | `GFLOW_CLI_BROWSER_VISIBILITY` (`auto`) | Browser window policy for this run, as on the other billed video commands ([BROWSER_MODES](BROWSER_MODES.md)). |
+| `--browser-visibility [auto\|headless\|headed]` | `SUPRA_CLI_BROWSER_VISIBILITY` (`auto`) | Browser window policy for this run, as on the other billed video commands ([BROWSER_MODES](BROWSER_MODES.md)). |
 
 ## Credits
 

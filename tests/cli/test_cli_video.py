@@ -1,4 +1,4 @@
-"""Click-runner tests for the `gflow video t2v` command (Phase B restoration)."""
+"""Click-runner tests for the `supra video t2v` command (Phase B restoration)."""
 
 from __future__ import annotations
 
@@ -10,16 +10,16 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.api.video import VideoModel
-from gflow_cli.cli_video import video
-from gflow_cli.data.models import AssetKind
+from supra.api.dto import ProjectInfo
+from supra.api.video import VideoModel
+from supra.cli_video import video
+from supra.data.models import AssetKind
 from tests.cli.fakes import FakeVideoRecorder
 
 
 def _make_result(succeeded: bool, local_path: Path | None = None) -> object:
     """Build a fake VideoResult."""
-    from gflow_cli.api.video import VideoResult, VideoStatus
+    from supra.api.video import VideoResult, VideoStatus
 
     status = VideoStatus(
         media_id="test-uuid",
@@ -43,9 +43,9 @@ def test_t2v_invokes_transport_and_prints_path(tmp_path: Path) -> None:
     _ = _make_result(succeeded=True, local_path=expected_path)
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
     ):
         mock_run.return_value = None
         result = runner.invoke(video, ["t2v", "a golden sunset"])
@@ -57,9 +57,9 @@ def test_t2v_invokes_transport_and_prints_path(tmp_path: Path) -> None:
 def test_t2v_accepts_aspect_option(tmp_path: Path) -> None:
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._run_t2v", new_callable=AsyncMock),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._run_t2v", new_callable=AsyncMock),
     ):
         result = runner.invoke(video, ["t2v", "prompt", "--aspect", "16:9"])
     assert result.exit_code == 0
@@ -68,8 +68,8 @@ def test_t2v_accepts_aspect_option(tmp_path: Path) -> None:
 def test_t2v_rejects_invalid_aspect(tmp_path: Path) -> None:
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
     ):
         result = runner.invoke(video, ["t2v", "prompt", "--aspect", "4:3"])
     assert result.exit_code != 0
@@ -82,7 +82,7 @@ def test_t2v_does_not_instantiate_ui_automation_transport_directly(tmp_path: Pat
     and patching FlowApiClient.generate_video to return a stub result. If the CLI
     path still instantiates UiAutomationTransport directly, the test will fail.
     """
-    from gflow_cli.api.video import VideoResult, VideoStatus
+    from supra.api.video import VideoResult, VideoStatus
 
     stub_result = VideoResult(
         status=VideoStatus(media_id="test-uuid", status="MEDIA_GENERATION_STATUS_SUCCESSFUL"),
@@ -99,29 +99,29 @@ def test_t2v_does_not_instantiate_ui_automation_transport_directly(tmp_path: Pat
         )
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
         patch(
-            "gflow_cli.api.transports.ui_automation.UiAutomationTransport.__init__",
+            "supra.api.transports.ui_automation.UiAutomationTransport.__init__",
             _sentinel_init,
         ),
         patch(
-            "gflow_cli.api.client.FlowApiClient.generate_video",
+            "supra.api.client.FlowApiClient.generate_video",
             new_callable=AsyncMock,
             return_value=stub_result,
         ),
         patch(
-            "gflow_cli.api.client.FlowApiClient.__aenter__",
+            "supra.api.client.FlowApiClient.__aenter__",
             new_callable=AsyncMock,
             return_value=None,
         ) as mock_enter,
         patch(
-            "gflow_cli.api.client.FlowApiClient.__aexit__",
+            "supra.api.client.FlowApiClient.__aexit__",
             new_callable=AsyncMock,
         ),
     ):
         # Patch __aenter__ to return the client itself
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         mock_enter.return_value = FlowApiClient.__new__(FlowApiClient)
         mock_enter.return_value.generate_video = AsyncMock(return_value=stub_result)
@@ -138,7 +138,7 @@ def test_t2v_does_not_instantiate_ui_automation_transport_directly(tmp_path: Pat
 def test_t2v_records_started_then_completed(tmp_path: Path) -> None:
     """Recorder.record_started_video is called via on_started callback, then
     record_completed_video is called after generate_video returns."""
-    from gflow_cli.api.video import VideoResult, VideoStarted, VideoStatus
+    from supra.api.video import VideoResult, VideoStarted, VideoStatus
 
     saved = tmp_path / "test-uuid.mp4"
     saved.touch()
@@ -170,19 +170,19 @@ def test_t2v_records_started_then_completed(tmp_path: Path) -> None:
 
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=fake_recorder),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.data.recorder.OperationRecorder.open", return_value=fake_recorder),
         patch(
-            "gflow_cli.api.client.FlowApiClient.__aenter__",
+            "supra.api.client.FlowApiClient.__aenter__",
             new_callable=AsyncMock,
         ) as mock_enter,
         patch(
-            "gflow_cli.api.client.FlowApiClient.__aexit__",
+            "supra.api.client.FlowApiClient.__aexit__",
             new_callable=AsyncMock,
         ),
     ):
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         fake_client = MagicMock(spec=FlowApiClient)
 
@@ -212,13 +212,13 @@ def test_a_retirement_warning_reaches_stderr_and_leaves_json_stdout_clean(
     tmp_path: Path,
 ) -> None:
     """#1375: the warning the video chokepoint logs during a run goes to stderr through the
-    CLI's own logging set-up (``gflow`` main), and ``--json`` stdout stays one JSON document."""
+    CLI's own logging set-up (``supra`` main), and ``--json`` stdout stays one JSON document."""
     import json as _json
     from datetime import date
 
-    from gflow_cli.api.model_catalog import warn_if_retiring
-    from gflow_cli.api.video import VideoModel, VideoResult, VideoStatus
-    from gflow_cli.cli import main
+    from supra.api.model_catalog import warn_if_retiring
+    from supra.api.video import VideoModel, VideoResult, VideoStatus
+    from supra.cli import main
 
     saved = tmp_path / "m1.mp4"
     saved.touch()
@@ -233,13 +233,13 @@ def test_a_retirement_warning_reaches_stderr_and_leaves_json_stdout_clean(
 
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
-        patch("gflow_cli.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
-        patch("gflow_cli.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.data.recorder.OperationRecorder.open", return_value=FakeVideoRecorder()),
+        patch("supra.api.client.FlowApiClient.__aenter__", new_callable=AsyncMock) as enter,
+        patch("supra.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
     ):
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         fake_client = MagicMock(spec=FlowApiClient)
 
@@ -255,11 +255,11 @@ def test_a_retirement_warning_reaches_stderr_and_leaves_json_stdout_clean(
 
 
 def test_t2v_json_emits_clean_machine_readable_result(tmp_path: Path) -> None:
-    """`gflow video t2v --json` emits a pure-JSON document on stdout (no
+    """`supra video t2v --json` emits a pure-JSON document on stdout (no
     progress chatter) when the generation succeeds."""
     import json as _json
 
-    from gflow_cli.api.video import VideoResult, VideoStarted, VideoStatus
+    from supra.api.video import VideoResult, VideoStarted, VideoStatus
 
     saved = tmp_path / "test-uuid.mp4"
     saved.touch()
@@ -285,16 +285,16 @@ def test_t2v_json_emits_clean_machine_readable_result(tmp_path: Path) -> None:
 
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=fake_recorder),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.data.recorder.OperationRecorder.open", return_value=fake_recorder),
         patch(
-            "gflow_cli.api.client.FlowApiClient.__aenter__",
+            "supra.api.client.FlowApiClient.__aenter__",
             new_callable=AsyncMock,
         ) as mock_enter,
-        patch("gflow_cli.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
+        patch("supra.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
     ):
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         fake_client = MagicMock(spec=FlowApiClient)
 
@@ -327,7 +327,7 @@ def test_t2v_json_failed_gen_emits_exactly_one_payload(tmp_path: Path) -> None:
     """
     import json as _json
 
-    from gflow_cli.api.video import VideoResult, VideoStarted, VideoStatus
+    from supra.api.video import VideoResult, VideoStarted, VideoStatus
 
     failed_result = VideoResult(
         status=VideoStatus(
@@ -357,16 +357,16 @@ def test_t2v_json_failed_gen_emits_exactly_one_payload(tmp_path: Path) -> None:
 
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=fake_recorder),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.data.recorder.OperationRecorder.open", return_value=fake_recorder),
         patch(
-            "gflow_cli.api.client.FlowApiClient.__aenter__",
+            "supra.api.client.FlowApiClient.__aenter__",
             new_callable=AsyncMock,
         ) as mock_enter,
-        patch("gflow_cli.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
+        patch("supra.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
     ):
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         fake_client = MagicMock(spec=FlowApiClient)
 
@@ -400,8 +400,8 @@ def test_t2v_json_failed_gen_emits_exactly_one_payload(tmp_path: Path) -> None:
 
 
 def test_t2v_records_cloud_storage_info_for_downloaded_video(tmp_path: Path) -> None:
-    from gflow_cli.api.video import VideoResult, VideoStarted, VideoStatus
-    from gflow_cli.storage import CloudStorageInfo
+    from supra.api.video import VideoResult, VideoStarted, VideoStatus
+    from supra.storage import CloudStorageInfo
 
     saved = tmp_path / "test-uuid.mp4"
     cloud_info = CloudStorageInfo(
@@ -435,20 +435,20 @@ def test_t2v_records_cloud_storage_info_for_downloaded_video(tmp_path: Path) -> 
 
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=fake_recorder),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.data.recorder.OperationRecorder.open", return_value=fake_recorder),
         patch(
-            "gflow_cli.cli_video.cloud_info_from_path",
+            "supra.cli_video.cloud_info_from_path",
             return_value=cloud_info,
         ) as cloud_info_mock,
         patch(
-            "gflow_cli.api.client.FlowApiClient.__aenter__",
+            "supra.api.client.FlowApiClient.__aenter__",
             new_callable=AsyncMock,
         ) as mock_enter,
-        patch("gflow_cli.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
+        patch("supra.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
     ):
-        from gflow_cli.api.client import FlowApiClient
+        from supra.api.client import FlowApiClient
 
         fake_client = MagicMock(spec=FlowApiClient)
 
@@ -481,8 +481,8 @@ def test_r2v_rejects_over_cap_for_veo_fast(tmp_path: Path) -> None:
     for r in refs:
         args.extend(["--ref", str(r)])
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
     ):
         result = runner.invoke(video, args)
     assert result.exit_code == 2, result.output
@@ -496,8 +496,8 @@ def test_r2v_rejects_quality_model(tmp_path: Path) -> None:
     ref = tmp_path / "r.png"
     ref.write_bytes(b"\x89PNG\r\n\x1a\n")
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
     ):
         result = runner.invoke(
             video, ["r2v", "a prompt", "--model", "veo-quality", "--ref", str(ref)]
@@ -519,9 +519,9 @@ def test_r2v_cap_counts_images_and_characters(images: int, characters: int, tmp_
     for i in range(characters):
         args += ["--reference-entity", f"e{i}", "--reference-entity-name", f"N{i}"]
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._run_r2v", new_callable=AsyncMock) as mock_run,
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._run_r2v", new_callable=AsyncMock) as mock_run,
     ):
         result = CliRunner().invoke(video, args)
     assert result.exit_code == 2, result.output
@@ -537,9 +537,9 @@ def test_r2v_cap_counts_images_and_characters(images: int, characters: int, tmp_
 def test_r2v_without_ref_or_entity_is_a_usage_error(extra: list[str], tmp_path: Path) -> None:
     """#1213: r2v needs --ref or --reference-entity (the MCP twin's rule); exit 2, no run."""
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._run_r2v", new_callable=AsyncMock) as mock_run,
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._run_r2v", new_callable=AsyncMock) as mock_run,
     ):
         result = CliRunner().invoke(video, ["r2v", "a prompt", *extra])
     assert result.exit_code == 2, result.output
@@ -557,9 +557,9 @@ def test_r2v_runs_with_only_a_character(ids: list[str], names: list[str], tmp_pa
     for eid, name in zip(ids, names, strict=True):
         args += ["--reference-entity", eid, "--reference-entity-name", name]
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._run_r2v", new_callable=AsyncMock) as mock_run,
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._run_r2v", new_callable=AsyncMock) as mock_run,
     ):
         result = CliRunner().invoke(video, args)
     assert result.exit_code == 0, result.output
@@ -581,9 +581,9 @@ def test_r2v_accepts_seven_refs_for_omni_flash(tmp_path: Path) -> None:
     for r in refs:
         args.extend(["--ref", str(r)])
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._run_r2v", new_callable=AsyncMock) as mock_run,
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._run_r2v", new_callable=AsyncMock) as mock_run,
     ):
         mock_run.return_value = None
         result = runner.invoke(video, args)
@@ -624,7 +624,7 @@ def test_i2v_accepts_omni_flash_end_frame_via_cli(tmp_path: Path) -> None:
     argument parsing so a Click `Choice` or option-level guard reintroducing the
     rejection is caught too.
     """
-    from gflow_cli.api.video import VideoModel
+    from supra.api.video import VideoModel
 
     start = tmp_path / "start.png"
     end = tmp_path / "end.png"
@@ -637,9 +637,9 @@ def test_i2v_accepts_omni_flash_end_frame_via_cli(tmp_path: Path) -> None:
         captured["request"] = request
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
     ):
         result = runner.invoke(
             video,
@@ -663,8 +663,8 @@ def test_i2v_run_defaults_to_veo_lite_when_model_omitted(tmp_path: Path) -> None
     """_run_i2v with model=None resolves the request model to veo-lite (#125)."""
     import asyncio
 
-    from gflow_cli.api.video import VideoModel
-    from gflow_cli.cli_video import _I2VParams, _run_i2v
+    from supra.api.video import VideoModel
+    from supra.cli_video import _I2VParams, _run_i2v
 
     captured: dict[str, object] = {}
 
@@ -674,7 +674,7 @@ def test_i2v_run_defaults_to_veo_lite_when_model_omitted(tmp_path: Path) -> None
     start = tmp_path / "start.png"
     start.write_bytes(b"\x89PNG\r\n\x1a\n")
 
-    with patch("gflow_cli.cli_video._generate_and_report", new=_capture):
+    with patch("supra.cli_video._generate_and_report", new=_capture):
         asyncio.run(
             _run_i2v(
                 profile_name="default",
@@ -693,8 +693,8 @@ def test_i2v_run_accepts_omni_flash_start_only(tmp_path: Path) -> None:
     refs #125) and the request carries OMNI_FLASH through to generation."""
     import asyncio
 
-    from gflow_cli.api.video import VideoModel
-    from gflow_cli.cli_video import _I2VParams, _run_i2v
+    from supra.api.video import VideoModel
+    from supra.cli_video import _I2VParams, _run_i2v
 
     start = tmp_path / "start.png"
     start.write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -703,7 +703,7 @@ def test_i2v_run_accepts_omni_flash_start_only(tmp_path: Path) -> None:
     async def _capture(request: object, **_k: object) -> None:
         captured["request"] = request
 
-    with patch("gflow_cli.cli_video._generate_and_report", new=_capture):
+    with patch("supra.cli_video._generate_and_report", new=_capture):
         asyncio.run(
             _run_i2v(
                 profile_name="default",
@@ -731,8 +731,8 @@ def test_i2v_run_accepts_omni_flash_with_end_frame(tmp_path: Path) -> None:
     """
     import asyncio
 
-    from gflow_cli.api.video import VideoModel
-    from gflow_cli.cli_video import _I2VParams, _run_i2v
+    from supra.api.video import VideoModel
+    from supra.cli_video import _I2VParams, _run_i2v
 
     start = tmp_path / "start.png"
     end = tmp_path / "end.png"
@@ -743,7 +743,7 @@ def test_i2v_run_accepts_omni_flash_with_end_frame(tmp_path: Path) -> None:
     async def _capture(request: object, **_k: object) -> None:
         captured["request"] = request
 
-    with patch("gflow_cli.cli_video._generate_and_report", new=_capture):
+    with patch("supra.cli_video._generate_and_report", new=_capture):
         asyncio.run(
             _run_i2v(
                 profile_name="default",
@@ -774,8 +774,8 @@ def test_i2v_positional_image_back_compat(tmp_path: Path) -> None:
     """Two-positional back-compat form (IMAGE PROMPT) routes start_image correctly."""
     import asyncio
 
-    from gflow_cli.api.video import VideoModel
-    from gflow_cli.cli_video import _I2VParams, _run_i2v
+    from supra.api.video import VideoModel
+    from supra.cli_video import _I2VParams, _run_i2v
 
     captured: dict[str, object] = {}
 
@@ -788,15 +788,15 @@ def test_i2v_positional_image_back_compat(tmp_path: Path) -> None:
     # CliRunner-level: two positionals, no --initial-frame
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
     ):
         result = runner.invoke(video, ["i2v", str(start), "rise up"])
     assert result.exit_code == 0, result.output
 
     # Also verify _run_i2v internal path for completeness
-    with patch("gflow_cli.cli_video._generate_and_report", new=_capture):
+    with patch("supra.cli_video._generate_and_report", new=_capture):
         asyncio.run(
             _run_i2v(
                 profile_name="default",
@@ -822,9 +822,9 @@ def test_i2v_initial_frame_flag(tmp_path: Path) -> None:
 
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
     ):
         result = runner.invoke(
             video,
@@ -849,9 +849,9 @@ def test_i2v_initial_frame_takes_precedence_over_positional(tmp_path: Path) -> N
 
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
     ):
         result = runner.invoke(
             video,
@@ -876,9 +876,9 @@ def test_i2v_project_name_flag_reaches_the_request(tmp_path: Path) -> None:
 
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
     ):
         result = runner.invoke(
             video,
@@ -889,7 +889,7 @@ def test_i2v_project_name_flag_reaches_the_request(tmp_path: Path) -> None:
 
 
 def test_i2v_project_name_env_var(tmp_path: Path) -> None:
-    """GFLOW_CLI_PROJECT_NAME is the env-var form of `--project-name`."""
+    """SUPRA_CLI_PROJECT_NAME is the env-var form of `--project-name`."""
     captured: dict[str, object] = {}
 
     async def _capture(request: object, **_kwargs: object) -> None:
@@ -900,14 +900,14 @@ def test_i2v_project_name_env_var(tmp_path: Path) -> None:
 
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
     ):
         result = runner.invoke(
             video,
             ["i2v", str(start), "pan"],
-            env={"GFLOW_CLI_PROJECT_NAME": "Env Given Name"},
+            env={"SUPRA_CLI_PROJECT_NAME": "Env Given Name"},
         )
     assert result.exit_code == 0, result.output
     assert captured["request"].project_name == "Env Given Name"  # type: ignore[attr-defined]
@@ -917,7 +917,7 @@ def test_media_picker_metadata_ignores_unknown_and_unnamed_assets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Legacy rows without a Flow name cannot become browser search terms."""
-    from gflow_cli import cli_video
+    from supra import cli_video
 
     class _FakeStore:
         def __enter__(self) -> _FakeStore:
@@ -952,7 +952,7 @@ def test_media_picker_metadata_ignores_unknown_and_unnamed_assets(
 def test_media_picker_metadata_swallows_catalog_errors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli import cli_video
+    from supra import cli_video
 
     def _boom(_path: object) -> object:
         raise OSError("catalog unavailable")
@@ -966,7 +966,7 @@ def test_media_picker_metadata_resolves_names_per_uuid(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Each frame UUID carries its own catalog name and project id into picker search."""
-    from gflow_cli import cli_video
+    from supra import cli_video
 
     class _FakeStore:
         def __enter__(self) -> _FakeStore:
@@ -1014,7 +1014,7 @@ def test_media_picker_metadata_resolves_names_per_uuid(
 def test_media_picker_metadata_filters_non_images_and_stale_files(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli import cli_video
+    from supra import cli_video
 
     valid = tmp_path / "frame.png"
     valid.write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -1089,11 +1089,11 @@ def test_i2v_uuid_frame_gets_catalog_display_name(tmp_path: Path) -> None:
     digest = hashlib.sha256(content).hexdigest()
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
         patch(
-            "gflow_cli.cli_video._media_picker_metadata",
+            "supra.cli_video._media_picker_metadata",
             return_value=(
                 {uuid_ref: "Brass key on marble surface"},
                 {uuid_ref: (recorded, digest)},
@@ -1129,11 +1129,11 @@ def test_i2v_unnamed_uuid_preserves_identity_and_recorded_fallback(tmp_path: Pat
     digest = hashlib.sha256(content).hexdigest()
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
         patch(
-            "gflow_cli.cli_video._media_picker_metadata",
+            "supra.cli_video._media_picker_metadata",
             return_value=({}, {uuid_ref: (recorded, digest)}, {}),
         ),
     ):
@@ -1163,11 +1163,11 @@ def test_i2v_uuid_frame_marks_in_project_from_catalog(tmp_path: Path) -> None:
     other_project = "99999999-bbbb-4111-8111-111111111111"
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
         patch(
-            "gflow_cli.cli_video._media_picker_metadata",
+            "supra.cli_video._media_picker_metadata",
             return_value=(
                 {start_uuid: "Stone corridor", end_uuid: "Warm lamp"},
                 {},
@@ -1198,8 +1198,8 @@ def test_i2v_no_image_raises_usage_error(tmp_path: Path) -> None:
     """Omitting both the positional IMAGE and --initial-frame is a usage error."""
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
     ):
         # Single positional with no --initial-frame → prompt slot never filled → error
         result = runner.invoke(video, ["i2v", "some motion prompt"])
@@ -1210,8 +1210,8 @@ def test_i2v_positional_image_nonexistent_raises_bad_parameter(tmp_path: Path) -
     """Positional IMAGE that isn't a real file raises BadParameter."""
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
     ):
         result = runner.invoke(video, ["i2v", "not_a_file.png", "motion prompt"])
     assert result.exit_code != 0, result.output
@@ -1222,7 +1222,7 @@ def test_i2v_end_frame_flag(tmp_path: Path) -> None:
     """--end-frame sets end_image on the GenerateVideoRequest."""
     import asyncio
 
-    from gflow_cli.cli_video import _I2VParams, _run_i2v
+    from supra.cli_video import _I2VParams, _run_i2v
 
     captured: dict[str, object] = {}
 
@@ -1234,7 +1234,7 @@ def test_i2v_end_frame_flag(tmp_path: Path) -> None:
     start.write_bytes(b"\x89PNG\r\n\x1a\n")
     end.write_bytes(b"\x89PNG\r\n\x1a\n")
 
-    with patch("gflow_cli.cli_video._generate_and_report", new=_capture):
+    with patch("supra.cli_video._generate_and_report", new=_capture):
         asyncio.run(
             _run_i2v(
                 profile_name="default",
@@ -1265,9 +1265,9 @@ def test_i2v_end_image_deprecated_emits_warning(tmp_path: Path) -> None:
 
     runner = CliRunner()
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video.run_with_handlers"),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video.run_with_handlers"),
         warnings.catch_warnings(record=True) as w,
     ):
         warnings.simplefilter("always")
@@ -1300,7 +1300,7 @@ def test_i2v_help_uses_initial_end_frame_wording() -> None:
 def test_t2v_help_shows_tool_option() -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     result = CliRunner().invoke(main, ["video", "t2v", "--help"])
     assert "--tool" in result.output
@@ -1313,7 +1313,7 @@ def test_t2v_help_shows_tool_option() -> None:
 
 
 def _tool_sentinel() -> object:
-    from gflow_cli.tools.invocation import AppliedTool
+    from supra.tools.invocation import AppliedTool
 
     return AppliedTool(
         name="creative-director", version="1", model="gemini-2.5-flash", config_hash="z" * 64
@@ -1323,7 +1323,7 @@ def _tool_sentinel() -> object:
 def test_i2v_run_threads_tool_provenance(tmp_path: Path) -> None:
     import asyncio
 
-    from gflow_cli.cli_video import _I2VParams, _run_i2v
+    from supra.cli_video import _I2VParams, _run_i2v
 
     captured: dict[str, object] = {}
 
@@ -1334,7 +1334,7 @@ def test_i2v_run_threads_tool_provenance(tmp_path: Path) -> None:
     start.write_bytes(b"\x89PNG\r\n\x1a\n")
     tool = _tool_sentinel()
 
-    with patch("gflow_cli.cli_video._generate_and_report", new=_capture):
+    with patch("supra.cli_video._generate_and_report", new=_capture):
         asyncio.run(
             _run_i2v(
                 profile_name="default",
@@ -1358,7 +1358,7 @@ def test_i2v_run_threads_tool_provenance(tmp_path: Path) -> None:
 def test_r2v_run_threads_tool_provenance(tmp_path: Path) -> None:
     import asyncio
 
-    from gflow_cli.cli_video import _run_r2v
+    from supra.cli_video import _run_r2v
 
     captured: dict[str, object] = {}
 
@@ -1369,7 +1369,7 @@ def test_r2v_run_threads_tool_provenance(tmp_path: Path) -> None:
     ref.write_bytes(b"\x89PNG\r\n\x1a\n")
     tool = _tool_sentinel()
 
-    with patch("gflow_cli.cli_video._generate_and_report", new=_capture):
+    with patch("supra.cli_video._generate_and_report", new=_capture):
         asyncio.run(
             _run_r2v(
                 profile_name="default",
@@ -1390,8 +1390,8 @@ def test_r2v_run_threads_tool_provenance(tmp_path: Path) -> None:
 
 
 def test_apply_tools_to_chain_links_rewrites_each_link(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli import cli_video
-    from gflow_cli.chain import ChainLinkSpec
+    from supra import cli_video
+    from supra.chain import ChainLinkSpec
 
     def fake_apply(text, tool_specs, *, category, quiet):  # noqa: ANN001, ANN202
         assert category == "video"
@@ -1433,9 +1433,9 @@ class TestVideoProjectFlag:
 
         runner = CliRunner()
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video._generate_and_report", new=_capture),
         ):
             result = runner.invoke(video, ["t2v", "a sunset", "--project", "PROJ123"] + extra)
 
@@ -1461,9 +1461,9 @@ class TestVideoProjectFlag:
 
         runner = CliRunner()
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video._generate_and_report", new=_capture),
         ):
             result = runner.invoke(
                 video,
@@ -1492,9 +1492,9 @@ class TestVideoProjectFlag:
 
         runner = CliRunner()
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video._generate_and_report", new=_capture),
         ):
             result = runner.invoke(
                 video,
@@ -1516,9 +1516,9 @@ class TestVideoProjectFlag:
 
         runner = CliRunner()
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video._generate_and_report", new=_capture),
         ):
             result = runner.invoke(video, ["t2v", "a sunset"])
 
@@ -1527,7 +1527,7 @@ class TestVideoProjectFlag:
 
     def test_t2v_forwards_project_id_to_client_generate_video(self, tmp_path: Path) -> None:
         """End-to-end: --project reaches FlowApiClient.generate_video(project_id=...)."""
-        from gflow_cli.api.video import VideoResult, VideoStarted, VideoStatus
+        from supra.api.video import VideoResult, VideoStarted, VideoStatus
 
         saved = tmp_path / "test-uuid.mp4"
         saved.touch()
@@ -1553,16 +1553,16 @@ class TestVideoProjectFlag:
 
         runner = CliRunner()
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.data.recorder.OperationRecorder.open", return_value=fake_recorder),
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.data.recorder.OperationRecorder.open", return_value=fake_recorder),
             patch(
-                "gflow_cli.api.client.FlowApiClient.__aenter__",
+                "supra.api.client.FlowApiClient.__aenter__",
                 new_callable=AsyncMock,
             ) as mock_enter,
-            patch("gflow_cli.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
+            patch("supra.api.client.FlowApiClient.__aexit__", new_callable=AsyncMock),
         ):
-            from gflow_cli.api.client import FlowApiClient
+            from supra.api.client import FlowApiClient
 
             fake_client = MagicMock(spec=FlowApiClient)
 
@@ -1609,9 +1609,9 @@ class TestI2VAssetRef:
 
         runner = CliRunner()
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video._generate_and_report", new=_capture),
         ):
             result = runner.invoke(video, args)
         return result, captured
@@ -1685,7 +1685,7 @@ class TestI2VAssetRef:
 
 def test_video_help_does_not_advertise_batch() -> None:
     """`batch` must not be registered on the video Click group, and must not
-    appear in `gflow video --help`'s output (registration-level check, not
+    appear in `supra video --help`'s output (registration-level check, not
     just a substring scan, so this can't false-positive on incidental prose)."""
     assert "batch" not in video.commands
     result = CliRunner().invoke(video, ["--help"])
@@ -1706,16 +1706,16 @@ def test_video_batch_is_rejected_before_profile_resolution(monkeypatch: pytest.M
     def _must_not_run(*_a: object, **_k: object) -> str:
         raise AssertionError("_resolve_profile must not run for a removed command")
 
-    monkeypatch.setattr("gflow_cli.cli_video._resolve_profile", _must_not_run)
+    monkeypatch.setattr("supra.cli_video._resolve_profile", _must_not_run)
     result = CliRunner().invoke(video, ["batch", "manifest.tsv"])
     assert result.exit_code == 2
     assert "No such command" in result.output
 
 
 def test_image_batch_remains_a_leaf_command() -> None:
-    """`gflow image batch` (the working manifest path, image_batch.py) must be
+    """`supra image batch` (the working manifest path, image_batch.py) must be
     completely unaffected by the video-batch stub removal."""
-    from gflow_cli.cli_image import image
+    from supra.cli_image import image
 
     result = CliRunner().invoke(image, ["batch", "--help"])
     assert result.exit_code == 0
@@ -1727,26 +1727,26 @@ class TestUiModeOption:
     exists, so exit 28's "retry may land it" remediation would mislead."""
 
     def test_t2v_ui_mode_classic_threads(self, tmp_path: Path) -> None:
-        from gflow_cli.config import UiMode
+        from supra.config import UiMode
 
         runner = CliRunner()
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
         ):
             result = runner.invoke(video, ["t2v", "prompt", "--ui-mode", "classic"])
         assert result.exit_code == 0
         assert mock_run.call_args.kwargs["ui_mode"] is UiMode.CLASSIC
 
     def test_t2v_ui_mode_auto_threads(self, tmp_path: Path) -> None:
-        from gflow_cli.config import UiMode
+        from supra.config import UiMode
 
         runner = CliRunner()
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
         ):
             result = runner.invoke(video, ["t2v", "prompt", "--ui-mode", "auto"])
         assert result.exit_code == 0
@@ -1756,10 +1756,10 @@ class TestUiModeOption:
         runner = CliRunner()
         with (
             patch(
-                "gflow_cli.cli_video._resolve_profile",
+                "supra.cli_video._resolve_profile",
                 side_effect=AssertionError("must reject before any profile work"),
             ),
-            patch("gflow_cli.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
+            patch("supra.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
         ):
             result = runner.invoke(video, ["t2v", "prompt", "--ui-mode", "agentic"])
         assert result.exit_code == 2
@@ -1767,15 +1767,15 @@ class TestUiModeOption:
         mock_run.assert_not_awaited()
 
     def test_i2v_ui_mode_classic_threads(self, tmp_path: Path) -> None:
-        from gflow_cli.config import UiMode
+        from supra.config import UiMode
 
         img = tmp_path / "a.png"
         img.touch()
         runner = CliRunner()
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video._run_i2v", new_callable=AsyncMock) as mock_run,
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video._run_i2v", new_callable=AsyncMock) as mock_run,
         ):
             result = runner.invoke(video, ["i2v", str(img), "motion", "--ui-mode", "classic"])
         assert result.exit_code == 0
@@ -1785,7 +1785,7 @@ class TestUiModeOption:
         img = tmp_path / "a.png"
         img.touch()
         runner = CliRunner()
-        with patch("gflow_cli.cli_video._run_i2v", new_callable=AsyncMock) as mock_run:
+        with patch("supra.cli_video._run_i2v", new_callable=AsyncMock) as mock_run:
             result = runner.invoke(video, ["i2v", str(img), "motion", "--ui-mode", "agentic"])
         assert result.exit_code == 2
         assert "agentic" in result.output
@@ -1830,9 +1830,9 @@ class TestDurationCapabilityGuard:
     @pytest.mark.parametrize("duration", [4, 6, 8])
     def test_veo_duration_is_accepted_by_cli_preflight(self, duration: int, tmp_path: Path) -> None:
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
         ):
             result = CliRunner().invoke(
                 video,
@@ -1845,16 +1845,16 @@ class TestDurationCapabilityGuard:
     def test_duration_on_t2v_without_model_is_left_alone(self, tmp_path: Path) -> None:
         """Negative control: t2v with no ``--model`` must NOT be rejected here.
 
-        t2v inherits Flow's sticky UI default, which gflow cannot know, so the
+        t2v inherits Flow's sticky UI default, which supra cannot know, so the
         effective model is genuinely unresolvable — guarding it would reject a
-        run that may be perfectly valid. Only i2v has a gflow-side default to
+        run that may be perfectly valid. Only i2v has a supra-side default to
         resolve. Without this, "resolve the default" could quietly grow into
         "assume veo-lite everywhere".
         """
         with (
-            patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-            patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-            patch("gflow_cli.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
+            patch("supra.cli_video._resolve_profile", return_value="default"),
+            patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+            patch("supra.cli_video._run_t2v", new_callable=AsyncMock) as mock_run,
         ):
             result = CliRunner().invoke(video, ["t2v", "a prompt", "--duration", "8"])
         assert result.exit_code == 0, result.output
@@ -1909,8 +1909,8 @@ def test_output_rejects_an_existing_directory_before_generating(tmp_path: Path, 
         args += ["--ref", str(ref)]
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
     ):
         result = runner.invoke(video, args)
 
@@ -1930,9 +1930,9 @@ def test_i2v_omni12_end_frame_above_10s_is_a_usage_error_before_upload(tmp_path:
         called.append(request)
 
     with (
-        patch("gflow_cli.cli_video._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_video._make_provider_dir", return_value=tmp_path),
-        patch("gflow_cli.cli_video._generate_and_report", new=_capture),
+        patch("supra.cli_video._resolve_profile", return_value="default"),
+        patch("supra.cli_video._make_provider_dir", return_value=tmp_path),
+        patch("supra.cli_video._generate_and_report", new=_capture),
     ):
         result = CliRunner().invoke(
             video,

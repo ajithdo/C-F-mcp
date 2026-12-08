@@ -18,20 +18,20 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import structlog
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import GeneratedImage, ProjectInfo
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.api.transports.migrated_character import parse_project_read
-from gflow_cli.api.video import Aspect as VideoAspect
-from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoStarted
-from gflow_cli.config import Settings, get_settings
-from gflow_cli.data.models import OperationKind
-from gflow_cli.data.recorder import OperationRecorder, record_failed_operation_safe
-from gflow_cli.data.redaction import PromptMode
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import ConfigurationError, GFlowError, WireFormatError
-from gflow_cli.services.mentions import resolve_and_apply
+from supra.api.client import FlowApiClient
+from supra.api.dto import GeneratedImage, ProjectInfo
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.api.transports.migrated_character import parse_project_read
+from supra.api.video import Aspect as VideoAspect
+from supra.api.video import GenerateVideoRequest, Mode, VideoStarted
+from supra.config import Settings, get_settings
+from supra.data.models import OperationKind
+from supra.data.recorder import OperationRecorder, record_failed_operation_safe
+from supra.data.redaction import PromptMode
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import ConfigurationError, SupraError, WireFormatError
+from supra.services.mentions import resolve_and_apply
 
 _NAME = "Zephyrine"
 _ENTITY = "00000000-0000-4000-8000-0000000000aa"
@@ -46,10 +46,10 @@ def test_failed_mention_detail_in_history(tmp_path: Path, mode: PromptMode) -> N
     _check_failed_mention_history(tmp_path, mode, error)
 
 
-def _check_failed_mention_history(tmp_path: Path, mode: PromptMode, error: GFlowError) -> None:
+def _check_failed_mention_history(tmp_path: Path, mode: PromptMode, error: SupraError) -> None:
     detail = error.detail
     request = GenerateImageRequest(prompt="@雪狐 walks", reference_entity_names=("Zephyrine",))
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         record_failed_operation_safe(
             OperationRecorder(DataRepository(store), prompt_mode=mode),
             logger=structlog.get_logger(),
@@ -117,7 +117,7 @@ async def _request(tmp_path: Path, source: Source, *, video: bool) -> Any:
         if source == "catalog"
         else AsyncMock(side_effect=WireFormatError(detail="catalog read failed", status=500))
     )
-    with patch("gflow_cli.api.transports.migrated_character.read_project", new=read):
+    with patch("supra.api.transports.migrated_character.read_project", new=read):
         out = await resolve_and_apply(
             _client(tmp_path),
             req,
@@ -151,7 +151,7 @@ def _record_all(
     """Write the generation rows the CLI writes and read their operation metadata."""
     saved = tmp_path / "image.png"
     saved.write_bytes(b"image-bytes")
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode=mode)
         common = {"profile_name": "default", "profile_dir": tmp_path / "profile_default"}
         recorder.record_generated_images(
@@ -195,7 +195,7 @@ async def test_redacted_history_never_stores_the_character_name(
 
     metas = _record_all(tmp_path, "redacted", image, video)
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         assert _NAME not in "\n".join(store.conn.iterdump())  # no column holds the name
     assert set(metas) == {("t2i", "succeeded"), ("r2v", "started"), ("t2i", "failed")}
     for (mode, _), meta in metas.items():

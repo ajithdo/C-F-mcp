@@ -1,4 +1,4 @@
-"""E2E: ``gflow image|video upscale --json`` prints the saved result as JSON (#1572).
+"""E2E: ``supra image|video upscale --json`` prints the saved result as JSON (#1572).
 
 Runs the CLI as a subprocess on a live profile: a 2K image upscale and a 1080p video export
 of items already in the profile's catalog, with ``--project`` given (the subprocess gets an
@@ -12,7 +12,7 @@ menu path). Each run can leave one 1080p export of a clip in its project.
 A third test runs ``video upscale`` with no ``--scale`` on a Veo 3.1 Lite clip (#1344).
 
 Run with:
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \
         tests/e2e/test_upscale_json_cli_e2e.py -v
 """
 
@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gflow_cli.config import get_settings, reset_settings
+from supra.config import get_settings, reset_settings
 
 if TYPE_CHECKING:
     from tests.e2e._redacted_env import RedactedEnv
@@ -49,14 +49,14 @@ def _catalogued(
     """Recent catalogued items of ``kind`` from the user's real catalog, newest first.
 
     The catalog is read from the real home ``e2e_env`` restored for the subprocess (a custom
-    ``GFLOW_CLI_HOME`` included); the subprocess keeps its own empty database.
+    ``SUPRA_CLI_HOME`` included); the subprocess keeps its own empty database.
     """
-    profile = env["GFLOW_CLI_PROFILE"]
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
-    if home := env.get("GFLOW_CLI_HOME"):
-        monkeypatch.setenv("GFLOW_CLI_HOME", home)
+    profile = env["SUPRA_CLI_PROFILE"]
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
+    if home := env.get("SUPRA_CLI_HOME"):
+        monkeypatch.setenv("SUPRA_CLI_HOME", home)
     else:
-        monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
+        monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
     reset_settings()
     with sqlite3.connect(get_settings().resolved_db_path()) as conn:
         rows = conn.execute(
@@ -82,7 +82,7 @@ def test_upscale_json_prints_the_saved_result(
     out_dir = tmp_path / "upscaled"
     for media_id, project_id in _catalogued(kind, e2e_env, monkeypatch):
         proc = subprocess.run(
-            [sys.executable, "-m", "gflow_cli", kind, "upscale", media_id, "--scale", scale]
+            [sys.executable, "-m", "supra", kind, "upscale", media_id, "--scale", scale]
             + ["--project", project_id, "--out", str(out_dir), "--json"],
             capture_output=True,
             text=True,
@@ -122,7 +122,7 @@ def test_video_upscale_without_scale_exports_a_scale_flow_lists(
     clips = _catalogued("video", e2e_env, monkeypatch, where="AND model = 'veo_3_1_lite'")
     media_id, project_id = clips[0]
     proc = subprocess.run(
-        [sys.executable, "-m", "gflow_cli", "video", "upscale", media_id]
+        [sys.executable, "-m", "supra", "video", "upscale", media_id]
         + ["--project", project_id, "--out", str(out_dir), "--json"],
         capture_output=True,
         text=True,

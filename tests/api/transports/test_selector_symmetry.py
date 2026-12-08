@@ -11,8 +11,8 @@ source of truth), never redefine them.
 
 from __future__ import annotations
 
-from gflow_cli.api.transports import ui_automation, ui_automation_video
-from gflow_cli.api.transports.drivers.factory import (
+from supra.api.transports import ui_automation, ui_automation_video
+from supra.api.transports.drivers.factory import (
     AGENT_TUNE_INDICATOR_SELECTOR,
     AGENTIC_INDICATOR_SELECTORS,
 )
@@ -47,8 +47,8 @@ def test_factory_crop_detector_is_mode_control_canonical() -> None:
     # The crop tuples had drifted (mode_control probed 2 icons, factory 6) —
     # the 2026-07-17 pin incident's controller/verify asymmetry. Canonical lives
     # in mode_control (the leaf); factory must import it, never redefine.
-    from gflow_cli.api.transports import mode_control
-    from gflow_cli.api.transports.drivers import factory
+    from supra.api.transports import mode_control
+    from supra.api.transports.drivers import factory
 
     assert factory._CLASSIC_CROP_SELECTORS is mode_control.CROP_SELECTORS  # noqa: SLF001
     assert len(mode_control.CROP_SELECTORS) == 6

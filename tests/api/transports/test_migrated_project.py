@@ -16,8 +16,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.errors import (
+from supra.api.transports import migrated_composer as mc
+from supra.errors import (
     FlowAppError,
     RpcResponseUnavailableError,
     TransportTimeoutError,
@@ -403,7 +403,7 @@ async def test_create_click_timeout_is_typed_drift_charging_nothing(
 ) -> None:
     # The largest crash group in the first telemetry week: the FAB rendered but the click
     # timed out, and Playwright's TimeoutError escaped create_project as an unhandled exit 1.
-    from gflow_cli.json_output import exit_code_for
+    from supra.json_output import exit_code_for
 
     monkeypatch.setattr(mc, "CREATE_LATE_REQUEST_GRACE_S", 0.1)
     page = _page_creating()
@@ -466,7 +466,7 @@ async def test_browser_closing_during_create_is_outcome_unknown_charging_nothing
     # The click may have reached Flow, so the outcome is unknown; a project bills nothing.
     from playwright.async_api import Error as PwError
 
-    from gflow_cli.errors import RpcResponseUnavailableError
+    from supra.errors import RpcResponseUnavailableError
 
     async def closed(*_: Any) -> None:
         raise PwError("Target page, context or browser has been closed")
@@ -479,7 +479,7 @@ async def test_browser_closing_during_create_is_outcome_unknown_charging_nothing
 
 async def test_create_click_timeout_after_the_request_left_is_outcome_unknown() -> None:
     # Flow may have made the project, so this is never drift, and never retryable (#1037).
-    from gflow_cli.errors import RpcResponseUnavailableError, is_retryable
+    from supra.errors import RpcResponseUnavailableError, is_retryable
 
     page = FakePage()
     page.click_times_out = True
@@ -508,7 +508,7 @@ async def test_create_click_timeout_with_a_late_request_is_outcome_unknown(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # The page's click handler can send the create just after Playwright gave up.
-    from gflow_cli.errors import RpcResponseUnavailableError
+    from supra.errors import RpcResponseUnavailableError
 
     monkeypatch.setattr(mc, "CREATE_LATE_REQUEST_GRACE_S", 0.1)  # the request lands at 0.05 s
     page = FakePage()
@@ -521,8 +521,8 @@ async def test_create_click_timeout_with_a_late_request_is_outcome_unknown(
 
 async def test_create_with_no_reply_and_no_navigation_is_outcome_unknown() -> None:
     # #1037: the click was sent, so "no reply" is not "not created" -- never retryable.
-    from gflow_cli.errors import RpcResponseUnavailableError, is_retryable
-    from gflow_cli.json_output import exit_code_for
+    from supra.errors import RpcResponseUnavailableError, is_retryable
+    from supra.json_output import exit_code_for
 
     page = FakePage()
     page.on_click[mc.NEW_PROJECT_BUTTON] = None
@@ -647,7 +647,7 @@ def test_anchors_are_structural_not_labels() -> None:
 
 @pytest.mark.parametrize("rpcid", [mc.CREATE_PROJECT_RPC, mc.RENAME_PROJECT_RPC])
 async def test_unreadable_reply_reply_is_not_misreported_as_a_timeout(rpcid: str) -> None:
-    from gflow_cli.errors import is_retryable
+    from supra.errors import is_retryable
 
     page = FakePage(url=f"https://flow.google.com/project/{PID}")
 
@@ -751,7 +751,7 @@ async def test_local_title_alone_does_not_prove_rename_saved(
 
 
 def test_lost_body_remediation_says_check_before_rerunning() -> None:
-    from gflow_cli.errors import RpcResponseUnavailableError
+    from supra.errors import RpcResponseUnavailableError
 
     hint = RpcResponseUnavailableError(detail="x").remediation_hint
     assert "outcome is unknown" in hint
@@ -847,7 +847,7 @@ async def test_create_without_navigation_keeps_the_unknown_outcome(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.errors import RpcResponseUnavailableError
+    from supra.errors import RpcResponseUnavailableError
 
     page = FakePage()
     page.on_click[mc.NEW_PROJECT_BUTTON] = (_batch(mc.CREATE_PROJECT_RPC), None)
@@ -864,7 +864,7 @@ async def test_create_ignores_a_project_url_carried_in_the_query(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.errors import RpcResponseUnavailableError
+    from supra.errors import RpcResponseUnavailableError
 
     page = FakePage()
     page.on_click[mc.NEW_PROJECT_BUTTON] = (_batch(mc.CREATE_PROJECT_RPC), None)
@@ -884,7 +884,7 @@ async def test_a_failing_readback_keeps_the_unknown_outcome(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.errors import RpcResponseUnavailableError
+    from supra.errors import RpcResponseUnavailableError
 
     monkeypatch.setattr(mc, "_project_snapshot", AsyncMock(side_effect=RuntimeError("tab died")))
     if which == "create":
@@ -1050,7 +1050,7 @@ async def test_create_timeout_ignores_a_project_url_carried_in_the_query(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.errors import RpcResponseUnavailableError
+    from supra.errors import RpcResponseUnavailableError
 
     page = FakePage()
     page.on_click[mc.NEW_PROJECT_BUTTON] = _unrelated_reply()
@@ -1089,7 +1089,7 @@ async def test_rename_timeout_without_proof_is_outcome_unknown(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.errors import RpcResponseUnavailableError, is_retryable
+    from supra.errors import RpcResponseUnavailableError, is_retryable
 
     page = FakePage(url=f"https://flow.google.com/project/{PID}")
     page.on_enter = None
@@ -1285,19 +1285,19 @@ class TestIsAt:
     _P = "https://flow.google.com/project/p1"
 
     def test_the_route_itself_with_a_query_is_at_it(self) -> None:
-        from gflow_cli.api.transports.migrated_composer import is_at
+        from supra.api.transports.migrated_composer import is_at
 
         assert is_at(self._P + "?pli=1", self._P)
         assert is_at(self._P + "/", self._P)
 
     def test_a_sub_route_is_not_at_it(self) -> None:
-        from gflow_cli.api.transports.migrated_composer import is_at
+        from supra.api.transports.migrated_composer import is_at
 
         assert not is_at(self._P + "/character/e1", self._P)
         assert not is_at(self._P + "/character", self._P)
 
     def test_another_project_or_host_is_not_at_it(self) -> None:
-        from gflow_cli.api.transports.migrated_composer import is_at
+        from supra.api.transports.migrated_composer import is_at
 
         assert not is_at("https://flow.google.com/project/p10", self._P)
         assert not is_at("https://labs.google/project/p1", self._P)

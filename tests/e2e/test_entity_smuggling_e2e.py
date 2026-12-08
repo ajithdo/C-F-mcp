@@ -2,7 +2,7 @@
 are successfully intercepted and stripped from outgoing generation requests.
 
 Requires the master opt-in:
-    GFLOW_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e -v \\
+    SUPRA_CLI_E2E_PROFILE=<profile-name> uv run pytest -m e2e -v \\
         tests/e2e/test_entity_smuggling_e2e.py
 """
 
@@ -13,8 +13,8 @@ import os
 import pytest
 import structlog
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import GenerateImageRequest, Model
+from supra.api.client import FlowApiClient
+from supra.api.image import GenerateImageRequest, Model
 from tests.e2e.conftest import skip_on_migrated_host
 
 pytestmark = pytest.mark.e2e
@@ -33,16 +33,16 @@ async def test_e2e_entity_smuggling_interception(
     without referenceEntities.
     """
     # Undo setting isolation to resolve real platformdirs
-    from gflow_cli.auth import profile_dir as _resolve_profile_dir
-    from gflow_cli.config import reset_settings
+    from supra.auth import profile_dir as _resolve_profile_dir
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_DB_PATH", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DB_PATH", raising=False)
     reset_settings()
 
-    name = os.environ.get("GFLOW_CLI_E2E_PROFILE", "").strip()
+    name = os.environ.get("SUPRA_CLI_E2E_PROFILE", "").strip()
     if not name:
-        pytest.skip("set GFLOW_CLI_E2E_PROFILE to a logged-in profile name")
+        pytest.skip("set SUPRA_CLI_E2E_PROFILE to a logged-in profile name")
     e2e_profile_dir = _resolve_profile_dir(name)
     if not e2e_profile_dir.exists():
         pytest.skip(f"profile dir not found: {e2e_profile_dir}")

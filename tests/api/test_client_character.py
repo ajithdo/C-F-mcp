@@ -11,10 +11,10 @@ from urllib.parse import quote as _quote
 
 import pytest
 
-from gflow_cli.api import routes
-from gflow_cli.api.character import Character
-from gflow_cli.api.client import FlowApiClient, _unwrap_trpc
-from gflow_cli.errors import ConfigurationError, WireFormatError
+from supra.api import routes
+from supra.api.character import Character
+from supra.api.client import FlowApiClient, _unwrap_trpc
+from supra.errors import ConfigurationError, WireFormatError
 
 # ---------------------------------------------------------------------------
 # Fake transport helpers (mirror test_client_scene.py pattern)
@@ -51,7 +51,7 @@ class _FakePage:
 
 
 def _client_with(page: _FakePage) -> FlowApiClient:
-    from gflow_cli.config import Settings
+    from supra.config import Settings
 
     c = FlowApiClient.__new__(FlowApiClient)
     c.settings = Settings()

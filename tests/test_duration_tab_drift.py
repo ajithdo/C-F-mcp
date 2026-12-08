@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
-from gflow_cli.errors import UiSelectorDriftError
+from supra.api.transports.ui_automation_video import VideoGenerationMixin
+from supra.errors import UiSelectorDriftError
 
 
 @pytest.mark.asyncio

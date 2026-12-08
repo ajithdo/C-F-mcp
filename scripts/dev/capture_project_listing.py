@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""Recon — dump join stats for one project's ``flow.projectInitialData`` listing (#543).
 
-Formalizes the 2026-08-16 spike behind `gflow data sync --names`: fetches the
+Formalizes the 2026-08-16 spike behind `supra data sync --names`: fetches the
 listing through the production primitive (``FlowApiClient.fetch_project_listing``
 — context APIRequestContext GET, no navigation, credit-free) and runs the
 production parser over it, printing:
@@ -32,7 +32,7 @@ sys.path.insert(0, str(_ROOT / "scripts" / "dev"))
 
 from _spike_common import build_client, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.services.catalog_sync import (  # noqa: E402
+from supra.services.catalog_sync import (  # noqa: E402
     PAGINATION_MARKER_KEYS,
     parse_project_listing,
 )
@@ -56,7 +56,7 @@ def _marker_keys_found(node: Any, depth: int = 0) -> set[str]:
 
 async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", required=True, help="gflow auth profile name")
+    parser.add_argument("--profile", required=True, help="supra auth profile name")
     parser.add_argument("--project", required=True, help="Flow project UUID")
     parser.add_argument("--json-out", type=Path, default=None, help="save raw payload here")
     args = parser.parse_args()

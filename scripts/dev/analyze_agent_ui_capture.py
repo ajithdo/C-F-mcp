@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Offline analyzer for gflow-agent-browser-spike captures.
+r"""Offline analyzer for supra-agent-browser-spike captures.
 
 Reads the sandbox's agentui-capture-*.json files, classifies each composer
 state, redacts + fingerprints the gating signals, diffs them across runs

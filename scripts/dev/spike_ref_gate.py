@@ -37,8 +37,8 @@ import structlog
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest, Model  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     COMPOSER,
     PICKER_OPTION,
     MigratedComposer,

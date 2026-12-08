@@ -1,4 +1,4 @@
-"""`gflow data list errors` (#341): query + CLI surface + markup safety."""
+"""`supra data list errors` (#341): query + CLI surface + markup safety."""
 
 from __future__ import annotations
 
@@ -9,14 +9,14 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.cli_data import _emit_errors_table
-from gflow_cli.data.models import OperationKind
-from gflow_cli.data.queries import OperationErrorRow, list_errors
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import WafRejectionError
+from supra.cli import main
+from supra.cli_data import _emit_errors_table
+from supra.data.models import OperationKind
+from supra.data.queries import OperationErrorRow, list_errors
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import WafRejectionError
 
 
 def _seed_failed_op(db_path: Path, *, profile: str = "default", detail: str = "blocked") -> None:
@@ -32,7 +32,7 @@ def _seed_failed_op(db_path: Path, *, profile: str = "default", detail: str = "b
 
 
 def test_list_errors_returns_failed_rows_newest_first(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)
     rows = list_errors(db_path=db, profile=None, limit=20, offset=0)
     assert len(rows) == 1
@@ -42,7 +42,7 @@ def test_list_errors_returns_failed_rows_newest_first(tmp_path: Path) -> None:
 
 
 def test_list_errors_filters_by_profile(tmp_path: Path) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db, profile="alpha")
     _seed_failed_op(db, profile="beta")
     rows = list_errors(db_path=db, profile="alpha", limit=20, offset=0)
@@ -50,9 +50,9 @@ def test_list_errors_filters_by_profile(tmp_path: Path) -> None:
 
 
 def test_data_list_errors_cli_emits_jsonl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     _seed_failed_op(db)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     result = CliRunner().invoke(main, ["data", "list", "errors", "--json"])
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output.strip().splitlines()[-1])
@@ -61,8 +61,8 @@ def test_data_list_errors_cli_emits_jsonl(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_data_list_errors_cli_empty_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    db = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     result = CliRunner().invoke(main, ["data", "list", "errors", "--json"])
     assert result.exit_code == 0, result.output
     assert result.output.strip() == ""

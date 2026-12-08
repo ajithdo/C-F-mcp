@@ -62,13 +62,13 @@ release did not change).
 
 ## Pre-tag gates
 
-- `/gflow:check` on the release tree: hygiene, doc links, PII, website mirror, council memory,
+- `/supra:check` on the release tree: hygiene, doc links, PII, website mirror, council memory,
   release artifacts, ruff, format, pyright, offline suite (`5447 passed, 29 skipped`, `EXIT=0`
   before the doc-review fixes). Final tree: `5447 passed, 1 failed` — the failure was
   `test_overlay_precondition.py::test_dismissal_never_matches_on_text`, a real-Chromium
   `Page.goto` 30 s timeout under `-n 8`; it passed in the first full run and 18/18 alone on the
   final tree, and this release does not touch it.
-- `/gflow:doc-review`: mechanical sections 1–7 pass. _Council verdict: YELLOW across all 3
+- `/supra:doc-review`: mechanical sections 1–7 pass. _Council verdict: YELLOW across all 3
   auditors (no RED, no Tier 1). 13 findings: 11 fixed in the release commit (exit 23/31 rows and
   the agent-mode table in `USAGE.md`/`KNOWN_ISSUES.md`, #1075 in the lost-reply-body entry, the
   stale `/about` text, the exit-31 detail that contradicted its own hint, the video-upscale
@@ -81,6 +81,6 @@ release did not change).
 
 - `Release` workflow run `40075047500` on tag `v0.89.1`: **success**.
 - GitHub Release `v0.89.1` published 2026-10-24T07:41:07Z (not a draft, not a prerelease).
-- PyPI: `pip index versions gflow-cli` → `gflow-cli (0.89.1)`.
-- Fresh install: `uvx --refresh --from "gflow-cli==0.89.1" gflow --version` → `gflow, version 0.89.1`.
+- PyPI: `pip index versions supra` → `supra (0.89.1)`.
+- Fresh install: `uvx --refresh --from "supra @ git+https://github.com/ajithdo/C-F-mcp@v0.89.1" supra --version` → `supra, version 0.89.1`.
 - Release PR #1081 merged into `main` with a merge commit; `main` back-merged into `develop`.

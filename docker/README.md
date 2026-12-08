@@ -1,16 +1,16 @@
-# Running gflow-cli in a container
+# Running supra in a container
 
 **Status: measured, partially.** The plumbing works and the browser presents clean. The one-time
 Google sign-in inside a container has **not** been run, and neither has a generation. Evidence and
 exact readings: [`docs/superpowers/spikes/2026-09-15-container-transport-viability.md`](../docs/superpowers/spikes/2026-09-15-container-transport-viability.md).
 
-Do not read this as "containerised gflow is supported". Read it as "here is the protocol, here is
+Do not read this as "containerised supra is supported". Read it as "here is the protocol, here is
 precisely how far it has been verified, and here is what is left to try".
 
 ## The shape
 
 **The container is disposable. The volume is not.** Everything that identifies you — the Chrome
-profile, `GFLOW_CLI_HOME`, the SQLite catalog — lives in the named `gflow-auth` volume, so the
+profile, `SUPRA_CLI_HOME`, the SQLite catalog — lives in the named `supra-auth` volume, so the
 image can be rebuilt or upgraded without signing in again.
 
 ## Two things that are not optional
@@ -27,7 +27,7 @@ cost the spike an arm.
 
 Xvfb is a real X server with no attached monitor. Chrome runs genuinely **headed** against it.
 That is categorically different from Chrome's `--headless` mode, which is what Google's auth and
-reCAPTCHA stack rejects. Measured inside the container with gflow's own launch arguments:
+reCAPTCHA stack rejects. Measured inside the container with supra's own launch arguments:
 
 ```
 REAL CHROME launched   : 153.0.8010.36
@@ -46,11 +46,11 @@ docker compose build
 xhost +local: && docker compose run --rm login
 
 # 3. Everything else runs headed under Xvfb against that volume
-docker compose run --rm gflow                      # gflow auth status
-docker compose run --rm gflow gflow credits user   # read-only, $0
+docker compose run --rm supra                      # supra auth status
+docker compose run --rm supra supra credits user   # read-only, $0
 
 # 4. The MCP server, for an agent on the host
-export GFLOW_CLI_DAEMON_TOKEN=$(openssl rand -hex 32)
+export SUPRA_CLI_DAEMON_TOKEN=$(openssl rand -hex 32)
 docker compose up serve
 ```
 
@@ -86,12 +86,12 @@ Two things to check before blaming the compose file:
 The image is two layers that matter, in this order:
 
 1. **Chrome + Xvfb** via `apt-get` — most of the ~1.6 GB, and the slow one.
-2. **`pip install gflow-cli[chain,tts]==${GFLOW_VERSION}`** — the `chain` and `tts` extras add `av` (about 100 MB, bundles FFmpeg) so that `video assemble`, `video transcribe`, `video captions` and `voice tts` (Edge) work in the image.
+2. **`pip install 'supra[chain,tts] @ git+https://github.com/ajithdo/C-F-mcp'==${SUPRA_VERSION}`** — the `chain` and `tts` extras add `av` (about 100 MB, bundles FFmpeg) so that `video assemble`, `video transcribe`, `video captions` and `voice tts` (Edge) work in the image.
 
-Because the expensive layer comes first, bumping the gflow version reuses it from cache
+Because the expensive layer comes first, bumping the supra version reuses it from cache
 and only the last layer rebuilds. A version bump is seconds, not minutes.
 
-That property is fragile in one specific way: **`ARG GFLOW_VERSION` must stay below the
+That property is fragile in one specific way: **`ARG SUPRA_VERSION` must stay below the
 apt layer.** An ARG declared before an expensive layer invalidates it whenever the value
 changes. Measured 2026-09-15 on a throwaway image, with a unique marker so no stale cache
 entry could match:
@@ -109,7 +109,7 @@ be undone by a tidy-up that moves the ARG next to `FROM`.
 | Input | Pinned by | Updated by |
 |---|---|---|
 | `python:3.14-slim` base | the `FROM` line | Dependabot (`docker` ecosystem, `/docker`, weekly) |
-| `gflow-cli` | `ARG GFLOW_VERSION` | a release, gated by `tests/test_dockerfile_version_pin.py` |
+| `supra` | `ARG SUPRA_VERSION` | a release, gated by `tests/test_dockerfile_version_pin.py` |
 | `google-chrome-stable` | not pinned | a rebuild |
 
 Chrome is the deliberate gap. Google's apt repo keeps only the current build, so a pinned
@@ -120,13 +120,13 @@ installed.** `docker compose build --no-cache` (or pruning the cache) is what re
 
 ## `serve` refuses to start without a token — on purpose
 
-`docker compose config` **fails** when `GFLOW_CLI_DAEMON_TOKEN` is unset:
+`docker compose config` **fails** when `SUPRA_CLI_DAEMON_TOKEN` is unset:
 
 ```
-required variable GFLOW_CLI_DAEMON_TOKEN is missing a value: set a token before exposing this
+required variable SUPRA_CLI_DAEMON_TOKEN is missing a value: set a token before exposing this
 ```
 
-That is the intended behaviour, not a bug to fix. Since v0.75.0 `gflow serve` verifies the token
+That is the intended behaviour, not a bug to fix. Since v0.75.0 `supra serve` verifies the token
 on **every** request; a daemon exposed without one hands every tool to any local caller. The port
 is published to `127.0.0.1` only for the same reason.
 
@@ -139,10 +139,10 @@ rather than by staying on an older interpreter:
 
 ```
 python           : 3.14.7
-gflow_cli        : 0.75.0
+supra        : 0.75.0
 chrome channel   : True          (is_playwright_chrome_channel_available)
 chrome available : True          (is_chrome_available)
-initialize       : OK, server "gflow-cli"
+initialize       : OK, server "supra"
 tools/list       : OK, 15 tools
 ```
 
@@ -151,7 +151,7 @@ Re-run that after any base-image bump. If it stops holding, the interpreter is t
 > **Measured on the 0.75.0 image, not re-measured for 0.76.0.** The numbers above and in the
 > table below are a record of a run, so they are left as they were rather than edited to match
 > the current version — a quoted measurement that tracks `pyproject.toml` is not a measurement.
-> `ARG GFLOW_VERSION` *is* gated against the repo version by
+> `ARG SUPRA_VERSION` *is* gated against the repo version by
 > `tests/test_dockerfile_version_pin.py`, so the image installs 0.76.0; what is unverified is
 > that the runtime contract still holds on it. Re-running the block above on a WSL-integrated
 > Docker host is what would settle it.
@@ -165,16 +165,16 @@ repo root first). All figures from this machine; treat them as shape, not as a s
 |---|---|
 | Runtime image (real Chrome + Xvfb) | **1.65 GB** |
 | Test image (repo + dev deps, no Chrome) | **714 MB** |
-| Cold container -> `gflow --version` | **1475 / 1516 / 1511 ms** |
+| Cold container -> `supra --version` | **1475 / 1516 / 1511 ms** |
 | Cold container -> MCP `initialize` + `tools/list` | **2228 / 2406 / 2495 ms** |
 | `uv sync` during build | **14.8 s** |
-| gflow's offline suite, **on Python 3.14** | **4379 passed, 28 skipped** in **6m08s** |
+| supra's offline suite, **on Python 3.14** | **4379 passed, 28 skipped** in **6m08s** |
 
 The MCP figure is the one that matters for agents: roughly **2.3 s from cold container to a usable
 tool list**. A long-lived `serve` pays that once; a one-shot `docker run` pays it every call.
 
 **The suite result is the point of the 3.14 base.** CI's matrix is `["3.11","3.12","3.13"]`, so
-this is the first time gflow's tests have run on 3.14 at all — which is what makes the interpreter
+this is the first time supra's tests have run on 3.14 at all — which is what makes the interpreter
 choice a measurement rather than a preference.
 
 ### Two tests cannot pass in a container built from a git WORKTREE
@@ -184,13 +184,13 @@ shell out to `git ls-files` to introspect **the repository**. In a worktree, `.g
 *pointer file*:
 
 ```
-gitdir: C:/development/github/gflow-cli/.git/worktrees/container-spike
+gitdir: C:/development/github/supra/.git/worktrees/container-spike
 ```
 
 Docker copies the pointer faithfully, and inside the container it dangles:
 
 ```
-fatal: not a git repository: /app/C:/development/github/gflow-cli/.git/worktrees/container-spike
+fatal: not a git repository: /app/C:/development/github/supra/.git/worktrees/container-spike
 ```
 
 Both then fail with `CalledProcessError … exit status 128`. **This is the build context, not the
@@ -202,8 +202,8 @@ fix it on its own; that was tried and the failures were identical.
 
 | | |
 |---|---|
-| `gflow` runs in the container | ✅ measured — `gflow, version 0.75.0` |
-| Real Chrome at gflow's required path | ✅ measured — all three detectors return True |
+| `supra` runs in the container | ✅ measured — `supra, version 0.75.0` |
+| Real Chrome at supra's required path | ✅ measured — all three detectors return True |
 | Headed Chrome launches and browses | ✅ measured — Chrome 153, real page title |
 | No automation markers | ✅ measured — `navigator.webdriver` is `None` |
 | One-time Google sign-in in a container | ❌ **not run** |

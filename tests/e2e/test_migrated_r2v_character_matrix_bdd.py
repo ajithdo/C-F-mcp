@@ -2,9 +2,9 @@
 
 Binds ``tests/features/migrated_r2v_character_matrix.feature``::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
-    GFLOW_CLI_E2E_CAST="A=<Name>:<entity-uuid>,B=<Name>:<entity-uuid>" \\
-    GFLOW_CLI_E2E_RUN_VIDEO=1 \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_CAST="A=<Name>:<entity-uuid>,B=<Name>:<entity-uuid>" \\
+    SUPRA_CLI_E2E_RUN_VIDEO=1 \\
         uv run pytest -m e2e_video tests/e2e/test_migrated_r2v_character_matrix_bdd.py -v
 
 **Why a matrix.** One character failing in video (Kael, 7 of 7, Flow status 4) and
@@ -13,7 +13,7 @@ stylized cast member (A) and a photoreal one (B), both without a voice, in the s
 project and on the same build, separate the character from the code.
 
 **Cost.** Every row spends Veo credits (12 per clip measured on 2026-10-26) and runs only
-with ``GFLOW_CLI_E2E_RUN_VIDEO=1``. Each run with a reference uploads one small image.
+with ``SUPRA_CLI_E2E_RUN_VIDEO=1``. Each run with a reference uploads one small image.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ import pytest
 import structlog
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.mcp import tools as mcp_tools
+from supra.mcp import tools as mcp_tools
 from tests.e2e._redacted_env import RedactedEnv
 
 scenarios("../features/migrated_r2v_character_matrix.feature")
@@ -53,11 +53,11 @@ def world() -> dict[str, Any]:
 
 @given("a project on flow.google.com with the matrix cast")
 def _project(world: dict[str, Any]) -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend credits on the character matrix")
-    world["project"] = _env("GFLOW_CLI_E2E_PROJECT")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend credits on the character matrix")
+    world["project"] = _env("SUPRA_CLI_E2E_PROJECT")
     cast: dict[str, tuple[str, str]] = {}
-    for item in _env("GFLOW_CLI_E2E_CAST").split(","):
+    for item in _env("SUPRA_CLI_E2E_CAST").split(","):
         letter, rest = item.split("=", 1)
         name, entity = rest.split(":", 1)
         assert " " not in name, "the by-name attach takes one word"
@@ -89,7 +89,7 @@ def _cli(world: dict[str, Any], e2e_env: RedactedEnv, tmp_path: Path, cast: str)
         [
             sys.executable,
             "-m",
-            "gflow_cli",
+            "supra",
             "video",
             "r2v",
             _PROMPT.format(names=" and ".join(n for n, _ in members)),
@@ -103,7 +103,7 @@ def _cli(world: dict[str, Any], e2e_env: RedactedEnv, tmp_path: Path, cast: str)
             "--out-dir",
             str(out),
         ],
-        env=e2e_env | {"GFLOW_CLI_LOG_LEVEL": "INFO"},
+        env=e2e_env | {"SUPRA_CLI_LOG_LEVEL": "INFO"},
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -148,19 +148,19 @@ def _mcp(
     cast: str,
     ref: str,
 ) -> None:
-    del e2e_profile_dir  # fixture selects the real authenticated gflow home
+    del e2e_profile_dir  # fixture selects the real authenticated supra home
     members = _members(world, cast)
     names = " and ".join(n for n, _ in members)
     world["capture"] = install_log_capture
     world["result"] = asyncio.run(
-        mcp_tools.gflow_generate_video(
+        mcp_tools.supra_generate_video(
             prompt=(_PROMPT if ref == "blue" else _PROMPT_NO_REF).format(names=names),
             mode="r2v",
             aspect="16:9",
             reference_images=[str(_ref(tmp_path))] if ref == "blue" else None,
             reference_entities=[entity for _, entity in members],
             reference_entity_names=[name for name, _ in members],
-            profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
             project=world["project"],
             wait=True,
         )

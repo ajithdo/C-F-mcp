@@ -19,7 +19,7 @@ Pre-registered readings:
   PERMISSION_DENIED, or a null frame) that the owned id never gives -> usable as a check.
 - missing id answered like the owned id -> the RPC cannot tell them apart.
 - ``--fresh``: a project created (``jHPbke``) right before the read answers like the owned
-  id -> a project gflow creates in the same run is never refused.
+  id -> a project supra creates in the same run is never refused.
 
 Usage:
     uv run python scripts/dev/spike_missing_project_read.py --profile <name>
@@ -39,8 +39,8 @@ from typing import Any
 
 import httpx
 
-from gflow_cli.api import flow_wire as fw
-from gflow_cli.config import get_settings
+from supra.api import flow_wire as fw
+from supra.config import get_settings
 
 _SPEC = importlib.util.spec_from_file_location(
     "spike_paging", Path(__file__).with_name("spike_project_listing_paging.py")

@@ -15,10 +15,10 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports.drivers.factory import detect_ui_mode
-from gflow_cli.errors import EXIT_CODE_MAP, FlowHostMigratedError, is_retryable
-from gflow_cli.profile_store import NOT_REDIRECTED, read_account_locale, write_account_locale
+from supra.api.client import FlowApiClient
+from supra.api.transports.drivers.factory import detect_ui_mode
+from supra.errors import EXIT_CODE_MAP, FlowHostMigratedError, is_retryable
+from supra.profile_store import NOT_REDIRECTED, read_account_locale, write_account_locale
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -122,7 +122,7 @@ def _unreadable_url(gate_state: dict[str, Any]) -> None:
     gate_state["page"] = page
 
 
-@when("gflow probes the UI cohort")
+@when("supra probes the UI cohort")
 def _probe_cohort(gate_state: dict[str, Any]) -> None:
     # pytest-bdd calls step functions synchronously — an `async def` step is never
     # awaited and the scenario passes vacuously. Drive the coroutine here instead.
@@ -187,7 +187,7 @@ def _document_no_lang(locale_state: dict[str, Any]) -> None:
     locale_state["page"] = _BootstrapPage("")
 
 
-@when("gflow bootstraps")
+@when("supra bootstraps")
 def _bootstrap(locale_state: dict[str, Any], tmp_path: Path) -> None:
     client = FlowApiClient(tmp_path)
     client._page = locale_state["page"]  # type: ignore[assignment]

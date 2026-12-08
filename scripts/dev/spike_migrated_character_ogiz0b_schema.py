@@ -2,7 +2,7 @@ r"""Full wire capture for the migrated character portrait generation (image quot
 
 ``spike_migrated_character_submit_wire.py`` established that the portrait submit
 on flow.google.com answers over ``batchexecute`` rpcid **ogiZ0b**, whose response
-echoes the prompt back alongside two UUIDs. gflow meanwhile waits 180 s for the
+echoes the prompt back alongside two UUIDs. supra meanwhile waits 180 s for the
 labs ``batchGenerateImages`` wire that never fires there.
 
 To drive it we need the schema, not a 220-char head. This spike records, in full:
@@ -34,7 +34,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.character import CharacterImageRequest  # noqa: E402
+from supra.api.character import CharacterImageRequest  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,

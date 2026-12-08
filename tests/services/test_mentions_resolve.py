@@ -5,14 +5,14 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.errors import (
+from supra.errors import (
     ConfigurationError,
     DataStoreError,
     MentionIndexUnavailableError,
     NetworkError,
     ReferenceNotFoundError,
 )
-from gflow_cli.services.mentions import (
+from supra.services.mentions import (
     AssetIndex,
     parse_mentions,
     resolve_mentions,
@@ -283,7 +283,7 @@ async def test_build_for_project_raises_when_media_source_unavailable(
     def _raise(*, db_path: Any, project_id: str) -> list[Any]:
         raise DataStoreError("disk I/O error")
 
-    monkeypatch.setattr("gflow_cli.data.queries.list_project_media_assets", _raise)
+    monkeypatch.setattr("supra.data.queries.list_project_media_assets", _raise)
 
     with pytest.raises(MentionIndexUnavailableError, match="media") as exc_info:
         await AssetIndex.build_for_project(_EmptyCharacterClient(), "proj-1")
@@ -305,7 +305,7 @@ async def test_build_for_project_tolerates_a_character_outage_when_allowed(
 ) -> None:
     # On an account served flow.google.com the catalog is read through a labs route
     # that answers 401 while the composer's `@` picker still offers the character.
-    monkeypatch.setattr("gflow_cli.data.queries.list_project_media_assets", lambda **_: [])
+    monkeypatch.setattr("supra.data.queries.list_project_media_assets", lambda **_: [])
     index = await AssetIndex.build_for_project(
         _FailingCharacterClient(), "proj-1", characters_optional=True
     )
@@ -381,10 +381,10 @@ def test_video_never_resolves_a_character_by_name() -> None:
 async def test_resolve_and_apply_names_the_character_without_an_id_on_images(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.services.mentions import resolve_and_apply
+    from supra.api.image import GenerateImageRequest
+    from supra.services.mentions import resolve_and_apply
 
-    monkeypatch.setattr("gflow_cli.data.queries.list_project_media_assets", lambda **_: [])
+    monkeypatch.setattr("supra.data.queries.list_project_media_assets", lambda **_: [])
     req = GenerateImageRequest(prompt="@Sussy cocinando")
     out = await resolve_and_apply(
         _FailingCharacterClient(),  # type: ignore[arg-type]
@@ -401,10 +401,10 @@ async def test_resolve_and_apply_names_the_character_without_an_id_on_images(
 async def test_resolve_and_apply_still_fails_closed_on_video(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.video import GenerateVideoRequest
-    from gflow_cli.services.mentions import resolve_and_apply
+    from supra.api.video import GenerateVideoRequest
+    from supra.services.mentions import resolve_and_apply
 
-    monkeypatch.setattr("gflow_cli.data.queries.list_project_media_assets", lambda **_: [])
+    monkeypatch.setattr("supra.data.queries.list_project_media_assets", lambda **_: [])
     req = GenerateVideoRequest(prompt="@Sussy runs")
     with pytest.raises(MentionIndexUnavailableError, match="character"):
         await resolve_and_apply(
@@ -419,10 +419,10 @@ async def test_resolve_and_apply_still_fails_closed_on_video(
 async def test_resolve_and_apply_keeps_a_passed_character_single(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.services.mentions import resolve_and_apply
+    from supra.api.image import GenerateImageRequest
+    from supra.services.mentions import resolve_and_apply
 
-    monkeypatch.setattr("gflow_cli.data.queries.list_project_media_assets", lambda **_: [])
+    monkeypatch.setattr("supra.data.queries.list_project_media_assets", lambda **_: [])
     req = GenerateImageRequest(
         prompt="@Sussy cocinando",
         reference_entities=("ent-sussy",),
@@ -451,16 +451,16 @@ async def test_resolve_and_apply_uses_active_migrated_characters(
 ) -> None:
     from unittest.mock import AsyncMock, MagicMock, call, patch
 
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports._mc_common import _unported_form, _unported_image_form
-    from gflow_cli.api.transports.migrated_character import parse_project_read
-    from gflow_cli.api.video import GenerateVideoRequest, Mode
-    from gflow_cli.config import Settings, get_settings
-    from gflow_cli.errors import WireFormatError
-    from gflow_cli.services.mentions import resolve_and_apply
+    from supra.api.client import FlowApiClient
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports._mc_common import _unported_form, _unported_image_form
+    from supra.api.transports.migrated_character import parse_project_read
+    from supra.api.video import GenerateVideoRequest, Mode
+    from supra.config import Settings, get_settings
+    from supra.errors import WireFormatError
+    from supra.services.mentions import resolve_and_apply
 
-    monkeypatch.setattr("gflow_cli.data.queries.list_project_media_assets", lambda **_: [])
+    monkeypatch.setattr("supra.data.queries.list_project_media_assets", lambda **_: [])
     monkeypatch.setattr(get_settings(), "history_prompts", "redacted")
     client = FlowApiClient(profile_dir=tmp_path / "prof", settings=Settings(flow_host=flow_host))
     client._page = MagicMock()  # noqa: SLF001
@@ -482,7 +482,7 @@ async def test_resolve_and_apply_uses_active_migrated_characters(
         project_id="proj-1",
     )
     with patch(
-        "gflow_cli.api.transports.migrated_character.read_project",
+        "supra.api.transports.migrated_character.read_project",
         new=AsyncMock(return_value=project_read),
     ) as migrated_read:
         entity_ids = (entity_id,) if explicit_id else ()
@@ -521,12 +521,12 @@ async def test_labs_catalog_miss_keeps_configuration_error(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.config import Settings
-    from gflow_cli.services.mentions import resolve_and_apply
+    from supra.api.client import FlowApiClient
+    from supra.api.image import GenerateImageRequest
+    from supra.config import Settings
+    from supra.services.mentions import resolve_and_apply
 
-    monkeypatch.setattr("gflow_cli.data.queries.list_project_media_assets", lambda **_: [])
+    monkeypatch.setattr("supra.data.queries.list_project_media_assets", lambda **_: [])
     client = FlowApiClient(profile_dir=tmp_path / "prof", settings=Settings(flow_host="auto"))
     client._get_json = AsyncMock(return_value={"result": {"data": {"json": {}}}})  # type: ignore[method-assign]
     with pytest.raises(ConfigurationError, match="Unknown mention '@Missing'"):
@@ -563,10 +563,10 @@ async def test_character_mentions_keep_explicit_names_paired_with_their_ids(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports._mc_common import _unported_image_form
-    from gflow_cli.api.transports._video_common import zip_entity_refs
-    from gflow_cli.services.mentions import resolve_and_apply
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports._mc_common import _unported_image_form
+    from supra.api.transports._video_common import zip_entity_refs
+    from supra.services.mentions import resolve_and_apply
 
     monkeypatch.setattr(
         AssetIndex,
@@ -607,13 +607,13 @@ async def test_migrated_catalog_navigation_error_falls_back_for_images_only(
 
     from playwright.async_api import Error as PlaywrightError
 
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.image import GenerateImageRequest
-    from gflow_cli.api.transports import migrated_composer
-    from gflow_cli.api.video import GenerateVideoRequest
-    from gflow_cli.config import Settings
-    from gflow_cli.errors import exit_code_for
-    from gflow_cli.services.mentions import resolve_and_apply
+    from supra.api.client import FlowApiClient
+    from supra.api.image import GenerateImageRequest
+    from supra.api.transports import migrated_composer
+    from supra.api.video import GenerateVideoRequest
+    from supra.config import Settings
+    from supra.errors import exit_code_for
+    from supra.services.mentions import resolve_and_apply
 
     target = migrated_composer.MIGRATED_PROJECT_URL.format(project_id="proj-1")
     page = MagicMock(url=target if at_project else "https://flow.google.com")
@@ -641,7 +641,7 @@ async def test_migrated_catalog_navigation_error_falls_back_for_images_only(
         return await trigger()
 
     monkeypatch.setattr(migrated_composer, "rpc_reply", trigger_read)
-    monkeypatch.setattr("gflow_cli.data.queries.list_project_media_assets", lambda **_: [])
+    monkeypatch.setattr("supra.data.queries.list_project_media_assets", lambda **_: [])
     image = await resolve_and_apply(
         client,
         GenerateImageRequest(prompt="@Sussy cooks"),

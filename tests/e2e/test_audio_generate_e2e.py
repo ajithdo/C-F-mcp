@@ -1,8 +1,8 @@
-"""Live `gflow audio generate` against ElevenLabs, through the installed CLI and MCP (#1797).
+"""Live `supra audio generate` against ElevenLabs, through the installed CLI and MCP (#1797).
 
 Opt-in: it spends provider credits (about 20 ElevenLabs credits per test) and needs a key.
 
-    GFLOW_CLI_E2E_RUN_AUDIO=1 ELEVENLABS_API_KEY=... pytest -m e2e_audio
+    SUPRA_CLI_E2E_RUN_AUDIO=1 ELEVENLABS_API_KEY=... pytest -m e2e_audio
 
 No Flow profile, browser or Flow credit is involved.
 """
@@ -21,16 +21,16 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from tests.e2e.conftest import InstalledGFlow
+from tests.e2e.conftest import InstalledSupra
 from tests.e2e.test_telemetry_local_e2e import clean_home as _clean_home_fixture  # noqa: F401
 
 pytestmark = [
     pytest.mark.e2e,
     pytest.mark.e2e_audio,
     pytest.mark.skipif(
-        os.environ.get("GFLOW_CLI_E2E_RUN_AUDIO") != "1"
+        os.environ.get("SUPRA_CLI_E2E_RUN_AUDIO") != "1"
         or not os.environ.get("ELEVENLABS_API_KEY"),
-        reason="spends ElevenLabs credits: set GFLOW_CLI_E2E_RUN_AUDIO=1 and ELEVENLABS_API_KEY",
+        reason="spends ElevenLabs credits: set SUPRA_CLI_E2E_RUN_AUDIO=1 and ELEVENLABS_API_KEY",
     ),
 ]
 
@@ -39,12 +39,12 @@ _SECONDS = 2.0
 
 @pytest.fixture
 def audio_case(request: pytest.FixtureRequest, tmp_path: Path) -> dict[str, Any]:
-    installed = request.getfixturevalue("installed_gflow")
+    installed = request.getfixturevalue("installed_supra")
     _, env = request.getfixturevalue("_clean_home_fixture")
-    assert isinstance(installed, InstalledGFlow)
+    assert isinstance(installed, InstalledSupra)
     assert shutil.which("ffprobe"), "ffprobe is required, and is checked before the paid request"
-    env.pop("GFLOW_MCP_NO_SPEND", None)  # an explicit paid opt-in; no-spend would hide the tool
-    env["GFLOW_CLI_OUTPUT_DIR"] = str(tmp_path)
+    env.pop("SUPRA_MCP_NO_SPEND", None)  # an explicit paid opt-in; no-spend would hide the tool
+    env["SUPRA_CLI_OUTPUT_DIR"] = str(tmp_path)
     plan = tmp_path / "plan.toml"
     plan.write_text(
         'out = "sounds"\n[[sounds]]\nid = "knock"\n'
@@ -89,9 +89,9 @@ def _assert_delivered(root: Path, report: dict[str, Any]) -> None:
 
 
 def test_the_installed_cli_generates_a_two_second_sound(audio_case: dict[str, Any]) -> None:
-    installed: InstalledGFlow = audio_case["installed"]
+    installed: InstalledSupra = audio_case["installed"]
     result = subprocess.run(
-        [str(installed.gflow), "audio", "generate", str(audio_case["plan"]), "--json"],
+        [str(installed.supra), "audio", "generate", str(audio_case["plan"]), "--json"],
         capture_output=True,
         text=True,
         env=audio_case["env"],
@@ -104,16 +104,16 @@ def test_the_installed_cli_generates_a_two_second_sound(audio_case: dict[str, An
 
 
 def test_the_installed_mcp_tool_generates_a_two_second_sound(audio_case: dict[str, Any]) -> None:
-    installed: InstalledGFlow = audio_case["installed"]
+    installed: InstalledSupra = audio_case["installed"]
     params = StdioServerParameters(
-        command=str(installed.gflow), args=["mcp", "run"], env=audio_case["env"]
+        command=str(installed.supra), args=["mcp", "run"], env=audio_case["env"]
     )
 
     async def call() -> dict[str, Any]:
         async with stdio_client(params) as (reader, writer):
             async with ClientSession(reader, writer) as session:
                 await session.initialize()
-                result = await session.call_tool("gflow_generate_audio", {"plan": "plan.toml"})
+                result = await session.call_tool("supra_generate_audio", {"plan": "plan.toml"})
                 assert not result.is_error, result
                 return json.loads(result.content[0].text)
 

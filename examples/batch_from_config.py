@@ -1,19 +1,19 @@
 """Run a JSON-described batch of image generations via Google Flow.
 
-Wrapper around ``gflow run --config <file>`` showing the canonical way
+Wrapper around ``supra run --config <file>`` showing the canonical way
 to script multi-prompt batches. The same JSON schema is loaded directly
 by the CLI; this example just shows the invocation shape.
 
 Requirements
 ------------
 - Active **Google AI Pro or Ultra subscription**.
-- A profile signed in via ``gflow auth login --profile <name>``.
+- A profile signed in via ``supra auth login --profile <name>``.
 
 Usage
 -----
 Default config (``examples/sample_config.json``) + profile from env::
 
-    GFLOW_EXAMPLE_PROFILE=<your-profile> python examples/batch_from_config.py
+    SUPRA_EXAMPLE_PROFILE=<your-profile> python examples/batch_from_config.py
 
 Custom config + explicit profile::
 
@@ -23,7 +23,7 @@ Custom config + explicit profile::
 
 The batch runs sequentially through a single Flow session. See
 ``examples/sample_config.json`` for the schema reference; the full spec
-is documented in ``USAGE.md`` (section "Batch runs via gflow run").
+is documented in ``USAGE.md`` (section "Batch runs via supra run").
 """
 
 from __future__ import annotations
@@ -39,11 +39,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--profile",
-        default=os.getenv("GFLOW_EXAMPLE_PROFILE"),
+        default=os.getenv("SUPRA_EXAMPLE_PROFILE"),
         help=(
             "Profile name (must be signed in via "
-            "`gflow auth login --profile <name>`). "
-            "Defaults to $GFLOW_EXAMPLE_PROFILE."
+            "`supra auth login --profile <name>`). "
+            "Defaults to $SUPRA_EXAMPLE_PROFILE."
         ),
     )
     parser.add_argument(
@@ -67,8 +67,8 @@ def main() -> None:
 
     if not args.profile:
         print(
-            "error: --profile is required (or set GFLOW_EXAMPLE_PROFILE). "
-            "Run `gflow auth login --profile <name>` first to create one.",
+            "error: --profile is required (or set SUPRA_EXAMPLE_PROFILE). "
+            "Run `supra auth login --profile <name>` first to create one.",
             file=sys.stderr,
         )
         sys.exit(2)
@@ -79,7 +79,7 @@ def main() -> None:
     cmd: list[str] = [
         sys.executable,
         "-m",
-        "gflow_cli",
+        "supra",
         "run",
         "--config",
         str(args.config),

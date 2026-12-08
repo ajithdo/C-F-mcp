@@ -2,7 +2,7 @@
 """#1554 spike (0 credits measured for 720p / 270p; 4K bills on Ultra): do the video download-menu
 upscales behave the same in a headless Chrome as in a headed one?
 
-Method: the real CLI, ``gflow video upscale <media id> --scale <s> --project <id> --json`` with
+Method: the real CLI, ``supra video upscale <media id> --scale <s> --project <id> --json`` with
 ``--browser-visibility`` set to the mode, ``--runs`` times per scale, headless first, then the
 headed control. A run passes on exit 0 with a saved file. The credit balance is read before and
 after.
@@ -32,9 +32,9 @@ import tempfile
 from pathlib import Path
 
 
-def _gflow(args: list[str]) -> subprocess.CompletedProcess[str]:
+def _supra(args: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603 - fixed argv, the spike's own CLI
-        [sys.executable, "-m", "gflow_cli", *args],
+        [sys.executable, "-m", "supra", *args],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -45,7 +45,7 @@ def _gflow(args: list[str]) -> subprocess.CompletedProcess[str]:
 
 
 def _balance(profile: str) -> object:
-    proc = _gflow(["credits", "user", "--profile", profile, "--json"])
+    proc = _supra(["credits", "user", "--profile", profile, "--json"])
     try:
         return json.loads(proc.stdout).get("credits")
     except ValueError:
@@ -67,7 +67,7 @@ def main() -> None:
         for scale in args.scales:
             for _ in range(args.runs):
                 with tempfile.TemporaryDirectory() as out:
-                    proc = _gflow(
+                    proc = _supra(
                         ["video", "upscale", args.media_id, "--scale", scale]
                         + ["--project", args.project, "--profile", args.profile]
                         + ["--browser-visibility", mode, "--out", out, "--json"]

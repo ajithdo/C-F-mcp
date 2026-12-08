@@ -7,21 +7,21 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from gflow_cli.api import flow_wire
-from gflow_cli.config import reset_settings
-from gflow_cli.data.models import AssetKind, AssetRecord, ProjectRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.mcp.media_trash_tools import gflow_media_restore, gflow_media_trash
-from gflow_cli.mcp.server import server
+from supra.api import flow_wire
+from supra.config import reset_settings
+from supra.data.models import AssetKind, AssetRecord, ProjectRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.mcp.media_trash_tools import supra_media_restore, supra_media_trash
+from supra.mcp.server import server
 
 
 @pytest.fixture
 def mcp_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db_path = tmp_path / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_WIRE_READS", "1")
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_WIRE_READS", "1")
     reset_settings()
 
     profile_dir = tmp_path / "profiles" / "default"
@@ -66,19 +66,19 @@ def mcp_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def test_mcp_media_trash_tools_are_registered() -> None:
     tools = server._tool_manager._tools  # pyright: ignore[reportPrivateUsage]
-    assert "gflow_media_trash" in tools
-    assert "gflow_media_restore" in tools
-    trash_tool = tools["gflow_media_trash"]
+    assert "supra_media_trash" in tools
+    assert "supra_media_restore" in tools
+    trash_tool = tools["supra_media_trash"]
     assert "media_id" in trash_tool.parameters.get("properties", {})
     assert "confirm" in trash_tool.parameters.get("properties", {})
 
 
 @pytest.mark.asyncio
 async def test_mcp_media_trash_refuses_unconfirmed(mcp_env: Path) -> None:
-    res = await gflow_media_trash(media_id="media-uuid-1", confirm=False)
+    res = await supra_media_trash(media_id="media-uuid-1", confirm=False)
     assert res.get("status") == "error"
     err = res.get("error", {})
-    assert err.get("type") == "https://gflow-cli.dev/errors/confirmation-required"
+    assert err.get("type") == "https://ajithdo.github.io/C-F-mcp/errors/confirmation-required"
     assert "confirm=True" in err.get("detail", "")
     assert err.get("status") == 400
     assert err.get("charged") == "no"
@@ -98,7 +98,7 @@ async def test_mcp_media_trash_confirmed_succeeds(
     )
     monkeypatch.setattr(flow_wire, "direct_trash_media", mock_trash)
 
-    res = await gflow_media_trash(media_id="media-uuid-1", confirm=True)
+    res = await supra_media_trash(media_id="media-uuid-1", confirm=True)
     assert res.get("status") == "trashed"
     assert res.get("media_id") == "media-uuid-1"
     assert res.get("project_id") == "proj-uuid-1"
@@ -121,7 +121,7 @@ async def test_mcp_media_restore_succeeds(mcp_env: Path, monkeypatch: pytest.Mon
     )
     monkeypatch.setattr(flow_wire, "direct_restore_media", mock_restore)
 
-    res = await gflow_media_restore(media_id="media-uuid-1")
+    res = await supra_media_restore(media_id="media-uuid-1")
     assert res.get("status") == "restored"
     assert res.get("media_id") == "media-uuid-1"
     assert res.get("project_id") == "proj-uuid-1"
@@ -132,7 +132,7 @@ async def test_mcp_media_restore_succeeds(mcp_env: Path, monkeypatch: pytest.Mon
 
 @pytest.mark.asyncio
 async def test_mcp_media_trash_refuses_empty_id(mcp_env: Path) -> None:
-    res = await gflow_media_trash(media_id="   ", confirm=True)
+    res = await supra_media_trash(media_id="   ", confirm=True)
     assert res.get("status") == "error"
     err = res.get("error", {})
     assert "empty or blank" in err.get("detail", "")
@@ -140,7 +140,7 @@ async def test_mcp_media_trash_refuses_empty_id(mcp_env: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_mcp_media_restore_refuses_empty_id(mcp_env: Path) -> None:
-    res = await gflow_media_restore(media_id="   ")
+    res = await supra_media_restore(media_id="   ")
     assert res.get("status") == "error"
     err = res.get("error", {})
     assert "empty or blank" in err.get("detail", "")
@@ -160,7 +160,7 @@ async def test_mcp_media_trash_with_project_id_succeeds_without_catalog(
     )
     monkeypatch.setattr(flow_wire, "direct_trash_media", mock_trash)
 
-    res = await gflow_media_trash(media_id="uncataloged-m", project_id="proj-ext", confirm=True)
+    res = await supra_media_trash(media_id="uncataloged-m", project_id="proj-ext", confirm=True)
     assert res.get("status") == "trashed"
     assert res.get("media_id") == "uncataloged-m"
     assert res.get("project_id") == "proj-ext"
@@ -170,7 +170,7 @@ async def test_mcp_media_trash_with_project_id_succeeds_without_catalog(
 
 @pytest.mark.asyncio
 async def test_mcp_media_trash_validates_profile(mcp_env: Path) -> None:
-    res = await gflow_media_trash(
+    res = await supra_media_trash(
         media_id="media-uuid-1", profile="nonexistent-profile-xyz", confirm=True
     )
     assert res.get("status") == "error"
@@ -179,11 +179,11 @@ async def test_mcp_media_trash_validates_profile(mcp_env: Path) -> None:
 
 
 def test_mcp_media_tools_use_shared_guarded_and_have_no_aliases() -> None:
-    import gflow_cli.mcp.media_trash_tools as mtt
+    import supra.mcp.media_trash_tools as mtt
 
-    assert getattr(mtt.gflow_media_trash, "__gflow_guarded__", False) is True
-    assert getattr(mtt.gflow_media_restore, "__gflow_guarded__", False) is True
-    assert "ctx" in mtt.gflow_media_trash.__annotations__
-    assert "ctx" in mtt.gflow_media_restore.__annotations__
+    assert getattr(mtt.supra_media_trash, "__supra_guarded__", False) is True
+    assert getattr(mtt.supra_media_restore, "__supra_guarded__", False) is True
+    assert "ctx" in mtt.supra_media_trash.__annotations__
+    assert "ctx" in mtt.supra_media_restore.__annotations__
     assert "media_trash" not in mtt.__dict__
     assert "media_restore" not in mtt.__dict__

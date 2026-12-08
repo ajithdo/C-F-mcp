@@ -63,13 +63,13 @@ APP_ANCHOR = "aisandbox-root, app-root, flow-root, [data-test-id], main"
 
 async def _launch(pw: Any, profile_dir: Path) -> Any:
     """Mirror ui_automation.setup_own_context's persistent-context launch."""
-    from gflow_cli.browser_manager import channel_for_profile
+    from supra.browser_manager import channel_for_profile
 
     return await pw.chromium.launch_persistent_context(
         str(profile_dir),
         headless=False,
         viewport=cast("dict[str, int]", _VIEWPORT),
-        locale=os.getenv("GFLOW_CLI_LOCALE", "en-US"),
+        locale=os.getenv("SUPRA_CLI_LOCALE", "en-US"),
         channel=channel_for_profile(profile_dir),
         args=[
             "--disable-blink-features=AutomationControlled",
@@ -134,11 +134,11 @@ async def main() -> int:
     profile_dir = resolve_profile_dir(args.profile)
     from playwright.async_api import async_playwright
 
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
     results: list[dict[str, Any]] = []
     # Own the profile before Chrome launches, exactly as setup_own_context does.
-    # Without it a concurrent gflow run opens a SECOND browser on the same profile
+    # Without it a concurrent supra run opens a SECOND browser on the same profile
     # instead of getting ProfileLockedError — and this probe's whole point is to
     # measure the production launch, so it has to take the production lock too.
     async with ProfileLease(profile_dir), async_playwright() as pw:

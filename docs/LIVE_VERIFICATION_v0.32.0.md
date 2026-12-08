@@ -6,16 +6,16 @@ Portuguese for this profile — `/fx/pt/` redirect). Credits spent: **1 image +
 1 video generation**; every failure-path check completed pre-submit at zero
 credit cost.
 
-## 1. `gflow video i2v --initial-frame <UUID>` — in-project asset selection (#287, PR #290)
+## 1. `supra video i2v --initial-frame <UUID>` — in-project asset selection (#287, PR #290)
 
 The declared-riskiest surface: the frame-slot dialog carried a negative prior
 (#237's name-search never surfaced generated media there — see
 [LIVE_VERIFICATION_v0.25.0](LIVE_VERIFICATION_v0.25.0.md)). The thumbnail-URL
 tile match succeeds where name search failed.
 
-Run: seed `gflow image t2i` (asset `0bbcdf05-19e0-43c3-bbeb-ba0ff7246e54`,
+Run: seed `supra image t2i` (asset `0bbcdf05-19e0-43c3-bbeb-ba0ff7246e54`,
 project `dd9e498c-22b1-4d73-a748-0bc0eac14c8b`), then
-`gflow video i2v --initial-frame 0bbcdf05-… "slow cinematic push-in toward the
+`supra video i2v --initial-frame 0bbcdf05-… "slow cinematic push-in toward the
 mug, steam rising gently" --project dd9e498c-… --profile denon82 --json`
 (correlation `92b99c8c-5d69-4e00-905f-734f8eb6dadc`).
 
@@ -45,7 +45,7 @@ The KNOWN_ISSUES entry on metadata-sensitive rejections tracks the live case.
 
 ## 2. `--duration` fail-fast (#288, PR #289)
 
-Run: `gflow video i2v <local file> "slow pan across the mug" --duration 4
+Run: `supra video i2v <local file> "slow pan across the mug" --duration 4
 --profile denon82 --json` (correlation `b8e66830-58bf-4928-9afe-1eecbbfcdb60`).
 
 - `duration_tab` probe missed (reproducing the pilot's 3/3) and the run

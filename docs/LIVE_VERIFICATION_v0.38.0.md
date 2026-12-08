@@ -15,7 +15,7 @@ invariants + user-confirmable artifact).
 | **Cognitive-complexity refactor** (#331) | Behavior-preserving by construction (pyright 0/0/0, 1202 scoped tests, adversarial behavior-diff review in the PR); all three live runs below traverse the refactored `_enter_setup` client path. |
 | **PR-Triage Autopilot** (#238, #333) | **Not live-verifiable this cycle:** the autopilot executes on the hermes-ops VPS, whose deployment is staged separately (implementation + fixture evals only in this repo). Recorded here per the release gate rather than silently omitted. |
 
-## E2e evidence — `gflow image t2i --ui-mode classic` (classic cohort, #332 path)
+## E2e evidence — `supra image t2i --ui-mode classic` (classic cohort, #332 path)
 
 - **Command:** `image t2i "a red vintage bicycle leaning against a stone wall, morning light, photorealistic" --aspect 16:9 -n 1 --ui-mode classic` · **exit 0** · `status: ok`.
 - **File count:** 1 JPEG produced.
@@ -24,14 +24,14 @@ invariants + user-confirmable artifact).
 - **Structlog invariants:** `ui_mode.attempt_exit_agent → image_mode_entered → image_model_selected → aspect_ratio_set → count_setter_completed → prompt_submitted → batch_response_captured`.
 - **Artifact:** `2ac7ae3f-…_1.jpg`.
 
-## E2e evidence — `gflow image i2i` ×2, same ref (dedup, #314)
+## E2e evidence — `supra image i2i` ×2, same ref (dedup, #314)
 
 - **Commands:** `image i2i "<prompt>" --ref dedup-v038-check.jpg --project 9d5b9a86-…` run twice · both **exit 0** · `status: ok`.
 - **Run 1 (miss→upload):** `picker_scroll_probe`×4 → `picker_scroll_done` → `image_uploaded` (HTTP 200) → `reference_attached`; 1 JPEG generated.
 - **Run 2 (hit→dedup):** `reference_deduped_by_filename {filename: dedup-v038-check.jpg}` → `reference_attached`; **0** `image_uploaded` events; 1 JPEG generated.
 - **Artifacts:** `582da216-…_1.jpg` (run 1), `00e99878-…_1.jpg` (run 2).
 
-## E2e evidence — `gflow video t2v` (veo-fast, classic cohort)
+## E2e evidence — `supra video t2v` (veo-fast, classic cohort)
 
 - **Command:** `video t2v "slow dolly shot along a misty forest road at dawn, cinematic" --aspect 16:9 --model veo-fast` · **exit 0** · `generation_status: MEDIA_GENERATION_STATUS_SUCCESSFUL`.
 - **File count:** 1 MP4 produced.
@@ -42,8 +42,8 @@ invariants + user-confirmable artifact).
 
 ## Pre-tag gates
 
-- `/gflow:check`: hygiene + doc links + ruff check/format + pyright 0/0/0 green; full-suite CI green on the exact release tree (develop @ `b97a8ea`).
-- `/gflow:doc-review`: mechanical pass green after fixes (PROJECT_STATUS updated for v0.37.0+v0.38.0; shipped plan dirs consolidated). _Council verdict: YELLOW/YELLOW/GREEN across the 3 auditors. 6 findings: 0 Tier 1; 4 Tier 2 fixed in the release-prep commit (USAGE i2i dedup semantics, KNOWN_ISSUES resolved entry for the false forced-agentic abort + exit-25 remediation refresh, AGENTS.md `--browser` claim, AGENTS.md video `batch` stub label); 2 cosmetic noted, no action. Council reports at `tmp/council/0{1,2,3}-*.md` (local-only)._
+- `/supra:check`: hygiene + doc links + ruff check/format + pyright 0/0/0 green; full-suite CI green on the exact release tree (develop @ `b97a8ea`).
+- `/supra:doc-review`: mechanical pass green after fixes (PROJECT_STATUS updated for v0.37.0+v0.38.0; shipped plan dirs consolidated). _Council verdict: YELLOW/YELLOW/GREEN across the 3 auditors. 6 findings: 0 Tier 1; 4 Tier 2 fixed in the release-prep commit (USAGE i2i dedup semantics, KNOWN_ISSUES resolved entry for the false forced-agentic abort + exit-25 remediation refresh, AGENTS.md `--browser` claim, AGENTS.md video `batch` stub label); 2 cosmetic noted, no action. Council reports at `tmp/council/0{1,2,3}-*.md` (local-only)._
 
 ## Result
 

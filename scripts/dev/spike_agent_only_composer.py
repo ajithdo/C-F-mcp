@@ -112,12 +112,12 @@ def _tap_network(page: Any, findings: dict[str, Any]) -> None:
     """Record every batchexecute rpcid, and run the classic driver's decoders on the ones it
     already reads. Question: does the agent composer fire the same RPCs, so the wire (not the
     DOM) can stay the completion signal? Media ids only — no bodies, no URLs are kept."""
-    from gflow_cli.api.transports.batchexecute import (
+    from supra.api.transports.batchexecute import (
         generation_record,
         image_records,
         parse_frames,
     )
-    from gflow_cli.api.transports.migrated_composer import (
+    from supra.api.transports.migrated_composer import (
         IMAGE_SUBMIT_RPC,
         STATUS_RPCS,
         SUBMIT_RPCS,

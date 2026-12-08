@@ -22,14 +22,14 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.telemetry import NOTICE_VERSION
+from supra.telemetry import NOTICE_VERSION
 from tests.e2e._redacted_env import RedactedEnv
-from tests.e2e.conftest import InstalledGFlow
+from tests.e2e.conftest import InstalledSupra
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_telemetry]
 
-ENDPOINT_DIR_ENV = "GFLOW_CLI_E2E_TELEMETRY_ENDPOINT_DIR"
-DEFAULT_WRANGLER_DIR = Path(r"C:\development\github\gflow-telemetry-endpoint")
+ENDPOINT_DIR_ENV = "SUPRA_CLI_E2E_TELEMETRY_ENDPOINT_DIR"
+DEFAULT_WRANGLER_DIR = Path(r"C:\development\github\supra-telemetry-endpoint")
 
 
 def resolve_wrangler_dir(env: Mapping[str, str] | None = None) -> Path:
@@ -141,7 +141,7 @@ def _has_wrangler(cwd: Path | None = None) -> bool:
 
 def is_live_enabled() -> bool:
     """Whether live Cloudflare endpoint testing is opted in and wrangler is available."""
-    if os.environ.get("GFLOW_CLI_E2E_RUN_TELEMETRY_UPLOAD") != "1":
+    if os.environ.get("SUPRA_CLI_E2E_RUN_TELEMETRY_UPLOAD") != "1":
         return False
     if not os.environ.get("CLOUDFLARE_ACCOUNT_ID"):
         return False
@@ -160,7 +160,7 @@ def local_worker_skip_reason(
     if not endpoint_dir.is_dir():
         return (
             f"Local Worker test requires an endpoint checkout at {endpoint_dir} "
-            f"(set {ENDPOINT_DIR_ENV} to the gflow-telemetry-endpoint checkout) "
+            f"(set {ENDPOINT_DIR_ENV} to the supra-telemetry-endpoint checkout) "
             "and functional npx wrangler"
         )
     if not wrangler_check(endpoint_dir):
@@ -177,7 +177,7 @@ LIVE_ENABLED = is_live_enabled()
 requires_live = pytest.mark.skipif(
     not LIVE_ENABLED,
     reason=(
-        "Live upload requires GFLOW_CLI_E2E_RUN_TELEMETRY_UPLOAD=1, "
+        "Live upload requires SUPRA_CLI_E2E_RUN_TELEMETRY_UPLOAD=1, "
         "CLOUDFLARE_ACCOUNT_ID, an endpoint checkout "
         f"({ENDPOINT_DIR_ENV}), and functional npx wrangler"
     ),
@@ -185,25 +185,25 @@ requires_live = pytest.mark.skipif(
 
 
 @pytest.fixture(scope="module")
-def installed_gflow(installed_gflow: InstalledGFlow) -> InstalledGFlow:
+def installed_supra(installed_supra: InstalledSupra) -> InstalledSupra:
     """The shared installed wheel, plus pywinpty on Windows for the real PTY tests."""
     if sys.platform == "win32":
         winpty_res = subprocess.run(
-            ["uv", "pip", "install", "--python", str(installed_gflow.python), "pywinpty"],
+            ["uv", "pip", "install", "--python", str(installed_supra.python), "pywinpty"],
             capture_output=True,
             text=True,
             timeout=600,
         )
         assert winpty_res.returncode == 0, f"Failed to install pywinpty:\n{winpty_res.stderr}"
-    return installed_gflow
+    return installed_supra
 
 
 def build_clean_env(home: Path, base_env: Mapping[str, str] | None = None) -> RedactedEnv:
-    """Build a minimal RedactedEnv keeping only OS variables needed to run gflow."""
+    """Build a minimal RedactedEnv keeping only OS variables needed to run supra."""
     source = os.environ if base_env is None else base_env
     env = RedactedEnv({k: v for k, v in source.items() if k.upper() in _CLEAN_ENV_ALLOWLIST})
-    env["GFLOW_CLI_HOME"] = str(home)
-    env["GFLOW_CLI_UPDATE_CHECK"] = "0"
+    env["SUPRA_CLI_HOME"] = str(home)
+    env["SUPRA_CLI_UPDATE_CHECK"] = "0"
     env["PYTHONUTF8"] = "1"
     env["TZ"] = "America/New_York"
     return env
@@ -226,7 +226,7 @@ def run_d1_sql(sql: str) -> list[dict[str, Any]]:
         "wrangler",
         "d1",
         "execute",
-        "gflow-telemetry",
+        "supra-telemetry",
         "--remote",
         "--json",
         "--command",
@@ -252,7 +252,7 @@ def _endpoint_test_env(home: Path, env: dict[str, str], endpoint: str) -> Redact
     """Inject the loopback URL in the test process that starts the detached sender."""
     hook = home / "test-endpoint-hook"
     hook.mkdir(parents=True, exist_ok=True)
-    child_code = f"import gflow_cli.telemetry_upload as t; t._ENDPOINT = {endpoint!r}; t._main()"
+    child_code = f"import supra.telemetry_upload as t; t._ENDPOINT = {endpoint!r}; t._main()"
     (hook / "sitecustomize.py").write_text(
         "import subprocess, sys\n"
         "_real_popen = subprocess.Popen\n"
@@ -261,7 +261,7 @@ def _endpoint_test_env(home: Path, env: dict[str, str], endpoint: str) -> Redact
         "        if args is None and 'args' in kwargs:\n"
         "            args = kwargs.pop('args')\n"
         "        if isinstance(args, (list, tuple)) and '-m' in args and "
-        "'gflow_cli.telemetry_upload' in args:\n"
+        "'supra.telemetry_upload' in args:\n"
         f"            code = {child_code!r}\n"
         "            args = [sys.executable, '-P', '-c', code]\n"
         "        super().__init__(args, *pos, **kwargs)\n"
@@ -339,13 +339,13 @@ def stopped_local_worker(tmp_path: Path) -> Iterator[tuple[str, Path]]:
 
 
 def run_in_pty(
-    installed_gflow: InstalledGFlow, cmd: list[str], env: dict[str, str], cwd: Path
+    installed_supra: InstalledSupra, cmd: list[str], env: dict[str, str], cwd: Path
 ) -> str:
     """Run command under a real pseudo-terminal and return combined output."""
     safe_env = env if isinstance(env, RedactedEnv) else RedactedEnv(env)
     if sys.platform == "win32":
         res = subprocess.run(
-            [str(installed_gflow.python), "-c", _WIN_PTY_DRIVER, json.dumps(cmd), str(cwd)],
+            [str(installed_supra.python), "-c", _WIN_PTY_DRIVER, json.dumps(cmd), str(cwd)],
             env=safe_env,
             capture_output=True,
             text=True,
@@ -384,7 +384,7 @@ def run_in_pty(
 
 
 def seed_telemetry_db(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     home: Path,
     env: dict[str, str],
     *,
@@ -403,7 +403,7 @@ def seed_telemetry_db(
 import os, sys, sqlite3
 from datetime import datetime, UTC, timedelta
 from pathlib import Path
-from gflow_cli import telemetry
+from supra import telemetry
 
 home = Path(r'{home}')
 now = datetime.now(UTC)
@@ -445,7 +445,7 @@ with sqlite3.connect(home / 'telemetry.db') as con:
 print(week)
 """
     res = subprocess.run(
-        [str(installed_gflow.python), "-c", seed_script],
+        [str(installed_supra.python), "-c", seed_script],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -542,20 +542,20 @@ def d1_cleanup() -> Iterator[None]:
 
 
 def test_notice_prints_once_in_a_real_tty_and_nothing_is_sent(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
     """Notice prints once in interactive TTY, sets notice_seen_version, and sends nothing."""
     home, env = clean_home
-    week, marker = seed_telemetry_db(installed_gflow, home, env, with_notice=False)
+    week, marker = seed_telemetry_db(installed_supra, home, env, with_notice=False)
 
-    from gflow_cli.telemetry import NOTICE_TEXT
+    from supra.telemetry import NOTICE_TEXT
 
     first_line = NOTICE_TEXT.splitlines()[0]
 
     # Run 1: real PTY -> notice prints
-    cmd = [str(installed_gflow.gflow), "data", "list", "projects", "--json"]
-    out1 = run_in_pty(installed_gflow, cmd, env, home)
+    cmd = [str(installed_supra.supra), "data", "list", "projects", "--json"]
+    out1 = run_in_pty(installed_supra, cmd, env, home)
     assert first_line in out1, f"Notice first line missing from output:\n{out1}"
 
     # Verify local DB: notice recorded, nothing sent
@@ -576,24 +576,24 @@ def test_notice_prints_once_in_a_real_tty_and_nothing_is_sent(
         assert d1_rows and d1_rows[0].get("count") == 0, f"Unexpected D1 row found: {d1_rows}"
 
     # Run 2: same command in PTY -> notice does NOT print again
-    out2 = run_in_pty(installed_gflow, cmd, env, home)
+    out2 = run_in_pty(installed_supra, cmd, env, home)
     assert first_line not in out2, f"Notice printed second time:\n{out2}"
 
 
 def test_notice_absent_when_piped(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
     """In non-interactive piped run, notice is not printed and meta is unchanged."""
     home, env = clean_home
-    seed_telemetry_db(installed_gflow, home, env, with_notice=False)
+    seed_telemetry_db(installed_supra, home, env, with_notice=False)
 
-    from gflow_cli.telemetry import NOTICE_TEXT
+    from supra.telemetry import NOTICE_TEXT
 
     first_line = NOTICE_TEXT.splitlines()[0]
 
     res = subprocess.run(
-        [str(installed_gflow.gflow), "data", "list", "projects", "--json"],
+        [str(installed_supra.supra), "data", "list", "projects", "--json"],
         cwd=str(home),
         env=env,
         capture_output=True,
@@ -610,12 +610,12 @@ def test_notice_absent_when_piped(
 
 @requires_live
 def test_one_real_post_lands_in_d1_from_a_command_that_exits_at_once(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
     """Detached uploader delivers weekly totals to D1 from command that exits at once."""
     home, env = clean_home
-    week, marker = seed_telemetry_db(installed_gflow, home, env, with_notice=True)
+    week, marker = seed_telemetry_db(installed_supra, home, env, with_notice=True)
 
     # Fetch client's public IP once
     public_ip: str | None = None
@@ -625,7 +625,7 @@ def test_one_real_post_lands_in_d1_from_a_command_that_exits_at_once(
             "print(u.urlopen('https://api.ipify.org', timeout=5).read().decode().strip())"
         )
         ip_res = subprocess.run(
-            [str(installed_gflow.python), "-c", ip_fetch_code],
+            [str(installed_supra.python), "-c", ip_fetch_code],
             capture_output=True,
             text=True,
             timeout=10,
@@ -638,7 +638,7 @@ def test_one_real_post_lands_in_d1_from_a_command_that_exits_at_once(
     with exact_d1_cleanup(week, home):
         # Run command that exits immediately; detached child does the POST
         res = subprocess.run(
-            [str(installed_gflow.gflow), "data", "list", "projects", "--json"],
+            [str(installed_supra.supra), "data", "list", "projects", "--json"],
             cwd=str(home),
             env=env,
             capture_output=True,
@@ -723,14 +723,14 @@ def test_one_real_post_lands_in_d1_from_a_command_that_exits_at_once(
 
 @requires_live
 def test_eu_region_needs_consent_then_uploads(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
     """EU timezone blocks the report until telemetry on persists explicit consent."""
     home, env = clean_home
     env["TZ"] = "Europe/Paris"
-    week, marker = seed_telemetry_db(installed_gflow, home, env, with_notice=True, weeks_ago=42)
-    command = [str(installed_gflow.gflow), "data", "list", "projects", "--json"]
+    week, marker = seed_telemetry_db(installed_supra, home, env, with_notice=True, weeks_ago=42)
+    command = [str(installed_supra.supra), "data", "list", "projects", "--json"]
 
     with exact_d1_cleanup(week, home):
         first = subprocess.run(command, cwd=str(home), env=env, capture_output=True, text=True)
@@ -745,7 +745,7 @@ def test_eu_region_needs_consent_then_uploads(
         assert no_consent_rows and no_consent_rows[0].get("count") == 0
 
         on = subprocess.run(
-            [str(installed_gflow.gflow), "telemetry", "on"],
+            [str(installed_supra.supra), "telemetry", "on"],
             cwd=str(home),
             env=env,
             capture_output=True,
@@ -759,7 +759,7 @@ def test_eu_region_needs_consent_then_uploads(
                 "SELECT value FROM meta WHERE key = 'notice_seen_at'"
             ).fetchone()
             if notice_at_row:
-                from gflow_cli.telemetry import NOTICE_VERSION
+                from supra.telemetry import NOTICE_VERSION
 
                 (home / "telemetry.consent").write_text(
                     f"{notice_at_row[0]}\n{NOTICE_VERSION}", encoding="utf-8"
@@ -797,16 +797,16 @@ def test_eu_region_needs_consent_then_uploads(
 
 @requires_live
 def test_telemetry_off_stops_the_next_upload(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
-    """'gflow telemetry off' prevents subsequent uploads."""
+    """'supra telemetry off' prevents subsequent uploads."""
     home, env = clean_home
-    week, marker = seed_telemetry_db(installed_gflow, home, env, with_notice=True, weeks_ago=44)
+    week, marker = seed_telemetry_db(installed_supra, home, env, with_notice=True, weeks_ago=44)
 
     with exact_d1_cleanup(week, home):
         off_res = subprocess.run(
-            [str(installed_gflow.gflow), "telemetry", "off"],
+            [str(installed_supra.supra), "telemetry", "off"],
             cwd=str(home),
             env=env,
             capture_output=True,
@@ -815,7 +815,7 @@ def test_telemetry_off_stops_the_next_upload(
         assert off_res.returncode == 0
 
         run_res = subprocess.run(
-            [str(installed_gflow.gflow), "data", "list", "projects", "--json"],
+            [str(installed_supra.supra), "data", "list", "projects", "--json"],
             cwd=str(home),
             env=env,
             capture_output=True,
@@ -841,17 +841,17 @@ def test_telemetry_off_stops_the_next_upload(
 
 @requires_live
 def test_do_not_track_stops_the_upload(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
 ) -> None:
     """DO_NOT_TRACK=1 stops the upload."""
     home, env = clean_home
-    week, marker = seed_telemetry_db(installed_gflow, home, env, with_notice=True, weeks_ago=46)
+    week, marker = seed_telemetry_db(installed_supra, home, env, with_notice=True, weeks_ago=46)
 
     with exact_d1_cleanup(week, home):
         env["DO_NOT_TRACK"] = "1"
         run_res = subprocess.run(
-            [str(installed_gflow.gflow), "data", "list", "projects", "--json"],
+            [str(installed_supra.supra), "data", "list", "projects", "--json"],
             cwd=str(home),
             env=env,
             capture_output=True,
@@ -876,7 +876,7 @@ def test_do_not_track_stops_the_upload(
 
 
 def test_410_stops_the_client_for_good(
-    installed_gflow: InstalledGFlow,
+    installed_supra: InstalledSupra,
     clean_home: tuple[Path, dict[str, str]],
     tmp_path: Path,
 ) -> None:
@@ -885,11 +885,11 @@ def test_410_stops_the_client_for_good(
     if skip_reason is not None:
         pytest.skip(skip_reason)
     home, env = clean_home
-    week1, _ = seed_telemetry_db(installed_gflow, home, env, with_notice=True, weeks_ago=48)
+    week1, _ = seed_telemetry_db(installed_supra, home, env, with_notice=True, weeks_ago=48)
     with stopped_local_worker(tmp_path) as (endpoint, log_path):
         env = _endpoint_test_env(home, env, endpoint)
         res = subprocess.run(
-            [str(installed_gflow.gflow), "data", "list", "projects", "--json"],
+            [str(installed_supra.supra), "data", "list", "projects", "--json"],
             cwd=str(home),
             env=env,
             capture_output=True,
@@ -917,12 +917,12 @@ def test_410_stops_the_client_for_good(
         posts_after_410 = len(re.findall(r"POST\s+/v1/report", worker_log))
         assert posts_after_410 >= 1, f"Local Worker received no report POST:\n{worker_log}"
 
-        week2, _ = seed_telemetry_db(installed_gflow, home, env, with_notice=True, weeks_ago=49)
+        week2, _ = seed_telemetry_db(installed_supra, home, env, with_notice=True, weeks_ago=49)
         with sqlite3.connect(home / "telemetry.db") as con:
             con.execute("DELETE FROM meta WHERE key = 'last_attempt'")
 
         run_res2 = subprocess.run(
-            [str(installed_gflow.gflow), "data", "list", "projects", "--json"],
+            [str(installed_supra.supra), "data", "list", "projects", "--json"],
             cwd=str(home),
             env=env,
             capture_output=True,
@@ -941,7 +941,7 @@ def test_410_stops_the_client_for_good(
 
     # Status command reports server stopped uploads
     status_res = subprocess.run(
-        [str(installed_gflow.gflow), "telemetry", "status", "--json"],
+        [str(installed_supra.supra), "telemetry", "status", "--json"],
         cwd=str(home),
         env=env,
         capture_output=True,

@@ -7,7 +7,7 @@ browser (``page.wait_for_url(...)``, then ``context.close()``), accepting an aut
 surface and mitigating it with ``--disable-blink-features=AutomationControlled`` plus
 ``ignore_default_args=["--enable-automation"]``.
 
-gflow assumes that surface is fatal at sign-in — the G12 block, ``KNOWN_ISSUES.md:1516``.
+supra assumes that surface is fatal at sign-in — the G12 block, ``KNOWN_ISSUES.md:1516``.
 That entry is about Playwright's **bundled Chromium**, and its stated resolution ("real
 Chrome via Playwright's channel='chrome' with stealth flags") describes an implementation
 that does not exist: ``real_chrome.py`` was born as passive capture (eb0de133, 2026-07-19)
@@ -63,8 +63,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli import auth as _auth_mod  # noqa: E402
-from gflow_cli.profile_lease import ProfileLease  # noqa: E402
+from supra import auth as _auth_mod  # noqa: E402
+from supra.profile_lease import ProfileLease  # noqa: E402
 
 from _spike_common import default_out_path  # noqa: E402, isort: skip
 

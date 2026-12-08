@@ -54,7 +54,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from PIL import Image  # noqa: E402
 
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     UPLOAD_RPC,
     MigratedComposer,
     create_project,

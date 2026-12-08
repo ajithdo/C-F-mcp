@@ -1,4 +1,4 @@
-"""E2E for #795: `gflow credits user` reads the balance flow.google.com shows.
+"""E2E for #795: `supra credits user` reads the balance flow.google.com shows.
 
 Binds ``tests/features/credits_on_flow.feature`` (``@e2e @e2e_auth``), so it is selected by
 ``-m e2e_auth`` like a hand-written e2e — see ``docs/E2E_TESTING.md`` § BDD-bound e2e.
@@ -23,7 +23,7 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.cli import main
+from supra.cli import main
 
 scenarios("../features/credits_on_flow.feature")
 
@@ -46,7 +46,7 @@ def _profile(e2e_profile_dir: Path, ctx: dict[str, Any]) -> None:
     ctx["profile"] = e2e_profile_dir.name.removeprefix("profile_")
 
 
-@when('I run "gflow credits user --json" for that profile')
+@when('I run "supra credits user --json" for that profile')
 def _run(ctx: dict[str, Any]) -> None:
     ctx["result"] = CliRunner().invoke(
         main, ["credits", "user", "--profile", ctx["profile"], "--json"]
@@ -76,9 +76,9 @@ def _balance(ctx: dict[str, Any]) -> None:
 
 
 async def _menu_balance(profile_dir: Path) -> int:
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.api.transports._mc_common import guard_promo
-    from gflow_cli.api.transports.migrated_composer import MIGRATED_ROOT_URL
+    from supra.api.client import FlowApiClient
+    from supra.api.transports._mc_common import guard_promo
+    from supra.api.transports.migrated_composer import MIGRATED_ROOT_URL
 
     async with FlowApiClient(profile_dir=profile_dir) as client:
         page = await client._checkout_page()  # noqa: SLF001 - e2e drives the live page

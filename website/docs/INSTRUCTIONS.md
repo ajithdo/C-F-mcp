@@ -1,13 +1,13 @@
 ---
-description: "Persistent Agent-Mode instruction cards in gflow-cli: the --instruction flag, the gflow instructions commands, movie.toml blocks and the matching MCP tools."
+description: "Persistent Agent-Mode instruction cards in supra: the --instruction flag, the supra instructions commands, movie.toml blocks and the matching MCP tools."
 ---
 
 # Agent Instructions — project brief cards for Google Flow's Agent Mode
 
-> **Status.** The ephemeral `-i / --instruction` flag on `gflow image t2i` / `i2i`
-> shipped in **v0.28.0** (live-verified). The persistent `gflow instructions`
+> **Status.** The ephemeral `-i / --instruction` flag on `supra image t2i` / `i2i`
+> shipped in **v0.28.0** (live-verified). The persistent `supra instructions`
 > command group, the `movie.toml` instructions blocks, and the matching
-> `gflow_instructions_*` MCP tools described here shipped in **v0.29.0**
+> `supra_instructions_*` MCP tools described here shipped in **v0.29.0**
 > (live-verified, credit-free on `labs.google`) — this doc now doubles as their spec and reference.
 > On accounts Flow serves `flow.google.com`, instruction-card commands, their MCP twins, and
 > `movie run` runs whose remaining work requires instruction sync (including runs whose earlier
@@ -38,13 +38,13 @@ rewrites the image prompt to fold in every **enabled** card (live-verified — a
 enabled "crayon drawing" card turned a style-neutral _"a red bicycle"_ prompt into
 a crayon bicycle; an attached crayon **reference image** did the same). A card
 with `enabled = false` stays in the brief but is ignored. On a classic-cohort
-session, cards do not apply and `gflow` warns.
+session, cards do not apply and `supra` warns.
 
 ## The three-layer pipeline
 
 ```
-1. SET UP   project context   →  gflow instructions add / apply   (credits-free)
-2. GENERATE using that context →  gflow image t2i / i2i --project <id>
+1. SET UP   project context   →  supra instructions add / apply   (credits-free)
+2. GENERATE using that context →  supra image t2i / i2i --project <id>
 3. COMPOSE  per-scene context  →  movie.toml [[…instructions.card]]
 ```
 
@@ -53,7 +53,7 @@ brief is what makes generations consistent across a project.
 
 ## Ephemeral `-i` vs persistent cards
 
-| | `-i "text"` | `gflow instructions` |
+| | `-i "text"` | `supra instructions` |
 |---|---|---|
 | Scope | one generation | persists on the project brief |
 | Creates | a fresh enabled text-only card each call | managed cards you can toggle/remove/re-sync |
@@ -62,24 +62,24 @@ brief is what makes generations consistent across a project.
 
 ```bash
 # Ephemeral: a one-off enabled text card for this generation only.
-gflow image t2i "a cat on a chair" -i "flat 2D children's crayon drawing"
+supra image t2i "a cat on a chair" -i "flat 2D children's crayon drawing"
 ```
 
-## `gflow instructions` command surface
+## `supra instructions` command surface
 
 Persistent CRUD over a project's brief cards. Cards are selected by **title**
 (case-insensitive, fail-fast on ambiguity) — the ergonomic default — or by the
 stable server **`--id`** for the ambiguous-title / scripting case (`list --json`
-surfaces ids). Mirrors `gflow character` (select by `--name` or `--entity-id`).
+surfaces ids). Mirrors `supra character` (select by `--name` or `--entity-id`).
 
 ```bash
-gflow instructions add   TITLE --text TEXT [--ref REF]... --project ID [--disabled]
-gflow instructions list  --project ID [--json]
-gflow instructions enable  (TITLE | --id ID) --project ID
-gflow instructions disable (TITLE | --id ID) --project ID
-gflow instructions rm      (TITLE | --id ID) --project ID
-gflow instructions apply   FILE  --project ID   # declarative full-sync (TOML/JSON)
-gflow instructions toggle-mode (--on | --off) --project ID
+supra instructions add   TITLE --text TEXT [--ref REF]... --project ID [--disabled]
+supra instructions list  --project ID [--json]
+supra instructions enable  (TITLE | --id ID) --project ID
+supra instructions disable (TITLE | --id ID) --project ID
+supra instructions rm      (TITLE | --id ID) --project ID
+supra instructions apply   FILE  --project ID   # declarative full-sync (TOML/JSON)
+supra instructions toggle-mode (--on | --off) --project ID
 ```
 
 ### The generic `--ref` (one attribute for all reference types)
@@ -87,7 +87,7 @@ gflow instructions toggle-mode (--on | --off) --project ID
 Flow's card reference picker has **All / Images / Characters** tabs — a reference
 is an **image** or a **character**, and both are ultimately a `referenceId`. So
 there is **one** `--ref` option (repeatable), not separate `--ref-image` /
-`--ref-character` flags. `gflow` classifies each value and routes it to the right
+`--ref-character` flags. `supra` classifies each value and routes it to the right
 wire field:
 
 | `--ref` value | Resolves to |
@@ -99,13 +99,13 @@ wire field:
 > **Uploading a new image to an instruction.** Flow's reference picker has an
 > **"Upload media"** button — a card reference can be a brand-new local image, not
 > just an existing project asset. `--ref ./local.png` covers this using the same
-> **REST upload path** as `gflow image upload` (verified: upload → PATCH the card
+> **REST upload path** as `supra image upload` (verified: upload → PATCH the card
 > with the returned media id → the image renders as the card's reference). No UI
 > automation of the picker's upload button is required.
 
 ```bash
 # A persistent card that anchors style to a reference image AND a character.
-gflow instructions add "Hero look" \
+supra instructions add "Hero look" \
   --text "Match the reference image's art style; keep the hero on-model" \
   --ref ./refs/mood.png \
   --ref hero-character \
@@ -114,14 +114,14 @@ gflow instructions add "Hero look" \
 
 ### `--project` semantics
 
-`gflow instructions` and generation commands take `--project <id>` to target a
+`supra instructions` and generation commands take `--project <id>` to target a
 specific project's brief. Generation with `--project` uses that project's **active**
-(enabled) cards. Without `--project` (or a `GFLOW_CLI_PROJECT` default), generation creates a scratch project (so
+(enabled) cards. Without `--project` (or a `SUPRA_CLI_PROJECT` default), generation creates a scratch project (so
 persistent cards only make sense with `--project`).
 
 ### `apply FILE` — declarative sync
 
-`gflow instructions apply` replaces the project's cards with the file's contents
+`supra instructions apply` replaces the project's cards with the file's contents
 (idempotent full-sync), so a brief can live in version control:
 
 ```toml
@@ -143,7 +143,7 @@ ref     = ["hero-character"]
 - **The server is the source of truth.** The brief lives in the project's
   `agentInfo` (read via `flow.projectInitialData`, written via `PATCH agentInfo`).
   The web UI can edit cards out-of-band, so every `list`/`enable`/`disable`/`rm`
-  reads the cards **live** — gflow never caches card state locally (a cache would
+  reads the cards **live** — supra never caches card state locally (a cache would
   silently drift).
 - **Card ids are stable and preserved.** Each card carries a server `id`. Mutating
   commands are **read-modify-write** — read the current cards, change one, PATCH the
@@ -152,17 +152,17 @@ ref     = ["hero-character"]
 - **The local database records provenance, not state.** When a generation runs with
   instructions active, the operation record notes which cards/refs were used (like
   it already records prompt, refs, and `--tool`) — for history/repro only. It is
-  never read to drive `gflow instructions`.
+  never read to drive `supra instructions`.
 - **Declarative intent lives in the file.** For `apply brief.toml`, the
   version-controlled TOML is the durable copy — not the database.
 
 ## Typical agent-driven workflow (machine-readable)
 
-1. Discover/choose a project id (`gflow instructions list` needs `--project`; find
+1. Discover/choose a project id (`supra instructions list` needs `--project`; find
    it in the Flow editor URL `…/project/<id>/…`).
-2. `gflow instructions apply brief.toml --project <id>` — set up the brief (free).
-3. `gflow image t2i "…" --project <id>` — generate using the active cards.
-4. Adjust: `gflow instructions disable "Cinematic lighting" --project <id>`, regenerate.
+2. `supra instructions apply brief.toml --project <id>` — set up the brief (free).
+3. `supra image t2i "…" --project <id>` — generate using the active cards.
+4. Adjust: `supra instructions disable "Cinematic lighting" --project <id>`, regenerate.
 5. `movie.toml` per-scene overrides for multi-scene consistency.
 
 **DO NOT** rely on `-i` for anything you want to reuse — it's per-generation.
@@ -174,7 +174,7 @@ title is ambiguous.
 
 - [USAGE.md](USAGE.md) — full command reference.
 - [MOVIE.md](MOVIE.md) — multi-scene movies (`[[…instructions.card]]` blocks).
-- [MCP.md](MCP.md) — the six `gflow_instructions_*` MCP tools mirroring this command group.
-- [LIVE_VERIFICATION_v0.29.0.md](https://github.com/ffroliva/gflow-cli/blob/develop/docs/LIVE_VERIFICATION_v0.29.0.md) — live e2e evidence for the
+- [MCP.md](MCP.md) — the six `supra_instructions_*` MCP tools mirroring this command group.
+- [LIVE_VERIFICATION_v0.29.0.md](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/LIVE_VERIFICATION_v0.29.0.md) — live e2e evidence for the
   CRUD surface (mechanism, H4 image-reference confirmation). The original plan + spike
   findings were consolidated and removed when the feature shipped (v0.29.0 release prep).

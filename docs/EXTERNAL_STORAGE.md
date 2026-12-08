@@ -1,36 +1,36 @@
 # External Storage
 
-`gflow-cli` can write generated images and videos directly to Google Cloud
+`supra` can write generated images and videos directly to Google Cloud
 Storage, Amazon S3, or an S3-compatible bucket such as MinIO.
 
-Set [`GFLOW_CLI_STORAGE_URI`](CONFIGURATION.md#gflow_cli_storage_uri) to enable
+Set [`SUPRA_CLI_STORAGE_URI`](CONFIGURATION.md#supra_cli_storage_uri) to enable
 cloud writes. Leave it unset for normal local filesystem output.
 
 ## Storage Modes
 
-| `GFLOW_CLI_STORAGE_URI` | Asset bytes are written to | Catalog record |
+| `SUPRA_CLI_STORAGE_URI` | Asset bytes are written to | Catalog record |
 |---|---|---|
-| unset | `$GFLOW_CLI_OUTPUT_DIR` or the command's local output override | `local_files.path` |
+| unset | `$SUPRA_CLI_OUTPUT_DIR` or the command's local output override | `local_files.path` |
 | `gs://bucket/prefix/` | Google Cloud Storage | `local_files.storage_provider="gcs"`, `local_files.cloud_uri` |
 | `s3://bucket/prefix/` | S3 or S3-compatible storage | `local_files.storage_provider="s3"`, `local_files.cloud_uri` |
 
 Current behavior is single-target, not dual-write. When cloud storage is active,
 generated asset bytes are uploaded to the configured bucket instead of being
 saved as local asset copies. The SQLite catalog remains local and records the
-cloud URI for lookup through [`gflow data media`](USAGE.md#gflow-data-media).
+cloud URI for lookup through [`supra data media`](USAGE.md#supra-data-media).
 
 ## Install Extras
 
 Cloud backends are optional dependencies. Install the matching extra in the
-environment where `gflow` runs:
+environment where `supra` runs:
 
 ```bash
-uv tool install "gflow-cli[s3]"
-uv tool install "gflow-cli[gcs]"
+uv tool install "supra[s3] @ git+https://github.com/ajithdo/C-F-mcp"
+uv tool install "supra[gcs] @ git+https://github.com/ajithdo/C-F-mcp"
 ```
 
 If the tool is already installed, reinstall with the extra in your package
-manager of choice, for example `uv tool install --force "gflow-cli[s3]"`.
+manager of choice, for example `uv tool install --force "supra[s3] @ git+https://github.com/ajithdo/C-F-mcp"`.
 
 ## Object Layout
 
@@ -45,37 +45,37 @@ local layout:
 
 The layout is the same whichever host Flow serves (labs.google or flow.google.com).
 Before #1003, a flow.google.com video ignored the storage URI and was written locally.
-With a cloud storage URI, `gflow video t2v`/`i2v`/`r2v --out-file`, `gflow video chain`,
-`gflow movie run --stitch` and an MCP video
+With a cloud storage URI, `supra video t2v`/`i2v`/`r2v --out-file`, `supra video chain`,
+`supra movie run --stitch` and an MCP video
 `out_file` cannot work on either host: each needs the clip as a local file, and the
-clip is a bucket object. gflow refuses that combination before submitting, with exit 11
+clip is a bucket object. supra refuses that combination before submitting, with exit 11
 (an MCP configuration error), so nothing is billed
 ([#1008](https://github.com/ffroliva/gflow-cli/issues/1008)). Leave the storage URI unset
-for those runs, or drop the option and fetch the clip from the bucket. `gflow video extend --out-file`
-and `gflow scene create --out-file` are not refused up front.
+for those runs, or drop the option and fetch the clip from the bucket. `supra video extend --out-file`
+and `supra scene create --out-file` are not refused up front.
 
 `<ext>` is corrected from the actual bytes before upload. For example, if Flow
 returns JPEG bytes for an image request originally planned as `.png`, the object
 key is adjusted to `.jpg` before it is written.
 
 Per-command local output flags are not bucket-prefix controls. For predictable
-cloud keys, prefer setting `GFLOW_CLI_STORAGE_URI` to the desired bucket prefix
+cloud keys, prefer setting `SUPRA_CLI_STORAGE_URI` to the desired bucket prefix
 and leave the command output flags unset.
 
 ## S3 And MinIO
 
 ```bash
-export GFLOW_CLI_STORAGE_URI=s3://my-bucket/gflow/
+export SUPRA_CLI_STORAGE_URI=s3://my-bucket/supra/
 export AWS_ACCESS_KEY_ID=...
 export AWS_SECRET_ACCESS_KEY=...
 export AWS_DEFAULT_REGION=us-east-1
-gflow image t2i "blue product cube on a white sweep" -n 2
+supra image t2i "blue product cube on a white sweep" -n 2
 ```
 
 For local development against the bundled `docker compose up -d` stack (RustFS):
 
 ```bash
-export GFLOW_CLI_STORAGE_URI=s3://gflow-test/dev/
+export SUPRA_CLI_STORAGE_URI=s3://supra-test/dev/
 export AWS_ACCESS_KEY_ID=rustfsadmin
 export AWS_SECRET_ACCESS_KEY=rustfsadmin
 export AWS_ENDPOINT_URL=http://localhost:9000
@@ -88,13 +88,13 @@ The S3 backend uses standard AWS SDK environment variables. Omit
 ## Google Cloud Storage
 
 ```bash
-export GFLOW_CLI_STORAGE_URI=gs://my-gcs-bucket/gflow/
+export SUPRA_CLI_STORAGE_URI=gs://my-gcs-bucket/supra/
 gcloud auth application-default login
-gflow video t2v "slow cinematic push-in on a sunlit forest clearing"
+supra video t2v "slow cinematic push-in on a sunlit forest clearing"
 ```
 
 For service accounts, point `GOOGLE_APPLICATION_CREDENTIALS` at the JSON
-credential file before running `gflow`. For a local GCS emulator, set
+credential file before running `supra`. For a local GCS emulator, set
 `STORAGE_EMULATOR_HOST`.
 
 ## Verifying A Write
@@ -102,20 +102,20 @@ credential file before running `gflow`. For a local GCS emulator, set
 Use the generated media ID to inspect the local catalog:
 
 ```bash
-gflow data media <media-id>
+supra data media <media-id>
 ```
 
 Cloud-backed assets show `cloud_uri_1`, `cloud_uri_2`, and so on:
 
 ```text
-cloud_uri_1   s3://gflow-test/dev/images/2026-05-28/abc_1.jpg
+cloud_uri_1   s3://supra-test/dev/images/2026-05-28/abc_1.jpg
 ```
 
 Then verify the object with your provider tool:
 
 ```bash
-aws s3 ls s3://gflow-test/dev/images/2026-05-28/
-gsutil ls gs://my-gcs-bucket/gflow/videos/2026-05-28/
+aws s3 ls s3://supra-test/dev/images/2026-05-28/
+gsutil ls gs://my-gcs-bucket/supra/videos/2026-05-28/
 ```
 
 For RustFS or MinIO, the web console (http://localhost:9001 on the bundled
@@ -129,24 +129,24 @@ configured bucket.
   to your own threat model.
 - Do not commit real cloud credentials or `.env` files. Use the provider's
   normal credential chain or short-lived environment variables.
-- `gflow-cli` does not store Flow signed CDN URLs, reCAPTCHA tokens,
+- `supra` does not store Flow signed CDN URLs, reCAPTCHA tokens,
   authorization headers, or cookies in the catalog. See
   [DATA_LAYER.md](DATA_LAYER.md#privacy-and-redaction) and
   [SECURITY.md](SECURITY.md#local-data-layer).
 - The local SQLite database still stores profile names, Flow IDs, prompt hashes,
-  and cloud URIs. Set `GFLOW_CLI_DB_PATH` to an encrypted or ephemeral location
+  and cloud URIs. Set `SUPRA_CLI_DB_PATH` to an encrypted or ephemeral location
   if that metadata is sensitive.
 
 ## Troubleshooting
 
 | Symptom | Check |
 |---|---|
-| `Cloud storage requires universal_pathlib` | Reinstall with `gflow-cli[s3]` or `gflow-cli[gcs]`. |
-| `GFLOW_CLI_STORAGE_URI scheme not supported` | Use `s3://...` or `gs://...`; local paths belong in `GFLOW_CLI_OUTPUT_DIR`. |
+| `Cloud storage requires universal_pathlib` | Reinstall with `supra[s3]` or `supra[gcs]`. |
+| `SUPRA_CLI_STORAGE_URI scheme not supported` | Use `s3://...` or `gs://...`; local paths belong in `SUPRA_CLI_OUTPUT_DIR`. |
 | S3 write fails against MinIO | Confirm `AWS_ENDPOINT_URL`, access key, secret key, bucket name, and region. |
 | GCS write fails locally | Confirm `STORAGE_EMULATOR_HOST` for emulator runs or ADC/service-account credentials for real GCS. |
-| `gflow data media` shows a local path | Cloud storage was not active for that run; check the shell environment used by the command. |
+| `supra data media` shows a local path | Cloud storage was not active for that run; check the shell environment used by the command. |
 
-Related docs: [CONFIGURATION.md](CONFIGURATION.md#gflow_cli_storage_uri),
+Related docs: [CONFIGURATION.md](CONFIGURATION.md#supra_cli_storage_uri),
 [DATA_LAYER.md](DATA_LAYER.md#cloud-backed-files), and
 [SECURITY.md](SECURITY.md#cloud-storage).

@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from gflow_cli.api.transports.ui_automation_video import (  # noqa: E402
+from supra.api.transports.ui_automation_video import (  # noqa: E402
     MODE_SWITCH_TRIGGER_SELECTORS,
 )
 

@@ -26,11 +26,11 @@ from typing import Any
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api._engine import mint_evaluate_kwargs
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.recaptcha import RecaptchaError, TokenMinter
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.errors import GFlowError, is_retryable
+from supra.api._engine import mint_evaluate_kwargs
+from supra.api.client import FlowApiClient
+from supra.api.recaptcha import RecaptchaError, TokenMinter
+from supra.api.submit_policy import BrowserVisibility
+from supra.errors import SupraError, is_retryable
 
 scenarios("../features/recaptcha_error_shape.feature")
 
@@ -76,7 +76,7 @@ def _mint_on_blank(world: dict[str, Any]) -> None:
         async with FlowApiClient(
             profile_dir=world["profile"], visibility=BrowserVisibility.HEADED
         ) as client:
-            # Park EVERY pool page: the pool is FIFO, so with GFLOW_CLI_CONCURRENCY > 1 the
+            # Park EVERY pool page: the pool is FIFO, so with SUPRA_CLI_CONCURRENCY > 1 the
             # mint would otherwise be handed a healthy page and never fail.
             queue = client._page_queue  # noqa: SLF001
             pages = [await client._checkout_page() for _ in range(queue.qsize())]  # noqa: SLF001
@@ -126,9 +126,9 @@ def _race(world: dict[str, Any]) -> None:
 def _typed(world: dict[str, Any]) -> RecaptchaError:
     failure = world["failure"]
     assert isinstance(failure, BaseException), f"the mint did not fail: {failure!r}"
-    assert isinstance(failure, GFlowError), f"untyped: {type(failure).__name__}: {failure}"
+    assert isinstance(failure, SupraError), f"untyped: {type(failure).__name__}: {failure}"
     assert isinstance(failure, RecaptchaError), f"{type(failure).__name__}: {failure}"
-    assert failure.problem_type == "https://gflow-cli.dev/errors/recaptcha-mint"
+    assert failure.problem_type == "https://ajithdo.github.io/C-F-mcp/errors/recaptcha-mint"
     print(f"\n[e2e] {type(failure).__name__} retryable={is_retryable(failure)}: {failure}")
     return failure
 

@@ -1,13 +1,13 @@
 ---
-description: "The gflow-cli development process for contributors: branching model, pull request protocol, quality and end-to-end gates, and the release pipeline."
+description: "The supra development process for contributors: branching model, pull request protocol, quality and end-to-end gates, and the release pipeline."
 ---
 
 # Development Workflow
 
-> For _contributing_ (TDD, quality gates, commit style, how to add a route) see [CONTRIBUTING.md](https://github.com/ffroliva/gflow-cli/blob/develop/CONTRIBUTING.md).
+> For _contributing_ (TDD, quality gates, commit style, how to add a route) see [CONTRIBUTING.md](https://github.com/ajithdo/C-F-mcp/blob/develop/CONTRIBUTING.md).
 > This document covers the **internal development process**: branching model, PR protocol, e2e gate, and release pipeline.
 > For scenario-based GitHub PR triage, external fork handling, and SonarCloud
-> decisions, see [docs/GITHUB.md](https://github.com/ffroliva/gflow-cli/blob/develop/docs/GITHUB.md).
+> decisions, see [docs/GITHUB.md](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/GITHUB.md).
 
 ---
 
@@ -77,11 +77,11 @@ uv run python scripts/ci/check_commit_trailers.py
 uv run ruff check src tests
 uv run ruff format --check src tests
 uv run pyright src
-uv run python -m pytest -q --cov=gflow_cli
+uv run python -m pytest -q --cov=supra
 ```
 
 CI runs the same twelve (the commit-trailer check on pull requests only; this list is kept identical to AGENTS.md's —
-`/gflow:check` runs it plus the CLI↔MCP mirror sweep). Do not bypass with `--no-verify`.
+`/supra:check` runs it plus the CLI↔MCP mirror sweep). Do not bypass with `--no-verify`.
 Project pytest defaults exclude `e2e` and `live`; run those credit-spending
 tests only with an explicit marker expression and profile/env setup.
 Local agents running inside an MCP/context sandbox may need to split the
@@ -95,7 +95,7 @@ new-code conditions only; overall coverage ≥ 90 % is enforced by CI's
 `sonar.qualitygate.wait=true`, so a failed gate turns the `SonarCloud analysis`
 check red rather than reporting silently on the dashboard. Browser-automation
 and live-auth transports are coverage-excluded (e2e-tested, not unit-tested).
-See [docs/GITHUB.md § SonarCloud Quality Gate](https://github.com/ffroliva/gflow-cli/blob/develop/docs/GITHUB.md#sonarcloud-quality-gate).
+See [docs/GITHUB.md § SonarCloud Quality Gate](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/GITHUB.md#sonarcloud-quality-gate).
 
 ### Mutation testing (mutmut)
 
@@ -106,22 +106,22 @@ configuration appended to the clone's `pyproject.toml`:
 
 ```toml
 [tool.mutmut]
-paths_to_mutate = ["src/gflow_cli/api/client.py"]
-also_copy = ["src/gflow_cli", "tests", "samples", "skills", "docs", "website", "scripts"]
+paths_to_mutate = ["src/supra/api/client.py"]
+also_copy = ["src/supra", "tests", "samples", "skills", "docs", "website", "scripts"]
 pytest_add_cli_args = ["--deselect", "tests/api/test_client_facade_contract.py::test_method_set_and_signatures_are_unchanged"]
 pytest_add_cli_args_test_selection = ["tests/api"]
 ```
 
 The deselected test pins method signatures, which mutmut's trampoline changes.
 
-**`src/gflow_cli/api/client.py`, browser lifecycle (#1249, #1265, #1266).** The first
+**`src/supra/api/client.py`, browser lifecycle (#1249, #1265, #1266).** The first
 run left 222 of 602 mutants alive, all in the lifecycle code (launch, cookies, close,
 `__aenter__`/`__aexit__`, `health_check`). The tests in
 `tests/api/test_client_lifecycle.py` kill the 22 that change behaviour and pin the
 diagnostic events operators read: the canary keeps the run's structlog lines in its JUnit
 ([E2E_TESTING.md](E2E_TESTING.md) names `client.context_cookie_state` as the deciding line
 for an auth 401), and #222 triage reads `client.persistent_context_launch`. No code
-parses these events: incident bundles do not embed structlog output and `gflow doctor`
+parses these events: incident bundles do not embed structlog output and `supra doctor`
 does not read it. The pinned contract is the event name plus these fields:
 
 | Event | Fields pinned |
@@ -156,11 +156,11 @@ The remaining survivors are recorded as equivalent and are not tested:
 E2e tests require a live authenticated profile and are **not run in CI** (video tests spend real Veo credits; image tests cost nothing but draw on a daily image cap). Before opening a `develop → main` release PR:
 
 ```bash
-export GFLOW_CLI_E2E_PROFILE=<your-profile-name>
+export SUPRA_CLI_E2E_PROFILE=<your-profile-name>
 uv run pytest -m e2e -v
 ```
 
-All `@pytest.mark.e2e` scenarios must pass. See [CONTRIBUTING § E2e tests](https://github.com/ffroliva/gflow-cli/blob/develop/CONTRIBUTING.md#test-categories) for the full marker reference.
+All `@pytest.mark.e2e` scenarios must pass. See [CONTRIBUTING § E2e tests](https://github.com/ajithdo/C-F-mcp/blob/develop/CONTRIBUTING.md#test-categories) for the full marker reference.
 
 ---
 
@@ -181,7 +181,7 @@ Version bumps belong in the **`develop → main` release PR**, not in feature PR
 
 ## AI-assisted development (Claude Code)
 
-This repo is actively developed with Claude Code (see [CLAUDE.md](https://github.com/ffroliva/gflow-cli/blob/develop/CLAUDE.md)). A few conventions that keep the workflow clean:
+This repo is actively developed with Claude Code (see [CLAUDE.md](https://github.com/ajithdo/C-F-mcp/blob/develop/CLAUDE.md)). A few conventions that keep the workflow clean:
 
 - Claude branches are renamed to the appropriate `feature/`, `fix/`, `docs/` prefix before the PR is opened. The `claude/` prefix is internal scaffolding.
 - Claude never bumps the version or cuts a release without explicit instruction — use `/release`.
@@ -194,9 +194,9 @@ This repo is actively developed with Claude Code (see [CLAUDE.md](https://github
 
 ## See also
 
-- [CONTRIBUTING.md](https://github.com/ffroliva/gflow-cli/blob/develop/CONTRIBUTING.md) — TDD, quality gates, how to add a route, commit style
-- [docs/GOVERNANCE_BENCHMARK.md](https://github.com/ffroliva/gflow-cli/blob/develop/docs/GOVERNANCE_BENCHMARK.md) — calibrating the advisory materiality gate (false-positive / coverage backtest)
-- [docs/GITHUB.md](https://github.com/ffroliva/gflow-cli/blob/develop/docs/GITHUB.md) — GitHub PR triage, external fork handling, SonarCloud scenarios
-- [RELEASE.md](https://github.com/ffroliva/gflow-cli/blob/develop/RELEASE.md) — release checklist, PyPI/GitHub publishing, tag protocol
-- [CHANGELOG.md](https://github.com/ffroliva/gflow-cli/blob/develop/CHANGELOG.md) — version history
-- [CLAUDE.md](https://github.com/ffroliva/gflow-cli/blob/develop/CLAUDE.md) — project memory hub for AI agents
+- [CONTRIBUTING.md](https://github.com/ajithdo/C-F-mcp/blob/develop/CONTRIBUTING.md) — TDD, quality gates, how to add a route, commit style
+- [docs/GOVERNANCE_BENCHMARK.md](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/GOVERNANCE_BENCHMARK.md) — calibrating the advisory materiality gate (false-positive / coverage backtest)
+- [docs/GITHUB.md](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/GITHUB.md) — GitHub PR triage, external fork handling, SonarCloud scenarios
+- [RELEASE.md](https://github.com/ajithdo/C-F-mcp/blob/develop/RELEASE.md) — release checklist, PyPI/GitHub publishing, tag protocol
+- [CHANGELOG.md](https://github.com/ajithdo/C-F-mcp/blob/develop/CHANGELOG.md) — version history
+- [CLAUDE.md](https://github.com/ajithdo/C-F-mcp/blob/develop/CLAUDE.md) — project memory hub for AI agents

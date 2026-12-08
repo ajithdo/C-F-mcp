@@ -1,32 +1,32 @@
-# Make images for a film template with gflow
+# Make images for a film template with supra
 
-A film template supplies the brief, image sizes and filenames. Use `gflow image t2i` for the first character or prop sheet and `gflow image i2i` to carry its look into the next one. Each call uses the signed-in Google account's image quota. Image generation spends no Veo video credits.
+A film template supplies the brief, image sizes and filenames. Use `supra image t2i` for the first character or prop sheet and `supra image i2i` to carry its look into the next one. Each call uses the signed-in Google account's image quota. Image generation spends no Veo video credits.
 
 [Lemo-Opuscar's image-generation guide](https://github.com/lemomo-ai/lemo-opuscar/blob/439b98af08b04400f8fd8a8dd19cd773c0c96532/core/README.md#image-generation) marks styles that need generated images with ✦. Its [Comic History style](https://github.com/lemomo-ai/lemo-opuscar/blob/439b98af08b04400f8fd8a8dd19cd773c0c96532/styles/comic-history/STYLE.md) asks for separate puppet parts on chroma green. The [demo extractor](https://github.com/lemomo-ai/lemo-opuscar/blob/439b98af08b04400f8fd8a8dd19cd773c0c96532/styles/comic-history/demo/tools/extract.py) reads three sheets by name from the film's `src/` folder.
 
 ## Check the account
 
 ```sh
-gflow auth status
-gflow doctor
+supra auth status
+supra doctor
 ```
 
-Use the signed-in profile that owns the Flow project. If you have several profiles, set `GFLOW_CLI_PROFILE` for this session. Read any findings from `doctor` that concern your setup.
+Use the signed-in profile that owns the Flow project. If you have several profiles, set `SUPRA_CLI_PROFILE` for this session. Read any findings from `doctor` that concern your setup.
 
 ## Generate the sheets
 
-Run the example in Bash (Git Bash on Windows) from a fresh film directory, in one shell session: the conversion step below reads the variables the first block sets. Set `PROJECT` to the ID from your Flow project URL. The commands use `jq` to read gflow's JSON and Python with Pillow to deliver PNGs. Adapt the character descriptions to your film.
+Run the example in Bash (Git Bash on Windows) from a fresh film directory, in one shell session: the conversion step below reads the variables the first block sets. Set `PROJECT` to the ID from your Flow project URL. The commands use `jq` to read supra's JSON and Python with Pillow to deliver PNGs. Adapt the character descriptions to your film.
 
 ```bash
 mkdir -p gen src
 
-first=$(gflow image t2i \
+first=$(supra image t2i \
   'Cut-paper puppet parts sheet for a friendly 19th-century mapmaker in a blue coat. On a flat solid bright green background, lay out the separate head expressions, hat, torso, arms, hands, legs and map with wide green gaps. Cream edges, no text.' \
   --project "$PROJECT" --aspect 16:9 --out-file gen/sheet-fr.png --json |
   jq -er '.images[0].local_path')
 
 variant() {
-  gflow image i2i "$2" --ref "$first" --project "$PROJECT" --aspect 16:9 \
+  supra image i2i "$2" --ref "$first" --project "$PROJECT" --aspect 16:9 \
     --out-file "gen/$1.png" --json | jq -er '.images[0].local_path'
 }
 second=$(variant sheet-pr 'Keep the cut-paper treatment, green background, wide spacing and separate parts of the reference. Change the outfit to a rust-colored coat and the prop to a notebook.')

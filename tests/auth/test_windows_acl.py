@@ -1,7 +1,7 @@
 """Windows ACL hardening for profile dirs (issue #472).
 
 POSIX mode bits are a no-op on Windows, so a profile created under a
-world-readable ``GFLOW_CLI_HOME`` inherits that visibility. ``auth login``
+world-readable ``SUPRA_CLI_HOME`` inherits that visibility. ``auth login``
 hardens the dir before the browser runs; the client's launch path runs a
 marker-gated sweep so pre-#472 profiles get hardened on first open.
 Non-Windows platforms are a documented no-op (mode bits already cover them).
@@ -16,9 +16,9 @@ from typing import Any
 
 import pytest
 
-from gflow_cli import auth as auth_mod
-from gflow_cli import winsec
-from gflow_cli.errors import SecurityError
+from supra import auth as auth_mod
+from supra import winsec
+from supra.errors import SecurityError
 
 # Raw OEM-codepage bytes: a non-ASCII username must never poison the parse —
 # the SID cell is pure ASCII (0x81 is undefined in cp1252 and invalid UTF-8).
@@ -146,7 +146,7 @@ async def test_login_rejects_traversal_profile_name_before_any_mkdir(
 ) -> None:
     """A traversal name must fail BEFORE mkdir or any ACL rewrite — the
     strategies' own boundary checks run too late to guard those."""
-    from gflow_cli.config import get_settings
+    from supra.config import get_settings
 
     touched: list[str] = []
     monkeypatch.setattr(
@@ -161,7 +161,7 @@ async def test_login_rejects_traversal_profile_name_before_any_mkdir(
 def test_create_owner_only_file_refuses_off_windows(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "platform", "linux")
     with pytest.raises(OSError, match="Windows only"):
-        winsec.create_owner_only_file("gflow.db-wal")
+        winsec.create_owner_only_file("supra.db-wal")
 
 
 def test_create_owner_only_file_passes_the_user_sid(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -169,8 +169,8 @@ def test_create_owner_only_file_passes_the_user_sid(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(winsec, "_current_user_sid", lambda: "S-1-5-21-1-2-3-1001")
     monkeypatch.setattr(winsec._win_owner_only, "create", lambda p, s: created.append((p, s)))
-    winsec.create_owner_only_file("gflow.db-wal")
-    assert created == [("gflow.db-wal", "S-1-5-21-1-2-3-1001")]
+    winsec.create_owner_only_file("supra.db-wal")
+    assert created == [("supra.db-wal", "S-1-5-21-1-2-3-1001")]
 
 
 def test_create_owner_only_file_reports_a_missing_sid_as_oserror(
@@ -182,4 +182,4 @@ def test_create_owner_only_file_reports_a_missing_sid_as_oserror(
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(winsec, "_current_user_sid", no_sid)
     with pytest.raises(OSError, match="SID unavailable"):
-        winsec.create_owner_only_file("gflow.db-wal")
+        winsec.create_owner_only_file("supra.db-wal")

@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, resolve_profile_dir, step  # noqa: E402, isort: skip
 
-from gflow_cli.api.transports.batchexecute import (  # noqa: E402
+from supra.api.transports.batchexecute import (  # noqa: E402
     _UUID_RE,  # pyright: ignore[reportPrivateUsage]
     _is_record,  # pyright: ignore[reportPrivateUsage]
     _walk_lists,  # pyright: ignore[reportPrivateUsage]

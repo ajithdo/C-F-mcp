@@ -5,7 +5,7 @@ name: Guard main base
 # which bypassed `develop` and skipped the `main -> develop` back-merge, leaving
 # `main` ahead of `develop` by an orphaned squash commit.
 #
-# Policy: only `chore/release-*` (cut by /gflow:release) or `hotfix/*` branches
+# Policy: only `chore/release-*` (cut by /supra:release) or `hotfix/*` branches
 # may target `main`. Everything else must go through `develop` (the default /
 # integration branch). Dependabot and normal PRs already default to `develop`,
 # so this only catches a deliberate, mistaken `--base main`.
@@ -23,11 +23,11 @@ permissions:
 
 jobs:
   release-artifacts:
-    # Releases must follow /gflow:release (owner directive 2026-07-17): a PR into
+    # Releases must follow /supra:release (owner directive 2026-07-17): a PR into
     # `main` must carry the protocol's documentation artifacts — version parity,
     # CHANGELOG section + footer links, and the LIVE_VERIFICATION doc (step 4b).
     # Passes trivially on non-main PRs so it is safe as a required check.
-    name: Release must carry /gflow:release artifacts
+    name: Release must carry /supra:release artifacts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -67,7 +67,7 @@ jobs:
               ;;
             *)
               echo "::error title=Wrong base branch::PR head '$HEAD_REF' must not target 'main'."
-              echo "Only 'chore/release-*' (via /gflow:release) or 'hotfix/*' branches may merge into 'main'."
+              echo "Only 'chore/release-*' (via /supra:release) or 'hotfix/*' branches may merge into 'main'."
               echo "Feature, CI, fix, docs, and dependency work must target 'develop' (the integration branch)."
               echo "Fix: re-target this PR to 'develop', or — if this really is a release — rename the branch to 'chore/release-vX.Y.Z'."
               exit 1

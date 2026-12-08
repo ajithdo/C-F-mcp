@@ -15,10 +15,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.image import Aspect, Model
-from gflow_cli.api.transports import _mc_common, _mc_settings_pane
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import UiSelectorDriftError
+from supra.api.image import Aspect, Model
+from supra.api.transports import _mc_common, _mc_settings_pane
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import UiSelectorDriftError
 
 _RATIOS = ["8:1", "4:1", "21:9", "16:9", "3:2", "4:3", "5:4", "1:8", "1:4", "9:16"]
 _RATIOS += ["2:3", "3:4", "4:5", "1:1"]
@@ -183,7 +183,7 @@ def test_aspect_token_is_matched_whole(token: str, text: str, hit: bool) -> None
 
 @pytest.mark.asyncio
 async def test_apply_image_settings_routes_aspect_through_the_variant_aware_path() -> None:
-    from gflow_cli.api.image import GenerateImageRequest
+    from supra.api.image import GenerateImageRequest
 
     composer = MigratedComposer()
     composer._open_pane = AsyncMock(return_value=MagicMock())  # type: ignore[method-assign]  # noqa: SLF001

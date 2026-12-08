@@ -13,16 +13,16 @@ import httpx
 import pytest
 from structlog.testing import capture_logs
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.submit_policy import MAX_IN_FLIGHT, DirectAttemptEnded, RefusedNotBilled
-from gflow_cli.api.transports.base import SupportsQuiesce
-from gflow_cli.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
-from gflow_cli.api.transports.direct_http import DirectHttpTransport
-from gflow_cli.api.transports.direct_http._gateway import InFlightGate
-from gflow_cli.api.transports.direct_http._mint import PageTokenSource
-from gflow_cli.config import reset_settings
-from gflow_cli.errors import ContentPolicyError, WafRejectionError
+from supra.api import flow_wire
+from supra.api.image import GenerateImageRequest
+from supra.api.submit_policy import MAX_IN_FLIGHT, DirectAttemptEnded, RefusedNotBilled
+from supra.api.transports.base import SupportsQuiesce
+from supra.api.transports.batchexecute import UNUSUAL_ACTIVITY_REASON
+from supra.api.transports.direct_http import DirectHttpTransport
+from supra.api.transports.direct_http._gateway import InFlightGate
+from supra.api.transports.direct_http._mint import PageTokenSource
+from supra.config import reset_settings
+from supra.errors import ContentPolicyError, WafRejectionError
 from tests.api.transports.test_migrated_images import image_payload
 
 _SHELL_HTML = '<html>"SNlM0e":"at-x","FdrFJe":"sid","cfb2h":"boq_x"</html>'
@@ -34,7 +34,7 @@ def _clean(monkeypatch: pytest.MonkeyPatch) -> Any:
     flow_wire.reset_state()
     monkeypatch.setattr(flow_wire, "getproxies", dict)
     monkeypatch.setattr(
-        "gflow_cli.api.transports.direct_http._images.build_ogiz0b_body",
+        "supra.api.transports.direct_http._images.build_ogiz0b_body",
         MagicMock(return_value="f.req=mock_body&at=at-x&"),
     )
     yield
@@ -143,7 +143,7 @@ def _record_minter(monkeypatch: pytest.MonkeyPatch, delay: float = 0.0) -> dict[
             seen["pages"].append(self._page)
             return "tok"
 
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._mint.TokenMinter", Minter)
+    monkeypatch.setattr("supra.api.transports.direct_http._mint.TokenMinter", Minter)
     return seen
 
 
@@ -183,7 +183,7 @@ async def test_at_most_four_posts_in_flight(tmp_path: Path) -> None:
 async def test_concurrency_setting_cannot_raise_direct_cap(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_CONCURRENCY", "16")
+    monkeypatch.setenv("SUPRA_CLI_CONCURRENCY", "16")
     reset_settings()
     posts = _Posts()
     t = _transport(tmp_path, posts)
@@ -393,7 +393,7 @@ async def test_character_read_uses_rearmed_page(
 
     _record_minter(monkeypatch)
     read = AsyncMock(return_value=_project_with("Skipper"))
-    monkeypatch.setattr("gflow_cli.api.transports.direct_http._images.read_project", read)
+    monkeypatch.setattr("supra.api.transports.direct_http._images.read_project", read)
     posts = _Posts(_refusal())
     posts.release.set()
     pool_page, fresh = _page(), _page("about:blank")

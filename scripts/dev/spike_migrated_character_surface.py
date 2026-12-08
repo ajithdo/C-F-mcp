@@ -4,9 +4,9 @@ The claim on the table — "the character editor is labs-only, ever" — comes f
 selector that timed out, not from a recon. Two things were never separated:
 
   1. flow.google.com has no cast/character feature.
-  2. flow.google.com HAS one, and gflow is asking for the wrong URL.
+  2. flow.google.com HAS one, and supra is asking for the wrong URL.
 
-gflow builds a **labs** route (``labs.google/fx/<locale>/tools/flow/project/P/
+supra builds a **labs** route (``labs.google/fx/<locale>/tools/flow/project/P/
 character/E``) and lets the app hand off. The handoff strips ``/fx/<locale>/
 tools/flow``, so we land on ``flow.google.com/project/P/character/E`` — a path we
 never verified exists on that app. A SPA serving its shell for an unknown path
@@ -154,7 +154,7 @@ async def _main(profile: str, project: str, entity: str | None) -> int:
                 f"cast_candidates={len(findings['project_page']['cast_candidates'])}",
             )
 
-            # --- 2. the character route gflow currently asks for -------------
+            # --- 2. the character route supra currently asks for -------------
             if entity:
                 char_url = f"{_MIGRATED_ROOT}/project/{project}/character/{entity}"
                 step("goto", f"DIRECT {char_url}")

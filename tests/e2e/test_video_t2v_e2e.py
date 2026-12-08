@@ -2,14 +2,14 @@
 
 Hits the **real Google Flow API** and therefore:
   - Is NOT collected by default ``pytest`` runs.
-  - Opt-in: ``GFLOW_CLI_E2E_PROFILE=<profile_name> pytest -m e2e``
+  - Opt-in: ``SUPRA_CLI_E2E_PROFILE=<profile_name> pytest -m e2e``
   - Requires a logged-in Chrome profile (Pro/Ultra account).
   - Burns one Flow credit per run — do not run in CI without gating.
 
 Criterion covered:
   T2V-1 — generate_video(T2V) returns a terminal SUCCESSFUL VideoStatus
            with a non-empty media_id. Aspect is selected from the
-           ``GFLOW_CLI_E2E_VIDEO_ASPECT`` env var (default: ``landscape``).
+           ``SUPRA_CLI_E2E_VIDEO_ASPECT`` env var (default: ``landscape``).
 """
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ import pytest
 import pytest_asyncio  # noqa: F401 — ensures asyncio mode is registered
 from structlog.testing import capture_logs
 
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoResult, VideoStatus
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoResult, VideoStatus
 
 # ---------------------------------------------------------------------------
 # Module-level marker — every test in this file is e2e (opt-in only)
@@ -34,7 +34,7 @@ pytestmark = [pytest.mark.e2e, pytest.mark.e2e_video]
 # Constants
 # ---------------------------------------------------------------------------
 
-_E2E_ASPECT_ENV = "GFLOW_CLI_E2E_VIDEO_ASPECT"
+_E2E_ASPECT_ENV = "SUPRA_CLI_E2E_VIDEO_ASPECT"
 
 # Short, safe prompt — generic enough to pass content-policy, visual enough
 # to confirm T2V is actually generating footage.
@@ -75,7 +75,7 @@ async def test_t2v_generates_video(e2e_profile_dir: Path, tmp_path: Path) -> Non
     VideoStatus is terminal SUCCESSFUL with a non-empty media_id, and whose
     local_path points to a downloaded mp4.
 
-    Aspect is selected via ``$GFLOW_CLI_E2E_VIDEO_ASPECT`` (default
+    Aspect is selected via ``$SUPRA_CLI_E2E_VIDEO_ASPECT`` (default
     ``landscape``). ``tmp_path`` is used as ``out_dir`` so any debug
     screenshots land in pytest's temp directory.
     """
@@ -134,15 +134,15 @@ async def test_t2v_without_out_dir_saves_under_tmp(
     """SPENDS VEO CREDITS. The CLI entry with no ``--out-dir`` (client and call both
     ``None``) must save under ``tmp/`` like labs, not the working-directory root (#986).
 
-    Env: ``GFLOW_CLI_E2E_RUN_VIDEO=1`` (owner consent) and ``GFLOW_CLI_E2E_PROJECT``
+    Env: ``SUPRA_CLI_E2E_RUN_VIDEO=1`` (owner consent) and ``SUPRA_CLI_E2E_PROJECT``
     (a project on the account Flow serves).
     """
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO") != "1":
-        pytest.skip("spends Veo credits — set GFLOW_CLI_E2E_RUN_VIDEO=1 (owner consent)")
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO") != "1":
+        pytest.skip("spends Veo credits — set SUPRA_CLI_E2E_RUN_VIDEO=1 (owner consent)")
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must be set")
-    from gflow_cli.api.client import FlowApiClient
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must be set")
+    from supra.api.client import FlowApiClient
 
     monkeypatch.chdir(tmp_path)
     req = GenerateVideoRequest(prompt=_PROMPT, mode=Mode.T2V, aspect=_aspect())
@@ -172,26 +172,26 @@ async def test_t2v_without_out_dir_saves_under_tmp(
 async def test_t2v_on_flow_google_com_uploads_to_the_configured_storage_uri(
     e2e_profile_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """SPENDS VEO CREDITS. With ``GFLOW_CLI_STORAGE_URI`` set, a clip Flow serves from
+    """SPENDS VEO CREDITS. With ``SUPRA_CLI_STORAGE_URI`` set, a clip Flow serves from
     flow.google.com must land in that bucket, as it does on labs (#1003).
 
-    Env: ``GFLOW_CLI_E2E_RUN_VIDEO=1`` (owner consent), ``GFLOW_CLI_E2E_PROJECT``, and
-    ``GFLOW_CLI_E2E_STORAGE_URI`` -- e.g. ``s3://gflow-test/gflow/`` on a local RustFS
+    Env: ``SUPRA_CLI_E2E_RUN_VIDEO=1`` (owner consent), ``SUPRA_CLI_E2E_PROJECT``, and
+    ``SUPRA_CLI_E2E_STORAGE_URI`` -- e.g. ``s3://supra-test/supra/`` on a local RustFS
     (``docker compose up``) with ``AWS_ENDPOINT_URL`` / ``AWS_ACCESS_KEY_ID`` /
     ``AWS_SECRET_ACCESS_KEY`` exported for it.
     """
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO") != "1":
-        pytest.skip("spends Veo credits — set GFLOW_CLI_E2E_RUN_VIDEO=1 (owner consent)")
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
-    storage_uri = os.environ.get("GFLOW_CLI_E2E_STORAGE_URI", "").strip()
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO") != "1":
+        pytest.skip("spends Veo credits — set SUPRA_CLI_E2E_RUN_VIDEO=1 (owner consent)")
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
+    storage_uri = os.environ.get("SUPRA_CLI_E2E_STORAGE_URI", "").strip()
     if not project or not storage_uri:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT and GFLOW_CLI_E2E_STORAGE_URI must be set")
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.config import reset_settings
-    from gflow_cli.storage import is_cloud_path
+        pytest.skip("SUPRA_CLI_E2E_PROJECT and SUPRA_CLI_E2E_STORAGE_URI must be set")
+    from supra.api.client import FlowApiClient
+    from supra.config import reset_settings
+    from supra.storage import is_cloud_path
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("GFLOW_CLI_STORAGE_URI", storage_uri)
+    monkeypatch.setenv("SUPRA_CLI_STORAGE_URI", storage_uri)
     reset_settings()
     req = GenerateVideoRequest(prompt=_PROMPT, mode=Mode.T2V, aspect=_aspect())
     with capture_logs() as logs:

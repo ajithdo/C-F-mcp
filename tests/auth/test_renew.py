@@ -1,4 +1,4 @@
-"""`renew_profile` — headless session refresh (`gflow auth renew`).
+"""`renew_profile` — headless session refresh (`supra auth renew`).
 
 Network- and browser-free: Playwright and the session oracle are mocked. What is
 pinned here is the order that makes the refresh safe and honest — lease, then
@@ -14,9 +14,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from playwright.async_api import Error as PlaywrightError
 
-from gflow_cli.auth import renew
-from gflow_cli.auth.verification import FlowSessionOutcome, FlowSessionStatus
-from gflow_cli.errors import ProfileEngineDowngradeError
+from supra.auth import renew
+from supra.auth.verification import FlowSessionOutcome, FlowSessionStatus
+from supra.errors import ProfileEngineDowngradeError
 
 _FRESH = '{"access_token": "t", "expires": "2026-10-15T00:00:00Z", "user": {}}'
 _STALE = (
@@ -81,9 +81,9 @@ def _patch_verdict(
 
 @pytest.fixture(autouse=True)
 def _bundled_engine(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("gflow_cli.browser_manager.channel_for_profile", lambda _p: None)
+    monkeypatch.setattr("supra.browser_manager.channel_for_profile", lambda _p: None)
     monkeypatch.setattr(
-        "gflow_cli.browser_manager.ensure_profile_engine_compatible", lambda _p, _c: None
+        "supra.browser_manager.ensure_profile_engine_compatible", lambda _p, _c: None
     )
 
 
@@ -92,7 +92,7 @@ async def test_visits_flow_closes_then_verifies(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mock_ap, page, events = _playwright_mock()
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
 
     result = await renew.renew_profile(tmp_path)
@@ -113,7 +113,7 @@ async def test_asks_labs_nextauth_for_the_session_from_inside_the_browser(
     The credits fast path reads the labs session cookie; only a request to labs'
     session endpoint from the browser's full jar makes NextAuth rotate it."""
     mock_ap, page, events = _playwright_mock()
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
 
     await renew.renew_profile(tmp_path)
@@ -128,7 +128,7 @@ async def test_a_failed_labs_session_request_still_returns_the_oracle_verdict(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mock_ap, _page, events = _playwright_mock(session_error=PlaywrightError("net::ERR"))
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
 
     result = await renew.renew_profile(tmp_path)
@@ -142,7 +142,7 @@ async def test_launches_headless_with_generation_flags(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mock_ap, _page, events = _playwright_mock()
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
 
     await renew.renew_profile(tmp_path)
@@ -160,7 +160,7 @@ async def test_navigation_failure_still_returns_the_oracle_verdict(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mock_ap, _page, events = _playwright_mock(goto_error=PlaywrightError("net::ERR"))
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.VERIFICATION_ERROR)
 
     result = await renew.renew_profile(tmp_path)
@@ -175,13 +175,13 @@ async def test_engine_downgrade_refuses_before_any_browser(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mock_ap, _page, events = _playwright_mock()
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
 
     def _refuse(_p: Path, _c: str | None) -> None:
         raise ProfileEngineDowngradeError("newer profile")
 
-    monkeypatch.setattr("gflow_cli.browser_manager.ensure_profile_engine_compatible", _refuse)
+    monkeypatch.setattr("supra.browser_manager.ensure_profile_engine_compatible", _refuse)
 
     with pytest.raises(ProfileEngineDowngradeError):
         await renew.renew_profile(tmp_path)
@@ -200,7 +200,7 @@ async def test_waits_for_labs_to_finish_its_silent_token_refresh(
     Closing the browser before that lands saves nothing, so renewal polls until the
     error clears."""
     mock_ap, _page, events = _playwright_mock(session_bodies=[_STALE, _STALE, _FRESH])
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     monkeypatch.setattr(renew, "_LABS_POLL_INTERVAL_S", 0)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
 
@@ -214,7 +214,7 @@ async def test_a_labs_refresh_that_never_lands_is_bounded(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mock_ap, _page, events = _playwright_mock(session_bodies=[_STALE])
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     monkeypatch.setattr(renew, "_LABS_POLL_INTERVAL_S", 0)
     monkeypatch.setattr(renew, "_LABS_REFRESH_TIMEOUT_S", 0)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
@@ -231,7 +231,7 @@ async def test_reports_the_landing_and_final_labs_state(
     """The verifier says fine on an /about account; what renewal saw must survive."""
     mock_ap, page, events = _playwright_mock(session_bodies=[_STALE])
     page.url = "https://flow.google.com/about"
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     monkeypatch.setattr(renew, "_LABS_POLL_INTERVAL_S", 0)
     monkeypatch.setattr(renew, "_LABS_REFRESH_TIMEOUT_S", 0)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
@@ -249,7 +249,7 @@ async def test_a_fresh_labs_session_on_the_app_is_renewed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     mock_ap, _page, events = _playwright_mock()
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
 
     result = await renew.renew_profile(tmp_path)
@@ -269,7 +269,7 @@ async def test_a_launch_failure_raises_before_any_verdict(
     pw.chromium.launch_persistent_context = AsyncMock(
         side_effect=PlaywrightError("ProcessSingleton")
     )
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
 
     with pytest.raises(PlaywrightError):
@@ -301,7 +301,7 @@ async def test_a_labs_state_never_observed_is_not_reported_renewed(
     mock_ap, _page, events = _playwright_mock(
         session_bodies=[body], session_status=status, session_error=error
     )
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
 
     result = await renew.renew_profile(tmp_path)
@@ -320,7 +320,7 @@ async def test_a_gone_labs_session_leaves_the_verdict_to_the_verifier(
     mock_ap, _page, events = _playwright_mock(
         session_bodies=['{"error":"gone"}'], session_status=410
     )
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.AUTHENTICATED)
 
     result = await renew.renew_profile(tmp_path)
@@ -337,7 +337,7 @@ async def test_a_public_landing_wins_over_the_verifier_verdict(
     google_session_only, and the row then carried no /about guidance at all."""
     mock_ap, page, events = _playwright_mock()
     page.url = "https://flow.google.com/about"
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, FlowSessionOutcome.GOOGLE_SESSION_ONLY)
 
     result = await renew.renew_profile(tmp_path)
@@ -357,7 +357,7 @@ async def test_a_public_landing_does_not_mask_an_unmeasured_verdict(
     verdict, saying "waiting for Google to confirm it's you" would be a guess."""
     mock_ap, page, events = _playwright_mock()
     page.url = "https://flow.google.com/about"
-    monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+    monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
     _patch_verdict(monkeypatch, events, outcome)
 
     result = await renew.renew_profile(tmp_path)

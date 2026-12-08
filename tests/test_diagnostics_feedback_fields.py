@@ -9,11 +9,11 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import diagnostics, telemetry
-from gflow_cli._cli_helpers import run_with_handlers
-from gflow_cli.config import Settings
-from gflow_cli.diagnostics import IncidentRecorder, build_manifest
-from gflow_cli.errors import FlowAppError
+from supra import diagnostics, telemetry
+from supra._cli_helpers import run_with_handlers
+from supra.config import Settings
+from supra.diagnostics import IncidentRecorder, build_manifest
+from supra.errors import FlowAppError
 
 
 def _manifest(**extra: object) -> dict[str, object]:
@@ -24,7 +24,7 @@ def _manifest(**extra: object) -> dict[str, object]:
         finalized_utc=None,
         cli_version="0.0.0",
         exc_class="FlowAppError",
-        problem_type="https://gflow-cli.dev/errors/flow-app",
+        problem_type="https://ajithdo.github.io/C-F-mcp/errors/flow-app",
         exit_code=10,
         retryable=False,
         route="",

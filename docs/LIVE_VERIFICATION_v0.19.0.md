@@ -1,18 +1,18 @@
 # Live Verification — v0.19.0
 
-Feature under test: **opt-in Patchright browser engine** (`GFLOW_CLI_BROWSER_ENGINE=patchright`).
+Feature under test: **opt-in Patchright browser engine** (`SUPRA_CLI_BROWSER_ENGINE=patchright`).
 Verified 2026-06-12 against live Google Flow on a real authenticated profile. Image
 generation is credit-free, so the end-to-end run cost **$0**.
 
 ## Layer 1 — file count
 
-One image produced by `gflow image t2i` through the integrated patchright path:
+One image produced by `supra image t2i` through the integrated patchright path:
 
 ```
 scripts/dev/_spike_out/patch_verify/images/2026-06-12/6cb21d9e-e4f9-40ba-897c-eb25c6333892_1.jpg
 ```
 
-(written to a throwaway `GFLOW_CLI_OUTPUT_DIR`, since cleaned up).
+(written to a throwaway `SUPRA_CLI_OUTPUT_DIR`, since cleaned up).
 
 ## Layer 2 — magic bytes
 
@@ -43,8 +43,8 @@ inspectable, matches the prompt.
 | Check | Evidence | Result |
 |---|---|---|
 | Default path byte-identical | client-level `navigator.webdriver` read through real `FlowApiClient`: `playwright → None` (masked), `patchright → False` (both non-bot) | ✅ default still stealthed |
-| Missing-dependency UX | `GFLOW_CLI_BROWSER_ENGINE=patchright` with patchright uninstalled → `image t2i` | ✅ **exit 24**, `BrowserEngineUnavailableError` + `pip install patchright` hint, no traceback, no browser launched |
-| Invalid enum setting | `GFLOW_CLI_BROWSER_ENGINE=patchwright` (and `GFLOW_CLI_PROVIDER=bogus`) | ✅ **exit 11**, clean "Configuration error" naming the variable, no raw pydantic traceback |
+| Missing-dependency UX | `SUPRA_CLI_BROWSER_ENGINE=patchright` with patchright uninstalled → `image t2i` | ✅ **exit 24**, `BrowserEngineUnavailableError` + `pip install patchright` hint, no traceback, no browser launched |
+| Invalid enum setting | `SUPRA_CLI_BROWSER_ENGINE=patchwright` (and `SUPRA_CLI_PROVIDER=bogus`) | ✅ **exit 11**, clean "Configuration error" naming the variable, no raw pydantic traceback |
 | reCAPTCHA mint under patchright | `TokenMinter.mint` with `isolated_context=False` | ✅ returns a real token (the predicted isolated-world break, fixed) |
 | Retry across engine boundary | patchright's distinct `TimeoutError` through the real retry policy | ✅ retried (unit test) |
 

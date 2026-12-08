@@ -45,9 +45,9 @@ sys.path.insert(0, str(_ROOT / "scripts" / "dev"))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.transports import mode_control  # noqa: E402
-from gflow_cli.api.transports.mode_control import (  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.transports import mode_control  # noqa: E402
+from supra.api.transports.mode_control import (  # noqa: E402
     AGENT_TOGGLE_SELECTOR,
     CROP_SELECTORS,
 )
@@ -165,10 +165,10 @@ def main() -> int:
     args = ap.parse_args()
     if args.break_scoped_selector:
         # Reproduce the reporter's cohort: the scoped selector never matches.
-        mode_control.SIDEBAR_CLOSE_SELECTOR = "button#__gflow_never_matches__"
+        mode_control.SIDEBAR_CLOSE_SELECTOR = "button#__supra_never_matches__"
         print("[spike] A/B: scoped SIDEBAR_CLOSE_SELECTOR neutered")
     if args.break_fallback_too:
-        mode_control.SIDEBAR_CLOSE_FALLBACK_SELECTOR = "button#__gflow_never_matches_either__"
+        mode_control.SIDEBAR_CLOSE_FALLBACK_SELECTOR = "button#__supra_never_matches_either__"
         print("[spike] A/B: #493 fallback ALSO neutered (expect NO recovery)")
     return asyncio.run(_run(args.profile, args.project))
 

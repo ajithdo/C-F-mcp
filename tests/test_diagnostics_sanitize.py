@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from gflow_cli.diagnostics import (
+from supra.diagnostics import (
     CommandHasher,
     classify_title,
     reduce_error_body,
@@ -227,7 +227,7 @@ def test_canary_secrets_never_survive_reduction() -> None:
 
 def test_redact_error_detail_sanitizes_canary_tokens() -> None:
     """Free-text error details scrub 03AF and 0cAF canary tokens."""
-    from gflow_cli.data.redaction import redact_error_detail
+    from supra.data.redaction import redact_error_detail
 
     long_canary_03 = CANARY_TOKEN + "x" * 100
     long_canary_0c = "0cAF" + CANARY_TOKEN[4:] + "x" * 100

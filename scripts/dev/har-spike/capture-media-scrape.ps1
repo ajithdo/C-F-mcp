@@ -24,10 +24,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$ProjectUrl,
-    [string]$ProfileName = $env:GFLOW_CLI_PROFILE,
+    [string]$ProfileName = $env:SUPRA_CLI_PROFILE,
     [string]$Locale = "en",
     [int]$Port = 9334,
-    [string]$Session = "gflow-media-scrape",
+    [string]$Session = "supra-media-scrape",
     [string]$AgentBrowserVersion = "0.27.0"
 )
 

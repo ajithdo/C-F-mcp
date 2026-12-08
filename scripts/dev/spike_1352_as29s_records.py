@@ -3,7 +3,7 @@
 Opens the project page (``Zzl0ze`` listing: the media entry's current-workflow pointer
 that ``source_record`` uses since #1346, and the workflow records under the media id),
 then reads the clip through ``migrated_recover._watch_clip_route``, the same read
-``gflow data download`` and ``MigratedComposer.clip_bytes`` use. Every ``as29s`` reply
+``supra data download`` and ``MigratedComposer.clip_bytes`` use. Every ``as29s`` reply
 seen during that load is kept, and for every record in it whose slot 2 is the media id
 the script prints the workflow id, whether it carries a clip URL, Flow's reported size,
 and the length the URL serves (a one-byte ranged GET, ``Content-Range`` total). It also
@@ -33,19 +33,19 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from gflow_cli.api.transports import migrated_extend as mx
-from gflow_cli.api.transports import migrated_recover as mr
-from gflow_cli.api.transports._mc_common import LISTING_RPC, MIGRATED_PROJECT_URL
-from gflow_cli.api.transports._ui_common import _is_allowed_download_host
-from gflow_cli.api.transports.batchexecute import (
+from supra.api.transports import migrated_extend as mx
+from supra.api.transports import migrated_recover as mr
+from supra.api.transports._mc_common import LISTING_RPC, MIGRATED_PROJECT_URL
+from supra.api.transports._ui_common import _is_allowed_download_host
+from supra.api.transports.batchexecute import (
     _is_record,  # pyright: ignore[reportPrivateUsage]
     _walk_lists,  # pyright: ignore[reportPrivateUsage]
     current_workflow,
     generation_record,
     parse_frames,
 )
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
 
 OUT = Path("scripts/dev/_spike_out/as29s_1352.json")
 URL = re.compile(r"https://([^/\"\\]+)[^\"\\]*")

@@ -23,17 +23,17 @@ from __future__ import annotations
 import asyncio
 import sys
 
-sys.path.insert(0, r"C:\development\github\gflow-cli\src")
-sys.path.insert(0, r"C:\development\github\gflow-cli")
+sys.path.insert(0, r"C:\development\github\supra\src")
+sys.path.insert(0, r"C:\development\github\supra")
 
 from playwright.async_api import async_playwright  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.transports.mode_control import AGENT_TOGGLE_SELECTOR  # noqa: E402
-from gflow_cli.api.transports.ui_automation import PROMPT_INPUT_SELECTORS  # noqa: E402
-from gflow_cli.auth import profile_dir as resolve  # noqa: E402
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra.api import routes  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.transports.mode_control import AGENT_TOGGLE_SELECTOR  # noqa: E402
+from supra.api.transports.ui_automation import PROMPT_INPUT_SELECTORS  # noqa: E402
+from supra.auth import profile_dir as resolve  # noqa: E402
+from supra.api.submit_policy import BrowserVisibility
 
 # Set at runtime from a FRESH project. A stale/deleted id renders an error shell
 # that looks exactly like an auth wall (~441KB, 3 buttons, 0 icons) — which is

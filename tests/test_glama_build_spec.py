@@ -9,11 +9,11 @@ form on glama.ai — nothing in this repository described it, so nothing could c
 
 That is not hypothetical. On 2026-09-15 two builds failed with::
 
-    could not start the proxy Error: spawn gflow ENOENT
+    could not start the proxy Error: spawn supra ENOENT
 
 The image built fine. `uv sync` installs the project into a **project virtualenv**
 (`/app/.venv`) and puts its console scripts in `/app/.venv/bin` — a directory that is
-never added to `PATH`. So a `CMD` naming a bare `gflow` resolves against `PATH`, misses,
+never added to `PATH`. So a `CMD` naming a bare `supra` resolves against `PATH`, misses,
 and the container exits before answering a single request.
 
 These tests pin the spec to the two files it has to agree with (`pyproject.toml` for the
@@ -77,7 +77,7 @@ def test_the_stdio_server_is_fronted_by_mcp_proxy(cmd: list[str]) -> None:
 
     The build image installs `mcp-proxy` globally and the successful run logged
     `starting server on port 8080` from it. Spawning the server without the proxy would
-    still start gflow — and still fail the check, because nothing would be listening.
+    still start supra — and still fail the check, because nothing would be listening.
     That is the same shape as the ENOENT bug: a container that runs but never answers.
     """
     prefix = cmd[: cmd.index("--")] if "--" in cmd else cmd
@@ -99,7 +99,7 @@ def test_the_spawned_executable_is_a_console_script_this_project_defines(
 
 
 def test_the_executable_is_an_absolute_path_into_the_uv_venv(cmd: list[str]) -> None:
-    """The regression test for `spawn gflow ENOENT`.
+    """The regression test for `spawn supra ENOENT`.
 
     `uv sync` never puts the console script on `PATH`. A bare name, or any path outside
     the project virtualenv, means the container exits before it answers a ping.
@@ -134,7 +134,7 @@ def test_the_subcommand_matches_every_other_distribution_artifact(cmd: list[str]
 def test_the_server_starts_without_credentials(spec: dict[str, Any]) -> None:
     """Glama can only check servers that start unauthenticated.
 
-    gflow needs a logged-in Chrome profile to *generate*, but not to enumerate its tools,
+    supra needs a logged-in Chrome profile to *generate*, but not to enumerate its tools,
     so `placeholderArguments` stays empty on purpose. A non-empty value here would mean
     someone decided the server needs secrets to boot — which would take it out of Glama's
     checkable set entirely, and that deserves to be a deliberate, reviewed change.

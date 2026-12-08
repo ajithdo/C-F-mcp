@@ -18,8 +18,8 @@ the selector report is printed.
 
 Never submits and clicks no model; the only change is that brief mode switch, restored
 before the pane closes: ``e2e_auth`` (zero credits). Needs
-``GFLOW_CLI_E2E_PROFILE`` and a project id in ``GFLOW_CLI_E2E_PROJECT`` (or
-``GFLOW_CLI_PROJECT``).
+``SUPRA_CLI_E2E_PROFILE`` and a project id in ``SUPRA_CLI_E2E_PROJECT`` (or
+``SUPRA_CLI_PROJECT``).
 """
 
 from __future__ import annotations
@@ -30,23 +30,23 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.config import UiMode
-from gflow_cli.flow_selectors import registry
-from gflow_cli.flow_selectors.grading import grade_menu
 from scripts.probe.run_probe import check_video_model_menu, render_report, resolve
+from supra.api.client import FlowApiClient
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.config import UiMode
+from supra.flow_selectors import registry
+from supra.flow_selectors.grading import grade_menu
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
 
 async def test_every_migrated_editor_selector_resolves(e2e_profile_dir: Path) -> None:
     project = (
-        os.environ.get("GFLOW_CLI_E2E_PROJECT", "") or os.environ.get("GFLOW_CLI_PROJECT", "")
+        os.environ.get("SUPRA_CLI_E2E_PROJECT", "") or os.environ.get("SUPRA_CLI_PROJECT", "")
     ).strip()
     if not project:
-        pytest.skip("set GFLOW_CLI_E2E_PROJECT to a project this profile owns")
+        pytest.skip("set SUPRA_CLI_E2E_PROJECT to a project this profile owns")
     async with FlowApiClient(
         profile_dir=e2e_profile_dir, visibility=BrowserVisibility.HEADED
     ) as client:

@@ -22,19 +22,19 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import GeneratedImage, GenerationCheckpoint
-from gflow_cli.api.image import Aspect, GenerateImageRequest
-from gflow_cli.api.video import GenerateVideoRequest, VideoResult, VideoStarted, VideoStatus
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import DataStoreError
-from gflow_cli.worker.daemon import FlowWorker
-from gflow_cli.worker.queue import QueueRepository, QueueTask, abort_task, recover_processing
+from supra.api.client import FlowApiClient
+from supra.api.dto import GeneratedImage, GenerationCheckpoint
+from supra.api.image import Aspect, GenerateImageRequest
+from supra.api.video import GenerateVideoRequest, VideoResult, VideoStarted, VideoStatus
+from supra.data.store import DataStore
+from supra.errors import DataStoreError
+from supra.worker.daemon import FlowWorker
+from supra.worker.queue import QueueRepository, QueueTask, abort_task, recover_processing
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from gflow_cli.api.video import VideoStartedCallback
+    from supra.api.video import VideoStartedCallback
 
 
 _IMAGE = GeneratedImage(
@@ -250,7 +250,7 @@ async def test_cancel_before_submit_is_safe_failure(temp_db: DataStore) -> None:
     fake.create_project.side_effect = asyncio.CancelledError
 
     with (  # noqa: PT012
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake),
+        patch("supra.worker.daemon.FlowApiClient", return_value=fake),
         pytest.raises(asyncio.CancelledError),
     ):
         await worker.process_task(claimed)
@@ -288,7 +288,7 @@ async def test_cancel_after_submit_without_handle_is_indeterminate(temp_db: Data
     fake.generate_image = _submit_then_cancel  # type: ignore[assignment]
 
     with (  # noqa: PT012
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake),
+        patch("supra.worker.daemon.FlowApiClient", return_value=fake),
         pytest.raises(asyncio.CancelledError),
     ):
         await worker.process_task(claimed)
@@ -336,7 +336,7 @@ async def test_cancel_persistence_failure_still_raises_cancelled(temp_db: DataSt
     worker.repo.update_task_status = _boom  # type: ignore[method-assign]
 
     with (  # noqa: PT012
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake),
+        patch("supra.worker.daemon.FlowApiClient", return_value=fake),
         pytest.raises(asyncio.CancelledError),
     ):
         await worker.process_task(claimed)
@@ -388,7 +388,7 @@ def test_recover_pre_submit_task_is_failed(temp_db: DataStore) -> None:
 
 
 def test_classify_interrupted_treats_completed_checkpoint_as_indeterminate() -> None:
-    from gflow_cli.worker.queue import classify_interrupted
+    from supra.worker.queue import classify_interrupted
 
     assert classify_interrupted({"phase": "completed"}) == "indeterminate"
 
@@ -454,7 +454,7 @@ async def test_a_worker_stops_at_the_submit_gate_when_recovery_settled_its_row(
     fake.generate_image = _submit  # type: ignore[assignment]
     worker = FlowWorker("default", str(temp_db.path))
     try:
-        with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake):
+        with patch("supra.worker.daemon.FlowApiClient", return_value=fake):
             await worker.process_task(claimed)
     finally:
         worker.close()

@@ -1,4 +1,4 @@
-"""Tests for gflow_cli.data.queries — pure read-only query functions."""
+"""Tests for supra.data.queries — pure read-only query functions."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.data.models import (
+from supra.data.models import (
     AssetKind,
     AssetRecord,
     LocalFileRecord,
@@ -21,7 +21,7 @@ from gflow_cli.data.models import (
     OperationStatus,
     ProjectRecord,
 )
-from gflow_cli.data.queries import (
+from supra.data.queries import (
     _LIST_IMAGES_ALL_COPIES_SQL,
     _LIST_IMAGES_SQL,
     _LIST_VIDEOS_ALL_COPIES_SQL,
@@ -35,9 +35,9 @@ from gflow_cli.data.queries import (
     list_videos,
     usage_stats,
 )
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import DataStoreError
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import DataStoreError
 from tests.fixtures.seeded_catalog import build_seeded_catalog
 
 
@@ -79,8 +79,8 @@ def test_list_project_media_assets(seeded: Path, tmp_path: Path) -> None:
     returns ``media_id`` + ``display_name`` (from ``metadata_json``), falls back
     to ``""`` when the name is absent, and returns ``[]`` for an unknown project.
     """
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
     project = "flow-proj-alice-000"
 
@@ -316,7 +316,7 @@ def test_list_projects_image_video_counts_profile_scoped(tmp_path: Path) -> None
 
 def test_list_projects_empty_catalog_returns_empty_list(tmp_path: Path) -> None:
     """Open a fresh DB with migrations only — no seed data."""
-    from gflow_cli.data.store import DataStore
+    from supra.data.store import DataStore
 
     db = tmp_path / "empty.db"
     DataStore.open(db).close()  # runs migrations, then closes
@@ -392,9 +392,9 @@ def test_list_videos_carries_asset_status(seeded: Path, all_copies: bool) -> Non
 def test_two_in_place_extends_list_videos_shows_latest_and_copy_count_one(tmp_path: Path) -> None:
     """#1299 Item 4: two in-place extends must show the latest non-stale file and copy_count 1,
     excluding superseded stale copies."""
-    from gflow_cli.data.models import AssetKind, AssetRecord
-    from gflow_cli.data.recorder import OperationRecorder
-    from gflow_cli.data.repository import DataRepository
+    from supra.data.models import AssetKind, AssetRecord
+    from supra.data.recorder import OperationRecorder
+    from supra.data.repository import DataRepository
 
     pre_file = tmp_path / "pre.mp4"
     pre_file.write_bytes(b"pre")
@@ -403,7 +403,7 @@ def test_two_in_place_extends_list_videos_shows_latest_and_copy_count_one(tmp_pa
     seg2_file = tmp_path / "a_seg2.mp4"
     seg2_file.write_bytes(b"seg2")
 
-    db_path = tmp_path / "gflow.db"
+    db_path = tmp_path / "supra.db"
     with DataStore.open(db_path) as store:
         repo = DataRepository(store)
         repo.upsert_profile("p", tmp_path)
@@ -530,7 +530,7 @@ def _build_multi_copy_db(db_path: Path) -> None:
                     id=str(uuid.uuid4()),
                     profile_name="tester",
                     asset_id=asset_id,
-                    path=Path(f"/tmp/gflow/tester/copy_{i}.png"),
+                    path=Path(f"/tmp/supra/tester/copy_{i}.png"),
                     media_type="image/png",
                     bytes=1024,
                     sha256=None,

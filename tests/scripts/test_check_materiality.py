@@ -13,16 +13,16 @@ from scripts.ci import check_materiality as mat
 
 # --- classification --------------------------------------------------------
 def test_auth_path_is_material() -> None:
-    assert mat.is_material("src/gflow_cli/auth/real_chrome.py")
+    assert mat.is_material("src/supra/auth/real_chrome.py")
 
 
 def test_transports_path_is_material() -> None:
-    assert mat.is_material("src/gflow_cli/api/transports/ui_automation.py")
+    assert mat.is_material("src/supra/api/transports/ui_automation.py")
 
 
 @pytest.mark.parametrize(
     "path",
-    ["src/gflow_cli/data/repository.py", "src/gflow_cli/api/recaptcha.py"],
+    ["src/supra/data/repository.py", "src/supra/api/recaptcha.py"],
 )
 def test_data_and_recaptcha_material(path: str) -> None:
     assert mat.is_material(path)
@@ -33,14 +33,14 @@ def test_docs_only_is_routine() -> None:
 
 
 def test_classify_splits_material_and_routine() -> None:
-    material, routine = mat.classify(["src/gflow_cli/auth/x.py", "docs/USAGE.md", "README.md"])
-    assert material == ["src/gflow_cli/auth/x.py"]
+    material, routine = mat.classify(["src/supra/auth/x.py", "docs/USAGE.md", "README.md"])
+    assert material == ["src/supra/auth/x.py"]
     assert routine == ["docs/USAGE.md", "README.md"]
 
 
 # --- exit code (advisory) --------------------------------------------------
 def test_exit_code_always_zero_with_material(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(mat, "touched_paths", lambda base: ["src/gflow_cli/auth/x.py"])
+    monkeypatch.setattr(mat, "touched_paths", lambda base: ["src/supra/auth/x.py"])
     assert mat.main(["--base", "origin/develop"]) == 0
 
 
@@ -51,9 +51,9 @@ def test_exit_code_always_zero_when_routine(monkeypatch: pytest.MonkeyPatch) -> 
 
 # --- remediation is tool-agnostic ------------------------------------------
 def test_remediation_is_executable_by_non_claude() -> None:
-    report = mat.build_report(["src/gflow_cli/auth/x.py"], [], mat.traceability_signals([]))
-    # A Claude path AND a non-/gflow path AND a human path must all be present.
-    assert "/gflow:predict" in report
+    report = mat.build_report(["src/supra/auth/x.py"], [], mat.traceability_signals([]))
+    # A Claude path AND a non-/supra path AND a human path must all be present.
+    assert "/supra:predict" in report
     assert "skills/predict/SKILL.md" in report
     assert "human" in report.lower()
 
@@ -61,8 +61,8 @@ def test_remediation_is_executable_by_non_claude() -> None:
 # --- traceability signals (report-only) ------------------------------------
 def test_no_block_when_tests_absent(monkeypatch: pytest.MonkeyPatch) -> None:
     # src touched without tests → signal reported, but exit still 0.
-    monkeypatch.setattr(mat, "touched_paths", lambda base: ["src/gflow_cli/auth/x.py"])
-    sig = mat.traceability_signals(["src/gflow_cli/auth/x.py"])
+    monkeypatch.setattr(mat, "touched_paths", lambda base: ["src/supra/auth/x.py"])
+    sig = mat.traceability_signals(["src/supra/auth/x.py"])
     assert sig["src_touched"] is True
     assert sig["tests_touched"] is False
     assert mat.main([]) == 0
@@ -75,7 +75,7 @@ def test_docs_touched_signals() -> None:
     assert sig["src_touched"] is False
 
     # code touched, no docs
-    sig = mat.traceability_signals(["src/gflow_cli/auth/x.py"])
+    sig = mat.traceability_signals(["src/supra/auth/x.py"])
     assert sig["docs_touched"] is False
     assert sig["src_touched"] is True
 
@@ -90,7 +90,7 @@ def test_docs_touched_signals() -> None:
 
 # --- single-source sync check ----------------------------------------------
 def test_material_list_sync_catches_drift() -> None:
-    out = mat._check_material_list_sync("only mentions src/gflow_cli/auth/ and data/")
+    out = mat._check_material_list_sync("only mentions src/supra/auth/ and data/")
     assert out  # transports + recaptcha missing → warning
     assert "drifted" in out[0]
 

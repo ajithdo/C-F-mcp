@@ -15,8 +15,8 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.cli import main
+from supra import config
+from supra.cli import main
 
 scenarios("video_captions.feature")
 
@@ -24,7 +24,7 @@ scenarios("video_captions.feature")
 @pytest.fixture
 def video_case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path / "out"))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path / "out"))
     for stale in ("speech.srt", "speech-captions.mp4"):
         (tmp_path / stale).unlink(missing_ok=True)
     (tmp_path / "out" / "speech.srt").unlink(missing_ok=True)
@@ -91,7 +91,7 @@ def _install_transcription_spy(case: dict[str, Any]) -> None:
             return Response()
 
     case["client_patch"] = patch(
-        "gflow_cli.services.transcribers.openai_compatible.httpx.Client", Client
+        "supra.services.transcribers.openai_compatible.httpx.Client", Client
     )
     case["client_patch"].start()
 
@@ -141,16 +141,16 @@ def catalog_video(
                 output.mux(packet)
         for packet in video.encode():
             output.mux(packet)
-    service = __import__("gflow_cli.services.video_captions", fromlist=["resolve_video_source"])
+    service = __import__("supra.services.video_captions", fromlist=["resolve_video_source"])
     monkeypatch.setattr(
         service, "resolve_video_source", lambda *_args, **_kwargs: video_case["root"] / "sample.mp4"
     )
     video_case["catalog_id"] = media_id
 
 
-@given("GFLOW_CLI_LLM_BASE_URL is configured to an OpenAI-compatible transcription endpoint")
+@given("SUPRA_CLI_LLM_BASE_URL is configured to an OpenAI-compatible transcription endpoint")
 def configured_endpoint(monkeypatch: pytest.MonkeyPatch, video_case: dict[str, Any]) -> None:
-    monkeypatch.setenv("GFLOW_CLI_LLM_BASE_URL", "https://whisper.example/v1")
+    monkeypatch.setenv("SUPRA_CLI_LLM_BASE_URL", "https://whisper.example/v1")
     config.reset_settings()
     _fake_transcription(video_case)
 
@@ -162,17 +162,17 @@ def endpoint_segments(video_case: dict[str, Any]) -> None:
         _fake_transcription(video_case)
 
 
-@given("GFLOW_CLI_LLM_BASE_URL is at its built-in Google Gemini default")
+@given("SUPRA_CLI_LLM_BASE_URL is at its built-in Google Gemini default")
 def default_endpoint(monkeypatch: pytest.MonkeyPatch, video_case: dict[str, Any]) -> None:
-    monkeypatch.delenv("GFLOW_CLI_LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_LLM_BASE_URL", raising=False)
     config.reset_settings()
 
 
 @when(parsers.parse('the user runs "{command}"'))
 def run_cli(video_case: dict[str, Any], command: str) -> None:
     args = shlex.split(command)
-    assert args[:2] == ["gflow", "video"]
-    with patch.dict("os.environ", {"GFLOW_CLI_OUTPUT_DIR": str(video_case["root"] / "out")}):
+    assert args[:2] == ["supra", "video"]
+    with patch.dict("os.environ", {"SUPRA_CLI_OUTPUT_DIR": str(video_case["root"] / "out")}):
         result = CliRunner().invoke(main, args[1:])
     video_case["cli"] = result
     video_case["stdout"] = result.stdout
@@ -259,16 +259,16 @@ def remediation(video_case: dict[str, Any], first: str, second: str) -> None:
 def call_mcp(
     video_case: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
-    tool: str = "gflow_video_captions",
+    tool: str = "supra_video_captions",
     file: str = "speech.mp4",
     out_file: str = "captioned/final.mp4",
 ) -> None:
-    from gflow_cli.mcp.video_captions_tools import gflow_video_captions
+    from supra.mcp.video_captions_tools import supra_video_captions
 
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(video_case["root"] / "out"))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(video_case["root"] / "out"))
     config.reset_settings()
-    video_case["mcp"] = asyncio.run(gflow_video_captions(file, out_file=out_file))
-    assert tool == "gflow_video_captions"
+    video_case["mcp"] = asyncio.run(supra_video_captions(file, out_file=out_file))
+    assert tool == "supra_video_captions"
     config.reset_settings()
 
 
@@ -279,7 +279,7 @@ def assert_mcp_status(video_case: dict[str, Any], status: str) -> None:
 
 @then(
     parsers.parse(
-        'both "{first}" and "{second}" resolve inside the configured GFLOW_CLI_OUTPUT_DIR'
+        'both "{first}" and "{second}" resolve inside the configured SUPRA_CLI_OUTPUT_DIR'
     )
 )
 def mcp_paths_confined(video_case: dict[str, Any], first: str, second: str) -> None:

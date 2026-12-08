@@ -12,7 +12,7 @@ Phases (each is its own flag; run the cheapest first):
               Nothing leaves the browser, so nothing is billed. The i2v arm uploads its
               start frame (``maseQ``, $0, one asset left in the spike project).
   --capture-defaults
-              $0. The same route-aborted capture with the shapes ``gflow video t2v`` and
+              $0. The same route-aborted capture with the shapes ``supra video t2v`` and
               ``i2v`` build when no model, duration or resolution flag is passed (9:16, x1).
   --reads     $0. ``as29s`` for an existing clip, sent two ways: the bare workflow id, and
               the app's ``[id, null, [1]]``. Records which URL hosts each reply carries.
@@ -98,17 +98,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import httpx  # noqa: E402
 
-from gflow_cli.api import flow_wire  # noqa: E402
-from gflow_cli.api.transports import direct_http as dh  # noqa: E402
-from gflow_cli.api.transports.batchexecute import (  # noqa: E402
+from supra.api import flow_wire  # noqa: E402
+from supra.api.transports import direct_http as dh  # noqa: E402
+from supra.api.transports.batchexecute import (  # noqa: E402
     find_record,
     parse_frames,
     rpc_errors,
 )
-from gflow_cli.api.transports.direct_http import _gateway  # noqa: E402
-from gflow_cli.api.transports.direct_http._mint import PageTokenSource  # noqa: E402
-from gflow_cli.api.transports.direct_http._mint import _mint as mint_token  # noqa: E402
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel  # noqa: E402
+from supra.api.transports.direct_http import _gateway  # noqa: E402
+from supra.api.transports.direct_http._mint import PageTokenSource  # noqa: E402
+from supra.api.transports.direct_http._mint import _mint as mint_token  # noqa: E402
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,
@@ -126,13 +126,13 @@ _OUT: Path | None = None
 
 # Records every grecaptcha.enterprise.execute action in the main world, across navigations.
 _ACTION_HOOK = """(() => {
-  window.__gflowActions = [];
+  window.__supraActions = [];
   const t = setInterval(() => {
     const ent = window.grecaptcha && window.grecaptcha.enterprise;
-    if (!ent || !ent.execute || ent.__gflowHooked) return;
+    if (!ent || !ent.execute || ent.__supraHooked) return;
     const orig = ent.execute.bind(ent);
-    ent.execute = (k, o) => { window.__gflowActions.push(o && o.action); return orig(k, o); };
-    ent.__gflowHooked = true;
+    ent.execute = (k, o) => { window.__supraActions.push(o && o.action); return orig(k, o); };
+    ent.__supraHooked = true;
   }, 50);
   setTimeout(() => clearInterval(t), 600000);
 })();"""
@@ -283,7 +283,7 @@ def _summarise(
             continue
         rec = _find_wf(data, want_wf) if want_wf else find_record(data)
         if rec is None and not want_wf:
-            # gflow's _UUID_RE is anchored, so a derived id (``<wf>_upsampled``) is not
+            # supra's _UUID_RE is anchored, so a derived id (``<wf>_upsampled``) is not
             # record-shaped to it: look for any list whose slot 0 is a uuid plus a suffix.
             rec = _find_wf(data, None)
         if rec is not None:
@@ -406,7 +406,7 @@ def _abort_submits(seen: list[dict[str, Any]]) -> Any:
 
 
 def _cli_default_requests() -> tuple[tuple[str, GenerateVideoRequest], ...]:
-    """What ``gflow video t2v PROMPT`` / ``i2v --initial-frame F PROMPT`` build with no flags:
+    """What ``supra video t2v PROMPT`` / ``i2v --initial-frame F PROMPT`` build with no flags:
     aspect 9:16 (the CLI default), model/duration/resolution None, count 1."""
     return (
         ("t2v_default", GenerateVideoRequest(prompt=_PROMPT, mode=Mode.T2V)),
@@ -447,7 +447,7 @@ async def phase_capture(client: Any, project_id: str, *, defaults: bool = False)
 
         on_route = _abort_submits(seen)
 
-        await page.evaluate("() => { window.__gflowActions = []; }")
+        await page.evaluate("() => { window.__supraActions = []; }")
         await page.route("**/data/batchexecute**", on_route)
         t0 = time.perf_counter()
         try:
@@ -466,7 +466,7 @@ async def phase_capture(client: Any, project_id: str, *, defaults: bool = False)
             for call in (freq or [[]])[0]:
                 if call and call[0] in _SUBMITS:
                     frames.append({"rpcid": call[0], "frame": _redact(json.loads(call[1]))})
-        actions = await page.evaluate("() => window.__gflowActions || null")
+        actions = await page.evaluate("() => window.__supraActions || null")
         _log(
             f"capture_{label}",
             submits=len(seen),
@@ -602,7 +602,7 @@ async def phase_images(client: Any, profile_dir: Path, project_id: str, n: int) 
     """N direct image generations through the production ``run_direct_images`` (quota, $0).
 
     The token-quality probe: run once headed and once headless on the same profile."""
-    from gflow_cli.api.image import GenerateImageRequest, Model
+    from supra.api.image import GenerateImageRequest, Model
 
     req = GenerateImageRequest(
         prompt="a lighthouse on a rocky coast, ink and watercolor", model=Model.NARWHAL
@@ -643,7 +643,7 @@ async def _one_cold(profile_dir: Path, project_id: str | None, headless: bool, i
     async with build_client(profile_dir, headless=headless) as client:
         launched = round(time.perf_counter() - t0, 1)
         if project_id is None:
-            project_id = (await client.create_project(title="gflow spike cold mint")).project_id
+            project_id = (await client.create_project(title="supra spike cold mint")).project_id
             _log("project", project_id=project_id)
         before = len(_records)
         await phase_images(client, profile_dir, project_id, 1)
@@ -716,7 +716,7 @@ async def run_soak(
 
 async def run_concurrency(client: Any, profile_dir: Path, project_id: str, n: int) -> None:
     """N direct images in flight at once on ONE page (each request mints its own token)."""
-    from gflow_cli.api.image import GenerateImageRequest, Model
+    from supra.api.image import GenerateImageRequest, Model
 
     req = GenerateImageRequest(
         prompt="a lighthouse on a rocky coast, ink and watercolor", model=Model.NARWHAL
@@ -771,8 +771,8 @@ async def run_idle(client: Any, profile_dir: Path, project_id: str, minutes: flo
 
 async def run_image_models(wire: Wire, project_id: str, models: list[str]) -> None:
     """One direct ogiZ0b per raw wire model name (the frame direct_http ships, model swapped)."""
-    from gflow_cli.api.transports.batchexecute import image_records
-    from gflow_cli.api.transports.frame_builder import build_ogiz0b_body
+    from supra.api.transports.batchexecute import image_records
+    from supra.api.transports.frame_builder import build_ogiz0b_body
 
     for model in models:
         token, mint_ms = await wire.mint(project_id, "IMAGE_GENERATION")
@@ -812,11 +812,11 @@ async def run_image_models(wire: Wire, project_id: str, models: list[str]) -> No
 
 async def run_cross_project(wire: Wire, page: Any, home: str, other: str, n: int) -> None:
     """Mint on a page parked on project HOME, submit an image to project OTHER (no navigation)."""
-    from gflow_cli.api._engine import mint_evaluate_kwargs
-    from gflow_cli.api.recaptcha import TokenMinter
-    from gflow_cli.api.transports.batchexecute import image_records
-    from gflow_cli.api.transports.frame_builder import build_ogiz0b_body
-    from gflow_cli.errors import RecaptchaError
+    from supra.api._engine import mint_evaluate_kwargs
+    from supra.api.recaptcha import TokenMinter
+    from supra.api.transports.batchexecute import image_records
+    from supra.api.transports.frame_builder import build_ogiz0b_body
+    from supra.errors import RecaptchaError
 
     if home == other:
         _log("cross_project", verdict="REFUSED: --cross-project must name a different project")
@@ -925,7 +925,7 @@ async def main() -> None:
     global _OUT  # noqa: PLW0603 - spike-wide evidence sink
     out = _OUT = default_out_path(f"spike_direct_video_{args.profile}", ".jsonl")
     step("OUTPUT", str(out))
-    os.environ["GFLOW_CLI_TRANSPORT"] = "ui_automation"  # the capture drives the real UI
+    os.environ["SUPRA_CLI_TRANSPORT"] = "ui_automation"  # the capture drives the real UI
     try:
         if args.cold:
             await run_cold(profile_dir, args.project, args.cold)
@@ -957,7 +957,7 @@ async def main() -> None:
                 or args.image_models
             ) and not args.project:
                 project_id = (
-                    await client.create_project(title="gflow spike direct video")
+                    await client.create_project(title="supra spike direct video")
                 ).project_id
             _log("project", project_id=project_id)
             if project_id is None:

@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.image_upscale import TargetResolution
-from gflow_cli.api.transports.migrated_upscale import menu_token_pattern, upscale_image_migrated
-from gflow_cli.errors import (
+from supra.api.image_upscale import TargetResolution
+from supra.api.transports.migrated_upscale import menu_token_pattern, upscale_image_migrated
+from supra.errors import (
     TransportTimeoutError,
     UiSelectorDriftError,
     UpscaleUnavailableError,
@@ -109,7 +109,7 @@ async def test_migrated_upscale_scale_flow_does_not_list_is_unavailable() -> Non
     with pytest.raises(UpscaleUnavailableError, match="Flow does not offer 4K") as exc_info:
         await _run(page, TargetResolution.RES_4K)
     assert "lists 1K, 2K, 14K" in exc_info.value.detail
-    assert "gflow can export: 2K." in exc_info.value.remediation_hint
+    assert "supra can export: 2K." in exc_info.value.remediation_hint
 
 
 async def test_migrated_upscale_menu_without_any_scale_token_raises_drift() -> None:
@@ -244,7 +244,7 @@ async def test_migrated_upscale_readable_refusal_wins_over_a_captured_blob() -> 
 
 async def test_migrated_upscale_closes_the_promo_over_the_menu() -> None:
     """The image menu gets the same promo handler as the video menu, kept for the page (#1641)."""
-    from gflow_cli.api.transports._mc_common import PROMO_DIALOG_CLOSE
+    from supra.api.transports._mc_common import PROMO_DIALOG_CLOSE
 
     page = fake_page([FakeItem("2K")])
 
@@ -275,7 +275,7 @@ async def test_image_upscale_timeout_outcome_follows_the_scale(
         await _run(page, resolution=resolution, timeout_s=0.01)
     err = exc_info.value
     assert (err.charged, err.resolved_next_action()) == (charged, next_action)
-    from gflow_cli.errors import is_retryable
+    from supra.errors import is_retryable
 
     assert is_retryable(err) is (next_action == "retry")
 

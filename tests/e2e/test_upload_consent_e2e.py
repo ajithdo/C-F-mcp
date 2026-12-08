@@ -1,4 +1,4 @@
-"""E2E: the video upload consent, before and after `gflow auth accept-upload-terms` (#1496).
+"""E2E: the video upload consent, before and after `supra auth accept-upload-terms` (#1496).
 
 One $0 ``e2e_auth`` test on a profile served flow.google.com:
 
@@ -13,8 +13,8 @@ One $0 ``e2e_auth`` test on a profile served flow.google.com:
 Every request to the video upload route is aborted, so nothing is stored and nothing is
 spent. The key's original value is restored at the end, whatever happened.
 
-Opt in with ``GFLOW_CLI_E2E_RUN_CONSENT=1``: it changes the profile's consent state for
-the duration of the test. Env: ``GFLOW_CLI_E2E_PROFILE``, ``GFLOW_CLI_E2E_PROJECT`` (a
+Opt in with ``SUPRA_CLI_E2E_RUN_CONSENT=1``: it changes the profile's consent state for
+the duration of the test. Env: ``SUPRA_CLI_E2E_PROFILE``, ``SUPRA_CLI_E2E_PROJECT`` (a
 project on that profile). Needs ``ffmpeg`` to make the 1 s clip.
 """
 
@@ -32,19 +32,19 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import cli_auth_upload_terms
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports import _mc_upload_video
-from gflow_cli.api.transports._mc_upload_consent import (
+from supra import cli_auth_upload_terms
+from supra.api.client import FlowApiClient
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports import _mc_upload_video
+from supra.api.transports._mc_upload_consent import (
     UPLOAD_CONSENT_DIALOG,
     VIDEO_CONSENT_KEY,
     read_video_consent,
 )
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.cli import main
-from gflow_cli.errors import UploadConsentRequiredError
-from gflow_cli.json_output import exit_code_for
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.cli import main
+from supra.errors import UploadConsentRequiredError
+from supra.json_output import exit_code_for
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -116,12 +116,12 @@ async def _upload(page: Any, project: str, clip: Path) -> BaseException | None:
 def test_the_owner_command_clears_the_consent_dialog_for_later_uploads(
     e2e_profile_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_CONSENT") != "1":
-        pytest.skip("changes the profile's upload consent; opt in with GFLOW_CLI_E2E_RUN_CONSENT=1")
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    if os.environ.get("SUPRA_CLI_E2E_RUN_CONSENT") != "1":
+        pytest.skip("changes the profile's upload consent; opt in with SUPRA_CLI_E2E_RUN_CONSENT=1")
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("needs GFLOW_CLI_E2E_PROJECT, a project on the e2e profile")
-    profile = os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+        pytest.skip("needs SUPRA_CLI_E2E_PROJECT, a project on the e2e profile")
+    profile = os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
     clip = _clip(tmp_path)
 
     async def read(page: Any, _aborted: list[str]) -> str | None:

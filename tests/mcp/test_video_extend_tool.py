@@ -1,4 +1,4 @@
-"""Tests for MCP ``gflow_extend_video``, queue codec, and FlowWorker extend execution."""
+"""Tests for MCP ``supra_extend_video``, queue codec, and FlowWorker extend execution."""
 
 from __future__ import annotations
 
@@ -9,19 +9,19 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.api.transports.batchexecute import GenerationRecord
-from gflow_cli.api.transports.migrated_extend import ExtendOutcome
-from gflow_cli.api.video_extend import ExtendStarted, MigratedExtendRequest
-from gflow_cli.config import reset_settings
-from gflow_cli.data.models import AssetRecord, LocalFileRecord, ProjectRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import CreditCapExceededError
-from gflow_cli.mcp import video_extend_tools as ext_tools
-from gflow_cli.worker import codec
-from gflow_cli.worker.daemon import FlowWorker
-from gflow_cli.worker.queue import QueueRepository
+from supra.api.submit_policy import BrowserVisibility
+from supra.api.transports.batchexecute import GenerationRecord
+from supra.api.transports.migrated_extend import ExtendOutcome
+from supra.api.video_extend import ExtendStarted, MigratedExtendRequest
+from supra.config import reset_settings
+from supra.data.models import AssetRecord, LocalFileRecord, ProjectRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import CreditCapExceededError
+from supra.mcp import video_extend_tools as ext_tools
+from supra.worker import codec
+from supra.worker.daemon import FlowWorker
+from supra.worker.queue import QueueRepository
 
 MEDIA = "b9458021-fc2d-4d95-ab53-cf844c6f1079"
 PROJECT = "7d3d6bd9-a39f-4c2d-b772-146e73e539cf"
@@ -59,7 +59,7 @@ def test_codec_round_trips_extend_payload_and_rejects_bad_inputs(tmp_path: Path)
     assert decoded.request.reference_images == (ref,)
     assert decoded.request.max_credits == 20
 
-    from gflow_cli.errors import QueueSchemaError
+    from supra.errors import QueueSchemaError
 
     with pytest.raises(QueueSchemaError):
         codec.decode_payload("extend", {"prompt": "x", "source_media_id": MEDIA, "duration": 11})
@@ -78,26 +78,26 @@ def test_codec_round_trips_extend_payload_and_rejects_bad_inputs(tmp_path: Path)
 async def test_mcp_extend_validation_rejects_bad_inputs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path / "out"))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path / "out"))
     reset_settings()
 
-    bad_src = await ext_tools.gflow_extend_video(source="not-a-uuid-or-file", prompt="go")
+    bad_src = await ext_tools.supra_extend_video(source="not-a-uuid-or-file", prompt="go")
     assert bad_src["status"] == "error"
 
     clip = _make_mp4(tmp_path / "clip.mp4")
-    bad_dur = await ext_tools.gflow_extend_video(source=str(clip), prompt="go", duration=12)
+    bad_dur = await ext_tools.supra_extend_video(source=str(clip), prompt="go", duration=12)
     assert bad_dur["status"] == "error"
 
-    bad_aspect = await ext_tools.gflow_extend_video(source=str(clip), prompt="go", aspect="1:1")
+    bad_aspect = await ext_tools.supra_extend_video(source=str(clip), prompt="go", aspect="1:1")
     assert bad_aspect["status"] == "error"
 
     refs = [str(_make_png(tmp_path / f"r{i}.png")) for i in range(4)]
-    too_many = await ext_tools.gflow_extend_video(
+    too_many = await ext_tools.supra_extend_video(
         source=str(clip), prompt="go", reference_images=refs
     )
     assert too_many["status"] == "error"
 
-    escape = await ext_tools.gflow_extend_video(
+    escape = await ext_tools.supra_extend_video(
         source=str(clip), prompt="go", out_file=str(tmp_path / "outside.mp4")
     )
     assert escape["status"] == "error"
@@ -118,14 +118,14 @@ async def test_mcp_extend_preserves_mixed_ref_order_and_runs_worker(
     visibility: str | None,
     launch: BrowserVisibility,
 ) -> None:
-    monkeypatch.delenv("GFLOW_CLI_BROWSER_VISIBILITY", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_TRANSPORT", raising=False)
-    db_path = tmp_path / "gflow.db"
+    monkeypatch.delenv("SUPRA_CLI_BROWSER_VISIBILITY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TRANSPORT", raising=False)
+    db_path = tmp_path / "supra.db"
     out_dir = tmp_path / "out"
     out_dir.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out_dir))
-    monkeypatch.setenv("GFLOW_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out_dir))
+    monkeypatch.setenv("SUPRA_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
     (tmp_path / "profiles" / "default").mkdir(parents=True)
     reset_settings()
 
@@ -198,10 +198,10 @@ async def test_mcp_extend_preserves_mixed_ref_order_and_runs_worker(
             return outcome, out_path
 
     with (
-        patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=_FakeClient()) as client_cls,
+        patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
+        patch("supra.worker.daemon.FlowApiClient", return_value=_FakeClient()) as client_cls,
     ):
-        result = await ext_tools.gflow_extend_video(
+        result = await ext_tools.supra_extend_video(
             source=str(clip),
             prompt="continue panning",
             duration=5,
@@ -238,18 +238,18 @@ async def test_mcp_extend_preserves_mixed_ref_order_and_runs_worker(
 async def test_mcp_extend_uncatalogued_clip_returns_files_and_prefers_catalog_over_default_project(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    db_path = tmp_path / "gflow.db"
+    db_path = tmp_path / "supra.db"
     out_dir = tmp_path / "out"
     out_dir.mkdir()
     other_project = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out_dir))
-    monkeypatch.setenv("GFLOW_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
-    monkeypatch.setenv("GFLOW_CLI_PROJECT", other_project)
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out_dir))
+    monkeypatch.setenv("SUPRA_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
+    monkeypatch.setenv("SUPRA_CLI_PROJECT", other_project)
     (tmp_path / "profiles" / "default").mkdir(parents=True)
     reset_settings()
 
-    # 1. Catalogued clip in PROJECT must resolve PROJECT even when GFLOW_CLI_PROJECT=other_project.
+    # 1. Catalogued clip in PROJECT must resolve PROJECT even when SUPRA_CLI_PROJECT=other_project.
     with DataStore.open(db_path) as store:
         repo = DataRepository(store)
         repo.upsert_profile("default", tmp_path / "profiles" / "default")
@@ -301,10 +301,10 @@ async def test_mcp_extend_uncatalogued_clip_returns_files_and_prefers_catalog_ov
             return outcome, out_path
 
     with (
-        patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
-        patch("gflow_cli.worker.daemon.FlowApiClient", return_value=_FakeClient()),
+        patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
+        patch("supra.worker.daemon.FlowApiClient", return_value=_FakeClient()),
     ):
-        result = await ext_tools.gflow_extend_video(
+        result = await ext_tools.supra_extend_video(
             source=uncatalogued_media,
             prompt="continue slowly",
             project=PROJECT,
@@ -320,13 +320,13 @@ async def test_mcp_extend_uncatalogued_clip_returns_files_and_prefers_catalog_ov
 async def test_worker_extend_respects_kill_switch_and_validates_before_create_project(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    db_path = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
+    db_path = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
     (tmp_path / "profiles" / "default").mkdir(parents=True)
 
-    # 1. Host kill switch (GFLOW_CLI_FLOW_HOST=labs.google) stops before client/project creation.
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "labs.google")
+    # 1. Host kill switch (SUPRA_CLI_FLOW_HOST=labs.google) stops before client/project creation.
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "labs.google")
     reset_settings()
     fake = MagicMock()
     fake.__aenter__ = AsyncMock(return_value=fake)
@@ -348,7 +348,7 @@ async def test_worker_extend_respects_kill_switch_and_validates_before_create_pr
 
     worker = FlowWorker("default", str(db_path))
     try:
-        with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake):
+        with patch("supra.worker.daemon.FlowApiClient", return_value=fake):
             await worker.process_task(claimed)
     finally:
         worker.close()
@@ -361,7 +361,7 @@ async def test_worker_extend_respects_kill_switch_and_validates_before_create_pr
     fake.extend_video_migrated.assert_not_awaited()
 
     # 2. Invalid local video file fails before create_project.
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
     bad_video = tmp_path / "corrupt.mp4"
     bad_video.write_bytes(b"NOT_A_REAL_VIDEO")
@@ -378,7 +378,7 @@ async def test_worker_extend_respects_kill_switch_and_validates_before_create_pr
 
     worker2 = FlowWorker("default", str(db_path))
     try:
-        with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake):
+        with patch("supra.worker.daemon.FlowApiClient", return_value=fake):
             await worker2.process_task(claimed2)
     finally:
         worker2.close()
@@ -394,9 +394,9 @@ async def test_worker_extend_respects_kill_switch_and_validates_before_create_pr
 async def test_worker_extend_preserves_cloud_storage_uri_without_path_mangling(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    db_path = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
+    db_path = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
     (tmp_path / "profiles" / "default").mkdir(parents=True)
     reset_settings()
 
@@ -447,7 +447,7 @@ async def test_worker_extend_preserves_cloud_storage_uri_without_path_mangling(
 
     worker = FlowWorker("default", str(db_path))
     try:
-        with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=_CloudClient()):
+        with patch("supra.worker.daemon.FlowApiClient", return_value=_CloudClient()):
             await worker.process_task(claimed)
     finally:
         worker.close()
@@ -467,9 +467,9 @@ async def test_worker_extend_preserves_cloud_storage_uri_without_path_mangling(
 async def test_worker_extend_credit_cap_error_persists_exit_45(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    db_path = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
+    db_path = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
     (tmp_path / "profiles" / "default").mkdir(parents=True)
     reset_settings()
 
@@ -501,7 +501,7 @@ async def test_worker_extend_credit_cap_error_persists_exit_45(
 
     worker = FlowWorker("default", str(db_path))
     try:
-        with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake):
+        with patch("supra.worker.daemon.FlowApiClient", return_value=fake):
             await worker.process_task(claimed)
     finally:
         worker.close()
@@ -519,13 +519,13 @@ async def test_worker_extend_credit_cap_error_persists_exit_45(
 async def test_worker_extend_consent_dialog_persists_exit_46_and_consent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """#1496 scenario 16: gflow_extend_video's queued path keeps the consent envelope."""
-    from gflow_cli.api.transports._mc_upload_consent import upload_terms_remediation
-    from gflow_cli.errors import UploadConsentRequiredError
+    """#1496 scenario 16: supra_extend_video's queued path keeps the consent envelope."""
+    from supra.api.transports._mc_upload_consent import upload_terms_remediation
+    from supra.errors import UploadConsentRequiredError
 
-    db_path = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
+    db_path = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
     (tmp_path / "profiles" / "default").mkdir(parents=True)
     reset_settings()
 
@@ -550,7 +550,7 @@ async def test_worker_extend_consent_dialog_persists_exit_46_and_consent(
 
     worker = FlowWorker("default", str(db_path))
     try:
-        with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake):
+        with patch("supra.worker.daemon.FlowApiClient", return_value=fake):
             await worker.process_task(claimed)
     finally:
         worker.close()
@@ -570,11 +570,11 @@ async def test_worker_extend_warns_when_flow_kept_another_project_title(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """#1784: an extend task that creates its project reports a title Flow did not confirm."""
-    from gflow_cli.api.dto import ProjectInfo
+    from supra.api.dto import ProjectInfo
 
-    db_path = tmp_path / "gflow.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
-    monkeypatch.setenv("GFLOW_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
+    db_path = tmp_path / "supra.db"
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_PROFILES_DIR", str(tmp_path / "profiles"))
     (tmp_path / "profiles" / "default").mkdir(parents=True)
     reset_settings()
 
@@ -616,7 +616,7 @@ async def test_worker_extend_warns_when_flow_kept_another_project_title(
 
     worker = FlowWorker("default", str(db_path))
     try:
-        with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=_Client()):
+        with patch("supra.worker.daemon.FlowApiClient", return_value=_Client()):
             await worker.process_task(claimed)
         done = worker.repo.get_task("ext-title")
     finally:

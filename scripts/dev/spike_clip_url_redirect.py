@@ -15,10 +15,10 @@ import asyncio
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports import batchexecute as be
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.auth import profile_dir
+from supra.api.client import FlowApiClient
+from supra.api.transports import batchexecute as be
+from supra.api.transports import migrated_composer as mc
+from supra.auth import profile_dir
 
 
 def records(node: Any) -> list[list[Any]]:

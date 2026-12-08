@@ -31,10 +31,10 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.image import Model
-from gflow_cli.api.transports.ui_automation import IMAGE_MODEL_OPTION_SELECTORS
-from gflow_cli.api.transports.ui_automation_video import VIDEO_MODEL_OPTION_SELECTORS
-from gflow_cli.api.video import VideoModel
+from supra.api.image import Model
+from supra.api.transports.ui_automation import IMAGE_MODEL_OPTION_SELECTORS
+from supra.api.transports.ui_automation_video import VIDEO_MODEL_OPTION_SELECTORS
+from supra.api.video import VideoModel
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "flow_model_inventory.json"
 
@@ -127,7 +127,7 @@ def test_fixture_has_provenance() -> None:
 def test_every_model_has_a_picker_selector() -> None:
     """A model cannot be added without a way to select it.
 
-    Without this, `gflow models` can advertise something the transport silently
+    Without this, `supra models` can advertise something the transport silently
     cannot choose.
     """
     missing = [m.value for m in Model if m not in IMAGE_MODEL_OPTION_SELECTORS]
@@ -163,7 +163,7 @@ def test_selector_matches_exactly_one_offered_entry(model: Model) -> None:
     assert total, (
         f"{model.value}: MISS — no offered entry matches {list(selectors)}.\n"
         f"Flow offered: {offered}\n"
-        f"gflow would previously have generated on Flow's default model and billed for it."
+        f"supra would previously have generated on Flow's default model and billed for it."
     )
     assert len(total) == 1, (
         f"{model.value}: AMBIGUOUS — {len(total)} entries match: {total}\n"
@@ -217,7 +217,7 @@ def test_video_selector_matches_exactly_one_offered_entry(model: VideoModel) -> 
     assert hits, (
         f"{model.value}: MISS — no offered entry matches {sel!r}.\n"
         f"Flow offered: {offered}\n"
-        f"gflow would generate on Flow's current model and SPEND CREDITS on it."
+        f"supra would generate on Flow's current model and SPEND CREDITS on it."
     )
     assert len(hits) == 1, (
         f"{model.value}: AMBIGUOUS — {len(hits)} entries match: {hits}\n"

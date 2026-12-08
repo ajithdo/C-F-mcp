@@ -44,13 +44,13 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).parent.parent.parent / "src"))
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports.ui_automation_video import (
+from supra.api.client import FlowApiClient
+from supra.api.transports.ui_automation_video import (
     FRAME_SLOTS_STRUCT,
     VideoGenerationMixin,
 )
-from gflow_cli.paths import default_home, profile_subdir
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra.paths import default_home, profile_subdir
+from supra.api.submit_policy import BrowserVisibility
 
 # The production `_send_prompt` clicks the FIRST button matching this selector
 # (logged in `ui_automation.prompt_submitted` as `via:`). Enumerating ALL matches

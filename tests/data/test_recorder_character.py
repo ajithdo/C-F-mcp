@@ -9,9 +9,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 
 # ---------------------------------------------------------------------------
 # record_character_started
@@ -20,7 +20,7 @@ from gflow_cli.data.store import DataStore
 
 def test_record_character_started_inserts_started_row(tmp_path: Path) -> None:
     """STARTED row is inserted before any credited operation."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
 
         row_id = recorder.record_character_started(
@@ -62,7 +62,7 @@ def test_record_character_started_twice_same_project_succeeds(tmp_path: Path) ->
     conflicted on ``id`` (a fresh random id) instead of the natural key. This
     test reproduces the exact field failure (2nd character, same project).
     """
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
 
         row_id_1 = recorder.record_character_started(
@@ -106,7 +106,7 @@ def test_record_character_started_twice_same_project_succeeds(tmp_path: Path) ->
 
 def test_record_character_completed_flips_to_succeeded(tmp_path: Path) -> None:
     """STARTED row is updated to SUCCEEDED with workflow + media ids."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
 
         row_id = recorder.record_character_started(
@@ -145,7 +145,7 @@ def test_record_character_completed_flips_to_succeeded(tmp_path: Path) -> None:
 
 def test_personality_redacted_in_redacted_mode(tmp_path: Path) -> None:
     """In redacted mode, personality plaintext must NOT be stored anywhere; hash must be set."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
 
         row_id = recorder.record_character_started(
@@ -186,7 +186,7 @@ def test_personality_redacted_in_redacted_mode(tmp_path: Path) -> None:
 
 def test_personality_stored_in_store_mode(tmp_path: Path) -> None:
     """In store mode, personality plaintext is persisted."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
 
         row_id = recorder.record_character_started(
@@ -221,7 +221,7 @@ def test_personality_stored_in_store_mode(tmp_path: Path) -> None:
 
 def test_signed_url_stripped_from_media_metadata(tmp_path: Path) -> None:
     """Signed URL params must never be stored in metadata (redact_metadata contract)."""
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
 
         row_id = recorder.record_character_started(
@@ -273,7 +273,7 @@ def test_record_character_completed_duplicate_media_id_is_idempotent(tmp_path: P
     must reuse the existing asset id (mirroring ``record_completed_video``).
     See spike 2026-07-09.
     """
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
 
         row_id = recorder.record_character_started(

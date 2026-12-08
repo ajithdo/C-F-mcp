@@ -1,6 +1,6 @@
 """#974/#1864: a --project id Flow will not open fails fast with exit 11, not drift (exit 23).
 
-Needs GFLOW_CLI_E2E_PROFILE on a profile Flow serves at flow.google.com. $0: on the UI route
+Needs SUPRA_CLI_E2E_PROFILE on a profile Flow serves at flow.google.com. $0: on the UI route
 Flow answers the navigation with /404?reason=project; on the direct route (#1864) its project
 read (ngNC2) answers NOT_FOUND. Either way nothing reaches a submit.
 """
@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.config import reset_settings
-from gflow_cli.mcp import tools as mcp_tools
+from supra.config import reset_settings
+from supra.mcp import tools as mcp_tools
 
-from .test_image_uuid_ref_e2e import _run_gflow
+from .test_image_uuid_ref_e2e import _run_supra
 
 pytestmark = pytest.mark.e2e
 
@@ -28,7 +28,7 @@ _REFUSAL = "not found, or not accessible to this account"
 @pytest.mark.e2e_auth
 def test_e2e_cli_t2i_into_a_missing_project_exits_11_fast(e2e_env: dict[str, str]) -> None:
     started = time.monotonic()
-    proc = _run_gflow(["image", "t2i", "a paper boat", "--project", _NO_SUCH_PROJECT], e2e_env)
+    proc = _run_supra(["image", "t2i", "a paper boat", "--project", _NO_SUCH_PROJECT], e2e_env)
     elapsed = time.monotonic() - started
 
     assert proc.returncode == 11, proc.stderr[-800:]
@@ -41,15 +41,15 @@ def test_e2e_cli_t2i_into_a_missing_project_exits_11_fast(e2e_env: dict[str, str
 def test_e2e_mcp_image_into_a_missing_project_is_a_configuration_error(
     e2e_env: dict[str, str], e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    del e2e_profile_dir  # selects the real authenticated gflow home
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR"):
+    del e2e_profile_dir  # selects the real authenticated supra home
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR"):
         monkeypatch.setenv(key, e2e_env[key])
     reset_settings()
 
     result = asyncio.run(
-        mcp_tools.gflow_generate_image(
+        mcp_tools.supra_generate_image(
             prompt="a paper boat",
-            profile=e2e_env["GFLOW_CLI_PROFILE"],
+            profile=e2e_env["SUPRA_CLI_PROFILE"],
             project=_NO_SUCH_PROJECT,
             wait=True,
         )

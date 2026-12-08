@@ -21,10 +21,10 @@ import sys
 import time
 from pathlib import Path
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.config import get_settings
-from gflow_cli.errors import FlowAppError
-from gflow_cli.paths import profile_subdir
+from supra.api.client import FlowApiClient
+from supra.config import get_settings
+from supra.errors import FlowAppError
+from supra.paths import profile_subdir
 
 CHECKS: list[tuple[str, bool, str]] = []
 
@@ -58,7 +58,7 @@ async def main(profile: str) -> int:
     before = set(bundles(incidents_root))
     profile_dir = profile_subdir(settings.home, profile)
     account = ""
-    account_file = profile_dir / ".gflow_account"
+    account_file = profile_dir / ".supra_account"
     if account_file.exists():
         account = account_file.read_text(encoding="utf-8").strip()
 
@@ -81,7 +81,7 @@ async def main(profile: str) -> int:
             [
                 sys.executable,
                 "-m",
-                "gflow_cli.cli",
+                "supra.cli",
                 "image",
                 "t2i",
                 "contention probe - must never generate",
@@ -114,7 +114,7 @@ async def main(profile: str) -> int:
         manifest = json.loads((b / "manifest.json").read_text(encoding="utf-8"))
         ui = json.loads((b / "ui.json").read_text(encoding="utf-8"))
         net = json.loads((b / "network.json").read_text(encoding="utf-8"))
-        check("manifest finalized (schema v1)", manifest.get("schema") == "gflow-incident-v1")
+        check("manifest finalized (schema v1)", manifest.get("schema") == "supra-incident-v1")
         check(
             "har_state honest",
             manifest.get("har_state") == "disabled",

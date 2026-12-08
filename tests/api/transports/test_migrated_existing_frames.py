@@ -15,9 +15,9 @@ from unittest.mock import AsyncMock
 import pytest
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.transports import migrated_existing_frames as mef
-from gflow_cli.api.transports.batchexecute import GenerationRecord
-from gflow_cli.api.transports.migrated_composer import (
+from supra.api.transports import migrated_existing_frames as mef
+from supra.api.transports.batchexecute import GenerationRecord
+from supra.api.transports.migrated_composer import (
     BOUND_CHIP,
     EMPTY_CHIP,
     OVERLAY,
@@ -30,8 +30,8 @@ from gflow_cli.api.transports.migrated_composer import (
     migrated_can_serve,
     run_video,
 )
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
-from gflow_cli.errors import (
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+from supra.errors import (
     FlowHostMigratedError,
     ReferenceNotFoundError,
     UiSelectorDriftError,

@@ -10,11 +10,11 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings
-from gflow_cli.data.models import AssetKind
-from gflow_cli.services.media_recovery import DownloadedMedia
-from gflow_cli.telemetry import leaf_and_flags
+from supra.cli import main
+from supra.config import get_settings
+from supra.data.models import AssetKind
+from supra.services.media_recovery import DownloadedMedia
+from supra.telemetry import leaf_and_flags
 from tests.cli.test_cli_data import _seed_db, _seed_extra_profile
 
 ALIASES = [
@@ -47,7 +47,7 @@ def test_alias_shares_callback_and_params_and_names_its_target(alias: str, canon
     runner = CliRunner()
     result = runner.invoke(main, [*alias.split(), "--help"])
     assert result.exit_code == 0
-    assert f"gflow {canonical}" in result.output
+    assert f"supra {canonical}" in result.output
     assert "Alias for" not in runner.invoke(main, [*canonical.split(), "--help"]).output
     discovery = runner.invoke(main, [*alias.split(), "--help", "--json"])
     assert discovery.exit_code == 0
@@ -59,7 +59,7 @@ def test_bare_groups_describe_their_canonical_commands() -> None:
     runner = CliRunner()
     result = runner.invoke(main, ["generations", "--help"])
     assert result.exit_code == 0
-    assert "gflow data" in result.output
+    assert "supra data" in result.output
     original = runner.invoke(main, ["data", "list"])
     alias = runner.invoke(main, ["generations", "list"])
     assert alias.exit_code == original.exit_code == 2
@@ -95,7 +95,7 @@ def test_download_json_matches_with_the_same_backend_arguments(
 ) -> None:
     clip = DownloadedMedia("media-id", "workflow", "test", "project", tmp_path / "clip.mp4", 123)
     recover = AsyncMock(return_value=clip)
-    monkeypatch.setattr("gflow_cli.cli_data.download_media", recover)
+    monkeypatch.setattr("supra.cli_data.download_media", recover)
     runner = CliRunner()
     args = ["media-id", "--out", str(tmp_path), "--profile", "test", "--json"]
     original = runner.invoke(main, ["data", "download", *args])

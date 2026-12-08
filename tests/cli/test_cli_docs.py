@@ -1,4 +1,4 @@
-"""`gflow docs` — resolution, refusal, encoding and `--json` (#861).
+"""`supra docs` — resolution, refusal, encoding and `--json` (#861).
 
 Covers `SCENARIO.md` scenarios 1, 2, 4, 6, 7, 10, 12, 16. The two that need the real
 shipped pages live in `test_docs_catalog_real_docs.py`; the one that needs a built wheel
@@ -17,9 +17,9 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import docs_catalog
-from gflow_cli.cli import main
-from gflow_cli.errors import EXIT_CODE_MAP, ConfigurationError
+from supra import docs_catalog
+from supra.cli import main
+from supra.errors import EXIT_CODE_MAP, ConfigurationError
 
 _PAGES = {
     "USAGE.md": "# Usage\n\nCommand-by-command reference for every flag.\n",
@@ -57,7 +57,7 @@ def test_a_page_resolves_from_every_form_a_reader_types(docs_dir: Path, name: st
 
 
 def test_an_unambiguous_prefix_resolves(docs_dir: Path) -> None:
-    # Scenario 16: `gflow docs conf` is what a reader types; requiring the full name
+    # Scenario 16: `supra docs conf` is what a reader types; requiring the full name
     # makes the command feel broken for the most obvious input.
     assert docs_catalog.resolve("conf").file_name == "CONFIGURATION.md"
 
@@ -113,14 +113,14 @@ def test_a_hostile_name_is_refused_through_the_command_too(docs_dir: Path, hosti
 
 
 def test_a_refusal_carries_a_remediation_about_docs_not_transports(docs_dir: Path) -> None:
-    """Every refusal used to inherit ConfigurationError's default hint: "Run `gflow config
+    """Every refusal used to inherit ConfigurationError's default hint: "Run `supra config
     list-transports`" — advice about a transport registry, printed at someone who asked
     for a page."""
     # The error lane emits two JSON documents (the structured-log line, then the payload),
     # so this asserts on the text rather than pretending it is one object.
     output = _run("nosuchtopic", "--json").output
     assert '"remediation_hint"' in output, output
-    assert "gflow docs" in output, output
+    assert "supra docs" in output, output
     assert "list-transports" not in output, output
 
 
@@ -247,7 +247,7 @@ def test_the_command_survives_a_cp1252_console(args: list[str]) -> None:
     env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
     env.pop("PYTHONUTF8", None)
     done = subprocess.run(  # noqa: S603 - fixed argv, no shell
-        [sys.executable, "-m", "gflow_cli.cli", *args],
+        [sys.executable, "-m", "supra.cli", *args],
         capture_output=True,
         text=True,
         encoding="cp1252",

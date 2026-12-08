@@ -20,8 +20,8 @@ call (no reCAPTCHA, no credit) — so the only spend here is the image generatio
 
 # Opt-in gates
 
-  - ``GFLOW_CLI_E2E_PROFILE``            master gate; Chrome-strategy profile name
-  - ``GFLOW_CLI_E2E_RUN_ENTITY_PROV``   default "0"; set to "1" to run (spends
+  - ``SUPRA_CLI_E2E_PROFILE``            master gate; Chrome-strategy profile name
+  - ``SUPRA_CLI_E2E_RUN_ENTITY_PROV``   default "0"; set to "1" to run (spends
                                          image generations (zero credits))
 
 # Spending
@@ -47,8 +47,8 @@ import pytest
 
 pytestmark = pytest.mark.e2e
 
-_RUN_ENTITY_PROV_ENV = "GFLOW_CLI_E2E_RUN_ENTITY_PROV"
-_E2E_PROFILE_ENV = "GFLOW_CLI_E2E_PROFILE"
+_RUN_ENTITY_PROV_ENV = "SUPRA_CLI_E2E_RUN_ENTITY_PROV"
+_E2E_PROFILE_ENV = "SUPRA_CLI_E2E_PROFILE"
 
 _ENTITY_NAME = "e2e-provenance-character"
 _T2I_PROMPT = "portrait of a calm woman with dark wavy hair, soft studio lighting"
@@ -66,7 +66,7 @@ _REJECT_TIMEOUT_S = 240
 
 
 def _require_entity_prov_optin() -> None:
-    """Skip unless ``GFLOW_CLI_E2E_RUN_ENTITY_PROV=1`` (these spend credits)."""
+    """Skip unless ``SUPRA_CLI_E2E_RUN_ENTITY_PROV=1`` (these spend credits)."""
     if os.environ.get(_RUN_ENTITY_PROV_ENV, "0").strip() != "1":
         pytest.skip(
             f"{_RUN_ENTITY_PROV_ENV} != 1 — entity-provenance e2e is opt-in "
@@ -76,11 +76,11 @@ def _require_entity_prov_optin() -> None:
         )
 
 
-def _run_gflow(
+def _run_supra(
     args: list[str], env: dict[str, str], timeout: float
 ) -> subprocess.CompletedProcess[str]:
-    """Run ``gflow`` in a subprocess and capture stdout/stderr/exit-code."""
-    cmd = [sys.executable, "-m", "gflow_cli", *args]
+    """Run ``supra`` in a subprocess and capture stdout/stderr/exit-code."""
+    cmd = [sys.executable, "-m", "supra", *args]
     return subprocess.run(
         cmd,
         env=env,
@@ -92,7 +92,7 @@ def _run_gflow(
 
 
 def _open_db(env: dict[str, str]) -> sqlite3.Connection:
-    db_path = Path(env["GFLOW_CLI_DB_PATH"])
+    db_path = Path(env["SUPRA_CLI_DB_PATH"])
     assert db_path.exists(), f"data layer never wrote to {db_path}"
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
@@ -121,19 +121,19 @@ def _fresh_project_and_entity() -> tuple[str, str]:
     Returns ``(project_id, entity_id)``. Skips (rather than fails) when the
     profile isn't usable, matching the other e2e modules' posture.
     """
-    from gflow_cli.api.client import FlowApiClient
-    from gflow_cli.config import Settings
+    from supra.api.client import FlowApiClient
+    from supra.config import Settings
 
     name = os.environ.get(_E2E_PROFILE_ENV, "").strip()
     if not name:
         pytest.skip(f"set {_E2E_PROFILE_ENV} to a logged-in profile name")
 
-    old_home = os.environ.pop("GFLOW_CLI_HOME", None)
+    old_home = os.environ.pop("SUPRA_CLI_HOME", None)
     try:
         profile_dir = Settings(_env_file=None).profile_subdir(name)  # pyright: ignore[reportCallIssue]
     finally:
         if old_home is not None:
-            os.environ["GFLOW_CLI_HOME"] = old_home
+            os.environ["SUPRA_CLI_HOME"] = old_home
 
     if not profile_dir.exists():
         pytest.skip(f"profile dir not found: {profile_dir}")
@@ -163,9 +163,9 @@ def test_t2i_entity_attach_records_provenance(e2e_env: dict[str, str]) -> None:
     """
     _require_entity_prov_optin()
     project_id, entity_id = _fresh_project_and_entity()
-    profile = e2e_env["GFLOW_CLI_PROFILE"]
+    profile = e2e_env["SUPRA_CLI_PROFILE"]
 
-    result = _run_gflow(
+    result = _run_supra(
         [
             "image",
             "t2i",
@@ -183,7 +183,7 @@ def test_t2i_entity_attach_records_provenance(e2e_env: dict[str, str]) -> None:
         timeout=_IMAGE_TIMEOUT_S,
     )
     assert result.returncode == 0, (
-        f"gflow image t2i --reference-entity exited {result.returncode}\n"
+        f"supra image t2i --reference-entity exited {result.returncode}\n"
         f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
     )
 
@@ -217,11 +217,11 @@ def test_i2i_entity_attach_records_provenance(e2e_env: dict[str, str]) -> None:
     """
     _require_entity_prov_optin()
     project_id, entity_id = _fresh_project_and_entity()
-    profile = e2e_env["GFLOW_CLI_PROFILE"]
-    out_dir = Path(e2e_env["GFLOW_CLI_OUTPUT_DIR"])
+    profile = e2e_env["SUPRA_CLI_PROFILE"]
+    out_dir = Path(e2e_env["SUPRA_CLI_OUTPUT_DIR"])
 
     # 1. Seed frame — a plain t2i in the same project (no entity attached).
-    seed = _run_gflow(
+    seed = _run_supra(
         ["image", "t2i", _T2I_PROMPT, "--project", project_id, "--profile", profile],
         env=e2e_env,
         timeout=_IMAGE_TIMEOUT_S,
@@ -237,7 +237,7 @@ def test_i2i_entity_attach_records_provenance(e2e_env: dict[str, str]) -> None:
     assert seeds, f"seed t2i produced no image in {out_dir}"
 
     # 2. i2i off that frame, WITH the entity attached.
-    result = _run_gflow(
+    result = _run_supra(
         [
             "image",
             "i2i",
@@ -257,7 +257,7 @@ def test_i2i_entity_attach_records_provenance(e2e_env: dict[str, str]) -> None:
         timeout=_IMAGE_TIMEOUT_S,
     )
     assert result.returncode == 0, (
-        f"gflow image i2i --reference-entity exited {result.returncode}\n"
+        f"supra image i2i --reference-entity exited {result.returncode}\n"
         f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
     )
 
@@ -299,13 +299,13 @@ def test_rejected_entity_attach_still_records_provenance(e2e_env: dict[str, str]
     """
     _require_entity_prov_optin()
     project_id, _real_entity = _fresh_project_and_entity()
-    profile = e2e_env["GFLOW_CLI_PROFILE"]
+    profile = e2e_env["SUPRA_CLI_PROFILE"]
 
     # Well-formed (passes --reference-entity's charset validation) but absent
     # from the project, so the picker can never stage it.
     bogus_entity = "e2e-nonexistent-entity-0000"
 
-    result = _run_gflow(
+    result = _run_supra(
         [
             "image",
             "t2i",

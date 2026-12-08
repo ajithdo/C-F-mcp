@@ -31,8 +31,8 @@ from _spike_common import (  # noqa: E402, isort: skip
     step,
 )
 
-from gflow_cli.api.transports.batchexecute import parse_frames  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     RADIOGROUP,
     MigratedComposer,
     _ligature,
@@ -85,7 +85,7 @@ async def _groups(pane: Any) -> list[list[dict[str, Any]]]:
 
 
 async def _run(profile: str, project: str, ref: Path | None, spend: bool) -> int:
-    marker = "gflowimagecanary" + uuid.uuid4().hex[:10]
+    marker = "supraimagecanary" + uuid.uuid4().hex[:10]
     prompt = f"a cobalt ceramic cup on a plain white table {marker}"
     report: dict[str, Any] = {
         "profile": profile,

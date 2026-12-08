@@ -7,15 +7,15 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.api.dto import GenerationCheckpoint
-from gflow_cli.data.store import DataStore
-from gflow_cli.worker.daemon import FlowWorker
-from gflow_cli.worker.queue import QueueRepository
+from supra.api.dto import GenerationCheckpoint
+from supra.data.store import DataStore
+from supra.worker.daemon import FlowWorker
+from supra.worker.queue import QueueRepository
 
 
 @pytest.fixture
 def store(tmp_path: Path) -> Iterator[DataStore]:
-    db = DataStore.open(tmp_path / "gflow_test.db")
+    db = DataStore.open(tmp_path / "supra_test.db")
     db.conn.execute(
         "INSERT INTO profiles(name, profile_dir, first_seen_at) "
         "VALUES ('profile', 'C:/profiles/profile', '2026-07-19T00:00:00Z')"
@@ -32,7 +32,7 @@ def test_submit_refused_checkpoint_resets_to_claimed(store: DataStore, tmp_path:
     claimed = repo.claim_task(task.task_id, claimant="worker:profile:123")
     assert claimed is not None
 
-    worker = FlowWorker("profile", str(tmp_path / "gflow_test.db"))
+    worker = FlowWorker("profile", str(tmp_path / "supra_test.db"))
     try:
         project_holder: list[str | None] = ["proj-123"]
 

@@ -13,14 +13,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-from gflow_cli.data.store import DataStore
-from gflow_cli.worker.queue import QueueRepository
+from supra.data.store import DataStore
+from supra.worker.queue import QueueRepository
 
 _CHILD = """\
 import sys
 from pathlib import Path
-from gflow_cli.data.store import DataStore
-from gflow_cli.worker.queue import QueueRepository
+from supra.data.store import DataStore
+from supra.worker.queue import QueueRepository
 
 db_path, claimant = sys.argv[1], sys.argv[2]
 store = DataStore.open(Path(db_path))

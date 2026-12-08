@@ -29,13 +29,13 @@ import pytest
 import structlog
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.config import reset_settings
-from gflow_cli.mcp import tools as mcp_tools
+from supra.config import reset_settings
+from supra.mcp import tools as mcp_tools
 from tests.e2e._redacted_env import RedactedEnv
 
 from .test_earlier_run_ref_in_place_bdd import _event_records
 from .test_image_i2i_ref_cap_e2e import _tiny_png
-from .test_image_uuid_ref_e2e import _json_payload, _run_gflow
+from .test_image_uuid_ref_e2e import _json_payload, _run_supra
 
 scenarios("../features/local_ref_uploaded_once.feature")
 
@@ -46,7 +46,7 @@ _ATTACHED_IN_PLACE = "migrated.existing_references_attached"
 
 def _info(env: RedactedEnv) -> RedactedEnv:
     # The events asserted here are INFO; the default level hides them since #1041.
-    return env | {"GFLOW_CLI_LOG_LEVEL": "INFO"}
+    return env | {"SUPRA_CLI_LOG_LEVEL": "INFO"}
 
 
 def _i2i_args(prompt: str, ref: Path, out: Path, project: list[str]) -> list[str]:
@@ -63,7 +63,7 @@ def _i2i_args(prompt: str, ref: Path, out: Path, project: list[str]) -> list[str
 def _first(e2e_env: RedactedEnv, tmp_path: Path) -> dict[str, Any]:
     ref = _tiny_png(tmp_path / "character.png", color=(200, 120, 40))
     out = tmp_path / "out"
-    first = _run_gflow(
+    first = _run_supra(
         _i2i_args("a small orange tile, studio light", ref, out, ["--project-name", "e2e-772"]),
         _info(e2e_env),
     )
@@ -88,7 +88,7 @@ def _first(e2e_env: RedactedEnv, tmp_path: Path) -> dict[str, Any]:
 
 @when("image i2i runs again with the same --ref file in that project")
 def _again(world: dict[str, Any]) -> None:
-    proc = _run_gflow(
+    proc = _run_supra(
         _i2i_args(
             "the same tile, now blue",
             world["ref"],
@@ -109,17 +109,17 @@ def _mcp_again(
     install_log_capture: structlog.testing.LogCapture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    del e2e_profile_dir  # selects the real authenticated gflow home
+    del e2e_profile_dir  # selects the real authenticated supra home
     # The tool must read the catalog row the CLI run wrote: the same isolated DB.
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR", "GFLOW_CLI_HISTORY_PROMPTS"):
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR", "SUPRA_CLI_HISTORY_PROMPTS"):
         monkeypatch.setenv(key, world["env"][key])
     reset_settings()
     world["result"] = asyncio.run(
-        mcp_tools.gflow_generate_image(
+        mcp_tools.supra_generate_image(
             prompt="the same tile, now blue",
             model="nano2",
             reference_images=[str(world["ref"])],
-            profile=world["env"]["GFLOW_CLI_PROFILE"],
+            profile=world["env"]["SUPRA_CLI_PROFILE"],
             project=world["project_id"],
             wait=True,
         )
@@ -164,7 +164,7 @@ _GONE = "00000000-0000-4000-8000-000000000772"
 
 @given("the catalog records that file under an image the project does not hold")
 def _forget(world: dict[str, Any]) -> None:
-    with sqlite3.connect(world["env"]["GFLOW_CLI_DB_PATH"]) as conn:
+    with sqlite3.connect(world["env"]["SUPRA_CLI_DB_PATH"]) as conn:
         changed = conn.execute(
             "UPDATE assets SET flow_media_id = ? WHERE flow_media_id = ?",
             (_GONE, world["media_id"]),
@@ -184,6 +184,6 @@ def _reuploaded(world: dict[str, Any]) -> None:
     fresh = str(uploaded[0]["media_id"])
     guarded = [e for e in events if e.get("event") == "migrated.image_submit_guarded"]
     assert guarded and guarded[-1].get("outcome") == "passed", guarded
-    with sqlite3.connect(world["env"]["GFLOW_CLI_DB_PATH"]) as conn:
+    with sqlite3.connect(world["env"]["SUPRA_CLI_DB_PATH"]) as conn:
         rows = conn.execute("SELECT 1 FROM assets WHERE flow_media_id = ?", (fresh,)).fetchall()
     assert rows, f"the new upload {fresh} was not recorded"

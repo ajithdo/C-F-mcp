@@ -13,7 +13,7 @@ file timestamps to the checkout moment, so mtime is not a reliable
 plan; otherwise the root PLAN.md is the source of truth for the current phase.
 
 Output is intentionally compact: only the relevant chunk enters the agent's context.
-Run directly or via the /gflow:status, /gflow:next, or /gflow:active slash commands.
+Run directly or via the /supra:status, /supra:next, or /supra:active slash commands.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from pathlib import Path
 
 # Windows consoles default to cp1252, which cannot encode the arrows/emoji
 # used in PLAN.md — reconfigure stdout so the script works without a
-# PYTHONUTF8=1 prefix (bit the /gflow:plan flow on 2026-06-11).
+# PYTHONUTF8=1 prefix (bit the /supra:plan flow on 2026-06-11).
 if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
 

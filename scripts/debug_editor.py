@@ -4,12 +4,12 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-from gflow_cli.auth import profile_dir as resolve_profile_dir
+from supra.auth import profile_dir as resolve_profile_dir
 
 
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Debug: dump Flow editor buttons to tmp/")
-    p.add_argument("--profile", default="default", help="gflow profile name (default: default)")
+    p.add_argument("--profile", default="default", help="supra profile name (default: default)")
     return p.parse_args()
 
 

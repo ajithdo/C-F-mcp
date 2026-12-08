@@ -1,4 +1,4 @@
-"""Tests for `gflow character create` CLI command.
+"""Tests for `supra character create` CLI command.
 
 Scenario coverage:
   #18  accented --personality / --face-prompt round-trip on Windows
@@ -19,9 +19,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.character import CharacterCreateResult, CharacterImageRequest
-from gflow_cli.cli_character import character
-from gflow_cli.errors import ConfigurationError, WireFormatError
+from supra.api.character import CharacterCreateResult, CharacterImageRequest
+from supra.cli_character import character
+from supra.errors import ConfigurationError, WireFormatError
 
 # ---------------------------------------------------------------------------
 # Shared fixtures
@@ -52,12 +52,12 @@ def _make_result(
 # Helpers to patch the relevant surface in cli_character
 # ---------------------------------------------------------------------------
 
-_SAGA = "gflow_cli.cli_character.character_create"
-_RECORDER_OPEN = "gflow_cli.cli_character.OperationRecorder.open"
-_CLIENT = "gflow_cli.cli_character.FlowApiClient"
-_RESOLVE_PROFILE = "gflow_cli.cli_character._resolve_profile"
-_MAKE_PROVIDER_DIR = "gflow_cli.cli_character._make_provider_dir"
-_GET_SETTINGS = "gflow_cli.cli_character.get_settings"
+_SAGA = "supra.cli_character.character_create"
+_RECORDER_OPEN = "supra.cli_character.OperationRecorder.open"
+_CLIENT = "supra.cli_character.FlowApiClient"
+_RESOLVE_PROFILE = "supra.cli_character._resolve_profile"
+_MAKE_PROVIDER_DIR = "supra.cli_character._make_provider_dir"
+_GET_SETTINGS = "supra.cli_character.get_settings"
 
 
 # ---------------------------------------------------------------------------
@@ -71,7 +71,7 @@ def test_create_happy_face_only(tmp_path: Path) -> None:
     mock_settings = MagicMock()
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
 
     mock_recorder = MagicMock()
@@ -122,7 +122,7 @@ def test_create_json_output(tmp_path: Path) -> None:
     mock_settings = MagicMock()
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
 
     mock_recorder = MagicMock()
@@ -186,7 +186,7 @@ def _invoke_create_with_paths(
     mock_settings = MagicMock()
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
 
     mock_recorder = MagicMock()
@@ -254,7 +254,7 @@ def test_create_with_body_prompt(tmp_path: Path) -> None:
     mock_settings = MagicMock()
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
 
     mock_recorder = MagicMock()
@@ -314,7 +314,7 @@ def test_create_accented_personality_and_face_prompt(tmp_path: Path) -> None:
     mock_settings = MagicMock()
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
 
     mock_recorder = MagicMock()
@@ -364,7 +364,7 @@ def test_create_configuration_error_exits_nonzero(tmp_path: Path) -> None:
     mock_settings = MagicMock()
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
 
     mock_recorder = MagicMock()
@@ -398,7 +398,7 @@ def test_create_wire_format_error_exits_nonzero(tmp_path: Path) -> None:
     mock_settings = MagicMock()
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
 
     mock_recorder = MagicMock()
@@ -437,7 +437,7 @@ def _invoke_with_voice(tmp_path: Path, voice_arg: str) -> tuple[int, str, object
     mock_settings = MagicMock()
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
 
     mock_recorder = MagicMock()
@@ -498,7 +498,7 @@ def test_create_unknown_voice_rejected(tmp_path: Path) -> None:
     code, out, _voice = _invoke_with_voice(tmp_path, "notavoice")
     assert code != 0
     # Language-agnostic guidance points at the voices command
-    assert "gflow character voices" in out
+    assert "supra character voices" in out
 
 
 # ---------------------------------------------------------------------------
@@ -576,7 +576,7 @@ def _invoke_with_model(tmp_path: Path, model_arg: str) -> tuple[int, CharacterIm
     mock_settings = MagicMock()
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
 
     mock_recorder = MagicMock()
@@ -634,7 +634,7 @@ def _invoke_with_format_flag(tmp_path: Path, *, flag: bool) -> tuple[int, object
     mock_settings = MagicMock()
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
 
     mock_recorder = MagicMock()
@@ -679,7 +679,7 @@ def test_create_format_prompt_flag_forwarded(tmp_path: Path) -> None:
 # --image / --body-image: build a character from local files (#639)
 # ---------------------------------------------------------------------------
 
-_FILES_SAGA = "gflow_cli.cli_character.character_create_from_files"
+_FILES_SAGA = "supra.cli_character.character_create_from_files"
 
 
 def _jpeg(path: Path) -> Path:
@@ -821,7 +821,7 @@ def test_a_blank_name_is_refused_before_any_client(tmp_path: Path) -> None:
 
 
 def test_canonical_voice_is_case_and_space_insensitive() -> None:
-    from gflow_cli.api.character import canonical_voice
+    from supra.api.character import canonical_voice
 
     assert canonical_voice("  aOEDE ") == "Aoede"
     assert canonical_voice("Nobody") is None
@@ -831,7 +831,7 @@ def test_canonical_voice_is_case_and_space_insensitive() -> None:
 # --face-prompt on flow.google.com: the character editor generates it (#1587)
 # ---------------------------------------------------------------------------
 
-_PROMPTS_SAGA = "gflow_cli.cli_character.character_create_from_prompts"
+_PROMPTS_SAGA = "supra.cli_character.character_create_from_prompts"
 
 
 def _invoke_prompts(
@@ -906,7 +906,7 @@ def test_unported_generation_options_exit_36_before_anything_is_created(
     error = json.loads(text[text.index("{\n") :])["error"]  # a structlog line comes first
     assert named in error["detail"]
     assert "--image" in error["remediation_hint"]
-    assert "GFLOW_CLI_FLOW_HOST=labs.google" in error["remediation_hint"]
+    assert "SUPRA_CLI_FLOW_HOST=labs.google" in error["remediation_hint"]
     assert error["charged"] == "no"
 
 

@@ -6,13 +6,13 @@ surface, so this probe puts one there and drives the driver's own code on it:
 
 1. `apply_defaults` / `restore_defaults` with the agent panel CLOSED, so the compact
    prompt box's gear opens Agent settings (#1387: the driver can run on a page whose
-   panel gflow just closed);
+   panel supra just closed);
 2. the same with the panel OPEN, from the panel header's gear;
 3. with `--generate`, two back-to-back `run_agent_video` turns, 16:9 then 9:16, each 4 s,
    which exercise the credit gate, the reply and the clip download, and are #1369's
    carry-over check: the second clip must come out in its own aspect, not the first's.
    `--generate-panel closed` starts them with the panel closed (the reply and gate
-   anchors on a page whose panel gflow just closed); the default starts them open;
+   anchors on a page whose panel supra just closed); the default starts them open;
    `--generate-images` adds two `run_agent_images` turns from the same panel state
    (16:9 x2 on Nano Banana 2.1, then 9:16 x1 on Nano Banana Pro);
 4. the classic composer is restored in `finally`, unless `--leave-agent-mode`, which leaves
@@ -44,11 +44,11 @@ import time
 from pathlib import Path
 from typing import Any
 
-from gflow_cli.api.image import Aspect as ImageAspect
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.image import Model as ImageModel
-from gflow_cli.api.transports import agent_only_composer as aoc
-from gflow_cli.api.transports._mc_common import (
+from supra.api.image import Aspect as ImageAspect
+from supra.api.image import GenerateImageRequest
+from supra.api.image import Model as ImageModel
+from supra.api.transports import agent_only_composer as aoc
+from supra.api.transports._mc_common import (
     AGENT_MODE_CHIP,
     AGENT_MODE_CHIP_ANY,
     AGENT_PANEL,
@@ -60,9 +60,9 @@ from gflow_cli.api.transports._mc_common import (
     READY_ANCHOR,
     VIDEO_MODEL_MENU_MATCHERS,
 )
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, VideoModel
-from gflow_cli.config import get_settings
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.video import Aspect, GenerateVideoRequest, VideoModel
+from supra.config import get_settings
 
 OUT_ROOT = Path(__file__).parent / "_spike_out"
 

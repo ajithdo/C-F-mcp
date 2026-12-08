@@ -23,7 +23,7 @@ Linux, two mounts (the reporter's shape):
       "cp -r /src /work && pip install -q /work && \
        python /work/scripts/dev/spike_1114_cross_device_relocate.py --a /mnt/a --b /work/out"
 Windows, two volumes (any mapped drive, e.g. an SMB share; delete the folder after):
-    uv run python scripts/dev/spike_1114_cross_device_relocate.py --a tmp/a --b D:/gflow-spike-1114
+    uv run python scripts/dev/spike_1114_cross_device_relocate.py --a tmp/a --b D:/supra-spike-1114
 """
 
 from __future__ import annotations
@@ -37,11 +37,11 @@ import tempfile
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
-from gflow_cli.api.video import VideoResult, VideoStatus
-from gflow_cli.cli_video import _relocate_video_output  # pyright: ignore[reportPrivateUsage]
-from gflow_cli.data.store import DataStore
-from gflow_cli.worker.daemon import FlowWorker
-from gflow_cli.worker.queue import QueueRepository
+from supra.api.video import VideoResult, VideoStatus
+from supra.cli_video import _relocate_video_output  # pyright: ignore[reportPrivateUsage]
+from supra.data.store import DataStore
+from supra.worker.daemon import FlowWorker
+from supra.worker.queue import QueueRepository
 
 _OK = "MEDIA_GENERATION_STATUS_SUCCESSFUL"
 
@@ -111,7 +111,7 @@ def _run_worker(src: Path, output_file: Path, db_dir: Path, task_id: str) -> dic
         payload={"prompt": "p", "aspect": "16:9", "output_file": str(output_file)},
     )
     worker = FlowWorker("default", str(store.path))
-    with patch("gflow_cli.worker.daemon.FlowApiClient", return_value=_FakeClient(_result(src))):
+    with patch("supra.worker.daemon.FlowApiClient", return_value=_FakeClient(_result(src))):
         asyncio.run(worker.process_task(task))
     row = repo.get_task(task_id)
     worker.close()

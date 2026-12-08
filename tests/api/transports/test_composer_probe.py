@@ -1,4 +1,4 @@
-"""The read-only composer verdict behind ``gflow doctor --composer`` (#1386).
+"""The read-only composer verdict behind ``supra doctor --composer`` (#1386).
 
 The DOM states are the ones measured in the 2026-11-19 and 2026-11-20 spikes
 (`docs/superpowers/spikes/2026-11-20-agent-mode-switch-and-panel-rendering.md`).
@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.transports import _mc_agent_mode as agent_mode
-from gflow_cli.api.transports._mc_agent_mode import ComposerSignals, classify_composer
-from gflow_cli.api.transports._mc_common import (
+from supra.api.transports import _mc_agent_mode as agent_mode
+from supra.api.transports._mc_agent_mode import ComposerSignals, classify_composer
+from supra.api.transports._mc_common import (
     AGENT_MODE_CHIP,
     AGENT_MODE_CHIP_ANY,
     AGENT_ONLY_ANCHOR,
@@ -141,7 +141,7 @@ async def test_the_gate_and_the_doctor_share_one_agent_only_rule(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """`_is_agent_only_composer` asks `classify_composer`, so the two cannot disagree."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = _Page(attached=set(), visible=set())  # nothing rendered at all
     monkeypatch.setattr(agent_mode, "classify_composer", lambda _s: "agent_only")

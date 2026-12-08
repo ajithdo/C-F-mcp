@@ -11,15 +11,15 @@ from typing import Any
 import pytest
 from dotenv import dotenv_values
 
-from gflow_cli import dotenv_file
-from gflow_cli.errors import ConfigurationError, legacy_exit_code_for
+from supra import dotenv_file
+from supra.errors import ConfigurationError, legacy_exit_code_for
 
 CRLF_FILE = (
-    b"# gflow settings\r\n"
+    b"# supra settings\r\n"
     b"\r\n"
-    b'export GFLOW_CLI_UI_MODE="agent" # inline note\r\n'
-    b"GFLOW_CLI_MAX_CREDITS=5\r\n"
-    b"GFLOW_CLI_LLM_MODEL='m 1'\r\n"
+    b'export SUPRA_CLI_UI_MODE="agent" # inline note\r\n'
+    b"SUPRA_CLI_MAX_CREDITS=5\r\n"
+    b"SUPRA_CLI_LLM_MODEL='m 1'\r\n"
     b"# trailing comment\r\n"
 )
 
@@ -36,33 +36,33 @@ def _leftovers(directory: Path, keep: Path) -> list[str]:
 # S11 — only the key's line changes; every other byte and every line ending is kept.
 def test_set_on_crlf_file_changes_only_that_line(tmp_path: Path) -> None:
     env = _write(tmp_path / ".env", CRLF_FILE)
-    assert dotenv_file.write(env, ["GFLOW_CLI_MAX_CREDITS"], "GFLOW_CLI_MAX_CREDITS", "9") is True
+    assert dotenv_file.write(env, ["SUPRA_CLI_MAX_CREDITS"], "SUPRA_CLI_MAX_CREDITS", "9") is True
     assert env.read_bytes() == CRLF_FILE.replace(b"CREDITS=5\r\n", b"CREDITS=9\r\n")
 
 
 def test_set_matches_names_case_insensitively_and_removes_every_spelling(tmp_path: Path) -> None:
     env = _write(
         tmp_path / ".env",
-        b"gflow_cli_daemon_token=a\nKEEP=1\nGFLOW_DAEMON_TOKEN=b\n",
+        b"supra_cli_daemon_token=a\nKEEP=1\nSUPRA_DAEMON_TOKEN=b\n",
     )
-    names = ["GFLOW_CLI_DAEMON_TOKEN", "GFLOW_DAEMON_TOKEN"]
-    dotenv_file.write(env, names, "GFLOW_DAEMON_TOKEN", "c")
-    assert env.read_bytes() == b"GFLOW_DAEMON_TOKEN=c\nKEEP=1\n"
+    names = ["SUPRA_CLI_DAEMON_TOKEN", "SUPRA_DAEMON_TOKEN"]
+    dotenv_file.write(env, names, "SUPRA_DAEMON_TOKEN", "c")
+    assert env.read_bytes() == b"SUPRA_DAEMON_TOKEN=c\nKEEP=1\n"
 
 
 def test_unset_removes_every_matching_line_and_keeps_the_rest(tmp_path: Path) -> None:
     env = _write(tmp_path / ".env", CRLF_FILE)
-    assert dotenv_file.write(env, ["GFLOW_CLI_UI_MODE"], "GFLOW_CLI_UI_MODE", None) is True
+    assert dotenv_file.write(env, ["SUPRA_CLI_UI_MODE"], "SUPRA_CLI_UI_MODE", None) is True
     assert env.read_bytes() == CRLF_FILE.replace(
-        b'export GFLOW_CLI_UI_MODE="agent" # inline note\r\n', b""
+        b'export SUPRA_CLI_UI_MODE="agent" # inline note\r\n', b""
     )
 
 
 def test_set_keeps_the_blank_line_before_the_replaced_key(tmp_path: Path) -> None:
     env = _write(tmp_path / ".env", CRLF_FILE)
-    dotenv_file.write(env, ["GFLOW_CLI_UI_MODE"], "GFLOW_CLI_UI_MODE", "classic")
+    dotenv_file.write(env, ["SUPRA_CLI_UI_MODE"], "SUPRA_CLI_UI_MODE", "classic")
     assert env.read_bytes() == CRLF_FILE.replace(
-        b'export GFLOW_CLI_UI_MODE="agent" # inline note\r\n', b"GFLOW_CLI_UI_MODE=classic\r\n"
+        b'export SUPRA_CLI_UI_MODE="agent" # inline note\r\n', b"SUPRA_CLI_UI_MODE=classic\r\n"
     )
 
 
@@ -96,8 +96,8 @@ def test_set_creates_missing_file_and_parent(tmp_path: Path) -> None:
         "back\\slash\\",
         "\\'mixed\\\\'",
         "https://user:p%40ss@proxy:8080",
-        "C:\\Users\\me\\gflow",
-        "~/gflow",
+        "C:\\Users\\me\\supra",
+        "~/supra",
         " lead and trail ",
         "ünïcode",
         "a=b",
@@ -123,7 +123,7 @@ def test_quote_refuses_line_breaks_and_nul(value: str) -> None:
 
 
 # python-dotenv expands ${NAME} even inside single quotes and has no escape for it.
-@pytest.mark.parametrize("value", ["${HOME}", "x${GFLOW_UNSET_FOR_TEST}y", "${A:-b}"])
+@pytest.mark.parametrize("value", ["${HOME}", "x${SUPRA_UNSET_FOR_TEST}y", "${A:-b}"])
 def test_quote_refuses_interpolation_references(value: str) -> None:
     with pytest.raises(ValueError, match=r"\$\{NAME\}"):
         dotenv_file.quote(value)
@@ -144,9 +144,9 @@ def test_read_missing_file_is_empty(tmp_path: Path) -> None:
 def test_read_returns_keys_and_raw_values(tmp_path: Path) -> None:
     env = _write(tmp_path / ".env", CRLF_FILE + b"BARE\r\n")
     assert dotenv_file.read(env) == {
-        "GFLOW_CLI_UI_MODE": "agent",
-        "GFLOW_CLI_MAX_CREDITS": "5",
-        "GFLOW_CLI_LLM_MODEL": "m 1",
+        "SUPRA_CLI_UI_MODE": "agent",
+        "SUPRA_CLI_MAX_CREDITS": "5",
+        "SUPRA_CLI_LLM_MODEL": "m 1",
         "BARE": None,
     }
 
@@ -171,7 +171,7 @@ def test_failed_replace_keeps_original_and_removes_temp(
 
     monkeypatch.setattr(dotenv_file.os, "replace", crash)
     with pytest.raises(ConfigurationError) as info:
-        dotenv_file.write(env, ["GFLOW_CLI_MAX_CREDITS"], "GFLOW_CLI_MAX_CREDITS", "9")
+        dotenv_file.write(env, ["SUPRA_CLI_MAX_CREDITS"], "SUPRA_CLI_MAX_CREDITS", "9")
     assert legacy_exit_code_for(info.value) == 11
     assert str(env) in info.value.detail
     assert env.read_bytes() == CRLF_FILE
@@ -308,7 +308,7 @@ def test_file_owned_by_another_uid_is_refused(
 
 # S21 — unreadable, non-UTF-8, or an unwritable location: exit 11 with the path.
 def test_non_utf8_file_is_refused_with_the_path(tmp_path: Path) -> None:
-    env = _write(tmp_path / ".env", b"GFLOW_CLI_LLM_API_KEY=\xff\xfesecret\n")
+    env = _write(tmp_path / ".env", b"SUPRA_CLI_LLM_API_KEY=\xff\xfesecret\n")
     for call in (lambda: dotenv_file.read(env), lambda: dotenv_file.write(env, ["A"], "A", "1")):
         with pytest.raises(ConfigurationError) as info:
             call()
@@ -317,7 +317,7 @@ def test_non_utf8_file_is_refused_with_the_path(tmp_path: Path) -> None:
         assert "UTF-8" in info.value.detail
         assert "secret" not in info.value.detail
         assert info.value.remediation_hint != ConfigurationError._default_remediation
-    assert env.read_bytes() == b"GFLOW_CLI_LLM_API_KEY=\xff\xfesecret\n"
+    assert env.read_bytes() == b"SUPRA_CLI_LLM_API_KEY=\xff\xfesecret\n"
 
 
 def test_unreadable_path_is_refused_with_the_path(tmp_path: Path) -> None:
@@ -365,8 +365,8 @@ def test_temp_file_is_written_through_its_descriptor_not_reopened(
         return open(file, *args, **kwargs)
 
     monkeypatch.setattr(dotenv_file, "open", guarded, raising=False)
-    assert dotenv_file.write(env, ["GFLOW_CLI_MAX_CREDITS"], "GFLOW_CLI_MAX_CREDITS", "9")
-    assert b"GFLOW_CLI_MAX_CREDITS=9\r\n" in env.read_bytes()
+    assert dotenv_file.write(env, ["SUPRA_CLI_MAX_CREDITS"], "SUPRA_CLI_MAX_CREDITS", "9")
+    assert b"SUPRA_CLI_MAX_CREDITS=9\r\n" in env.read_bytes()
 
 
 def test_failed_temp_cleanup_does_not_mask_the_write_error(
@@ -381,5 +381,5 @@ def test_failed_temp_cleanup_does_not_mask_the_write_error(
     monkeypatch.setattr(dotenv_file.time, "sleep", lambda _s: None)
     monkeypatch.setattr(Path, "unlink", denied)
     with pytest.raises(ConfigurationError) as info:
-        dotenv_file.write(env, ["GFLOW_CLI_MAX_CREDITS"], "GFLOW_CLI_MAX_CREDITS", "9")
+        dotenv_file.write(env, ["SUPRA_CLI_MAX_CREDITS"], "SUPRA_CLI_MAX_CREDITS", "9")
     assert legacy_exit_code_for(info.value) == 11

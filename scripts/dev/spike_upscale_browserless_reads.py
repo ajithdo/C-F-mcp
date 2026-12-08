@@ -2,7 +2,7 @@
 
 Question
 --------
-``gflow video upscale`` on a catalogued clip reads the 720p original (``as29s`` + GET), the
+``supra video upscale`` on a catalogued clip reads the 720p original (``as29s`` + GET), the
 270p GIF (``QZasKb``) and an existing export (``jwpduf`` / ``as29s`` on ``<wf>_upsampled``)
 with no reCAPTCHA token, but from a session with a headless browser open, only for its
 cookies (spike 2026-12-07). Two questions:
@@ -95,24 +95,24 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api import flow_wire  # noqa: E402
-from gflow_cli.api.transports.batchexecute import (  # noqa: E402
+from supra.api import flow_wire  # noqa: E402
+from supra.api.transports.batchexecute import (  # noqa: E402
     _is_record,  # pyright: ignore[reportPrivateUsage]
     _walk_lists,  # pyright: ignore[reportPrivateUsage]
     current_workflow,
     parse_frames,
     rpc_errors,
 )
-from gflow_cli.api.transports.direct_http._gateway import (  # noqa: E402
+from supra.api.transports.direct_http._gateway import (  # noqa: E402
     _client,  # pyright: ignore[reportPrivateUsage]
     _post_request,  # pyright: ignore[reportPrivateUsage]
 )
-from gflow_cli.api.transports.direct_http._parse import (  # noqa: E402
+from supra.api.transports.direct_http._parse import (  # noqa: E402
     existing_record,
     original_video_url,
 )
-from gflow_cli.api.transports.frame_builder import build_rpc_body  # noqa: E402
-from gflow_cli.api.transports.migrated_video_upscale import mp4_track_dimensions  # noqa: E402
+from supra.api.transports.frame_builder import build_rpc_body  # noqa: E402
+from supra.api.transports.migrated_video_upscale import mp4_track_dimensions  # noqa: E402
 
 from _spike_common import default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 
@@ -333,7 +333,7 @@ def _catalog_clips(db: Path, profile: str) -> list[dict[str, Any]]:
 async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", required=True)
-    ap.add_argument("--catalog", required=True, type=Path, help="a COPY of gflow.db")
+    ap.add_argument("--catalog", required=True, type=Path, help="a COPY of supra.db")
     args = ap.parse_args()
     profile_dir = resolve_profile_dir(args.profile)
     clips = _catalog_clips(args.catalog, args.profile)

@@ -1,4 +1,4 @@
-"""`gflow docs` against the **real** pages this repository ships (#861).
+"""`supra docs` against the **real** pages this repository ships (#861).
 
 Separate from `test_cli_docs.py` on purpose. Those tests use a four-page fixture and
 answer "does the code do what it says". These answer "does the feature solve the problem
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli import docs_catalog
+from supra import docs_catalog
 
 _REPO_DOCS = Path(__file__).resolve().parents[2] / "docs"
 

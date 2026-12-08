@@ -2,13 +2,13 @@
 
 > Evidence plan for the v0.9.1 patch release. The release is focused on
 > locale/cross-profile/catalog correctness fixes after v0.9.0, with the
-> highest-risk paid surface being `gflow video i2v START PROMPT --end-image END`
+> highest-risk paid surface being `supra video i2v START PROMPT --end-image END`
 > on non-English Chrome/Flow sessions.
 
 ## Environment
 
 - Date: 2026-05-27
-- gflow-cli version: 0.9.1
+- supra version: 0.9.1
 - Python: 3.11+ (CI matrix: 3.11 / 3.12 / 3.13)
 - Chrome: headed, real-Chrome strategy mandatory
 - OS: Windows 11 primary dev; macOS / Linux on CI
@@ -22,7 +22,7 @@ uv run python scripts/ci/check_repo_hygiene.py
 uv run ruff check src tests
 uv run ruff format --check src tests
 uv run pyright src
-uv run python -m pytest -q --cov=gflow_cli
+uv run python -m pytest -q --cov=supra
 ```
 
 If the local MCP/context sandbox closes during the coverage run, re-run the
@@ -40,7 +40,7 @@ Targeted coverage for this release includes:
 
 - `tests/api/transports/test_ui_automation_video.py` — structural I2V Start/End
   frame-slot selection and fallbacks.
-- `tests/cli/test_cli_video.py` — `gflow video i2v` CLI contract, including
+- `tests/cli/test_cli_video.py` — `supra video i2v` CLI contract, including
   `--end-image`.
 - `tests/cli/test_cli_data.py` and `tests/data/` — catalog query and migration
   behavior, including first-run DB creation.
@@ -60,7 +60,7 @@ uv run python -m pytest -q <top-level tests/test_*.py files>
 uv run python -m pytest -q tests/api
 uv run python -m pytest -q tests/auth tests/cli
 uv run python -m pytest -q tests/data tests/features tests/image_batch
-uv run gflow --version
+uv run supra --version
 ```
 
 Observed:
@@ -74,14 +74,14 @@ Observed:
 - `tests/api`: 478 passed, 1 skipped
 - `tests/auth tests/cli`: 170 passed
 - `tests/data tests/features tests/image_batch`: 92 passed
-- `gflow --version`: `gflow, version 0.9.1`
+- `supra --version`: `supra, version 0.9.1`
 
 ## Paid live smoke
 
 Before using the release for the public showcase, run one real-account smoke:
 
 ```bash
-gflow video i2v .\start.png "slow cinematic transition" --end-image .\end.png --aspect 9:16 --model omni-flash --duration 4 --profile <profile>
+supra video i2v .\start.png "slow cinematic transition" --end-image .\end.png --aspect 9:16 --model omni-flash --duration 4 --profile <profile>
 ```
 
 Pass criteria:

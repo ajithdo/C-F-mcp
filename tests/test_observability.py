@@ -14,9 +14,9 @@ import pytest
 import structlog
 from packaging.requirements import Requirement
 
-from gflow_cli.config import LogFormat, LogLevel, Settings
-from gflow_cli.errors import AuthExpiredError, ContentPolicyError, WireFormatError
-from gflow_cli.observability import (
+from supra.config import LogFormat, LogLevel, Settings
+from supra.errors import AuthExpiredError, ContentPolicyError, WireFormatError
+from supra.observability import (
     configure_logging,
     emit_error_event,
     emit_unhandled_event,
@@ -138,8 +138,8 @@ def test_default_level_keeps_info_off_the_terminal(monkeypatch: pytest.MonkeyPat
 
 
 def test_log_level_setting_is_honoured(monkeypatch: pytest.MonkeyPatch) -> None:
-    """#1041: GFLOW_CLI_LOG_LEVEL was documented but configure_logging ignored it."""
-    monkeypatch.setenv("GFLOW_CLI_LOG_LEVEL", "INFO")
+    """#1041: SUPRA_CLI_LOG_LEVEL was documented but configure_logging ignored it."""
+    monkeypatch.setenv("SUPRA_CLI_LOG_LEVEL", "INFO")
     err = _stderr(monkeypatch)
     configure_logging(LogFormat.JSON, Settings().log_level)
     structlog.get_logger("test").info("chatter")
@@ -149,11 +149,11 @@ def test_log_level_setting_is_honoured(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_cli_passes_the_log_level_setting(monkeypatch: pytest.MonkeyPatch) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli import cli
+    from supra import cli
 
     seen: list[tuple[object, ...]] = []
     monkeypatch.setattr(cli, "configure_logging", lambda *a: seen.append(a))
-    monkeypatch.setenv("GFLOW_CLI_LOG_LEVEL", "ERROR")
+    monkeypatch.setenv("SUPRA_CLI_LOG_LEVEL", "ERROR")
     result = CliRunner().invoke(cli.main, ["docs"])
     assert result.exit_code == 0, result.output
     assert seen and seen[0][1] == LogLevel.ERROR
@@ -183,14 +183,14 @@ def test_emit_error_event_shape():
         detail="401",
         status=401,
         route="createProject",
-        instance="gflow:error:abc-123",
+        instance="supra:error:abc-123",
     )
     emit_error_event(log, exc, cli_command="image t2i")
     assert cap.entries
     e = cap.entries[0]
     assert e["event"] == "error_raised"
     assert e["error_class"] == "AuthExpiredError"
-    assert e["problem"]["type"] == "https://gflow-cli.dev/errors/auth-expired"
+    assert e["problem"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/auth-expired"
     assert e["cli_command"] == "image t2i"
 
 
@@ -259,7 +259,7 @@ def test_colorama_is_a_declared_windows_runtime_dependency() -> None:
     the Click *group* callback it runs before any subcommand body, so a clean
     Windows install with no colorama aborts every interactive command — the
     install looks broken rather than incomplete, and the error names structlog,
-    never gflow.
+    never supra.
 
     Nothing in the runtime closure supplies it: structlog treats colorama as an
     optional extra and rich implements its own Windows console handling. The

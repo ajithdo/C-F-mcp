@@ -1,23 +1,23 @@
-# Running gflow-cli in a container
+# Running supra in a container
 
-**The Glama image** of gflow-cli is built automatically and cannot generate anything — it
+**The Glama image** of supra is built automatically and cannot generate anything — it
 installs no browser, by design. This page says what that image is for and what it provably does.
 
 > **Corrected 2026-09-15.** This page previously generalised that into *"a container cannot run
-> gflow"*. That was wrong, and it was wrong in an instructive way: the claim was true of the
+> supra"*. That was wrong, and it was wrong in an instructive way: the claim was true of the
 > **health-check image** and was presented as a fact about containers. A measured spike refutes
-> the strong form — in a container with real Chrome, gflow runs, Chrome launches headed under
+> the strong form — in a container with real Chrome, supra runs, Chrome launches headed under
 > Xvfb, and `navigator.webdriver` is `None`. See
 > [the spike](superpowers/spikes/2026-09-15-container-transport-viability.md) and
 > [`docker/`](../docker/README.md) for the protocol and exactly how far it is verified.
 
 ## What the image is for
 
-[Glama](https://glama.ai/mcp/servers/ffroliva/gflow-cli) runs automated safety and quality checks
+[Glama](https://glama.ai/mcp/servers/ajithdo/C-F-mcp) runs automated safety and quality checks
 on the MCP servers it lists, and only servers that pass those checks appear in its search
 results. To run them it builds a container from a spec and asks the server to introspect itself.
 
-That is the image's entire purpose: **a health check**. It is not a way to run gflow.
+That is the image's entire purpose: **a health check**. It is not a way to run supra.
 
 ## The build spec lives in this repository
 
@@ -27,7 +27,7 @@ That is the image's entire purpose: **a health check**. It is not a way to run g
 {
   "baseImage": "debian:trixie-slim",
   "buildSteps": ["uv sync"],
-  "cmdArguments": ["mcp-proxy", "--", "/app/.venv/bin/gflow", "mcp", "run"],
+  "cmdArguments": ["mcp-proxy", "--", "/app/.venv/bin/supra", "mcp", "run"],
   "placeholderArguments": {}
 }
 ```
@@ -37,7 +37,7 @@ default-branch head **it last synced**, runs the build steps, then starts `cmdAr
 synced head can be hours old, so press *Repository → Sync Server* before testing a new commit.
 The build is published through Glama's **Auto-Release**; see
 [DISTRIBUTION.md § Glama](DISTRIBUTION.md#glama--listed-2026-09-14-released-2026-09-15). `mcp-proxy` is the
-bridge: Glama pings over HTTP, gflow speaks stdio.
+bridge: Glama pings over HTTP, supra speaks stdio.
 
 **The spec is guarded by tests.** [`tests/test_glama_build_spec.py`](../tests/test_glama_build_spec.py)
 asserts that the spawned executable is a console script this project defines, that it is an
@@ -46,9 +46,9 @@ fronts it, and that the subcommand matches every other distribution artifact.
 
 > **Why those tests exist.** The spec used to live only in a web form, so nothing in this
 > repository described it and nothing could check it. Two builds failed with
-> `could not start the proxy Error: spawn gflow ENOENT`. The image built fine — `uv sync`
+> `could not start the proxy Error: spawn supra ENOENT`. The image built fine — `uv sync`
 > installs console scripts into `/app/.venv/bin`, which is never added to `PATH`, so a `CMD`
-> naming a bare `gflow` missed and the container exited before answering a single request.
+> naming a bare `supra` missed and the container exited before answering a single request.
 > A failing container is still listed but excluded from search results, which in turn blocks the
 > awesome-list entries that gate on a Glama score.
 
@@ -64,21 +64,21 @@ as `0.75.0` (the first passing build, `01a0a3c1-…`, gave the same result on 0.
 
 ```
 mcp.server.starting   cli_version 0.75.0
-initialize    →  serverInfo {name: gflow-cli}, protocolVersion 2025-11-25
+initialize    →  serverInfo {name: supra}, protocolVersion 2025-11-25
 tools/list    →  15 tools
 prompts/list  →  2 prompts
 resources/list → 3 resources
 ```
 
 No browser, no credentials, no Google session. The same 15 tools appear when the server is run
-locally against a throwaway `GFLOW_CLI_HOME`, which is the point: **enumerating the surface needs
+locally against a throwaway `SUPRA_CLI_HOME`, which is the point: **enumerating the surface needs
 nothing.**
 
 ## What THIS image cannot do, and why
 
 Every tool in that list that generates media will fail in **the Glama check image**.
 
-gflow drives Flow through a **real, headed Chrome session signed in to your Google account** —
+supra drives Flow through a **real, headed Chrome session signed in to your Google account** —
 see [ARCHITECTURE.md](ARCHITECTURE.md). Google's auth and reCAPTCHA stack rejects browsers that
 advertise automation and most headless approaches. The check image does not even install
 Chromium, because it does not need it to answer `tools/list`.
@@ -108,10 +108,10 @@ a deliberate "not yet", not a permanent no.
 ## Why there is no Docker MCP Catalog entry
 
 Docker's [MCP Registry](https://github.com/docker/mcp-registry) accepts community submissions, and
-gflow-cli clears its licence bar (MIT; they exclude GPL). Two things block it:
+supra clears its licence bar (MIT; they exclude GPL). Two things block it:
 
 1. **Reviewers need working credentials.** Docker's `CONTRIBUTING.md` requires every submission to
-   share test credentials so their team can verify the server. gflow authenticates against a
+   share test credentials so their team can verify the server. supra authenticates against a
    personal Google account — supplying that means handing over the account and its Veo credit
    balance. There is no throwaway Flow account to provision instead.
 2. **The container cannot do the job**, per the section above. Docker Desktop's MCP Toolkit runs

@@ -16,11 +16,11 @@ import click
 import pytest
 import yaml
 
-from gflow_cli.cli_feedback import feedback_catalog
-from gflow_cli.services import feedback
-from gflow_cli.services.feedback import ISSUES_NEW_URL, FeedbackDraft, build_draft
-from gflow_cli.telemetry import crash_key, leaf_and_flags
-from gflow_cli.worker.codec import _KNOWN_TASK_TYPES  # pyright: ignore[reportPrivateUsage]
+from supra.cli_feedback import feedback_catalog
+from supra.services import feedback
+from supra.services.feedback import ISSUES_NEW_URL, FeedbackDraft, build_draft
+from supra.telemetry import crash_key, leaf_and_flags
+from supra.worker.codec import _KNOWN_TASK_TYPES  # pyright: ignore[reportPrivateUsage]
 
 _FORM = Path(__file__).resolve().parents[2] / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml"
 _FINGERPRINT = (
@@ -32,7 +32,7 @@ _INCIDENT_ID = "0f1e2d3c-4b5a-4968-8776-655443322110-a1b2c3d4e5"
 
 def _manifest(**overrides: Any) -> dict[str, Any]:
     manifest: dict[str, Any] = {
-        "schema": "gflow-incident-v1",
+        "schema": "supra-incident-v1",
         "incident_id": _INCIDENT_ID,
         "created_utc": "2026-12-05T10:11:12.123456+00:00",
         "cli_version": "0.112.0",
@@ -45,7 +45,7 @@ def _manifest(**overrides: Any) -> dict[str, Any]:
         "transport": "ui_automation",
         "error": {
             "class": "UiSelectorDriftError",
-            "problem_type": "https://gflow-cli.dev/errors/ui-selector-drift",
+            "problem_type": "https://ajithdo.github.io/C-F-mcp/errors/ui-selector-drift",
             "exit_code": 23,
             "retryable": False,
             "route": "",
@@ -82,7 +82,7 @@ def test_a_complete_manifest_renders_every_allow_listed_field() -> None:
         "`--model`",
         "`--json`",
         "UiSelectorDriftError",
-        "https://gflow-cli.dev/errors/ui-selector-drift",
+        "https://ajithdo.github.io/C-F-mcp/errors/ui-selector-drift",
         "exit code 23",
         "retryable: no",
         "video_generation",
@@ -276,9 +276,9 @@ def test_a_fingerprint_longer_than_crash_key_writes_renders_unknown() -> None:
 
 
 def _real_leaves() -> list[tuple[str, click.Command]]:
-    from gflow_cli._cli_helpers import cli_leaves
-    from gflow_cli.cli import main
-    from gflow_cli.telemetry import CANONICAL_PATH_ATTR
+    from supra._cli_helpers import cli_leaves
+    from supra.cli import main
+    from supra.telemetry import CANONICAL_PATH_ATTR
 
     return [
         (getattr(cmd, CANONICAL_PATH_ATTR, " ".join(path)), cmd)
@@ -287,8 +287,8 @@ def _real_leaves() -> list[tuple[str, click.Command]]:
 
 
 def test_every_command_and_flag_the_cli_tree_has_renders() -> None:
-    from gflow_cli.cli import main
-    from gflow_cli.telemetry import recordable_flags
+    from supra.cli import main
+    from supra.telemetry import recordable_flags
 
     for command, leaf in _real_leaves():
         flags = sorted(recordable_flags(leaf) | recordable_flags(main))
@@ -299,7 +299,7 @@ def test_every_command_and_flag_the_cli_tree_has_renders() -> None:
             assert f"`{flag}`" in draft.body, (command, flag)
 
 
-def test_every_command_name_gflow_binds_renders() -> None:
+def test_every_command_name_supra_binds_renders() -> None:
     text = "\n".join(path.read_text(encoding="utf-8") for path in _SRC.rglob("*.py"))
     bound = set(re.findall(r'cli_command="([^"]+)"', text))
     bound |= {f"worker {task}" for task in _KNOWN_TASK_TYPES}  # worker/daemon.py binds these
@@ -335,14 +335,14 @@ def test_a_transport_outside_the_closed_enum_renders_unknown(value: str) -> None
 
 
 @pytest.mark.parametrize("value", ["NotARealError", "Maria"])
-def test_an_error_class_gflow_does_not_define_renders_unknown(value: str) -> None:
+def test_an_error_class_supra_does_not_define_renders_unknown(value: str) -> None:
     draft = _draft(_manifest(error=_error(**{"class": value})))
 
     assert draft.title == "video t2v: unknown (exit 23)"
 
 
 @pytest.mark.parametrize("value", ["KeyError", "TimeoutError", "ProfileLockedError"])
-def test_a_builtin_or_gflow_error_class_renders(value: str) -> None:
+def test_a_builtin_or_supra_error_class_renders(value: str) -> None:
     assert value in _draft(_manifest(error=_error(**{"class": value}))).title
 
 
@@ -378,7 +378,7 @@ def _trip(call: Callable[[], object]) -> BaseException:
 
 
 def _crash_key_of(call: Callable[[], object]) -> str:
-    # Re-homed in ``__main__``, a module crash_key skips, so only gflow's frames remain.
+    # Re-homed in ``__main__``, a module crash_key skips, so only supra's frames remain.
     trip = types.FunctionType(_trip.__code__, {"__name__": "__main__", "pytest": pytest})
     return crash_key(trip(call))
 
@@ -460,7 +460,7 @@ def test_the_url_prefills_the_bug_report_form_by_its_field_ids() -> None:
 
     parts = urlsplit(draft.url)
     assert f"{parts.scheme}://{parts.netloc}{parts.path}" == ISSUES_NEW_URL
-    assert ISSUES_NEW_URL == "https://github.com/ffroliva/gflow-cli/issues/new"
+    assert ISSUES_NEW_URL == "https://github.com/ajithdo/C-F-mcp/issues/new"
     query = _query(draft.url)
     assert query["template"] == ["bug_report.yml"]
     assert query["title"] == [draft.title]
@@ -471,13 +471,13 @@ def test_the_url_prefills_the_bug_report_form_by_its_field_ids() -> None:
 def test_the_form_fields_carry_the_draft() -> None:
     query = {key: values[0] for key, values in _query(_draft(_manifest()).url).items()}
 
-    assert query["version"] == "gflow-cli 0.112.0"
+    assert query["version"] == "supra 0.112.0"
     assert query["os"] == "Windows (Python 3.13.1)"
-    assert query["command"].startswith("gflow video t2v --model --json\n")
+    assert query["command"].startswith("supra video t2v --model --json\n")
     assert "UiSelectorDriftError" in query["expected_actual"]
     problem = json.loads(query["problem"])
     assert problem["exit_code"] == 23
-    assert problem["type"] == "https://gflow-cli.dev/errors/ui-selector-drift"
+    assert problem["type"] == "https://ajithdo.github.io/C-F-mcp/errors/ui-selector-drift"
     assert problem["fingerprint"] == _FINGERPRINT
     assert problem["incident"] == _INCIDENT_ID
 
@@ -531,7 +531,7 @@ def test_the_draft_is_title_body_and_url() -> None:
     assert set(_draft(_manifest()).as_dict()) == {"title", "body", "url"}
 
 
-_SRC = Path(__file__).resolve().parents[2] / "src" / "gflow_cli"
+_SRC = Path(__file__).resolve().parents[2] / "src" / "supra"
 
 
 def test_the_phase_enum_is_every_phase_a_capture_call_passes() -> None:

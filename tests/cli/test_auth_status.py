@@ -1,4 +1,4 @@
-"""`gflow auth status` proves the Flow session and exits 0/1 (issue #471).
+"""`supra auth status` proves the Flow session and exits 0/1 (issue #471).
 
 The probe is `verify_flow_profile` — mocked here (network-free); its own
 behavior is covered by tests/auth/test_verification*.py.
@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.auth.verification import FlowSessionOutcome, FlowSessionStatus
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings
+from supra.auth.verification import FlowSessionOutcome, FlowSessionStatus
+from supra.cli import main
+from supra.config import get_settings
 
 
 def _make_profile(name: str) -> Path:
@@ -33,7 +33,7 @@ def _mock_probe(
         calls["n"] += 1
         return FlowSessionStatus(outcome=outcome, user_email=email, source=source)
 
-    monkeypatch.setattr("gflow_cli.auth.verification.verify_flow_profile", fake_probe)
+    monkeypatch.setattr("supra.auth.verification.verify_flow_profile", fake_probe)
     return calls
 
 
@@ -56,7 +56,7 @@ def test_exit_1_with_hint_when_session_dead(monkeypatch: pytest.MonkeyPatch) -> 
 
     assert result.exit_code == 1
     assert calls["n"] == 1
-    assert "gflow auth login" in result.output
+    assert "supra auth login" in result.output
 
 
 def test_exit_1_without_probe_when_no_cookies(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -68,7 +68,7 @@ def test_exit_1_without_probe_when_no_cookies(monkeypatch: pytest.MonkeyPatch) -
 
     assert result.exit_code == 1
     assert calls["n"] == 0  # nothing to probe without cookies
-    assert "gflow auth login" in result.output
+    assert "supra auth login" in result.output
 
 
 def test_exit_1_on_verification_error(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -80,7 +80,7 @@ def test_exit_1_on_verification_error(monkeypatch: pytest.MonkeyPatch) -> None:
     result = CliRunner().invoke(main, ["auth", "status", "--profile", "probed"])
 
     assert result.exit_code == 1
-    assert "gflow auth login" not in result.output
+    assert "supra auth login" not in result.output
     assert "connectivity" in result.output
 
 
@@ -102,25 +102,25 @@ def test_exit_1_with_a_local_hint_when_the_cookie_read_could_not_run(
 def test_a_held_profile_shows_the_lock_and_its_own_remediation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """#1400: another gflow process (or a Chrome window) holding the profile is reported
+    """#1400: another supra process (or a Chrome window) holding the profile is reported
     as the profile lock, with the remediation its raise site wrote, not as the network."""
-    from gflow_cli.errors import ProfileLockedError, exit_code_for
+    from supra.errors import ProfileLockedError, exit_code_for
 
     _make_profile("probed")
     held = ProfileLockedError(
         detail="profile is locked (held)",
-        remediation_hint="Set GFLOW_CLI_LEASE_WAIT_SECONDS to wait for the holder.",
+        remediation_hint="Set SUPRA_CLI_LEASE_WAIT_SECONDS to wait for the holder.",
     )
 
     async def fake_probe(profile_dir: Path, *, source: str = "chrome") -> FlowSessionStatus:
         raise held
 
-    monkeypatch.setattr("gflow_cli.auth.verification.verify_flow_profile", fake_probe)
+    monkeypatch.setattr("supra.auth.verification.verify_flow_profile", fake_probe)
 
     result = CliRunner().invoke(main, ["auth", "status", "--profile", "probed"])
 
     assert result.exit_code == exit_code_for(held)
-    assert "GFLOW_CLI_LEASE_WAIT_SECONDS" in result.output
+    assert "SUPRA_CLI_LEASE_WAIT_SECONDS" in result.output
     assert "connectivity" not in result.output
 
 
@@ -144,7 +144,7 @@ def test_corrupt_cookie_store_is_not_blamed_on_the_network() -> None:
     assert result.exit_code == 1
     assert "connectivity" not in result.output
     assert "cookie store" in result.output.lower()
-    assert "gflow auth login --profile corrupt" in result.output
+    assert "supra auth login --profile corrupt" in result.output
 
 
 def test_bracketed_email_renders_without_markup_crash(monkeypatch: pytest.MonkeyPatch) -> None:

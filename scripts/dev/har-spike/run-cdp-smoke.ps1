@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [int]$Port = 9334,
-    [string]$Session = "gflow-cdp-spike",
+    [string]$Session = "supra-cdp-spike",
     [string]$AgentBrowserVersion = "0.27.0",
     [string]$Url = "https://labs.google/fx/tools/flow?hl=en",
     [switch]$ManualGeneration,

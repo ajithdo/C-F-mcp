@@ -31,7 +31,7 @@ from _spike_common import (  # noqa: E402, isort: skip
     step,
 )
 
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     VIDEO_MODEL_MENU_LABELS,
     MigratedComposer,
 )

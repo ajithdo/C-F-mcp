@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.tools.loader import load_builtin_tools, load_user_tools
+from supra.errors import ConfigurationError
+from supra.tools.loader import load_builtin_tools, load_user_tools
 
 
 def test_loads_creative_director_builtin() -> None:
@@ -13,7 +13,7 @@ def test_loads_creative_director_builtin() -> None:
     cd = tools["creative-director"]
     assert cd.title == "Creative Director"
     assert cd.category == "both"
-    assert "GFLOW_CLI_LLM_API_KEY" in cd.requires_env
+    assert "SUPRA_CLI_LLM_API_KEY" in cd.requires_env
     assert "8k" in cd.config.banned_keywords
     # at least the banana image domains + the video set are present
     names = {d.name for d in cd.config.domains}
@@ -33,7 +33,7 @@ def test_user_tools_empty_when_dir_empty(tmp_path: Path) -> None:
 
 
 def test_invalid_schema_raises_configuration_error(tmp_path: Path) -> None:
-    from gflow_cli.tools.loader import _load_dir
+    from supra.tools.loader import _load_dir
 
     bad = tmp_path / "tools"
     bad.mkdir()
@@ -42,13 +42,13 @@ def test_invalid_schema_raises_configuration_error(tmp_path: Path) -> None:
         _load_dir(bad)
     assert "broken.toml" in exc.value.remediation_hint
     assert str(bad / "broken.toml") in exc.value.remediation_hint
-    assert "gflow docs tools" in exc.value.remediation_hint
-    assert "gflow://docs/tools" in exc.value.remediation_hint
-    assert "gflow config list --show-origin" not in exc.value.remediation_hint
+    assert "supra docs tools" in exc.value.remediation_hint
+    assert "supra://docs/tools" in exc.value.remediation_hint
+    assert "supra config list --show-origin" not in exc.value.remediation_hint
 
 
 def test_malformed_toml_raises_configuration_error(tmp_path: Path) -> None:
-    from gflow_cli.tools.loader import _load_dir
+    from supra.tools.loader import _load_dir
 
     bad = tmp_path / "tools"
     bad.mkdir()
@@ -56,13 +56,13 @@ def test_malformed_toml_raises_configuration_error(tmp_path: Path) -> None:
     with pytest.raises(ConfigurationError) as exc:
         _load_dir(bad)
     assert "broken.toml" in exc.value.remediation_hint
-    assert "gflow config list --show-origin" not in exc.value.remediation_hint
+    assert "supra config list --show-origin" not in exc.value.remediation_hint
 
 
 def test_a_damaged_builtin_tool_says_reinstall() -> None:
     """A built-in definition has no user file to fix (#1850)."""
-    from gflow_cli.tools.loader import _parse  # pyright: ignore[reportPrivateUsage]
+    from supra.tools.loader import _parse  # pyright: ignore[reportPrivateUsage]
 
     with pytest.raises(ConfigurationError) as exc:
         _parse("storyboard", "this is = = not toml")
-    assert "reinstall gflow-cli" in exc.value.remediation_hint
+    assert "reinstall supra" in exc.value.remediation_hint

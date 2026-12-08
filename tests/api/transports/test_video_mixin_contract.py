@@ -39,9 +39,9 @@ from typing import Any
 
 import pytest
 
-import gflow_cli.api.transports.ui_automation_video as video_mod
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
+import supra.api.transports.ui_automation_video as video_mod
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.api.transports.ui_automation_video import VideoGenerationMixin
 
 FIXTURE = Path(__file__).parent / "fixtures" / "video_mixin_contract.json"
 PARTS = ("network", "editor_mode", "settings", "picker_project", "references", "frames")
@@ -137,9 +137,9 @@ def method_contract() -> dict[str, str]:
 
 VIDEO_MODULES = frozenset(
     {
-        "gflow_cli.api.transports.ui_automation_video",
-        "gflow_cli.api.transports._video_common",
-        *(f"gflow_cli.api.transports._video_{p}" for p in PARTS),
+        "supra.api.transports.ui_automation_video",
+        "supra.api.transports._video_common",
+        *(f"supra.api.transports._video_{p}" for p in PARTS),
     }
 )
 

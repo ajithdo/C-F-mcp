@@ -1,32 +1,32 @@
 #!/usr/bin/env python3
 r"""
-SkillOpt mock harness for gflow-cli skills.
+SkillOpt mock harness for supra skills.
 
 Runs a scored task suite against a skill document to measure how well
-agents guided by that skill answer gflow-cli usage questions.
+agents guided by that skill answer supra usage questions.
 Mimics the SkillOpt rollout→score loop without the automated edit step,
 making it easy to measure baseline accuracy before / after manual edits.
 
-Run it through ``uv run`` — it imports ``gflow_cli`` for its LLM configuration
+Run it through ``uv run`` — it imports ``supra`` for its LLM configuration
 and transport, so a bare ``python`` outside the project venv cannot import it.
 
-Uses the project's own LLM configuration — the same ``GFLOW_CLI_LLM_*`` settings
+Uses the project's own LLM configuration — the same ``SUPRA_CLI_LLM_*`` settings
 the prompt tools use (docs/CONFIGURATION.md). Any OpenAI-compatible Chat
 Completions endpoint works: OpenAI, a gateway/proxy (OpenRouter, LiteLLM,
 freellmapi, ...), a local Ollama/LM Studio, or Google's compat endpoint.
 
     # Google's compat endpoint (the default) — a key is all you need
-    GFLOW_CLI_LLM_API_KEY=AIza... uv run python scripts/dev/skillopt/harness.py
+    SUPRA_CLI_LLM_API_KEY=AIza... uv run python scripts/dev/skillopt/harness.py
 
     # OpenRouter, or any gateway
-    GFLOW_CLI_LLM_API_KEY=sk-or-... \
-    GFLOW_CLI_LLM_BASE_URL=https://openrouter.ai/api/v1 \
-    GFLOW_CLI_LLM_MODEL=openai/gpt-4o-mini \
+    SUPRA_CLI_LLM_API_KEY=sk-or-... \
+    SUPRA_CLI_LLM_BASE_URL=https://openrouter.ai/api/v1 \
+    SUPRA_CLI_LLM_MODEL=openai/gpt-4o-mini \
         uv run python scripts/dev/skillopt/harness.py
 
     # Local keyless gateway — no credential is sent at all
-    GFLOW_CLI_LLM_BASE_URL=http://127.0.0.1:11434/v1 \
-    GFLOW_CLI_LLM_MODEL=llama3.2 uv run python scripts/dev/skillopt/harness.py
+    SUPRA_CLI_LLM_BASE_URL=http://127.0.0.1:11434/v1 \
+    SUPRA_CLI_LLM_MODEL=llama3.2 uv run python scripts/dev/skillopt/harness.py
 
 The endpoint and credential come from those settings only — no second place to
 configure a provider, and no way for the two to disagree.
@@ -35,9 +35,9 @@ Other flags:
     --dry-run          Print prompts + scoring spec; no API call, no key needed
     --skill PATH       Point at a different skill version
     --tasks PATH       Task suite to score against — must match --skill; the
-                       defaults are the gflow-cli skill and ITS tasks, so a
+                       defaults are the supra skill and ITS tasks, so a
                        --skill from elsewhere needs its --tasks passed too
-    --model ID         Override GFLOW_CLI_LLM_MODEL for one comparison run
+    --model ID         Override SUPRA_CLI_LLM_MODEL for one comparison run
     --tags auth,video  Filter tasks by tag
 """
 from __future__ import annotations
@@ -50,9 +50,9 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from gflow_cli.config import DEFAULT_LLM_BASE_URL, get_settings
-from gflow_cli.data.redaction import redact_error_detail
-from gflow_cli.tools.expander import (
+from supra.config import DEFAULT_LLM_BASE_URL, get_settings
+from supra.data.redaction import redact_error_detail
+from supra.tools.expander import (
     _RETRYABLE_STATUS,
     DEFAULT_TIMEOUT,
     LlmHttpError,
@@ -63,7 +63,7 @@ from gflow_cli.tools.expander import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 TASKS_PATH = Path(__file__).parent / "tasks.json"
-DEFAULT_SKILL_PATH = REPO_ROOT / "skills" / "gflow-cli" / "SKILL.md"
+DEFAULT_SKILL_PATH = REPO_ROOT / "skills" / "supra" / "SKILL.md"
 #: Retry budget per task, and the wait that clears one per-minute quota window.
 _MAX_ATTEMPTS = 4
 _QUOTA_WINDOW_SECONDS = 30
@@ -73,7 +73,7 @@ class RolloutError(RuntimeError):
     """One task's rollout could not be completed. The suite records it and goes on."""
 
 SYSTEM_TEMPLATE = """\
-You are an agent assistant helping users operate gflow-cli, the terminal CLI for Google Flow (Veo video generation and Imagen image generation).
+You are an agent assistant helping users operate supra, the terminal CLI for Google Flow (Veo video generation and Imagen image generation).
 
 Your job is to answer the user's question with the exact CLI command(s) or code they should run.
 - Output only the command(s) / code snippet — no markdown fences unless showing multi-line code.
@@ -82,7 +82,7 @@ Your job is to answer the user's question with the exact CLI command(s) or code 
 
 Use the skill reference below as your authoritative source.
 
-=== SKILL REFERENCE (gflow-cli v{version}, epoch {epoch}) ===
+=== SKILL REFERENCE (supra v{version}, epoch {epoch}) ===
 {skill_body}
 === END SKILL REFERENCE ==="""
 
@@ -172,7 +172,7 @@ def run_dry(tasks: list[dict[str, Any]], skill_text: str, version: str, epoch: i
 def _call_llm(system: str, user: str, model: str | None, settings: Any) -> str:
     """One Chat Completions call through the tools layer's own transport.
 
-    Reuses :func:`gflow_cli.tools.expander._default_transport` rather than an SDK:
+    Reuses :func:`supra.tools.expander._default_transport` rather than an SDK:
     it already puts the key in a header (never the URL), refuses redirects, and
     is reached only through a ``base_url`` that ``Settings._validate_llm_base_url``
     has gated to https (or loopback http). A second HTTP client here would be a
@@ -335,14 +335,14 @@ def _print_summary(results: list[dict[str, Any]]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="SkillOpt mock harness for gflow-cli",
+        description="SkillOpt mock harness for supra",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--skill",
         type=Path,
         default=DEFAULT_SKILL_PATH,
-        help="Path to the skill markdown file (default: skills/gflow-cli/SKILL.md)",
+        help="Path to the skill markdown file (default: skills/supra/SKILL.md)",
     )
     parser.add_argument(
         "--tasks",
@@ -361,7 +361,7 @@ def main() -> None:
         type=str,
         default=None,
         help=(
-            "Model ID, overriding GFLOW_CLI_LLM_MODEL for this run "
+            "Model ID, overriding SUPRA_CLI_LLM_MODEL for this run "
             "(e.g. openai/gpt-4o-mini, gemini-2.5-flash, llama3.2). "
             "Unset falls through the normal precedence and may let the gateway choose."
         ),
@@ -391,8 +391,8 @@ def main() -> None:
 
     try:
         settings = get_settings()
-    except Exception as exc:  # noqa: BLE001 — a bad GFLOW_CLI_LLM_* value is user error
-        sys.exit(f"Invalid GFLOW_CLI_* configuration: {type(exc).__name__}: {exc}")
+    except Exception as exc:  # noqa: BLE001 — a bad SUPRA_CLI_LLM_* value is user error
+        sys.exit(f"Invalid SUPRA_CLI_* configuration: {type(exc).__name__}: {exc}")
     # Same rule the prompt tools use: a key alone is enough on the default
     # endpoint, and a chosen endpoint is enough alone because local gateways
     # need no credential. Neither means the user has not configured this.
@@ -400,8 +400,8 @@ def main() -> None:
     # a trailing slash on the default URL reads as a chosen endpoint and skips this.
     if not settings.llm_api_key and settings.llm_base_url.rstrip("/") == DEFAULT_LLM_BASE_URL:
         sys.exit(
-            "No LLM endpoint configured. Set GFLOW_CLI_LLM_API_KEY (and optionally "
-            "GFLOW_CLI_LLM_BASE_URL / GFLOW_CLI_LLM_MODEL) — the same settings the "
+            "No LLM endpoint configured. Set SUPRA_CLI_LLM_API_KEY (and optionally "
+            "SUPRA_CLI_LLM_BASE_URL / SUPRA_CLI_LLM_MODEL) — the same settings the "
             "prompt tools use. See docs/CONFIGURATION.md and .env.template."
         )
     model = resolve_model(args.model, settings.llm_model, settings.llm_base_url)

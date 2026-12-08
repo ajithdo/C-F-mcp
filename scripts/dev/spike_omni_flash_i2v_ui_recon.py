@@ -55,7 +55,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402
 
-from gflow_cli.api.transports.ui_automation_video import (  # noqa: E402
+from supra.api.transports.ui_automation_video import (  # noqa: E402
     FRAME_SLOTS_STRUCT,
     MODE_SWITCH_TRIGGER_SELECTORS,
     MODEL_PICKER_TRIGGER,
@@ -63,7 +63,7 @@ from gflow_cli.api.transports.ui_automation_video import (  # noqa: E402
     VIDEO_SUBMODE_SELECTORS,
     VideoGenerationMixin,
 )
-from gflow_cli.api.video import VideoModel  # noqa: E402
+from supra.api.video import VideoModel  # noqa: E402
 
 _TAB_DUMP_JS = """
 () => Array.from(document.querySelectorAll("[role='tab']")).map(t => ({

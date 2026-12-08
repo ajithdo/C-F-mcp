@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from gflow_cli.api.transports._fingerprint import (
+from supra.api.transports._fingerprint import (
     REQUIRED_HEADERS,
     BrowserFingerprint,
 )

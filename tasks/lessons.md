@@ -134,7 +134,7 @@ The test catches the regression at refactor time.
 
 ### L10 — Always read pre-existing source before reproducing semantics in a refactor
 
-**Context:** T4b. The plan's boilerplate test for `_make_provider_dir` assumed the helper would `mkdir` the directory on call. Reality: the helper EXITS 2 if the dir doesn't exist (creation is `gflow auth login`'s responsibility). Test would have asserted wrong semantics if the executor hadn't checked.
+**Context:** T4b. The plan's boilerplate test for `_make_provider_dir` assumed the helper would `mkdir` the directory on call. Reality: the helper EXITS 2 if the dir doesn't exist (creation is `supra auth login`'s responsibility). Test would have asserted wrong semantics if the executor hadn't checked.
 
 **Rule:** For any "pure refactor" task that relocates code, the FIRST step is reading the pre-relocation source to lock the exact semantics — not relying on the plan's prose summary. Add a "Step N.0 Preflight" to every refactor plan that mandates this. Plan templates should NEVER ship boilerplate that assumes semantics; require explicit pin-down.
 
@@ -198,7 +198,7 @@ T7 vs T8 separation: write the user-facing notes against `[Unreleased]` during t
 
 ### L16 — `if ! cmd; then case $?` always sees 0 (shell footgun in shipped docs)
 
-**Context:** USAGE.md L346–356 had a shell example for exit-code branching that used `if ! gflow ...; then case $? in 2) ...`. Codex caught it; verification with `bash -c 'false; if ! false; then echo $?; fi'` printed `0`. The `if` consumed the exit code; the `case` never matched the real failure code.
+**Context:** USAGE.md L346–356 had a shell example for exit-code branching that used `if ! supra ...; then case $? in 2) ...`. Codex caught it; verification with `bash -c 'false; if ! false; then echo $?; fi'` printed `0`. The `if` consumed the exit code; the `case` never matched the real failure code.
 
 **Rule:** When documenting exit-code branching in shell, capture `$?` BEFORE the conditional consumes it:
 
@@ -217,7 +217,7 @@ PowerShell equivalent uses `$LASTEXITCODE` (per-call). This is a documentation-o
 
 ### L17 — Verify doc claims against code-of-record before applying any reviewer's "fix"
 
-**Context:** Claude python-reviewer's CRITICAL list claimed the README Python snippet had 4 bugs. I checked the actual signatures with `grep` against `src/gflow_cli/api/client.py` and `src/gflow_cli/api/dto.py`. Three of the 4 were real bugs; one was off by a different mechanism than the reviewer described. Codex independently flagged `tasks/lessons.md` as missing — the file existed at 195 lines (false positive).
+**Context:** Claude python-reviewer's CRITICAL list claimed the README Python snippet had 4 bugs. I checked the actual signatures with `grep` against `src/supra/api/client.py` and `src/supra/api/dto.py`. Three of the 4 were real bugs; one was off by a different mechanism than the reviewer described. Codex independently flagged `tasks/lessons.md` as missing — the file existed at 195 lines (false positive).
 
 **Rule:** No reviewer (Claude, Codex, Antigravity) earns a `✓verified` row in the council consensus matrix without a literal `grep`/`sed`/file-existence check against the actual source. The discipline is named "don't guess" — the consequence of skipping it is propagating a reviewer's invented "fix" into a release. Wire one `ctx_execute(language: shell)` block per audit that probes every CLI signature, dto shape, route name, and method that the reviewers reference.
 
@@ -227,9 +227,9 @@ PowerShell equivalent uses `$LASTEXITCODE` (per-call). This is a documentation-o
 
 ### L18 — `.env.template` should COMMENT OUT its defaults, not hard-pin them
 
-**Context:** `.env.template` had `GFLOW_CLI_PROFILE=default`, `GFLOW_CLI_PROVIDER=flow`, `GFLOW_CLI_TIMEOUT_SECONDS=600`, etc. as active assignments — meaning a user who copies to `.env` (the documented onboarding step) and previously exported `GFLOW_CLI_PROFILE=experiments` in their shell would have their export silently overridden by the template's hard-pin.
+**Context:** `.env.template` had `SUPRA_CLI_PROFILE=default`, `SUPRA_CLI_PROVIDER=flow`, `SUPRA_CLI_TIMEOUT_SECONDS=600`, etc. as active assignments — meaning a user who copies to `.env` (the documented onboarding step) and previously exported `SUPRA_CLI_PROFILE=experiments` in their shell would have their export silently overridden by the template's hard-pin.
 
-**Rule:** Every default value in `.env.template` ships commented out: `# GFLOW_CLI_PROFILE=default`. The template's job is documentation (here's what you can set), not configuration (here's what you must set). Only truly required values (none in this project) get uncommented defaults.
+**Rule:** Every default value in `.env.template` ships commented out: `# SUPRA_CLI_PROFILE=default`. The template's job is documentation (here's what you can set), not configuration (here's what you must set). Only truly required values (none in this project) get uncommented defaults.
 
 **Source:** Commit `507de9a`. Originating reviewer: Claude python-reviewer + Codex MEDIUM on v0.4.0a2 council.
 
@@ -277,15 +277,15 @@ _End. Convert stable rules from this file into `project_conventions.md` once the
 
 ## 2026-05-15 — Code Mode / agent workflow session
 
-### L22 — Namespace all project slash commands under `/gflow:`
+### L22 — Namespace all project slash commands under `/supra:`
 
-**Rule:** Project commands live in `.claude/commands/gflow/` and are invoked as `/gflow:<name>`. Prevents collision with Claude Code built-ins and user-global commands. Never drop project commands at the root `commands/` level — no namespace means silent collision risk when a built-in of the same name is introduced.
+**Rule:** Project commands live in `.claude/commands/supra/` and are invoked as `/supra:<name>`. Prevents collision with Claude Code built-ins and user-global commands. Never drop project commands at the root `commands/` level — no namespace means silent collision risk when a built-in of the same name is introduced.
 
 **Source:** This session.
 
 ---
 
-### L23 — `/gflow:check` auto-fixes but does not commit
+### L23 — `/supra:check` auto-fixes but does not commit
 
 **Rule:** `ruff check --fix` and `ruff format` rewrite files in place. The command must stop there — leave the diff for the agent or human to review before staging. Auto-committing lint fixes removes the review gate. Report which files changed; let the committer decide.
 
@@ -295,15 +295,15 @@ _End. Convert stable rules from this file into `project_conventions.md` once the
 
 ### L24 — INDEX.md is worth loading at session start; heavy docs are not
 
-**Rule:** INDEX.md is a small routing table (~37 lines) — cheap enough to load at every session start. It enables lazy loading of everything else. PLAN.md, KNOWN_ISSUES.md, and CHANGELOG.md are loaded on demand via `/gflow:status`, `/gflow:known-issues`, and `/gflow:changelog`. (Note: `/gflow:plan <feature>` is the plan-creator command; `/gflow:status` is the plan-reader.) Loading all four upfront burns tokens on sessions where only one is needed.
+**Rule:** INDEX.md is a small routing table (~37 lines) — cheap enough to load at every session start. It enables lazy loading of everything else. PLAN.md, KNOWN_ISSUES.md, and CHANGELOG.md are loaded on demand via `/supra:status`, `/supra:known-issues`, and `/supra:changelog`. (Note: `/supra:plan <feature>` is the plan-creator command; `/supra:status` is the plan-reader.) Loading all four upfront burns tokens on sessions where only one is needed.
 
 **Source:** This session.
 
 ---
 
-### L25 — Changelog entries during development; migration owned by `/gflow:release`
+### L25 — Changelog entries during development; migration owned by `/supra:release`
 
-**Rule:** Add entries to `[Unreleased]` in the same commit as the user-visible change (during development). `/gflow:release` owns the migration: moving `[Unreleased]` to a versioned section. Never accumulate all entries at release time — the diff is meaningless and defeats `git blame` on the changelog.
+**Rule:** Add entries to `[Unreleased]` in the same commit as the user-visible change (during development). `/supra:release` owns the migration: moving `[Unreleased]` to a versioned section. Never accumulate all entries at release time — the diff is meaningless and defeats `git blame` on the changelog.
 
 **Source:** This session. Reinforces L15.
 
@@ -319,7 +319,7 @@ _End. Convert stable rules from this file into `project_conventions.md` once the
 
 ### L27 — Async Testing (CliRunner vs. Asyncio Nesting)
 
-**Rule:** Click command functions that call `asyncio.run()` (which is standard for all `gflow` generation commands via `run_with_handlers`) must be tested using synchronous test functions and `CliRunner.invoke()`. Never use `@pytest.mark.asyncio` for these tests, as nesting `asyncio.run()` within an existing test-driven event loop causes `RuntimeError: coroutine was never awaited` crashes.
+**Rule:** Click command functions that call `asyncio.run()` (which is standard for all `supra` generation commands via `run_with_handlers`) must be tested using synchronous test functions and `CliRunner.invoke()`. Never use `@pytest.mark.asyncio` for these tests, as nesting `asyncio.run()` within an existing test-driven event loop causes `RuntimeError: coroutine was never awaited` crashes.
 
 **Source:** The v0.13.0 release session (refactoring `test_i2v_flags_e2e.py`).
 
@@ -327,7 +327,7 @@ _End. Convert stable rules from this file into `project_conventions.md` once the
 
 ### L28 — E2E Isolation (The `unisolated_home` Fixture)
 
-**Rule:** Use the `unisolated_home` fixture in E2E/Smoke tests that must resolve real Chromium profiles from the host system. This fixture explicitly uses `monkeypatch` to restore the real `GFLOW_CLI_HOME` to satisfy security boundary checks, while preserving the temporary `GFLOW_CLI_DB_PATH` isolation for safety. Do not use scattered, imperative `os.environ` or `monkeypatch` calls.
+**Rule:** Use the `unisolated_home` fixture in E2E/Smoke tests that must resolve real Chromium profiles from the host system. This fixture explicitly uses `monkeypatch` to restore the real `SUPRA_CLI_HOME` to satisfy security boundary checks, while preserving the temporary `SUPRA_CLI_DB_PATH` isolation for safety. Do not use scattered, imperative `os.environ` or `monkeypatch` calls.
 
 **Source:** The v0.13.0 release session.
 
@@ -337,7 +337,7 @@ _End. Convert stable rules from this file into `project_conventions.md` once the
 
 **Rule:** An upper bound is a constraint on *resolution*, not a constraint on *Dependabot*. In the `uv` ecosystem Dependabot treats a bound standing in an update's way as something to **rewrite**, not respect — it edits `pyproject.toml` and re-locks. So "this dependency is gated by its upper bound, no ignore rule needed" is always false. Anything that must never be auto-bumped needs an explicit `ignore` entry in `.github/dependabot.yml` naming every `update-types` you are refusing, and that ignore rule needs its own test, because the config is invisible to every other gate in the repo.
 
-Corollary: a bot cannot land a bump whose remediation spans hand-written source. Raising playwright also requires editing `SUPPORTED_PLAYWRIGHT_RANGE` in `src/gflow_cli/api/transports/ui_automation_video.py` and live-verifying a generation — so a bot-authored playwright minor is *never* mergeable, and letting it open is pure noise that red-lights the whole grouped batch.
+Corollary: a bot cannot land a bump whose remediation spans hand-written source. Raising playwright also requires editing `SUPPORTED_PLAYWRIGHT_RANGE` in `src/supra/api/transports/ui_automation_video.py` and live-verifying a generation — so a bot-authored playwright minor is *never* mergeable, and letting it open is pure noise that red-lights the whole grouped batch.
 
 **Source:** Council review of PR #465 (playwright 1.61.0 → 1.62.0), which widened `<1.62.0` to `<1.63.0` and resolved the exact version documented as silently wedging `video i2v`. Only `tests/test_playwright_pin.py` stood in the way.
 

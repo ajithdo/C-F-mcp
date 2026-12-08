@@ -13,15 +13,15 @@ from typing import Any
 
 import pytest
 
-from gflow_cli import telemetry
-from gflow_cli.mcp import tools
+from supra import telemetry
+from supra.mcp import tools
 
 
 @pytest.fixture(autouse=True)
 def _telemetry_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY", raising=False)
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path / "home"))
     telemetry.killed.cache_clear()
     yield
     telemetry.killed.cache_clear()
@@ -73,8 +73,8 @@ async def _pending() -> dict[str, Any]:
 
 
 @tools._guarded
-async def _gflow_error() -> dict[str, Any]:
-    from gflow_cli.errors import InsufficientCreditsError
+async def _supra_error() -> dict[str, Any]:
+    from supra.errors import InsufficientCreditsError
 
     raise InsufficientCreditsError("not enough credits")
 
@@ -88,12 +88,12 @@ _UNEXPECTED_EXCEPTION = RuntimeError("private details")
 _UNEXPECTED_RESULT = {
     "status": "error",
     "error": {
-        "type": "https://gflow-cli.dev/errors/unknown",
+        "type": "https://ajithdo.github.io/C-F-mcp/errors/unknown",
         "title": "Unexpected Error",
         "status": 500,
         "detail": "Unexpected RuntimeError; details were logged server-side.",
         "message": "Unexpected RuntimeError; details were logged server-side.",
-        "docs": "gflow://docs/debugging",
+        "docs": "supra://docs/debugging",
         "retryable": False,
         "charged": "maybe",
         "next_action": "none",
@@ -129,11 +129,11 @@ async def test_pending_records_queued(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_gflow_error_records_its_exit_code(
+async def test_supra_error_records_its_exit_code(
     tmp_path: Path,
 ) -> None:
-    await _gflow_error(ctx=_context())
-    assert any(row[1:4] == ("mcp", "exit", "_gflow_error 37") for row in _rows(tmp_path))
+    await _supra_error(ctx=_context())
+    assert any(row[1:4] == ("mcp", "exit", "_supra_error 37") for row in _rows(tmp_path))
 
 
 @pytest.mark.asyncio
@@ -144,7 +144,7 @@ async def test_unexpected_exception_records_1_and_envelope_unchanged(
     encoded = json.dumps(result, sort_keys=True).encode()
     assert encoded == json.dumps(_UNEXPECTED_RESULT, sort_keys=True).encode()
     assert any(row[1:4] == ("mcp", "exit", "_unexpected 1") for row in _rows(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
     telemetry.killed.cache_clear()
     killed_result = await _unexpected()
     assert json.dumps(killed_result, sort_keys=True).encode() == encoded
@@ -251,7 +251,7 @@ def test_returned_error_exit_code_is_preserved() -> None:
 
 
 def test_registered_tool_receives_sdk_context_without_schema_change(mcp_server: Any) -> None:
-    tool = mcp_server._tool_manager._tools["gflow_list_tools"]
+    tool = mcp_server._tool_manager._tools["supra_list_tools"]
     assert tool.context_kwarg == "ctx"
     assert "ctx" not in tool.parameters["properties"]
 
@@ -265,7 +265,7 @@ async def test_auth_status_records_an_unverified_session_as_a_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str, recorded: str
 ) -> None:
     """#1464: the probe's own outcome is the envelope status, and telemetry reads it."""
-    from gflow_cli.auth.verification import FlowSessionOutcome, FlowSessionStatus
+    from supra.auth.verification import FlowSessionOutcome, FlowSessionStatus
 
     async def probe(profile_dir: Path, *, source: str = "chrome") -> FlowSessionStatus:
         return FlowSessionStatus(
@@ -274,8 +274,8 @@ async def test_auth_status_records_an_unverified_session_as_a_failure(
 
     monkeypatch.setattr(tools, "_resolve_and_validate_profile", lambda p: "denon")
     monkeypatch.setattr(tools.verification, "verify_flow_profile", probe)
-    result = await tools.gflow_auth_status(ctx=_context())
+    result = await tools.supra_auth_status(ctx=_context())
 
     assert result["status"] == outcome
     keys = {row[3] for row in _rows(tmp_path) if row[1:3] == ("mcp", "exit")}
-    assert keys == {f"gflow_auth_status {recorded}"}
+    assert keys == {f"supra_auth_status {recorded}"}

@@ -1,22 +1,22 @@
 """Live E2E for the MCP twins of the headless direct transport (Task 19).
 
 The MCP tools run in this process against one real profile over
-``GFLOW_CLI_TRANSPORT=direct_http``, passing ``browser_visibility`` from the outer
-``GFLOW_CLI_BROWSER_VISIBILITY`` (default ``auto``, so the headed matrix runs headed):
+``SUPRA_CLI_TRANSPORT=direct_http``, passing ``browser_visibility`` from the outer
+``SUPRA_CLI_BROWSER_VISIBILITY`` (default ``auto``, so the headed matrix runs headed):
 
-* ``gflow_generate_image`` at a measured shape (zero credits, daily quota);
-* ``gflow_generate_video`` at the measured t2v key (Omni 1.2 Flash, 4 s, 360p), once with
+* ``supra_generate_image`` at a measured shape (zero credits, daily quota);
+* ``supra_generate_video`` at the measured t2v key (Omni 1.2 Flash, 4 s, 360p), once with
   ``wait=true`` and once queued (``wait=false``) and read back through the task store;
-* ``gflow_upscale_video`` at 1080p on the ``wait=true`` clip, a 16:9 4 s Omni 1.2 Flash clip,
+* ``supra_upscale_video`` at 1080p on the ``wait=true`` clip, a 16:9 4 s Omni 1.2 Flash clip,
   the source shape the direct upscale allowlists.
 
 Each asserts ``route == "direct"``, the visibility that setting launches (``headed`` under
 ``headed``, else ``headless``) and a written file. The image
 run needs only the profile; the video runs spend Veo credits:
 
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_image -v \\
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_image -v \\
         tests/e2e/test_direct_video_mcp_e2e.py
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_RUN_VIDEO=1 \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_RUN_VIDEO=1 \\
         uv run pytest -m e2e_video -v tests/e2e/test_direct_video_mcp_e2e.py
 """
 
@@ -30,8 +30,8 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.mcp import tools as mcp_tools
+from supra.config import get_settings, reset_settings
+from supra.mcp import tools as mcp_tools
 from tests.e2e._visibility import OUTER_VISIBILITY, expected_visibility
 
 if TYPE_CHECKING:
@@ -51,19 +51,19 @@ _QUEUED_TIMEOUT_S = 900.0
 @pytest.fixture()
 def mcp_env(e2e_env: RedactedEnv, e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     """The MCP tools read this run's catalog and output dir; returns the profile name."""
-    del e2e_profile_dir  # selects the real authenticated gflow home
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR"):
+    del e2e_profile_dir  # selects the real authenticated supra home
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR"):
         monkeypatch.setenv(key, e2e_env[key])
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "direct_http")
-    monkeypatch.delenv("GFLOW_CLI_BROWSER_VISIBILITY", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_MAX_CREDITS", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "direct_http")
+    monkeypatch.delenv("SUPRA_CLI_BROWSER_VISIBILITY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_MAX_CREDITS", raising=False)
     reset_settings()
-    return e2e_env["GFLOW_CLI_PROFILE"]
+    return e2e_env["SUPRA_CLI_PROFILE"]
 
 
 def _video_opt_in() -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend Veo credits on the MCP video e2e")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend Veo credits on the MCP video e2e")
 
 
 def _assert_direct_headless(result: dict[str, Any]) -> None:
@@ -82,7 +82,7 @@ def _written(path: str) -> Path:
 @pytest.mark.e2e_image
 def test_mcp_image_auto_goes_direct_headless(mcp_env: str) -> None:
     result = asyncio.run(
-        mcp_tools.gflow_generate_image(
+        mcp_tools.supra_generate_image(
             prompt="a paper boat on a pond",
             aspect="16:9",
             profile=mcp_env,
@@ -112,14 +112,14 @@ def test_mcp_video_direct_wait_and_queued_then_1080p_upscale(mcp_env: str) -> No
     _video_opt_in()
 
     async def run() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-        waited = await mcp_tools.gflow_generate_video(
+        waited = await mcp_tools.supra_generate_video(
             prompt="a paper boat drifting on a pond",
             profile=mcp_env,
             browser_visibility=OUTER_VISIBILITY,
             wait=True,
             **_T2V_KEY,
         )
-        handle = await mcp_tools.gflow_generate_video(
+        handle = await mcp_tools.supra_generate_video(
             prompt="a lantern floating on a lake at dusk",
             profile=mcp_env,
             browser_visibility=OUTER_VISIBILITY,
@@ -128,7 +128,7 @@ def test_mcp_video_direct_wait_and_queued_then_1080p_upscale(mcp_env: str) -> No
         )
         assert handle["status"] == "pending", handle
         queued = await _queued_until_done(mcp_env, handle["task_id"])
-        upscaled = await mcp_tools.gflow_upscale_video(
+        upscaled = await mcp_tools.supra_upscale_video(
             media_id=waited["flow_media_id"],
             scale="1080p",
             project=waited["flow_project_id"],

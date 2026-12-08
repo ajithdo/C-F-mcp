@@ -11,8 +11,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from gflow_cli.data.models import AssetKind
-from gflow_cli.mcp.tools import (
+from supra.data.models import AssetKind
+from supra.mcp.tools import (
     _bad_param,
     _build_video_media_inputs,
     _resolve_image_path,
@@ -39,7 +39,7 @@ def test_validate_project_rejects_bad_id() -> None:
 def test_bad_param_envelope_shape() -> None:
     err = _bad_param("Some Title", "some detail")
     assert err["status"] == "error"
-    assert err["error"]["type"] == "https://gflow-cli.dev/errors/bad-parameter"
+    assert err["error"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/bad-parameter"
     assert err["error"]["title"] == "Some Title"
     assert err["error"]["status"] == 400
     assert err["error"]["detail"] == "some detail"
@@ -212,7 +212,7 @@ def test_resolve_ref_local_path_returns_on_disk_file(tmp_path: Path) -> None:
     """v0.25.0 #237 fix: a catalogued UUID resolves to its on-disk local file so
     the video attach reuses the proven local-upload path (generated media do not
     surface in Flow's picker search)."""
-    from gflow_cli.mcp.tools import _resolve_ref_local_path
+    from supra.mcp.tools import _resolve_ref_local_path
 
     img = tmp_path / "gen.png"
     img.write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -225,7 +225,7 @@ def test_resolve_ref_local_path_returns_on_disk_file(tmp_path: Path) -> None:
 def test_resolve_ref_local_path_unresolvable_uuid_returns_clear_error() -> None:
     """PR #237 review #7: a UUID not in the catalog fails fast with a clear
     'not found' error (no browser round-trip / picker timeout)."""
-    from gflow_cli.mcp.tools import _resolve_ref_local_path
+    from supra.mcp.tools import _resolve_ref_local_path
 
     repo = _FakeRepo(asset=None)
     path, err = _resolve_ref_local_path(repo, "default", _A_UUID)
@@ -238,7 +238,7 @@ def test_resolve_ref_local_path_unresolvable_uuid_returns_clear_error() -> None:
 def test_resolve_ref_local_path_asset_without_local_file_errors(tmp_path: Path) -> None:
     """An in-catalog asset whose local file is missing on disk fails fast with a
     clear 'not on disk' error (auto-download-by-id is a planned follow-up)."""
-    from gflow_cli.mcp.tools import _resolve_ref_local_path
+    from supra.mcp.tools import _resolve_ref_local_path
 
     missing = tmp_path / "pruned.png"  # never written
     repo = _FakeRepo(asset=_Asset([_LocalFile(missing)]))
@@ -252,7 +252,7 @@ def test_resolve_ref_local_path_asset_without_local_file_errors(tmp_path: Path) 
 def test_resolve_ref_local_path_skips_cloud_only_files(tmp_path: Path) -> None:
     """Cloud-only rows (storage_provider set, path None/remote) are not usable as
     a local upload; a real on-disk file later in the list is chosen."""
-    from gflow_cli.mcp.tools import _resolve_ref_local_path
+    from supra.mcp.tools import _resolve_ref_local_path
 
     img = tmp_path / "gen.png"
     img.write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -264,7 +264,7 @@ def test_resolve_ref_local_path_skips_cloud_only_files(tmp_path: Path) -> None:
 
 def test_resolve_payload_refs_i2v_preserves_uuid_name_and_fallback(tmp_path: Path) -> None:
     """MCP I2V preserves UUID identity and adds name/local picker metadata."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     start = tmp_path / "start.png"
     start.write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -284,7 +284,7 @@ def test_resolve_payload_refs_i2v_preserves_uuid_name_and_fallback(tmp_path: Pat
 
 
 def test_resolve_payload_refs_i2v_rejects_non_image_asset(tmp_path: Path) -> None:
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     clip = tmp_path / "clip.mp4"
     clip.write_bytes(b"video")
@@ -299,8 +299,8 @@ def test_resolve_payload_refs_i2v_rejects_non_image_asset(tmp_path: Path) -> Non
 
 def test_resolve_payload_refs_r2v_refuses_a_catalogued_video_uuid(tmp_path: Path) -> None:
     """#1540: a clip's media UUID resolves to its .mp4, which the extension-only refusal
-    never saw; the catalog kind refuses it with the same 400 naming gflow_edit_video."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    never saw; the catalog kind refuses it with the same 400 naming supra_edit_video."""
+    from supra.mcp.tools import _resolve_payload_refs
 
     clip = tmp_path / "clip.mp4"
     clip.write_bytes(b"video")
@@ -311,13 +311,13 @@ def test_resolve_payload_refs_r2v_refuses_a_catalogued_video_uuid(tmp_path: Path
 
     assert err is not None
     assert err["error"]["title"] == "Video Clip As Reference"
-    assert "gflow_edit_video" in err["error"]["detail"]
+    assert "supra_edit_video" in err["error"]["detail"]
     assert "reference_images" not in payload
 
 
 def test_resolve_payload_refs_i2v_project_alone_is_not_usable() -> None:
     """A catalogued project id is a routing hint, not a frame: still refused (#995)."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     repo = _FakeRepo(asset=_Asset([], flow_project_id="proj-1"))
     payload = {"start_image_ref": _A_UUID}
@@ -330,7 +330,7 @@ def test_resolve_payload_refs_i2v_project_alone_is_not_usable() -> None:
 
 def test_resolve_payload_refs_i2v_records_flow_project() -> None:
     """#1542: catalog flow_project_id rides in the i2v payload for same-project binding."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     repo = _FakeRepo(
         asset=_Asset([], metadata_json={"display_name": "Stone corridor"}, flow_project_id="proj-1")
@@ -347,7 +347,7 @@ def test_resolve_payload_refs_i2v_records_flow_project() -> None:
 def test_resolve_payload_refs_r2v_refs_merge_into_reference_images(tmp_path: Path) -> None:
     """r2v: UUID refs resolve to local paths appended to reference_images; the raw
     'refs' key is consumed and no 'ref_names' is produced."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     ref = tmp_path / "ref.png"
     ref.write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -365,7 +365,7 @@ def test_resolve_payload_refs_r2v_refs_merge_into_reference_images(tmp_path: Pat
 def test_resolve_payload_refs_image_uncatalogued_uuid_passes_through() -> None:
     """PR #245: an image 'refs' UUID not in the local catalog must pass through
     without error (still a valid media id to attach in place); video errors."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     repo = _FakeRepo(asset=None)  # UUID not in local catalog
     payload = {"refs": [_A_UUID]}
@@ -385,7 +385,7 @@ def test_resolve_payload_refs_image_enriches_found_ref(tmp_path: Path) -> None:
     """An image 'refs' UUID that IS in the catalog is enriched with its
     display_name and on-disk local_path (ref_meta) so the transport can select
     the existing asset in the picker (prefer-existing), refs left in place."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     img = tmp_path / "gen.png"
     img.write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -407,7 +407,7 @@ def test_resolve_payload_refs_image_enrich_partial_meta_only() -> None:
     """Enrichment records only what's available — a catalogued asset with no
     on-disk file contributes just its display_name (picker-select still works;
     no local-upload fallback for that ref)."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     repo = _FakeRepo(asset=_Asset([], metadata_json={"display_name": "Named but pruned"}))
     payload = {"refs": [_A_UUID]}
@@ -419,7 +419,7 @@ def test_resolve_payload_refs_image_enrich_partial_meta_only() -> None:
 def test_resolve_payload_refs_image_records_flow_project() -> None:
     """#995: the catalog's project rides in ref_meta so the worker can mark a ref of the
     target project ``in_project`` (referenced in place on flow.google.com)."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     repo = _FakeRepo(
         asset=_Asset([], metadata_json={"display_name": "Clay sun"}, flow_project_id="proj-1")
@@ -435,7 +435,7 @@ def test_resolve_payload_refs_image_records_flow_project() -> None:
 def test_resolve_payload_refs_image_refuses_a_catalogued_video() -> None:
     """#933: a clip's UUID left in ``refs`` would go direct as an out-of-project image
     reference, a billed submit; it is a 400 before the queue."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     repo = _FakeRepo(asset=_Asset([], flow_media_id=_A_UUID, kind=AssetKind.VIDEO))
     err = _resolve_payload_refs(repo, "default", {"refs": [_A_UUID]}, task_type="i2i")
@@ -445,7 +445,7 @@ def test_resolve_payload_refs_image_refuses_a_catalogued_video() -> None:
 
 def test_resolve_payload_refs_image_sends_the_assets_media_id() -> None:
     """#933: a ref matched by workflow id or local id is sent as the asset's media id."""
-    from gflow_cli.mcp.tools import _resolve_payload_refs
+    from supra.mcp.tools import _resolve_payload_refs
 
     repo = _FakeRepo(asset=_Asset([], flow_media_id=_A_UUID, flow_project_id="proj-2"))
     payload = {"refs": ["11111111-2222-4333-8444-555555555555"]}
@@ -455,22 +455,22 @@ def test_resolve_payload_refs_image_sends_the_assets_media_id() -> None:
 
 
 def test_format_mcp_error_with_detail_and_remediation() -> None:
-    from gflow_cli.errors import ContentPolicyError
-    from gflow_cli.mcp.tools import _format_mcp_error, _gflow_error_dict
+    from supra.errors import ContentPolicyError
+    from supra.mcp.tools import _format_mcp_error, _supra_error_dict
 
     exc = ContentPolicyError("Prompt violates policy")
     formatted = _format_mcp_error(exc)
     expected = f"[ContentPolicyError] Prompt violates policy (Remediation: {exc.remediation_hint})"
     assert formatted == expected
 
-    err_dict = _gflow_error_dict(exc)
+    err_dict = _supra_error_dict(exc)
     assert err_dict["message"] == formatted
     assert err_dict["remediation_hint"] == exc.remediation_hint
 
 
 def test_format_mcp_error_fallback_to_title_when_detail_empty() -> None:
-    from gflow_cli.errors import WireFormatError
-    from gflow_cli.mcp.tools import _format_mcp_error
+    from supra.errors import WireFormatError
+    from supra.mcp.tools import _format_mcp_error
 
     exc = WireFormatError("")
     formatted = _format_mcp_error(exc)
@@ -479,12 +479,12 @@ def test_format_mcp_error_fallback_to_title_when_detail_empty() -> None:
 
 
 def test_format_mcp_error_without_remediation_hint() -> None:
-    from gflow_cli.errors import GFlowError
-    from gflow_cli.mcp.tools import _format_mcp_error
+    from supra.errors import SupraError
+    from supra.mcp.tools import _format_mcp_error
 
-    exc = GFlowError("Something failed", remediation_hint="")
+    exc = SupraError("Something failed", remediation_hint="")
     formatted = _format_mcp_error(exc)
-    assert formatted == "[GFlowError] Something failed"
+    assert formatted == "[SupraError] Something failed"
     assert "(Remediation:" not in formatted
 
 
@@ -492,7 +492,7 @@ def test_adapt_tools_returns_structured_bad_param_without_echoing_input() -> Non
     """#1478: invalid_tools returns structured problem details and logs only error type/loc."""
     import structlog.testing
 
-    from gflow_cli.mcp.tools import _adapt_tools
+    from supra.mcp.tools import _adapt_tools
 
     with structlog.testing.capture_logs() as logs:
         res = _adapt_tools(
@@ -507,7 +507,7 @@ def test_adapt_tools_returns_structured_bad_param_without_echoing_input() -> Non
     assert res["status"] == "invalid_tools"
     err = res["error"]
     assert isinstance(err, dict)
-    assert err["type"] == "https://gflow-cli.dev/errors/bad-parameter"
+    assert err["type"] == "https://ajithdo.github.io/C-F-mcp/errors/bad-parameter"
     assert err["status"] == 400
     assert (err["charged"], err["next_action"], err["retryable"]) == ("no", "fix_input", False)
     assert "Item 1" in err["detail"]
@@ -529,7 +529,7 @@ def test_adapt_tools_returns_structured_bad_param_without_echoing_input() -> Non
 
 def test_adapt_tools_refuses_an_option_value_with_a_comma_and_says_why() -> None:
     """#1841: the spec would split it into an option that does not exist; say so instead."""
-    from gflow_cli.mcp.tools import _adapt_tools
+    from supra.mcp.tools import _adapt_tools
 
     res = _adapt_tools(
         [{"name": "creative-director", "options": {"style": "cinema", "mood": "dark, rainy"}}],
@@ -543,7 +543,7 @@ def test_adapt_tools_refuses_an_option_value_with_a_comma_and_says_why() -> None
 
 
 def test_adapt_tools_keeps_the_items_in_order_and_maps_none_to_no_specs() -> None:
-    from gflow_cli.mcp.tools import _adapt_tools
+    from supra.mcp.tools import _adapt_tools
 
     assert _adapt_tools(None, category="image") == ()
     assert _adapt_tools([], category="image") == ()
@@ -556,9 +556,9 @@ def test_adapt_tools_keeps_the_items_in_order_and_maps_none_to_no_specs() -> Non
 
 def test_task_payload_missing_row_returns_indeterminate_problem_details(tmp_path: Path) -> None:
     """#1478: missing task row returns structured indeterminate error + task_id."""
-    from gflow_cli.data.store import DataStore
-    from gflow_cli.mcp import openai_errors
-    from gflow_cli.mcp.tools import task_payload
+    from supra.data.store import DataStore
+    from supra.mcp import openai_errors
+    from supra.mcp.tools import task_payload
 
     db = tmp_path / "empty_queue.db"
     with DataStore.open(db):
@@ -569,7 +569,7 @@ def test_task_payload_missing_row_returns_indeterminate_problem_details(tmp_path
     assert payload["task_id"] == "task-missing-42"
     err = payload["error"]
     assert isinstance(err, dict)
-    assert err["type"] == "https://gflow-cli.dev/errors/indeterminate-outcome"
+    assert err["type"] == "https://ajithdo.github.io/C-F-mcp/errors/indeterminate-outcome"
     assert (err["charged"], err["next_action"], err["retryable"]) == ("maybe", "reconcile", False)
     assert "task-missing-42" in err["detail"]
 

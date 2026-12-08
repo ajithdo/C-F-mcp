@@ -21,7 +21,7 @@ Pre-registered readings (2026-11-04, before the run):
 | authenticated | None | a false negative: the PR does not rescue this profile, no regression |
 | None or unauthenticated | authenticated | FALSE POSITIVE: the oracle accepts a session My Account rejects, block the PR |
 | None | None | agrees, settles nothing about the button |
-| the oracle alone is authenticated on a profile `gflow auth status` calls signed out | | FALSE POSITIVE, block the PR |
+| the oracle alone is authenticated on a profile `supra auth status` calls signed out | | FALSE POSITIVE, block the PR |
 """
 
 from __future__ import annotations
@@ -34,10 +34,10 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import gflow_cli.auth.verification as v  # noqa: E402
-from gflow_cli.auth.strategies import async_playwright  # noqa: E402
-from gflow_cli.browser_manager import channel_for_profile  # noqa: E402
-from gflow_cli.profile_lease import ProfileLease  # noqa: E402
+import supra.auth.verification as v  # noqa: E402
+from supra.auth.strategies import async_playwright  # noqa: E402
+from supra.browser_manager import channel_for_profile  # noqa: E402
+from supra.profile_lease import ProfileLease  # noqa: E402
 
 from _spike_common import default_out_path, resolve_profile_dir  # noqa: E402, isort: skip
 

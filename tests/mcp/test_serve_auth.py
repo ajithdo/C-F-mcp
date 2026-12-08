@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
-"""Request-level auth and DNS-rebinding protection for ``gflow serve``.
+"""Request-level auth and DNS-rebinding protection for ``supra serve``.
 
 ``Settings.daemon_token`` has existed since the daemon was sketched, and
-``gflow serve`` checks at STARTUP that one is set when ``--host`` is not
+``supra serve`` checks at STARTUP that one is set when ``--host`` is not
 loopback (``cli.py``) — but the token was never handed to the transport.
 ``run_http`` / ``run_sse`` called the SDK's ``run_*_async`` helpers with no
 auth at all, so the startup check gated *binding*, never a single request: any
@@ -52,7 +52,7 @@ from starlette.applications import Starlette
 from starlette.testclient import TestClient
 from starlette.types import Message, Scope
 
-from gflow_cli.mcp.server import HTTP_PATH
+from supra.mcp.server import HTTP_PATH
 
 HOST = "127.0.0.1"
 BASE_URL = "http://127.0.0.1:8000"
@@ -81,7 +81,7 @@ INITIALIZE = {
     "params": {
         "protocolVersion": "2025-06-18",
         "capabilities": {},
-        "clientInfo": {"name": "gflow-serve-auth-tests", "version": "0"},
+        "clientInfo": {"name": "supra-serve-auth-tests", "version": "0"},
     },
 }
 
@@ -98,7 +98,7 @@ def build(
     exist, every test reds individually with a pointed ``ImportError`` instead
     of collapsing the whole module into one collection error.
     """
-    from gflow_cli.mcp.server import build_app
+    from supra.mcp.server import build_app
 
     return build_app(transport=transport, host=host, token=token)
 
@@ -182,10 +182,10 @@ async def response_head(
 def fresh_settings() -> Iterator[None]:
     """Drop the cached ``Settings`` singleton either side of a test.
 
-    The wiring tests set ``GFLOW_CLI_DAEMON_TOKEN``; ``monkeypatch`` unsets the
+    The wiring tests set ``SUPRA_CLI_DAEMON_TOKEN``; ``monkeypatch`` unsets the
     env var again but cannot evict the ``lru_cache`` that already read it.
     """
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     reset_settings()
     yield
@@ -462,7 +462,7 @@ async def test_entry_points_pass_the_configured_token_to_build_app(
     monkeypatch: pytest.MonkeyPatch,
     fresh_settings: None,
 ) -> None:
-    """The middleware is worthless if ``gflow serve`` never hands it the token.
+    """The middleware is worthless if ``supra serve`` never hands it the token.
 
     No socket is bound: the spy raises before any serving starts, and the
     module's ``server`` singleton is replaced so an implementation that ignored
@@ -475,9 +475,9 @@ async def test_entry_points_pass_the_configured_token_to_build_app(
     """
     from unittest.mock import AsyncMock, MagicMock
 
-    from gflow_cli.mcp import server as server_mod
+    from supra.mcp import server as server_mod
 
-    monkeypatch.setenv("GFLOW_CLI_DAEMON_TOKEN", TOKEN)
+    monkeypatch.setenv("SUPRA_CLI_DAEMON_TOKEN", TOKEN)
 
     fake_server = MagicMock()
     fake_server.run_streamable_http_async = AsyncMock()

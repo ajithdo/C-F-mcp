@@ -41,7 +41,7 @@ Ancient body text.
 
 
 def test_index_lists_titles_and_slugs_without_bodies() -> None:
-    from gflow_cli.mcp.resources import _build_known_issues_index
+    from supra.mcp.resources import _build_known_issues_index
 
     index = _build_known_issues_index(_SAMPLE)
     assert "First issue title here" in index
@@ -51,7 +51,7 @@ def test_index_lists_titles_and_slugs_without_bodies() -> None:
 
 
 def test_section_fetch_returns_full_body() -> None:
-    from gflow_cli.mcp.resources import _extract_known_issue_section
+    from supra.mcp.resources import _extract_known_issue_section
 
     text = _extract_known_issue_section(_SAMPLE, "first-issue-title-here")
     assert text is not None
@@ -60,13 +60,13 @@ def test_section_fetch_returns_full_body() -> None:
 
 
 def test_section_fetch_unknown_slug_returns_none() -> None:
-    from gflow_cli.mcp.resources import _extract_known_issue_section
+    from supra.mcp.resources import _extract_known_issue_section
 
     assert _extract_known_issue_section(_SAMPLE, "nope") is None
 
 
 def test_oversized_section_is_capped() -> None:
-    from gflow_cli.mcp.resources import _SECTION_CAP_BYTES, _cap_section
+    from supra.mcp.resources import _SECTION_CAP_BYTES, _cap_section
 
     capped = _cap_section("x" * (_SECTION_CAP_BYTES + 1000))
     assert len(capped.encode()) <= _SECTION_CAP_BYTES + 200
@@ -75,7 +75,7 @@ def test_oversized_section_is_capped() -> None:
 
 @pytest.mark.asyncio
 async def test_live_resource_reads_are_bounded() -> None:
-    from gflow_cli.mcp.resources import (
+    from supra.mcp.resources import (
         _iter_issue_sections,
         _known_issues_text,
         known_issues,
@@ -95,7 +95,7 @@ async def test_live_resource_reads_are_bounded() -> None:
     # 16 KB: the index grows a line per issue; 8 KB had ~1 KB headroom and
     # would start failing docs-only commits within a few releases.
     assert len(index.encode()) < 16 * 1024, "#501: index read must stay small"
-    assert "gflow://docs/known-issues/" in index  # tells the agent how to drill in
+    assert "supra://docs/known-issues/" in index  # tells the agent how to drill in
 
     # Drill into a REAL slug (from the parsed sections, not the index header's
     # '<slug>' placeholder) and require actual section content back.

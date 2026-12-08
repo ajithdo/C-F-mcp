@@ -1,8 +1,8 @@
 # One-shot sitecustomize probe for #1298 section 9: copy into a pip venv's site-packages,
-# then run `GFLOW_SPIKE_1298=1 Scripts/gflow.exe --version`. Stdlib only; spike evidence, not product code.
+# then run `SUPRA_SPIKE_1298=1 Scripts/supra.exe --version`. Stdlib only; spike evidence, not product code.
 import os
 
-if os.environ.pop("GFLOW_SPIKE_1298", None):  # pop: no child ever re-arms the hook
+if os.environ.pop("SUPRA_SPIKE_1298", None):  # pop: no child ever re-arms the hook
     import atexit
 
     def _late() -> None:
@@ -16,14 +16,14 @@ if os.environ.pop("GFLOW_SPIKE_1298", None):  # pop: no child ever re-arms the h
             os.remove(__file__)  # one-shot
         except OSError as exc:
             print("PROBE could not delete hook:", exc)
-        files = md.distribution("gflow-cli").files or []
+        files = md.distribution("supra").files or []
         launchers = [str(f.locate()) for f in files if str(f).lower().endswith(".exe")]
         print("PROBE launchers:", [os.path.basename(p) for p in launchers])
         importlib.invalidate_caches()
         gc.collect()
         moved = []
         for p in launchers:
-            old = f"{p}.gflow-update-{os.getpid()}.old"
+            old = f"{p}.supra-update-{os.getpid()}.old"
             try:
                 os.replace(p, old)
                 moved.append((p, old))
@@ -31,7 +31,7 @@ if os.environ.pop("GFLOW_SPIKE_1298", None):  # pop: no child ever re-arms the h
             except OSError as exc:
                 print("PROBE rename FAILED", os.path.basename(p), exc)
         r = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--upgrade", "gflow-cli"],
+            [sys.executable, "-m", "pip", "install", "--upgrade", "supra"],
             capture_output=True, text=True, timeout=600,
         )
         print("PROBE pip rc:", r.returncode)
@@ -42,7 +42,7 @@ if os.environ.pop("GFLOW_SPIKE_1298", None):  # pop: no child ever re-arms the h
                 os.replace(old, p)
                 print("PROBE restored", os.path.basename(p))
         chk = subprocess.run(
-            [sys.executable, "-I", "-c", "import gflow_cli.cli, gflow_cli; print(gflow_cli.__version__)"],
+            [sys.executable, "-I", "-c", "import supra.cli, supra; print(supra.__version__)"],
             capture_output=True, text=True,
         )
         print("PROBE import rc:", chk.returncode, chk.stdout.strip(), chk.stderr.strip()[-300:])

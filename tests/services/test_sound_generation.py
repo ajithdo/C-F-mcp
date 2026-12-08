@@ -13,27 +13,27 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.errors import (
+from supra.errors import (
     ConfigurationError,
     CreditCapExceededError,
-    GFlowError,
     NetworkError,
     ProviderCreditsError,
+    SupraError,
 )
-from gflow_cli.services.sound_generation import (
+from supra.services.sound_generation import (
     generate_sounds,
     generate_sounds_until_cancelled,
     load_sound_plan,
 )
-from gflow_cli.services.sound_plan import Cost, Provenance, Sound
-from gflow_cli.services.speech_ports import GeneratedSound
+from supra.services.sound_plan import Cost, Provenance, Sound
+from supra.services.speech_ports import GeneratedSound
 
 
 @dataclass
 class FakeGenerator:
     """Charges 10 per second; ``fail`` maps a sound id to the error its request raises."""
 
-    fail: dict[str, GFlowError] = field(default_factory=dict[str, GFlowError])
+    fail: dict[str, SupraError] = field(default_factory=dict[str, SupraError])
     report_cost: bool = True
     overcharge: int = 0  # added to the charge the reply reports, above the estimate
     variant: str = ""  # appended to the bytes, so two takes of one sound can differ
@@ -195,7 +195,7 @@ def test_a_cap_equal_to_the_cost_lets_the_sound_through(tmp_path: Path) -> None:
 def test_an_unknown_charge_under_a_cap_stops_the_run_before_the_next_request(
     tmp_path: Path,
 ) -> None:
-    from gflow_cli.errors import exit_code_for
+    from supra.errors import exit_code_for
 
     plan = _write_plan(tmp_path, ("door", 2), ("wind", 1))
     generator = FakeGenerator(report_cost=False)
@@ -240,7 +240,7 @@ def test_an_unknown_charge_without_a_cap_is_a_lower_bound_and_the_run_continues(
         NetworkError("down", charged="maybe"),
     ],
 )
-def test_a_refusal_halts_the_run(tmp_path: Path, error: GFlowError) -> None:
+def test_a_refusal_halts_the_run(tmp_path: Path, error: SupraError) -> None:
     plan = _write_plan(tmp_path, ("door", 2), ("wind", 3), ("rain", 1))
     generator = FakeGenerator(fail={"wind": error})
     report = generate_sounds(plan, generator=generator)
@@ -287,7 +287,7 @@ def test_a_failed_write_keeps_the_paid_bytes_and_records_the_charge(
             raise PermissionError("locked by a media player")
         real_replace(source, target)
 
-    monkeypatch.setattr("gflow_cli.services.sound_generation.os.replace", refuse_sounds)
+    monkeypatch.setattr("supra.services.sound_generation.os.replace", refuse_sounds)
     report = generate_sounds(plan, generator=FakeGenerator())
     assert _statuses(report) == {"door": "failed", "wind": "skipped"}
     (part,) = _parts(plan)
@@ -316,7 +316,7 @@ def _refuse_mp3_renames(monkeypatch: pytest.MonkeyPatch) -> None:
             raise PermissionError("locked by a media player")
         real_replace(source, target)
 
-    monkeypatch.setattr("gflow_cli.services.sound_generation.os.replace", refuse)
+    monkeypatch.setattr("supra.services.sound_generation.os.replace", refuse)
 
 
 def test_a_forced_sound_whose_rename_fails_keeps_the_earlier_provenance(
@@ -365,7 +365,7 @@ def test_a_failed_write_says_the_charged_sound_was_not_saved_and_removes_its_par
 def test_the_default_generator_reads_the_key_from_settings(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli import config
+    from supra import config
 
     monkeypatch.setenv("ELEVENLABS_API_KEY", "sk-from-env")
     config.reset_settings()
@@ -376,7 +376,7 @@ def test_the_default_generator_reads_the_key_from_settings(
             captured.update(kwargs)
             return FakeGenerator()
 
-        monkeypatch.setattr("gflow_cli.services.sound_generation.ElevenLabsSoundGenerator", spy)
+        monkeypatch.setattr("supra.services.sound_generation.ElevenLabsSoundGenerator", spy)
         generate_sounds(_write_plan(tmp_path, ("door", 2)))
         assert captured == {"api_key": "sk-from-env"}
     finally:
@@ -526,7 +526,7 @@ async def test_a_cancelled_run_is_stopped_and_finishes_before_the_cancel_returns
 
 
 def test_a_second_run_on_the_same_output_folder_fails_fast(tmp_path: Path) -> None:
-    from gflow_cli.services.run_lock import run_lock
+    from supra.services.run_lock import run_lock
 
     plan = _write_plan(tmp_path, ("door", 2))
     (tmp_path / "sounds").mkdir()
@@ -744,7 +744,7 @@ def test_a_failed_manifest_cleanup_still_raises_the_typed_write_error(
     def refuse_unlink(self: Path, missing_ok: bool = False) -> None:
         raise PermissionError("held open")
 
-    monkeypatch.setattr("gflow_cli.services.sound_generation.os.replace", refuse_replace)
+    monkeypatch.setattr("supra.services.sound_generation.os.replace", refuse_replace)
     monkeypatch.setattr(Path, "unlink", refuse_unlink)
     with pytest.raises(ConfigurationError, match="Could not write"):
         generate_sounds(plan, generator=FakeGenerator())
@@ -778,7 +778,7 @@ def test_a_pending_manifest_write_failure_leaves_paid_bytes_unpublished_and_reco
         real_replace(source, target)
 
     monkeypatch.setattr(
-        "gflow_cli.services.sound_generation.os.replace", refuse_the_first_manifest_write
+        "supra.services.sound_generation.os.replace", refuse_the_first_manifest_write
     )
     report = generate_sounds(plan, generator=FakeGenerator())
     assert isinstance(report.halted, ConfigurationError)
@@ -808,7 +808,7 @@ def test_a_forced_rerun_after_a_lost_final_record_keeps_the_published_sound_with
         real_replace(source, target)
 
     monkeypatch.setattr(
-        "gflow_cli.services.sound_generation.os.replace", refuse_the_final_manifest_write
+        "supra.services.sound_generation.os.replace", refuse_the_final_manifest_write
     )
     with pytest.raises(ConfigurationError):
         generate_sounds(plan, generator=FakeGenerator())
@@ -839,7 +839,7 @@ def test_a_lost_pending_part_with_the_kept_sounds_bytes_is_not_taken_for_publish
             raise RuntimeError("process killed")
         real_replace(source, target)
 
-    monkeypatch.setattr("gflow_cli.services.sound_generation.os.replace", die_before_the_rename)
+    monkeypatch.setattr("supra.services.sound_generation.os.replace", die_before_the_rename)
     with pytest.raises(RuntimeError):  # the same bytes again, charged 25
         generate_sounds(plan, generator=FakeGenerator(overcharge=5), force=True)
     monkeypatch.undo()
@@ -874,7 +874,7 @@ def test_a_forced_run_whose_pending_write_fails_leaves_the_existing_sound_untouc
             raise PermissionError("manifest locked")
         real_replace(source, target)
 
-    monkeypatch.setattr("gflow_cli.services.sound_generation.os.replace", refuse_the_pending_write)
+    monkeypatch.setattr("supra.services.sound_generation.os.replace", refuse_the_pending_write)
     report = generate_sounds(plan, generator=FakeGenerator(), force=True)
     assert isinstance(report.halted, ConfigurationError)
     assert report.halted.charged == "yes"
@@ -894,7 +894,7 @@ def test_a_run_killed_before_the_rename_has_its_pending_part_published_by_the_ne
             raise RuntimeError("process killed")
         real_replace(source, target)
 
-    monkeypatch.setattr("gflow_cli.services.sound_generation.os.replace", die_before_the_rename)
+    monkeypatch.setattr("supra.services.sound_generation.os.replace", die_before_the_rename)
     with pytest.raises(RuntimeError):
         generate_sounds(plan, generator=FakeGenerator())
     monkeypatch.undo()
@@ -918,11 +918,11 @@ def test_a_pending_part_that_still_cannot_be_renamed_stays_recorded_and_is_not_s
             raise RuntimeError("process killed")
         real_replace(source, target)
 
-    monkeypatch.setattr("gflow_cli.services.sound_generation.os.replace", die_before_the_rename)
+    monkeypatch.setattr("supra.services.sound_generation.os.replace", die_before_the_rename)
     with pytest.raises(RuntimeError):
         generate_sounds(plan, generator=FakeGenerator())
     [part] = _parts(plan)
-    monkeypatch.setattr("gflow_cli.services.sound_generation.os.replace", refuse_the_rename)
+    monkeypatch.setattr("supra.services.sound_generation.os.replace", refuse_the_rename)
     generator = FakeGenerator()
     report = generate_sounds(plan, generator=generator, force=True)
     assert generator.made == []
@@ -973,7 +973,7 @@ def _kill_before_the_rename(plan: Path, monkeypatch: pytest.MonkeyPatch) -> Path
             raise RuntimeError("process killed")
         real_replace(source, target)
 
-    monkeypatch.setattr("gflow_cli.services.sound_generation.os.replace", die_before_the_rename)
+    monkeypatch.setattr("supra.services.sound_generation.os.replace", die_before_the_rename)
     with pytest.raises(RuntimeError):
         generate_sounds(plan, generator=FakeGenerator())
     monkeypatch.undo()

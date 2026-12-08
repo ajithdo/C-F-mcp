@@ -43,7 +43,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.routes import EDITOR_BOOTSTRAP_URL  # noqa: E402
+from supra.api.routes import EDITOR_BOOTSTRAP_URL  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,

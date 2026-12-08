@@ -4,8 +4,8 @@ Binds ``tests/features/direct_video_accepted_ids.feature``. Selected by ``-m e2e
 see ``docs/E2E_TESTING.md`` § BDD-bound e2e.
 
 **Why an e2e.** The offline tests feed a scripted Flow. Only a real run proves that the
-media id gflow names is the one Flow accepted and billed: the last step downloads that id
-with ``gflow data download`` and gets the clip, with no second submit.
+media id supra names is the one Flow accepted and billed: the last step downloads that id
+with ``supra data download`` and gets the clip, with no second submit.
 
 **How.** Each scenario runs one real direct text-to-video at the measured key (Omni 1.2
 Flash, 4 s, 360p, 16:9) through the surface it names, in this process. The mint, the
@@ -14,11 +14,11 @@ is replaced by one that raises an untyped ``RuntimeError``, so the clip is finis
 Flow's side when the run fails: the failure an interrupted save or a crashed caller hook
 produces after Flow accepted. Submits are counted at ``SubmitAttempt.send``.
 
-**Cost.** Each scenario is one billed Veo video (opt in with ``GFLOW_CLI_E2E_RUN_VIDEO=1``)
+**Cost.** Each scenario is one billed Veo video (opt in with ``SUPRA_CLI_E2E_RUN_VIDEO=1``)
 and leaves that clip in a new project.
 
 Run with:
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_RUN_VIDEO=1 uv run pytest -m e2e_video \
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_RUN_VIDEO=1 uv run pytest -m e2e_video \
         -o faulthandler_timeout=0 tests/e2e/test_direct_video_accepted_ids_bdd.py -v
 """
 
@@ -34,12 +34,12 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.transports.direct_http import _video
-from gflow_cli.api.transports.direct_http._gateway import SubmitAttempt
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.mcp import tools as mcp_tools
+from supra.api.transports.direct_http import _video
+from supra.api.transports.direct_http._gateway import SubmitAttempt
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.cli import main
+from supra.config import get_settings, reset_settings
+from supra.mcp import tools as mcp_tools
 from tests.e2e._visibility import OUTER_VISIBILITY
 
 if TYPE_CHECKING:
@@ -67,13 +67,13 @@ def world(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> dict[str, Any]:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend Veo credits on this e2e")
-    del e2e_profile_dir  # selects the real authenticated gflow home
-    world: dict[str, Any] = {"profile": e2e_env["GFLOW_CLI_PROFILE"], "tmp": tmp_path}
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend Veo credits on this e2e")
+    del e2e_profile_dir  # selects the real authenticated supra home
+    world: dict[str, Any] = {"profile": e2e_env["SUPRA_CLI_PROFILE"], "tmp": tmp_path}
     world["submits"] = []
     world["accepted"] = []
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR"):
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR"):
         monkeypatch.setenv(key, e2e_env[key])
 
     real_send = SubmitAttempt.send
@@ -108,17 +108,17 @@ def _problem_in(text: str) -> dict[str, Any]:
 
 @given("a profile on the direct transport with no credit cap")
 def _direct(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "direct_http")
-    monkeypatch.delenv("GFLOW_CLI_MAX_CREDITS", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_BROWSER_VISIBILITY", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "direct_http")
+    monkeypatch.delenv("SUPRA_CLI_MAX_CREDITS", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_BROWSER_VISIBILITY", raising=False)
     reset_settings()
     if get_settings().max_credits is not None:
         # A cap (e.g. from <home>/.env) routes the video to the UI, which this test does
         # not intercept: it would bill a clip and prove nothing.
-        pytest.skip("GFLOW_CLI_MAX_CREDITS is set in a .env file; unset it for this e2e")
+        pytest.skip("SUPRA_CLI_MAX_CREDITS is set in a .env file; unset it for this e2e")
 
 
-@when('"gflow video t2v" at the measured direct key fails with an untyped error while saving')
+@when('"supra video t2v" at the measured direct key fails with an untyped error while saving')
 def _cli_run(world: dict[str, Any]) -> None:
     result = CliRunner().invoke(
         main,
@@ -133,10 +133,10 @@ def _cli_run(world: dict[str, Any]) -> None:
     world["marker"] = "RuntimeError"
 
 
-@when('"gflow_generate_video" at the measured direct key fails with an untyped error while saving')
+@when('"supra_generate_video" at the measured direct key fails with an untyped error while saving')
 def _mcp_run(world: dict[str, Any]) -> None:
     result = asyncio.run(
-        mcp_tools.gflow_generate_video(
+        mcp_tools.supra_generate_video(
             prompt=_PROMPT,
             profile=world["profile"],
             browser_visibility=OUTER_VISIBILITY,
@@ -151,12 +151,12 @@ def _mcp_run(world: dict[str, Any]) -> None:
 
 @given("a profile with a credit cap that routes the video to Flow's composer")
 def _composer(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("GFLOW_CLI_BROWSER_VISIBILITY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_BROWSER_VISIBILITY", raising=False)
     reset_settings()
 
 
 @when(
-    '"gflow video t2v" at the measured key with a credit cap fails with an untyped error '
+    '"supra video t2v" at the measured key with a credit cap fails with an untyped error '
     "while the composer saves it"
 )
 def _composer_run(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
@@ -204,7 +204,7 @@ def _one_submit(world: dict[str, Any]) -> None:
     world["submits_before_recovery"] = len(world["submits"])
 
 
-@then('"gflow data download" of that media id saves an mp4')
+@then('"supra data download" of that media id saves an mp4')
 def _recovered(world: dict[str, Any]) -> None:
     out = world["tmp"] / "recovered"
     result = CliRunner().invoke(

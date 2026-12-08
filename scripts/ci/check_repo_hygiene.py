@@ -14,7 +14,7 @@ Fails (exit 1) if:
      engineer then met each missing site as a gate failure at the point of highest
      pressure (#839). Two lists that disagree means the shorter one is silently wrong.
 
-     Note this gate is not the whole story either: `plugins/gflow/.claude-plugin/
+     Note this gate is not the whole story either: `plugins/supra/.claude-plugin/
      plugin.json` is pinned by tests/test_plugin_manifests.py and `docker/Dockerfile`'s
      ARG by tests/test_dockerfile_version_pin.py. skills/release/SKILL.md step 6 carries
      the one list that spans all three gates.
@@ -48,11 +48,11 @@ ROOT = Path(__file__).resolve().parents[2]
 #    Add allowlist exceptions as negations in .gitignore instead.
 # ---------------------------------------------------------------------------
 TRACKED_DENYLIST: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"\.gflow-cdp\.lock$"), "CDP lock file (browser session state)"),
+    (re.compile(r"\.supra-cdp\.lock$"), "CDP lock file (browser session state)"),
     (re.compile(r"\.(jpg|jpeg)$", re.IGNORECASE), "image artefact — use tmp/ for outputs"),
     (re.compile(r"^test_assets/(smoke_|debug_)"), "generated output in test_assets/ — use tmp/"),
     # Catch profile directories accidentally created in the repo root.
-    # Heuristic: any top-level directory whose only content is .gflow-cdp.lock.
+    # Heuristic: any top-level directory whose only content is .supra-cdp.lock.
     # The lock file rule above already catches the file; this documents the intent.
 ]
 
@@ -266,7 +266,7 @@ def _check_version_agreement() -> list[str]:
     pre-commit interpreter.
 
     uv.lock carries the editable package's own version and is re-resolved on
-    every bump (/gflow:release step 9 stages it). It drifts silently when a
+    every bump (/supra:release step 9 stages it). It drifts silently when a
     bump lands without `uv lock`, so it belongs in the same gate as the other
     three rather than being discovered at release time.
     """
@@ -279,21 +279,21 @@ def _check_version_agreement() -> list[str]:
         if pyproject_match is None:
             return ["pyproject.toml: version assignment not found"]
         versions["pyproject.toml"] = pyproject_match.group(1)
-        init_text = (ROOT / "src" / "gflow_cli" / "__init__.py").read_text(encoding="utf-8")
+        init_text = (ROOT / "src" / "supra" / "__init__.py").read_text(encoding="utf-8")
         match = re.search(r'^__version__\s*=\s*"([^"]+)"', init_text, re.MULTILINE)
         if match is None:
-            return ["src/gflow_cli/__init__.py: __version__ assignment not found"]
-        versions["src/gflow_cli/__init__.py"] = match.group(1)
+            return ["src/supra/__init__.py: __version__ assignment not found"]
+        versions["src/supra/__init__.py"] = match.group(1)
         plugin_raw = (ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8")
         versions[".codex-plugin/plugin.json"] = str(json.loads(plugin_raw)["version"])
         lock_text = (ROOT / "uv.lock").read_text(encoding="utf-8")
         # The editable package's own [[package]] block: `name` then `version`.
         # Anchored on the name so the ~200 dependency versions can't match.
         lock_match = re.search(
-            r'^name = "gflow-cli"\r?\nversion = "([^"]+)"', lock_text, re.MULTILINE
+            r'^name = "supra"\r?\nversion = "([^"]+)"', lock_text, re.MULTILINE
         )
         if lock_match is None:
-            return ['uv.lock: no [[package]] block for "gflow-cli" found']
+            return ['uv.lock: no [[package]] block for "supra" found']
         versions["uv.lock"] = lock_match.group(1)
         # Optional: a fork that does not publish to the MCP Registry has no server.json.
         # When it is present it declares the version twice, and both must agree.

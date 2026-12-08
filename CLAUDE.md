@@ -4,12 +4,12 @@
 
 ## What this project is
 
-`gflow-cli` is a Python CLI that drives [Google Flow](https://labs.google/fx/tools/flow) (Veo image-to-video, Imagen text-to-image) from the terminal by reverse-engineering Flow's private REST API. See [README.md](README.md) for the user-facing overview.
+`supra` is a Python CLI that drives [Google Flow](https://labs.google/fx/tools/flow) (Veo image-to-video, Imagen text-to-image) from the terminal by reverse-engineering Flow's private REST API. See [README.md](README.md) for the user-facing overview.
 
 ## System rules — loaded, not requested
 
 **[AGENTS.md](AGENTS.md) is imported below and is therefore already in context before
-you read this line.** It is the system rule for this project: the `/gflow:` skills are
+you read this line.** It is the system rule for this project: the `/supra:` skills are
 the default development lifecycle, and its Skill Routing table says which one to load
 for the situation in front of you. Follow it — it is not advisory, and "I hadn't read
 it yet" is not a reachable state.
@@ -30,27 +30,27 @@ it yet" is not a reachable state.
    commands. Deliberately *not* imported: at ~95 KB it is a lookup table, not a rule set,
    and AGENTS.md points into it. Read it when you need to find a doc.
 2. Pull deeper context on demand:
-   - Handed an issue number, a PR number or a feature to build → `/gflow:workflow <N | request>`
+   - Handed an issue number, a PR number or a feature to build → `/supra:workflow <N | request>`
      (the entry point: validity gate, lane pick, then the phase skills in order up to a reviewed PR)
-   - Current task / where we left off → `/gflow:status`
-   - Starting a new feature → `/gflow:predict` → `/gflow:scenario` → `/gflow:plan <feature>`
-   - Touching auth or reCAPTCHA → `/gflow:known-issues`
+   - Current task / where we left off → `/supra:status`
+   - Starting a new feature → `/supra:predict` → `/supra:scenario` → `/supra:plan <feature>`
+   - Touching auth or reCAPTCHA → `/supra:known-issues`
    - Referencing a saved asset (`@Name` mention vs `--ref`/`--reference-entity`) → [docs/REFERENCE_STRATEGIES.md](docs/REFERENCE_STRATEGIES.md)
-   - Cutting a release → `/gflow:release`
-   - Before any commit → `/gflow:check`
+   - Cutting a release → `/supra:release`
+   - Before any commit → `/supra:check`
 
 ## Claude-Code-specific
 
-- Slash commands live under `.claude/commands/gflow/` (all prefixed `/gflow:`). **These
+- Slash commands live under `.claude/commands/supra/` (all prefixed `/supra:`). **These
   are the invocable surface** — they appear in the session's skill list and may be called
-  with the `Skill` tool as `gflow:<name>`.
+  with the `Skill` tool as `supra:<name>`.
 - **`skills/<name>/SKILL.md` are the canonical bodies, and are NOT `Skill`-tool-invocable.**
   They are plain Markdown, agent-agnostic on purpose so Codex/Cursor/Aider can read the
   same file. `Skill(skill="release")` fails with `Unknown skill: release`; each wrapper in
-  `.claude/commands/gflow/` says to read its `skills/<name>/SKILL.md` directly, and that is
+  `.claude/commands/supra/` says to read its `skills/<name>/SKILL.md` directly, and that is
   the supported path. (This bullet previously claimed they were "auto-discoverable", which
   is false and sends agents into a failing tool call.)
-- Auto-memory at `~/.claude/projects/C--development-github-gflow-cli/memory/MEMORY.md` carries cross-session feedback and project state.
+- Auto-memory at `~/.claude/projects/C--development-github-supra/memory/MEMORY.md` carries cross-session feedback and project state.
 - **Worktrees:** the native `EnterWorktree` tool branches from `origin/main` (the default branch). Feature work integrates via `develop` — after entering a fresh worktree, immediately `git switch -c <type>/<name> origin/develop` and delete the auto-created `worktree-*` branch. On Windows, worktree removal can fail on a file lock (the worktree's `.venv`); `git worktree prune` + manual delete later is fine.
 
 ## MCP GitHub tool — PR body rule (non-negotiable)
@@ -69,4 +69,4 @@ The heredoc pattern (`$(cat <<'EOF' ... EOF)`) is only valid inside a `Bash` too
 
 ## Active phase
 
-See [PLAN.md](PLAN.md) or run `/gflow:status` for current task. Run `/gflow:plan <feature>` to create a new feature plan.
+See [PLAN.md](PLAN.md) or run `/supra:status` for current task. Run `/supra:plan <feature>` to create a new feature plan.

@@ -4,8 +4,8 @@ import hashlib
 
 from structlog.testing import capture_logs
 
-from gflow_cli.config import get_settings
-from gflow_cli.services.mentions import (
+from supra.config import get_settings
+from supra.services.mentions import (
     AssetIndex,
     parse_mentions,
     resolve_mentions,

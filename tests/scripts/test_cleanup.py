@@ -367,7 +367,7 @@ def test_a_merged_pr_branch_with_later_unmerged_commits_is_kept_on_origin(repo: 
 
 
 def test_stray_env_in_kept_worktree_is_reported_never_deleted(repo: Path) -> None:
-    """A kept worktree is in use; its .env is gflow's per-directory config and may hold
+    """A kept worktree is in use; its .env is supra's per-directory config and may hold
     credentials someone typed — the sweep names it, the owner decides."""
     wt = _unmerged_worktree(repo, "feature/kept")
     (wt / ".env").write_text("K=1", encoding="utf-8")
@@ -434,7 +434,7 @@ def test_agentctl_dead_agents_and_their_leases_are_reported(repo: Path, tmp_path
         "  codex-2  codex pid=2 DEAD  feat  C:/y\n"
         "\nLEASES\n"
         "  app-port:8001                    codex-2\n"
-        "  database:gflow                   claude-1\n"
+        "  database:supra                   claude-1\n"
     )
     plan = _plan(repo, Recorder(prs=[], agentctl_out=out), agentctl=script)
     text = "\n".join(plan.agents)

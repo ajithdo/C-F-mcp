@@ -1,6 +1,6 @@
 """The MCP queued path and the migrated-host routing agree on i2v (#639, slice 1).
 
-`gflow_generate_video(mode="i2v", initial_frame=…)` writes a queue payload; the
+`supra_generate_video(mode="i2v", initial_frame=…)` writes a queue payload; the
 worker decodes it with `worker/codec.py` and the transport asks
 `migrated_can_serve` where to run it. No tool signature changed for the port, so
 the only thing to pin is that the payload the tool writes decodes to a request the
@@ -13,11 +13,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from gflow_cli.api.transports.migrated_composer import migrated_can_serve
-from gflow_cli.mcp.tools import (
+from supra.api.transports.migrated_composer import migrated_can_serve
+from supra.mcp.tools import (
     _build_video_media_inputs,  # pyright: ignore[reportPrivateUsage]
 )
-from gflow_cli.worker.codec import build_video_request
+from supra.worker.codec import build_video_request
 
 _UUID = "33333333-3333-4333-8333-333333333333"
 
@@ -64,8 +64,8 @@ def test_in_project_captioned_uuid_frames_from_mcp_are_served_by_the_migrated_ho
     """#1542: MCP enqueue -> _resolve_payload_refs -> worker codec -> migrated_can_serve."""
     from types import SimpleNamespace
 
-    from gflow_cli.data.models import AssetKind
-    from gflow_cli.mcp.tools import _resolve_payload_refs  # pyright: ignore[reportPrivateUsage]
+    from supra.data.models import AssetKind
+    from supra.mcp.tools import _resolve_payload_refs  # pyright: ignore[reportPrivateUsage]
 
     class _FakeRepo:
         def get_asset_by_flow_media_id(self, _profile: str, _ref_id: str) -> object:

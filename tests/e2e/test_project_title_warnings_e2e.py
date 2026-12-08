@@ -6,14 +6,14 @@ kept title adds no ``warnings`` key, and the video commands create their project
 requested name before the submit that is aborted. The unit tests pin the other half, a
 title Flow did not keep (no account can be made to refuse one on demand)::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e \
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e \
         tests/e2e/test_project_title_warnings_e2e.py -v
 
-``edit`` and ``extend`` also need ``GFLOW_CLI_E2E_PROJECT`` and ``GFLOW_CLI_E2E_EXTEND_MEDIA``
+``edit`` and ``extend`` also need ``SUPRA_CLI_E2E_PROJECT`` and ``SUPRA_CLI_E2E_EXTEND_MEDIA``
 (see ``test_video_extend_migrated_e2e``) for the source clip.
 
 Cost: $0. ``e2e_auth`` tests create empty projects (free) and abort every video submit
-before it leaves Chrome. Every project is titled ``gflow-e2e-1804-*``; there is no delete
+before it leaves Chrome. Every project is titled ``supra-e2e-1804-*``; there is no delete
 route, so remove them in Flow when convenient.
 """
 
@@ -29,16 +29,16 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.api.transports import migrated_composer
-from gflow_cli.api.transports._mc_common import batch_rpcids, url_rpcids
-from gflow_cli.api.transports.migrated_extend import EXTEND_SUBMIT_RPC
-from gflow_cli.api.transports.migrated_video_edit import EDIT_SUBMIT_RPC
-from gflow_cli.cli import main
-from gflow_cli.config import reset_settings
+from supra.api.client import FlowApiClient
+from supra.api.dto import ProjectInfo
+from supra.api.transports import migrated_composer
+from supra.api.transports._mc_common import batch_rpcids, url_rpcids
+from supra.api.transports.migrated_extend import EXTEND_SUBMIT_RPC
+from supra.api.transports.migrated_video_edit import EDIT_SUBMIT_RPC
+from supra.cli import main
+from supra.config import reset_settings
 
-from .test_project_create_e2e import _gflow, _read_title
+from .test_project_create_e2e import _read_title, _supra
 from .test_video_extend_migrated_e2e import _ids, _need_enabled_extend, _source_clip_file
 
 pytestmark = pytest.mark.e2e
@@ -48,12 +48,12 @@ _PROMPT = "a teal origami crane"
 
 
 def _title(kind: str) -> str:
-    return f"gflow-e2e-1804-{kind}-{uuid.uuid4().hex[:6]}"
+    return f"supra-e2e-1804-{kind}-{uuid.uuid4().hex[:6]}"
 
 
 @pytest.fixture
 def auto_host(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     reset_settings()
 
 
@@ -63,12 +63,12 @@ def test_cli_project_create_and_rename_report_the_title_flow_saved(
 ) -> None:
     """``--json`` carries Flow's saved title, and no ``warnings`` when it is the request."""
     wanted = _title("create")
-    created = _gflow(e2e_env, "project", "create", "--name", wanted)
+    created = _supra(e2e_env, "project", "create", "--name", wanted)
     assert created["title"] == wanted
     assert "warnings" not in created, created
 
     renamed_to = _title("renamed")
-    renamed = _gflow(e2e_env, "project", "rename", created["project_id"], renamed_to)
+    renamed = _supra(e2e_env, "project", "rename", created["project_id"], renamed_to)
     saved = asyncio.run(_read_title(e2e_profile_dir, created["project_id"]))
 
     assert saved == renamed_to  # Flow's own header
@@ -131,11 +131,11 @@ def _use_profile(monkeypatch: pytest.MonkeyPatch) -> str:
 
     The default direct transport would send ``video t2v`` over httpx, past the route,
     and could bill a clip; ``ui_automation`` on flow.google.com keeps it in the page."""
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "flow.google.com")
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "ui_automation")
-    monkeypatch.setenv("GFLOW_CLI_INCIDENT_CAPTURE", "0")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "flow.google.com")
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "ui_automation")
+    monkeypatch.setenv("SUPRA_CLI_INCIDENT_CAPTURE", "0")
     reset_settings()
-    return os.environ["GFLOW_CLI_E2E_PROFILE"].strip()
+    return os.environ["SUPRA_CLI_E2E_PROFILE"].strip()
 
 
 def _assert_project_titled_as_asked(

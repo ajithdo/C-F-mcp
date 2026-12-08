@@ -2,7 +2,7 @@
 
 Before: ``WireFormatError`` (exit 7) and the billed clip stayed ``pending`` in the catalog.
 After: ``MediaDownloadError`` (exit 6, not retryable) naming the clip, the catalog marks it
-generated, and ``gflow data download`` fetches it for free.
+generated, and ``supra data download`` fetches it for free.
 
 **How the error is provoked.** ``page.route`` does not see ``APIRequestContext`` requests,
 so a ``sitecustomize`` on the child's ``PYTHONPATH`` makes ``APIRequestContext.get`` answer
@@ -10,7 +10,7 @@ so a ``sitecustomize`` on the child's ``PYTHONPATH`` makes ``APIRequestContext.g
 the generation, the recorder and the CLI's exit mapping, is the real path. The recovery
 run has no hook.
 
-**Cost:** one Veo lite clip. Opt in with ``GFLOW_CLI_E2E_RUN_VIDEO=1``.
+**Cost:** one Veo lite clip. Opt in with ``SUPRA_CLI_E2E_RUN_VIDEO=1``.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ import pytest
 
 from tests.e2e._redacted_env import RedactedEnv
 
-from .test_image_uuid_ref_e2e import _run_gflow
+from .test_image_uuid_ref_e2e import _run_supra
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_video]
 
@@ -60,14 +60,14 @@ APIRequestContext.get = _get
 def test_an_expired_clip_link_exits_6_marks_the_clip_and_is_recovered(
     e2e_env: RedactedEnv, tmp_path: Path
 ) -> None:
-    if os.environ.get("GFLOW_CLI_E2E_RUN_VIDEO", "") != "1":
-        pytest.skip("set GFLOW_CLI_E2E_RUN_VIDEO=1 to spend one Veo lite clip on this e2e")
+    if os.environ.get("SUPRA_CLI_E2E_RUN_VIDEO", "") != "1":
+        pytest.skip("set SUPRA_CLI_E2E_RUN_VIDEO=1 to spend one Veo lite clip on this e2e")
     hook = tmp_path / "hook"
     hook.mkdir()
     (hook / "sitecustomize.py").write_text(_HOOK, encoding="utf-8")
     hooked = e2e_env | {"PYTHONPATH": os.pathsep.join([str(hook), e2e_env.get("PYTHONPATH", "")])}
 
-    run = _run_gflow(
+    run = _run_supra(
         [
             "video",
             "t2v",
@@ -85,14 +85,14 @@ def test_an_expired_clip_link_exits_6_marks_the_clip_and_is_recovered(
     assert error["retryable"] is False, error
     assert "403" in error["detail"], error
 
-    listed = _run_gflow(["data", "list", "videos", "--json"], e2e_env)
+    listed = _run_supra(["data", "list", "videos", "--json"], e2e_env)
     rows = [json.loads(line) for line in listed.stdout.splitlines() if line.startswith("{")]
     assert len(rows) == 1, (rows, listed.stderr[-600:])
     media_id = rows[0]["media_id"]
     assert rows[0]["status"] != "pending", rows[0]
 
     out = tmp_path / "recovered"
-    recovered = _run_gflow(["data", "download", media_id, "--out", str(out), "--json"], e2e_env)
+    recovered = _run_supra(["data", "download", media_id, "--out", str(out), "--json"], e2e_env)
     assert recovered.returncode == 0, recovered.stderr[-1500:]
     clips = list(out.rglob("*.mp4"))
     assert len(clips) == 1 and clips[0].read_bytes()[4:8] == b"ftyp", clips

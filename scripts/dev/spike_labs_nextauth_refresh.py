@@ -12,9 +12,9 @@ from urllib.parse import urlsplit
 
 from playwright.async_api import async_playwright
 
-from gflow_cli.browser_manager import channel_for_profile, ensure_profile_engine_compatible
-from gflow_cli.config import get_settings
-from gflow_cli.profile_lease import ProfileLease
+from supra.browser_manager import channel_for_profile, ensure_profile_engine_compatible
+from supra.config import get_settings
+from supra.profile_lease import ProfileLease
 
 name, mode = sys.argv[1], sys.argv[2]  # mode: quick | settle
 pdir = get_settings().profile_subdir(name)

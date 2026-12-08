@@ -4,7 +4,7 @@ This decides the shape of the fix for #692.
 
 Established already: `flow.google.com` CAN mint a reCAPTCHA Enterprise token on
 `/project/<id>` (`spike_migrated_recaptcha_mint.py`), so the mint guard refuses
-the host when the pooled page is merely on the root grid. But `gflow image` is
+the host when the pooled page is merely on the root grid. But `supra image` is
 UI-driven — mint, then drive the composer — so the mint is only worth routing if
 there is an image mode to drive.
 
@@ -23,7 +23,7 @@ So: enumerate the closed surfaces instead of inferring from the default view.
 
 If an image submode exists, #692 becomes "route the mint and drive it" — images
 would work on the migrated host. If none exists, #692 is a diagnostics fix: the
-host genuinely cannot serve `gflow image` yet, and the honest outcome is exit 36
+host genuinely cannot serve `supra image` yet, and the honest outcome is exit 36
 with a message that names the migration rather than a bare RecaptchaError.
 
 Credit-free: navigation, clicks on menu/settings affordances, DOM reads. Nothing

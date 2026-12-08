@@ -10,14 +10,14 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.config import get_settings
+from supra.config import get_settings
 from tests.cli.test_cli_data import _seed_db
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_data]
 
 
 def test_catalog_aliases_through_console_script() -> None:
-    exe = shutil.which("gflow", path=str(Path(sys.executable).parent))
+    exe = shutil.which("supra", path=str(Path(sys.executable).parent))
     assert exe is not None
 
     def run(*args: str, code: int = 0) -> str:

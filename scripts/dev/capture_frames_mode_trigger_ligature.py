@@ -40,8 +40,8 @@ sys.path.insert(0, str(_ROOT / "scripts" / "dev"))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.transports.mode_control import CROP_SELECTORS  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.transports.mode_control import CROP_SELECTORS  # noqa: E402
 
 # Sub-mode tabs inside the open video popover, keyed by their (locale-invariant)
 # Material Symbols ligature.
@@ -148,7 +148,7 @@ async def _run(profile: str, project: str) -> int:
             # The account's isAgentModeToggled persists server-side, so the
             # editor can load agentic (no classic composer at all).
             step("mode", "no popover — running ensure_media_mode()")
-            from gflow_cli.api.transports import mode_control  # noqa: PLC0415
+            from supra.api.transports import mode_control  # noqa: PLC0415
 
             acted = await mode_control.ensure_media_mode(page, allow_reload=True)
             step("mode", f"  ensure_media_mode acted={acted}")

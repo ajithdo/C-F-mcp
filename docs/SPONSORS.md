@@ -4,12 +4,12 @@
 
 <!-- sponsors-gold:end -->
 
-gflow-cli is built and maintained by one person. Two things keep it working, and sponsorship pays
+supra is built and maintained by one person. Two things keep it working, and sponsorship pays
 for both:
 
 - **AI credits.** Every release is verified against real Google Flow before it ships, and video
   verification spends real Veo credits.
-- **Time.** People run gflow-cli inside their own pipelines, so when Google changes Flow, an open
+- **Time.** People run supra inside their own pipelines, so when Google changes Flow, an open
   breakage blocks real work. Sponsorship buys the time to fix it fast.
 
 [Sponsor on GitHub](https://github.com/sponsors/ffroliva) — or, in one click:
@@ -31,19 +31,19 @@ One-time sponsors stay in the hall of fame for good. A monthly sponsor who stops
 
 ## Company sponsorship
 
-Companies can sponsor gflow-cli in two ways, both shown here and in the README:
+Companies can sponsor supra in two ways, both shown here and in the README:
 
 - **Featured sponsor:** a banner at the top of this page and of the README, one sponsor at a time.
 - **Sponsor:** a row in the sponsors table, with your logo, two lines of text and a tracked link.
 
-Either can include an offer for gflow-cli users. Placements are labelled as sponsorship and do not
-change what gflow-cli does: it works with Google Flow only. For rates, audience numbers and an
+Either can include an offer for supra users. Placements are labelled as sponsorship and do not
+change what supra does: it works with Google Flow only. For rates, audience numbers and an
 invoice, get in touch through the maintainer's GitHub profile.
 
 ### Production support
 
 [🏭 $150 a month](https://github.com/sponsors/ffroliva/sponsorships?frequency=monthly&amount=150)
-is for teams that run gflow-cli in a production pipeline:
+is for teams that run supra in a production pipeline:
 
 - Your issues are triaged first, within two working days.
 - A Flow change that breaks your pipeline is worked on before other work.
@@ -64,7 +64,7 @@ history, where they were already public.
 No sponsors yet. <a href="https://github.com/sponsors/ffroliva/sponsorships?frequency=one-time&amp;amount=5">Be the first</a> — every public sponsor is listed here.
 <!-- sponsors:end -->
 
-## Found a bug, or patched gflow-cli in your fork?
+## Found a bug, or patched supra in your fork?
 
-Please [open an issue](https://github.com/ffroliva/gflow-cli/issues) or a pull request. A fix that
+Please [open an issue](https://github.com/ajithdo/C-F-mcp/issues) or a pull request. A fix that
 lands upstream helps everyone, and it stops breaking on your next upgrade.

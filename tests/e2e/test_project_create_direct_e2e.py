@@ -1,6 +1,6 @@
-"""Live E2E: `gflow project create` through the direct tier (``jHPbke``, #1798).
+"""Live E2E: `supra project create` through the direct tier (``jHPbke``, #1798).
 
-With ``GFLOW_CLI_WIRE_WRITES=1`` the command must create the project with flow_wire's own
+With ``SUPRA_CLI_WIRE_WRITES=1`` the command must create the project with flow_wire's own
 request (no browser), report ``route: direct``, catalog it, and the project must be listed by
 Flow (``UpteDb``). The test then deletes it with ``QI2zvc``, the spike's cleanup, and checks
 Flow no longer returns it (``ngNC2`` answers error code 5), so the account keeps no test
@@ -9,7 +9,7 @@ spikes sent a different header set (2026-12-05 second-account spike, section 4).
 
 **Costs ZERO credits**: one empty project, created and deleted; nothing is generated.
 
-    GFLOW_CLI_E2E_PROFILE=<profile-name> \\
+    SUPRA_CLI_E2E_PROFILE=<profile-name> \\
         uv run pytest -m e2e_auth -s -v tests/e2e/test_project_create_direct_e2e.py
 """
 
@@ -28,12 +28,12 @@ import httpx
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api import flow_wire
-from gflow_cli.api.transports.batchexecute import parse_frames, rpc_errors
-from gflow_cli.cli import main
-from gflow_cli.config import reset_settings
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
+from supra.api import flow_wire
+from supra.api.transports.batchexecute import parse_frames, rpc_errors
+from supra.cli import main
+from supra.config import reset_settings
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
 from tests.e2e._redacted_env import RedactedEnv
 
 pytestmark = pytest.mark.e2e
@@ -111,16 +111,16 @@ async def _deleted(profile_dir: Path, project_id: str) -> bool:
 def test_e2e_project_create_goes_direct_and_is_deleted(
     e2e_env: RedactedEnv, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.auth import profile_dir
+    from supra.auth import profile_dir
 
-    env = e2e_env | {"GFLOW_CLI_WIRE_WRITES": "1", "GFLOW_CLI_FLOW_HOST": "auto"}
+    env = e2e_env | {"SUPRA_CLI_WIRE_WRITES": "1", "SUPRA_CLI_FLOW_HOST": "auto"}
     for key, value in env.items():
         monkeypatch.setenv(key, value)
-    if "GFLOW_CLI_HOME" not in env:
-        monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
+    if "SUPRA_CLI_HOME" not in env:
+        monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
     reset_settings()
     flow_wire.reset_state()
-    profile_name = env["GFLOW_CLI_PROFILE"]
+    profile_name = env["SUPRA_CLI_PROFILE"]
     pdir = profile_dir(profile_name)
     if not pdir.exists():
         pytest.skip("e2e profile dir not found")
@@ -136,7 +136,7 @@ def test_e2e_project_create_goes_direct_and_is_deleted(
     monkeypatch.setattr(
         httpx, "AsyncClient", functools.partial(real, event_hooks={"request": [record]})
     )
-    title = f"gflow-e2e-1798-{uuid.uuid4().hex[:8]}"
+    title = f"supra-e2e-1798-{uuid.uuid4().hex[:8]}"
     result = CliRunner().invoke(main, ["project", "create", "--name", title, "--json"])
     monkeypatch.setattr(httpx, "AsyncClient", real)
     project_id: str | None = None
@@ -150,7 +150,7 @@ def test_e2e_project_create_goes_direct_and_is_deleted(
         assert payload["title"] == title
         assert "warnings" not in payload
         assert [r for r, _ in sent] == ["GET", "jHPbke"], "one shell GET, one create, no browser"
-        db = Path(env["GFLOW_CLI_DB_PATH"])
+        db = Path(env["SUPRA_CLI_DB_PATH"])
         record_ = DataRepository(DataStore.open(db)).get_project(profile_name, project_id)
         assert record_ is not None
         assert record_.title == title

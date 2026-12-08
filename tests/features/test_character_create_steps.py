@@ -7,7 +7,7 @@ features.
 Layer split (called out explicitly per the task's escalation clause):
 
 * **CLI-level** ("happy create", "foreign workflow -> error"): we drive the real
-  ``gflow character create`` command via Click's ``CliRunner`` and patch the same
+  ``supra character create`` command via Click's ``CliRunner`` and patch the same
   six seams the unit test patches (``tests/cli/test_cli_character_create.py``):
   ``get_settings`` / ``_resolve_profile`` / ``_make_provider_dir`` /
   ``FlowApiClient`` / ``OperationRecorder.open`` / ``character_create`` (the saga).
@@ -40,10 +40,10 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.character import CharacterCreateResult, CharacterImageRequest
-from gflow_cli.cli_character import character
-from gflow_cli.errors import WireFormatError
-from gflow_cli.services.character_create import character_create
+from supra.api.character import CharacterCreateResult, CharacterImageRequest
+from supra.cli_character import character
+from supra.errors import WireFormatError
+from supra.services.character_create import character_create
 
 scenarios("character_create.feature")
 
@@ -60,12 +60,12 @@ _NAME = "Knight"
 _ROW_ID = "row-bdd-1"
 
 # Patch seams (identical to tests/cli/test_cli_character_create.py)
-_SAGA = "gflow_cli.cli_character.character_create"
-_RECORDER_OPEN = "gflow_cli.cli_character.OperationRecorder.open"
-_CLIENT = "gflow_cli.cli_character.FlowApiClient"
-_RESOLVE_PROFILE = "gflow_cli.cli_character._resolve_profile"
-_MAKE_PROVIDER_DIR = "gflow_cli.cli_character._make_provider_dir"
-_GET_SETTINGS = "gflow_cli.cli_character.get_settings"
+_SAGA = "supra.cli_character.character_create"
+_RECORDER_OPEN = "supra.cli_character.OperationRecorder.open"
+_CLIENT = "supra.cli_character.FlowApiClient"
+_RESOLVE_PROFILE = "supra.cli_character._resolve_profile"
+_MAKE_PROVIDER_DIR = "supra.cli_character._make_provider_dir"
+_GET_SETTINGS = "supra.cli_character.get_settings"
 
 
 # ---------------------------------------------------------------------------
@@ -125,7 +125,7 @@ def _invoke_create(runner: CliRunner, saga_state: dict[str, Any], tmp_path: Path
     saga behaviour (return value OR side-effect)."""
     mock_settings = MagicMock()
     mock_settings.headless = True
-    mock_settings.resolved_db_path.return_value = tmp_path / "gflow.db"
+    mock_settings.resolved_db_path.return_value = tmp_path / "supra.db"
     mock_settings.history_prompts = "hash"
     mock_settings.flow_host = "labs.google"  # the labs saga (#1587 routes the rest)
 
@@ -154,7 +154,7 @@ def _invoke_create(runner: CliRunner, saga_state: dict[str, Any], tmp_path: Path
         )
 
 
-@when('I run "gflow character create --project P --name X --face-prompt a face"')
+@when('I run "supra character create --project P --name X --face-prompt a face"')
 def _run_create(
     runner: CliRunner,
     cli_result_holder: dict[str, Any],

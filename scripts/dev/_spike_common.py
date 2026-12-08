@@ -3,7 +3,7 @@
 Factored out so each spike imports one function instead of duplicating auth
 / sys.path / output-dir logic.
 
-NOT imported by the gflow_cli package — scripts/dev/ only.
+NOT imported by the supra package — scripts/dev/ only.
 
 Usage example (inside a spike):
 
@@ -34,11 +34,11 @@ if _SRC.exists() and str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 # ---------------------------------------------------------------------------
-# gflow_cli imports (available only after sys.path bootstrap above).
+# supra imports (available only after sys.path bootstrap above).
 # ---------------------------------------------------------------------------
-from gflow_cli import auth as _auth_mod  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.submit_policy import BrowserVisibility
+from supra import auth as _auth_mod  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.submit_policy import BrowserVisibility
 
 if TYPE_CHECKING:
     pass
@@ -74,7 +74,7 @@ def resolve_profile_dir(profile: str) -> Path:
     if not profile_dir.exists():
         print(
             f"[spike] ERROR: no session for profile '{profile}'. "
-            "Run `gflow auth login --profile <name>` first.",
+            "Run `supra auth login --profile <name>` first.",
             file=sys.stderr,
             flush=True,
         )

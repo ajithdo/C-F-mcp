@@ -38,24 +38,24 @@ _MIGRATED = "https://flow.google.com/project/abc"
     ],
 )
 def test_migrated_route(url: str | None, flow_host: str, prefer: bool, expected: str) -> None:
-    from gflow_cli.api.transports._common import migrated_route
+    from supra.api.transports._common import migrated_route
 
     assert migrated_route(url, flow_host, prefer_migrated=prefer) == expected
 
 
 def test_settings_flow_host_defaults_to_auto_and_reads_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.config import Settings
+    from supra.config import Settings
 
-    monkeypatch.delenv("GFLOW_CLI_FLOW_HOST", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_FLOW_HOST", raising=False)
     assert Settings().flow_host == "auto"
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "flow.google.com")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "flow.google.com")
     assert Settings().flow_host == "flow.google.com"
 
 
 def test_settings_flow_host_rejects_unknown_values(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.config import Settings
+    from supra.config import Settings
 
-    monkeypatch.setenv("GFLOW_CLI_FLOW_HOST", "example.com")
+    monkeypatch.setenv("SUPRA_CLI_FLOW_HOST", "example.com")
     with pytest.raises(ValueError):
         Settings()
 
@@ -63,7 +63,7 @@ def test_settings_flow_host_rejects_unknown_values(monkeypatch: pytest.MonkeyPat
 def test_exit_36_remediation_names_the_switch() -> None:
     """A flagged account that hits exit 36 with the kill switch on must learn
     which setting put it there."""
-    from gflow_cli.errors import FlowHostMigratedError
+    from supra.errors import FlowHostMigratedError
 
     hint = FlowHostMigratedError(detail="x").remediation_hint
-    assert "GFLOW_CLI_FLOW_HOST" in hint
+    assert "SUPRA_CLI_FLOW_HOST" in hint

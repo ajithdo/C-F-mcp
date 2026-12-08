@@ -2,10 +2,10 @@
 name: doc-review
 version: "1.0"
 description: >
-  Use before cutting any gflow-cli release or after a major documentation change — systematic council-driven audit that combines a mechanical 7-section checklist with a 3-agent parallel review (completeness / cross-reference / drift). Produces a consensus verdict and a concrete fix list.
+  Use before cutting any supra release or after a major documentation change — systematic council-driven audit that combines a mechanical 7-section checklist with a 3-agent parallel review (completeness / cross-reference / drift). Produces a consensus verdict and a concrete fix list.
 ---
 
-# `/gflow:doc-review` — Documentation Review Gate
+# `/supra:doc-review` — Documentation Review Gate
 
 Run this gate before cutting a release. Two phases:
 
@@ -14,7 +14,7 @@ Run this gate before cutting a release. Two phases:
 
 Every item reports **PASS / UPDATED / WARN / FAIL**. Any **FAIL** or any **RED** council verdict blocks the release.
 
-> **Provenance:** the council protocol below was validated on the v0.8.1 docs refresh release (2026-05-23). The audit found 11 fixable issues that the mechanical checklist alone missed (e.g., the `experimental/` subpackage fiction in 3 files, the `gflow video i2v` non-working hero snippet in README). Keep the council step — it pays for itself.
+> **Provenance:** the council protocol below was validated on the v0.8.1 docs refresh release (2026-05-23). The audit found 11 fixable issues that the mechanical checklist alone missed (e.g., the `experimental/` subpackage fiction in 3 files, the `supra video i2v` non-working hero snippet in README). Keep the council step — it pays for itself.
 
 ---
 
@@ -39,7 +39,7 @@ Check these files for stale version strings (old numbers, outdated status labels
 | `PLAN.md` | Phase status (`IN PROGRESS` / `DONE`) and version annotations |
 | `KNOWN_ISSUES.md` | `Open` entries resolved by this release → move to `Resolved` with evidence |
 | `CHANGELOG.md` | `[Unreleased]` empty; link footer matches new version |
-| `pyproject.toml` + `src/gflow_cli/__init__.py` | Both set to the new version |
+| `pyproject.toml` + `src/supra/__init__.py` | Both set to the new version |
 | `docs/PROJECT_STATUS.md` | "Current release" subsection + milestone-history row for this version |
 
 Quick grep:
@@ -180,7 +180,7 @@ git diff --stat "$(git describe --tags --abbrev=0)"..HEAD
 ```
 
 For each shipped surface — new CLI flags/env vars, new modules under
-`src/gflow_cli/`, new operational behavior — name the doc that covers it, and
+`src/supra/`, new operational behavior — name the doc that covers it, and
 assign a coverage grade: **D0** (nothing) · **D1** (docstrings only) · **D2**
 (one line in INDEX/README) · **D3** (dedicated how-to-operate doc) · **D4** (D3
 + troubleshooting + linked from an entrypoint). Anything operator-facing must
@@ -200,20 +200,20 @@ way, silently, with a green test suite. Two failure shapes, both release-blockin
 
 ```bash
 # Cross-check every behavioural claim about models/flags in the MCP surface against the code.
-grep -rn "rejected\|not supported\|requires a\|only\|coming soon" src/gflow_cli/mcp/tools.py docs/MCP.md
+grep -rn "rejected\|not supported\|requires a\|only\|coming soon" src/supra/mcp/tools.py docs/MCP.md
 ```
 
 ---
 
-## 5 · Skill files (`skills/` + `.claude/commands/gflow/`)
+## 5 · Skill files (`skills/` + `.claude/commands/supra/`)
 
-Canonical skill CONTENT lives in `skills/<name>/SKILL.md`; `.claude/commands/gflow/`
+Canonical skill CONTENT lives in `skills/<name>/SKILL.md`; `.claude/commands/supra/`
 holds thin wrappers. Scan BOTH for stale phase/version references:
 
 Scan all skills for stale phase/version references:
 
 ```bash
-grep -rn "v[0-9]\+\.[0-9]\|Phase [A-Z0-9]" skills/ .claude/commands/gflow/
+grep -rn "v[0-9]\+\.[0-9]\|Phase [A-Z0-9]" skills/ .claude/commands/supra/
 ```
 
 Also confirm the process skills stay in step with infra changes — e.g. when a
@@ -236,7 +236,7 @@ Must read: `[Unreleased]: …compare/vNEW_VERSION…HEAD` and each prior `[X.Y.Z
 
 ## 7 · Memory files
 
-Check `C:\Users\ffrol\.claude\projects\C--development-github-gflow-cli\memory\`:
+Check `C:\Users\ffrol\.claude\projects\C--development-github-supra\memory\`:
 
 | File | What to verify |
 |---|---|
@@ -248,7 +248,7 @@ Check `C:\Users\ffrol\.claude\projects\C--development-github-gflow-cli\memory\`:
 | `release-back-merge-gap-recovery.md` | Still relevant; gap from any prior release recorded |
 
 ```bash
-cd "C:\Users\ffrol\.claude\projects\C--development-github-gflow-cli\memory"
+cd "C:\Users\ffrol\.claude\projects\C--development-github-supra\memory"
 grep -o '\[.*\]([^)]*\.md)' MEMORY.md | grep -o '([^)]*)' | tr -d '()' | while read f; do
   [ -f "$f" ] || echo "DEAD LINK: $f"
 done
@@ -262,7 +262,7 @@ The mechanical checks above catch stale strings, dead links, and missing files. 
 
 - A doc claiming a subpackage exists when it does not (no string sweep would notice).
 - Two docs covering the same topic with subtly different facts.
-- A working-looking hero snippet that points to a stub command (`gflow video i2v` returned "not yet available" but appeared as a production loop above the fold in v0.8.1).
+- A working-looking hero snippet that points to a stub command (`supra video i2v` returned "not yet available" but appeared as a production loop above the fold in v0.8.1).
 - A user-facing onboarding gap that a fresh reader would hit immediately.
 
 The council does. Dispatch three review subagents **in parallel** (they are read-only and independent). Each writes its verdict to `tmp/council/`.
@@ -310,7 +310,7 @@ Role: does the documentation match the actual code and project state? **Where ar
 
 Check empirically (every claim needs `ls` / `grep` / `cat` evidence cited inline):
 - Version claims — `pyproject.toml`, `__init__.py`, every "v0.8.1 — alpha" statement agree?
-- Module / file claims — every `src/gflow_cli/{...}` module list verified against the actual source tree?
+- Module / file claims — every `src/supra/{...}` module list verified against the actual source tree?
 - Subpackage claims (e.g., `experimental/`) — do those directories exist?
 - CLI command claims in hero snippets — is the subcommand really implemented? Does it actually do what the example shows, or is it a stub?
 - Exit-code claims — verify the range against `errors.py::EXIT_CODE_MAP`.
@@ -331,7 +331,7 @@ After all three reports return:
 4. Apply Tier 2 fixes if the release schedule permits, otherwise open issues.
 5. Tier 3 → backlog (memory `phase-X-followups.md` or a new GitHub issue).
 
-Synthesize a single fix-plan comment under the relevant `LIVE_VERIFICATION_vX.Y.Z.md` `Pre-tag gates` entry for `/gflow:doc-review`:
+Synthesize a single fix-plan comment under the relevant `LIVE_VERIFICATION_vX.Y.Z.md` `Pre-tag gates` entry for `/supra:doc-review`:
 
 > _Council verdict: <GREEN|YELLOW|RED> across all 3 auditors. <N> findings; <M> Tier 1 fixed in commit <SHA>, <K> Tier 2 fixed in commit <SHA2>, <J> Tier 3 deferred to backlog. Council reports at `tmp/council/0{1,2,3}-*.md` (local-only)._
 
@@ -349,7 +349,7 @@ After each section write one line:
 [2] INDEX completeness — UPDATED (added AGENTS.md row)
 [3] Evidence file     — PASS
 [4] Doc-link check    — PASS (9 files, 0 broken)
-[5] Skill files       — UPDATED (refreshed /gflow:plan phase pointer)
+[5] Skill files       — UPDATED (refreshed /supra:plan phase pointer)
 [6] CHANGELOG footer  — PASS
 [7] Memory files      — WARN: phase-b-followups.md has shipped items not yet ticked
 [8] Council audit     — YELLOW (11 findings, all fixed in commit abc1234)
@@ -359,9 +359,9 @@ Then list every **UPDATED** change, every **WARN** / **FAIL** finding, and the c
 
 ---
 
-## Integration with `/gflow:release`
+## Integration with `/supra:release`
 
-This skill is invoked at **step 9** of `/gflow:release` (between "review commands for staleness" and "commit the release prep"). The mechanical pass (sections 1–7) is the same as before; the council audit (section 8) is the new requirement and runs after the mechanical pass succeeds.
+This skill is invoked at **step 9** of `/supra:release` (between "review commands for staleness" and "commit the release prep"). The mechanical pass (sections 1–7) is the same as before; the council audit (section 8) is the new requirement and runs after the mechanical pass succeeds.
 
 All discovered fixes are folded into the release prep commit unless genuinely unrelated to the release.
 

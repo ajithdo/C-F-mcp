@@ -1,4 +1,4 @@
-"""Catalog-side behaviour of `gflow data download` (#865, #871).
+"""Catalog-side behaviour of `supra data download` (#865, #871).
 
 The browser half is covered by `tests/api/transports/test_migrated_recover.py` and
 proved live by `tests/e2e/test_data_download_e2e.py`. What is tested here is the join:
@@ -14,16 +14,16 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import (
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import (
     AuthExpiredError,
     AuthMissingError,
     ConfigurationError,
     DataStoreError,
     WireFormatError,
 )
-from gflow_cli.services.media_recovery import (
+from supra.services.media_recovery import (
     DownloadedMedia,
     check_media,
     download_media,
@@ -41,8 +41,8 @@ def catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db = tmp_path / "catalog.db"
     store, _ = build_seeded_catalog(db)
     store.close()
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
-    from gflow_cli.config import reset_settings
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
+    from supra.config import reset_settings
 
     reset_settings()
     return db
@@ -138,7 +138,7 @@ class TestDownloadMedia:
         def _boom(*_a: Any, **_k: Any) -> None:  # pragma: no cover - must not run
             raise AssertionError("a browser was launched for an unroutable row")
 
-        monkeypatch.setattr("gflow_cli.services.media_recovery._session_dir", _boom)
+        monkeypatch.setattr("supra.services.media_recovery._session_dir", _boom)
 
         with pytest.raises(DataStoreError, match="no project id"):
             await download_media(media_id="vid-media-alice-0", profile="alice", out_dir=None)
@@ -158,7 +158,7 @@ class TestDownloadMedia:
         def _boom(*_a: Any, **_k: Any) -> None:  # pragma: no cover - must not run
             raise AssertionError("a browser was launched for an image media id")
 
-        monkeypatch.setattr("gflow_cli.services.media_recovery._session_dir", _boom)
+        monkeypatch.setattr("supra.services.media_recovery._session_dir", _boom)
 
         with pytest.raises(ConfigurationError, match="video") as excinfo:
             await download_media(media_id="img-media-alice-0-0", profile="alice", out_dir=None)
@@ -186,18 +186,18 @@ class TestDownloadMedia:
 
         It shares the service, and the service was never the risk — the adapter is.
         Here the adapter deliberately does NOT re-raise: `_guarded` funnels a
-        `GFlowError` into a problem-details envelope. So the thing to pin is that the
+        `SupraError` into a problem-details envelope. So the thing to pin is that the
         reason survives that conversion — an agent that got a generic failure would
         retry a media id that can never work.
         """
-        from gflow_cli.mcp import tools as mcp_tools
+        from supra.mcp import tools as mcp_tools
 
         def _boom(*_a: Any, **_k: Any) -> None:  # pragma: no cover - must not run
             raise AssertionError("the MCP twin launched a browser for an image")
 
-        monkeypatch.setattr("gflow_cli.services.media_recovery._session_dir", _boom)
+        monkeypatch.setattr("supra.services.media_recovery._session_dir", _boom)
 
-        result = await mcp_tools.gflow_download_media(
+        result = await mcp_tools.supra_download_media(
             media_id="img-media-alice-0-0", profile="alice"
         )
 
@@ -213,7 +213,7 @@ class TestDownloadMedia:
         self, catalog: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The whole join, with the browser half stubbed at the transport boundary."""
-        from gflow_cli.api.transports.migrated_recover import RecoveredClip
+        from supra.api.transports.migrated_recover import RecoveredClip
 
         written = tmp_path / "out" / "vid-media-alice-0.mp4"
         written.parent.mkdir(parents=True)
@@ -238,9 +238,9 @@ class TestDownloadMedia:
                 bytes=len(MP4),
             )
 
-        monkeypatch.setattr("gflow_cli.services.media_recovery._session_dir", lambda _n: tmp_path)
-        monkeypatch.setattr("gflow_cli.api.client.FlowApiClient", lambda **_k: _Client())
-        monkeypatch.setattr("gflow_cli.api.transports.migrated_recover.recover_clip", _fake_recover)
+        monkeypatch.setattr("supra.services.media_recovery._session_dir", lambda _n: tmp_path)
+        monkeypatch.setattr("supra.api.client.FlowApiClient", lambda **_k: _Client())
+        monkeypatch.setattr("supra.api.transports.migrated_recover.recover_clip", _fake_recover)
 
         result = await download_media(
             media_id="vid-media-alice-0", profile="alice", out_dir=tmp_path / "out"
@@ -264,16 +264,16 @@ class TestDownloadMedia:
     ) -> None:
         """The byte check shared with billed fetches says ``maybe`` / ``reconcile``; here it
         fails a free recovery of a clip already billed, so nothing new is charged."""
-        from gflow_cli.api.transports.migrated_recover import (
+        from supra.api.transports.migrated_recover import (
             _verify,  # pyright: ignore[reportPrivateUsage]
         )
 
         async def _not_an_mp4(_page: Any, **kwargs: Any) -> None:
             _verify(b"<!DOCTYPE html>", expected=None, media_id=kwargs["media_id"])
 
-        monkeypatch.setattr("gflow_cli.services.media_recovery._session_dir", lambda _n: tmp_path)
-        monkeypatch.setattr("gflow_cli.api.client.FlowApiClient", _Client)
-        monkeypatch.setattr("gflow_cli.api.transports.migrated_recover.recover_clip", _not_an_mp4)
+        monkeypatch.setattr("supra.services.media_recovery._session_dir", lambda _n: tmp_path)
+        monkeypatch.setattr("supra.api.client.FlowApiClient", _Client)
+        monkeypatch.setattr("supra.api.transports.migrated_recover.recover_clip", _not_an_mp4)
 
         with pytest.raises(WireFormatError) as exc:
             await download_media(media_id="vid-media-alice-0", profile="alice", out_dir=None)
@@ -300,7 +300,7 @@ class _Client:
 
 
 def _flow_record(status: int, *, error: tuple[int, str] | None = None) -> Any:
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports.batchexecute import GenerationRecord
 
     return GenerationRecord(
         workflow_id="wf-1",
@@ -330,11 +330,11 @@ def flow_answers(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[Any]:
         raise AssertionError("the check downloaded the clip")
 
     _Client.opened = 0
-    monkeypatch.setattr("gflow_cli.services.media_recovery._session_dir", lambda _n: tmp_path)
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient", _Client)
-    monkeypatch.setattr("gflow_cli.api.transports.migrated_recover.read_clip_record", _read)
-    monkeypatch.setattr("gflow_cli.api.transports.migrated_recover.recover_clip", _never)
-    monkeypatch.setattr("gflow_cli.api.transports.migrated_recover._fetch_verified", _never)
+    monkeypatch.setattr("supra.services.media_recovery._session_dir", lambda _n: tmp_path)
+    monkeypatch.setattr("supra.api.client.FlowApiClient", _Client)
+    monkeypatch.setattr("supra.api.transports.migrated_recover.read_clip_record", _read)
+    monkeypatch.setattr("supra.api.transports.migrated_recover.recover_clip", _never)
+    monkeypatch.setattr("supra.api.transports.migrated_recover._fetch_verified", _never)
     return answers
 
 
@@ -458,7 +458,7 @@ class TestCheckMedia:
         self, catalog: Path, monkeypatch: pytest.MonkeyPatch, call: str
     ) -> None:
         """`sys.exit` is not an `Exception`: under MCP it escapes the error funnel."""
-        monkeypatch.setattr("gflow_cli.api.client.FlowApiClient", _Client)
+        monkeypatch.setattr("supra.api.client.FlowApiClient", _Client)
         _Client.opened = 0
 
         with pytest.raises(AuthMissingError, match="No session for profile 'alice'"):
@@ -537,7 +537,7 @@ class TestCheckMedia:
 
         result = await check_media(media_id="vid-media-alice-0", profile="alice")
 
-        # The seeded row names /tmp/gflow/.../video_0.mp4, which does not exist.
+        # The seeded row names /tmp/supra/.../video_0.mp4, which does not exist.
         assert result.local_state == "generated_not_stored"
         assert result.local_files == ()
 

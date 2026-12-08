@@ -10,7 +10,7 @@ invariants · user-confirmable artifact).
 **Command (the original repro, verbatim surface):**
 
 ```
-gflow video i2v 2f72aa2a-5081-4df8-a3b1-64b6a859274c "slow dolly-in, soft light shifting across the scene" \
+supra video i2v 2f72aa2a-5081-4df8-a3b1-64b6a859274c "slow dolly-in, soft light shifting across the scene" \
   --project f6caf027-ad68-49e3-aac9-ee32f1582bf3 --profile denon82 --out-dir <scratch>/330-e2e-i2v
 ```
 
@@ -26,7 +26,7 @@ gflow video i2v 2f72aa2a-5081-4df8-a3b1-64b6a859274c "slow dolly-in, soft light 
 
 ## 2. #241 (PR #297) — anti-bot jitter: configurable, small default, t2i path paced
 
-**Round 1 (pre-merge, flag path):** `gflow image t2i "<p1>" "<p2>" --jitter 4-6` →
+**Round 1 (pre-merge, flag path):** `supra image t2i "<p1>" "<p2>" --jitter 4-6` →
 `batch_jitter_sleep {"seconds": 4.98, "index": 1}` — exactly one pause, between the
 two submissions (never before the first), within the requested 4–6 s. Prompt 1
 saved a real jpg.
@@ -39,7 +39,7 @@ unpaced t2i multi-prompt path now paces, at the minimal default.
 **Environment finding (pre-existing, NOT a regression):** both round-2 generations
 failed post-submission with the #281 `MediaAttributionError` (exit 26), and
 `prefer_classic.cohort_natively_agentic` fired — the `denon82` cohort now mounts
-Flow's agentic UI unconditionally and `GFLOW_CLI_PREFER_CLASSIC=1` cannot exit it.
+Flow's agentic UI unconditionally and `SUPRA_CLI_PREFER_CLASSIC=1` cannot exit it.
 The identical failure mode exists on released v0.32.1 (same cohort); the jitter
 feature under verification is upstream of generation and verified by the sleep
 event + the round-1 saved jpg. Tracked in KNOWN_ISSUES (agentic attribution) —
@@ -47,7 +47,7 @@ candidate for the next issue wave.
 
 ## Not verified this cycle
 
-- `GFLOW_CLI_JITTER_RANGE` via a real `.env` file on a live run (covered by unit
+- `SUPRA_CLI_JITTER_RANGE` via a real `.env` file on a live run (covered by unit
   tests through pydantic-settings; env-var form is equivalent at the Settings layer).
-- `gflow run --config` image-batch pacing (same `run_sequential_batch` code path
-  as t2i, verified live above; `gflow run` adds only config parsing on top).
+- `supra run --config` image-batch pacing (same `run_sequential_batch` code path
+  as t2i, verified live above; `supra run` adds only config parsing on top).

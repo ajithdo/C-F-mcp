@@ -3,7 +3,7 @@ import pathlib
 
 import pytest
 
-from gflow_cli.api.scene import (
+from supra.api.scene import (
     ConcatInput,
     Scene,
     SceneWorkflow,

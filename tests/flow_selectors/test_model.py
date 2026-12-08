@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.flow_selectors.model import Selector, Surface
+from supra.flow_selectors.model import Selector, Surface
 
 
 def test_selector_requires_at_least_one_candidate() -> None:

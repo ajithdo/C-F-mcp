@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.errors import ReferenceNotFoundError
+from supra.errors import ReferenceNotFoundError
 
 pytestmark = pytest.mark.anyio
 
@@ -91,7 +91,7 @@ NAMES = ("one", "two", "three", "four", "five")
 
 
 async def _mention(page: _CaretPage, kind: str, name: str, n: int) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     composer = MigratedComposer()
     if kind == "media-token":

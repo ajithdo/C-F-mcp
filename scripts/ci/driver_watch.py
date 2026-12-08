@@ -63,7 +63,7 @@ def _version(text: str) -> tuple[int, ...]:
 def admits(spec: str, version: str) -> bool:
     """True when every comma-separated clause of ``spec`` admits ``version``.
 
-    Only the plain numeric clauses gflow's pins use are understood; anything else raises."""
+    Only the plain numeric clauses supra's pins use are understood; anything else raises."""
     v = _version(version)
     for clause in spec.split(","):
         m = _CLAUSE.match(clause)
@@ -142,7 +142,7 @@ def body(bump: Bump) -> str:
         "Dependabot ignores driver updates by design: a driver bump has broken generation "
         "before (#1319, #1324). To take this release:\n\n"
         "1. Raise the pin in `pyproject.toml` and run `uv lock` (for playwright, also "
-        "`SUPPORTED_PLAYWRIGHT_RANGE` in `src/gflow_cli/api/transports/_video_common.py`).\n"
+        "`SUPPORTED_PLAYWRIGHT_RANGE` in `src/supra/api/transports/_video_common.py`).\n"
         "2. Let the `engine-contract` CI job run against the new driver.\n"
         "3. Live-verify one generation on the engine that uses it.\n\n"
         "This issue is opened and updated by the scheduled `driver-watch` job "

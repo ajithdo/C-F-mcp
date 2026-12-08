@@ -1,6 +1,6 @@
 """Free live settings regression; no prompt, upload or Send.
 
-GFLOW_CLI_E2E_PROFILE and GFLOW_CLI_E2E_PROJECT select the existing account/project.
+SUPRA_CLI_E2E_PROFILE and SUPRA_CLI_E2E_PROJECT select the existing account/project.
 Run with pytest -m e2e_auth tests/e2e/test_migrated_omni12_duration_bdd.py.
 Wire evidence, which is separate from this settings test, lives in the dated spike.
 """
@@ -17,11 +17,11 @@ from typing import Any
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports.migrated_composer import MigratedComposer, _duration
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
-from gflow_cli.config import Settings
-from gflow_cli.errors import ConfigurationError
+from supra.api.client import FlowApiClient
+from supra.api.transports.migrated_composer import MigratedComposer, _duration
+from supra.api.video import Aspect, GenerateVideoRequest, Mode, VideoModel
+from supra.config import Settings
+from supra.errors import ConfigurationError
 
 scenarios("../features/migrated_omni12_duration.feature")
 
@@ -40,9 +40,9 @@ def duration_client_factory(e2e_profile_dir: Path) -> Callable[[], Any]:
 
 @given("an existing migrated Flow project for the duration probe", target_fixture="duration_world")
 def project() -> dict[str, Any]:
-    value = os.environ.get("GFLOW_CLI_E2E_PROJECT", "")
+    value = os.environ.get("SUPRA_CLI_E2E_PROJECT", "")
     if not value:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing project")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing project")
     return {"project": value}
 
 

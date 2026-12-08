@@ -1,4 +1,4 @@
-"""CLI tests for `gflow image upscale` (issue #171).
+"""CLI tests for `supra image upscale` (issue #171).
 
 FlowApiClient and the catalog lookup are patched so no browser/DB is touched.
 Covers: explicit --project happy path, catalog-resolved projectId, fail-fast
@@ -15,9 +15,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.generation_route import Route
-from gflow_cli.api.image_upscale import TargetResolution
-from gflow_cli.errors import UpscaleUnavailableError
+from supra.api.generation_route import Route
+from supra.api.image_upscale import TargetResolution
+from supra.errors import UpscaleUnavailableError
 
 _MEDIA_ID = "3a56bb5e-92a2-44f4-9992-3c6a9bf0cd14"
 _PROJECT_ID = "ffb768fb-cf2d-48b7-a135-92978667c37d"
@@ -50,23 +50,23 @@ def _invoke(
     ``catalog_project`` is what ``_lookup_project_in_catalog`` returns (None =
     not recorded). FlowApiClient is patched only when ``client`` is given.
     """
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     with ExitStack() as stack:
         # Always stub the environment shims so tests never touch the real
         # profile store / catalog DB.
         stack.enter_context(
-            patch("gflow_cli.cli_image._lookup_project_in_catalog", return_value=catalog_project)
+            patch("supra.cli_image._lookup_project_in_catalog", return_value=catalog_project)
         )
-        stack.enter_context(patch("gflow_cli.cli_image._resolve_profile", return_value="default"))
+        stack.enter_context(patch("supra.cli_image._resolve_profile", return_value="default"))
         stack.enter_context(
             patch(
-                "gflow_cli.cli_image._make_provider_dir",
+                "supra.cli_image._make_provider_dir",
                 return_value=(tmp_path or Path()) / "prof",
             )
         )
         if client is not None:
-            stack.enter_context(patch("gflow_cli.cli_image.FlowApiClient", return_value=client))
+            stack.enter_context(patch("supra.cli_image.FlowApiClient", return_value=client))
         return runner.invoke(main, args, catch_exceptions=False)
 
 
@@ -101,7 +101,7 @@ def test_upscale_resolves_project_from_catalog(runner: CliRunner, tmp_path: Path
 
 def test_upscale_fails_fast_when_project_unresolvable(runner: CliRunner) -> None:
     # No --project and not in the catalog -> exit 2, browser never launched.
-    with patch("gflow_cli.cli_image.FlowApiClient") as fake_client:
+    with patch("supra.cli_image.FlowApiClient") as fake_client:
         result = _invoke(
             runner, ["image", "upscale", _MEDIA_ID, "--scale", "2k"], catalog_project=None
         )
@@ -122,7 +122,7 @@ def test_upscale_1k_rejected_with_hint(runner: CliRunner) -> None:
 
 
 def test_upscale_bad_media_id_rejected_before_client(runner: CliRunner) -> None:
-    with patch("gflow_cli.cli_image.FlowApiClient") as fake_client:
+    with patch("supra.cli_image.FlowApiClient") as fake_client:
         result = _invoke(runner, ["image", "upscale", "not-a-uuid", "--scale", "2k"])
     assert result.exit_code == 2, result.output
     fake_client.assert_not_called()
@@ -148,7 +148,7 @@ def test_upscale_4k_unavailable_maps_exit_22(runner: CliRunner, tmp_path: Path) 
 def test_image_upscale_json_prints_the_mcp_result_shape(runner: CliRunner, tmp_path: Path) -> None:
     import json
 
-    from gflow_cli.api.submit_policy import BrowserVisibility
+    from supra.api.submit_policy import BrowserVisibility
 
     saved = tmp_path / f"{_MEDIA_ID}_2k.png"
     saved.write_bytes(b"x" * 5)
@@ -179,7 +179,7 @@ def test_image_upscale_json_refusal_reads_charged_and_next_action(
 ) -> None:
     import json
 
-    from gflow_cli.api.refusal import upscale_refusal
+    from supra.api.refusal import upscale_refusal
 
     client = _mock_client(tmp_path / "unused.png")
     client.upsample_image = AsyncMock(
@@ -201,7 +201,7 @@ def test_image_upscale_json_keeps_the_project_note_off_stdout(
 ) -> None:
     import json
 
-    from gflow_cli.api.submit_policy import BrowserVisibility
+    from supra.api.submit_policy import BrowserVisibility
 
     saved = tmp_path / f"{_MEDIA_ID}_2k.png"
     saved.write_bytes(b"x")
@@ -230,8 +230,8 @@ def test_image_upscale_short_o_with_a_directory_points_to_out(runner: CliRunner)
     ("env", "launch"),
     [
         ({}, "headless"),  # direct: only the token is minted headless (#1592)
-        ({"GFLOW_CLI_TRANSPORT": "ui_automation"}, "headed"),  # the download menu (#1554)
-        ({"GFLOW_CLI_BROWSER_VISIBILITY": "headed"}, "headed"),
+        ({"SUPRA_CLI_TRANSPORT": "ui_automation"}, "headed"),  # the download menu (#1554)
+        ({"SUPRA_CLI_BROWSER_VISIBILITY": "headed"}, "headed"),
     ],
 )
 def test_upscale_launches_at_the_planned_visibility(
@@ -242,19 +242,19 @@ def test_upscale_launches_at_the_planned_visibility(
     launch: str,
 ) -> None:
     """#1592: a direct image upscale launches headless under auto; the menu stays headed."""
-    from gflow_cli.api.submit_policy import BrowserVisibility
-    from gflow_cli.config import reset_settings
+    from supra.api.submit_policy import BrowserVisibility
+    from supra.config import reset_settings
 
     monkeypatch.chdir(tmp_path)  # no checkout .env reaches the settings
-    for key in ("GFLOW_CLI_TRANSPORT", "GFLOW_CLI_BROWSER_VISIBILITY", "GFLOW_CLI_FLOW_HOST"):
+    for key in ("SUPRA_CLI_TRANSPORT", "SUPRA_CLI_BROWSER_VISIBILITY", "SUPRA_CLI_FLOW_HOST"):
         monkeypatch.delenv(key, raising=False)
     for key, value in env.items():
         monkeypatch.setenv(key, value)
     reset_settings()
-    monkeypatch.setattr("gflow_cli.api.flow_wire.proxy_configured", lambda: False)
+    monkeypatch.setattr("supra.api.flow_wire.proxy_configured", lambda: False)
     client = _mock_client(tmp_path / f"{_MEDIA_ID}_2k.png")
     args = ["image", "upscale", _MEDIA_ID, "--scale", "2k", "--project", _PROJECT_ID]
-    with patch("gflow_cli.cli_image.FlowApiClient", return_value=client) as client_cls:
+    with patch("supra.cli_image.FlowApiClient", return_value=client) as client_cls:
         result = _invoke(runner, args, tmp_path=tmp_path)
     assert result.exit_code == 0, result.output
     assert client_cls.call_args.kwargs["visibility"] is BrowserVisibility(launch)

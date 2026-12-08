@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
-"""``POST /v1/images/generations`` on ``gflow serve`` (#1365, images half).
+"""``POST /v1/images/generations`` on ``supra serve`` (#1365, images half).
 
-The route is an adapter over ``tools.gflow_generate_image``, so the tool is faked here and
+The route is an adapter over ``tools.supra_generate_image``, so the tool is faked here and
 the tests pin the adapter: request validation, the size→aspect mapping, the translation of
-gflow's problem details into OpenAI's error object, and the guardrails the route must not
+supra's problem details into OpenAI's error object, and the guardrails the route must not
 bypass (token, rebinding, cross-site requests, no-spend).
 Scenario numbers refer to ``docs/superpowers/plans/2026-11-24-openai-images-api/SCENARIO.md``.
 
@@ -24,19 +24,19 @@ import pytest
 from mcp.server.transport_security import DEFAULT_MAX_REQUEST_BODY_SIZE
 from starlette.testclient import TestClient
 
-from gflow_cli.config import reset_settings
-from gflow_cli.data.store import DataStore
-from gflow_cli.mcp import openai_api, openai_errors
-from gflow_cli.mcp import tools as mcp_tools
-from gflow_cli.mcp.server import build_app
-from gflow_cli.worker.queue import QueueRepository
+from supra.config import reset_settings
+from supra.data.store import DataStore
+from supra.mcp import openai_api, openai_errors
+from supra.mcp import tools as mcp_tools
+from supra.mcp.server import build_app
+from supra.worker.queue import QueueRepository
 from tests.mcp.openai_fakes import FakeTool
 
 BASE_URL = "http://127.0.0.1:8000"
 PATH = "/v1/images/generations"
 #: Not a credential — a fixed literal for the auth tests.
 TOKEN = "test-daemon-token"
-ERRORS = "https://gflow-cli.dev/errors/"
+ERRORS = "https://ajithdo.github.io/C-F-mcp/errors/"
 #: OpenAI's error ``type`` vocabulary; every response must use one of these.
 ERROR_TYPES = frozenset(
     {
@@ -96,7 +96,7 @@ def test_golden_path_returns_b64_of_each_file(
     ]
 
 
-def test_gflow_model_alias_is_passed_through(client: TestClient, fake_tool: FakeTool) -> None:
+def test_supra_model_alias_is_passed_through(client: TestClient, fake_tool: FakeTool) -> None:
     resp = client.post(PATH, json={"prompt": "x", "model": "nano-pro"})
 
     assert resp.status_code == 200, resp.text
@@ -216,7 +216,7 @@ def test_validation_refusals_say_nothing_was_charged(
     error = _openai_error(client.post(PATH, json={"prompt": ""}), 400)
 
     assert error["charged"] == "no"
-    assert error["gflow_type"] == ERRORS + "bad-parameter"
+    assert error["supra_type"] == ERRORS + "bad-parameter"
 
 
 @pytest.mark.parametrize("body", [{}, {"prompt": ""}, {"prompt": "   "}, {"prompt": 3}])
@@ -284,7 +284,7 @@ def test_openai_only_fields_are_ignored(client: TestClient, fake_tool: FakeTool)
     assert set(fake_tool.calls[0]) == {"prompt", "model", "aspect", "count", "wait"}
 
 
-# --- scenarios 10-12: translating gflow problems into OpenAI errors ----------------
+# --- scenarios 10-12: translating supra problems into OpenAI errors ----------------
 
 #: One row per entry of ``openai_errors`` — (problem, status, OpenAI type, OpenAI code).
 MAPPING_ROWS = [
@@ -411,7 +411,7 @@ MAPPING_ROWS = [
         "rate_limit_error",
         "rate_limit_exceeded",
     ),
-    # Flow's 4xx is about the daemon's request to Flow, never the caller's to gflow.
+    # Flow's 4xx is about the daemon's request to Flow, never the caller's to supra.
     (
         {"type": ERRORS + "api-error", "status": 404, "detail": "missing"},
         502,
@@ -458,7 +458,7 @@ MAPPING_ROWS = [
 
 
 @pytest.mark.parametrize(("problem", "status", "type_", "code"), MAPPING_ROWS)
-def test_each_gflow_problem_maps_to_its_openai_error(
+def test_each_supra_problem_maps_to_its_openai_error(
     client: TestClient,
     set_image_tool: SetTool,
     problem: dict[str, Any],
@@ -471,16 +471,16 @@ def test_each_gflow_problem_maps_to_its_openai_error(
     error = _openai_error(client.post(PATH, json={"prompt": "x"}), status)
 
     assert (error["type"], error["code"], error["param"]) == (type_, code, None)
-    assert error["gflow_type"] == problem["type"]
+    assert error["supra_type"] == problem["type"]
     assert error["task_id"] == "t-1"
 
 
 def test_mapping_table_rows_are_all_tested() -> None:
     tested = {row[0]["type"] for row in MAPPING_ROWS}
-    assert set(openai_errors.BY_GFLOW_TYPE) <= tested
+    assert set(openai_errors.BY_SUPRA_TYPE) <= tested
 
 
-def test_gflow_facts_ride_along_as_extra_keys(client: TestClient, set_image_tool: SetTool) -> None:
+def test_supra_facts_ride_along_as_extra_keys(client: TestClient, set_image_tool: SetTool) -> None:
     problem = {
         "type": ERRORS + "network",
         "status": 502,
@@ -512,7 +512,7 @@ def test_upstream_auth_failure_says_to_renew(client: TestClient, set_image_tool:
 
     error = _openai_error(client.post(PATH, json={"prompt": "x"}), 502)
 
-    assert "gflow auth renew" in error["message"]
+    assert "supra auth renew" in error["message"]
 
 
 @pytest.mark.parametrize("kind", ["waf-rejection", "recaptcha-mint"])
@@ -530,13 +530,13 @@ def test_upstream_rejection_does_not_advise_renewing_the_session(
 @pytest.mark.parametrize(
     "problem",
     [
-        {"type": ERRORS + "no-profile", "status": 400, "detail": "No gflow profiles exist."},
+        {"type": ERRORS + "no-profile", "status": 400, "detail": "No supra profiles exist."},
         # The route never sends a profile or project, so these come from the daemon env.
         {"type": ERRORS + "bad-parameter", "title": "Invalid Profile", "detail": "x/y"},
         {
             "type": ERRORS + "bad-parameter",
             "title": "Default Project Belongs To Another Profile",
-            "detail": "GFLOW_CLI_PROJECT names a project of another profile.",
+            "detail": "SUPRA_CLI_PROJECT names a project of another profile.",
         },
     ],
 )
@@ -548,7 +548,7 @@ def test_daemon_misconfiguration_is_500_naming_the_daemon(
     error = _openai_error(client.post(PATH, json={"prompt": "x"}), 500)
 
     assert (error["type"], error["code"]) == ("server_error", "server_misconfigured")
-    assert "gflow serve" in error["message"]
+    assert "supra serve" in error["message"]
     assert problem["detail"] in error["message"]
 
 
@@ -643,13 +643,13 @@ def test_flow_429_without_retry_after_sends_no_retry_after(
 def test_mention_without_a_pinned_project_is_400_on_prompt(
     client: TestClient, fake_tool: FakeTool, monkeypatch: pytest.MonkeyPatch, prompt: str
 ) -> None:
-    monkeypatch.delenv("GFLOW_CLI_PROJECT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_PROJECT", raising=False)
     reset_settings()
 
     error = _openai_error(client.post(PATH, json={"prompt": prompt}), 400)
 
     assert (error["param"], error["code"]) == ("prompt", "invalid_value")
-    assert "GFLOW_CLI_PROJECT" in error["message"]
+    assert "SUPRA_CLI_PROJECT" in error["message"]
     assert "--project" not in error["message"]
     assert fake_tool.calls == []
 
@@ -658,7 +658,7 @@ def test_mention_without_a_pinned_project_is_400_on_prompt(
 def test_at_sign_that_is_not_a_mention_is_served(
     client: TestClient, fake_tool: FakeTool, monkeypatch: pytest.MonkeyPatch, prompt: str
 ) -> None:
-    monkeypatch.delenv("GFLOW_CLI_PROJECT", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_PROJECT", raising=False)
     reset_settings()
 
     assert client.post(PATH, json={"prompt": prompt}).status_code == 200
@@ -667,12 +667,12 @@ def test_at_sign_that_is_not_a_mention_is_served(
 def test_mention_with_a_pinned_project_reaches_the_tool(
     client: TestClient, fake_tool: FakeTool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_PROJECT", "11111111-2222-3333-4444-555555555555")
+    monkeypatch.setenv("SUPRA_CLI_PROJECT", "11111111-2222-3333-4444-555555555555")
     reset_settings()
     try:
         assert client.post(PATH, json={"prompt": "@Alice waves"}).status_code == 200
     finally:
-        monkeypatch.delenv("GFLOW_CLI_PROJECT")
+        monkeypatch.delenv("SUPRA_CLI_PROJECT")
         reset_settings()
     assert len(fake_tool.calls) == 1
 
@@ -681,16 +681,16 @@ def test_mention_with_a_pinned_project_reaches_the_tool(
 def test_cloud_storage_uri_is_refused_before_the_tool_runs(
     client: TestClient, fake_tool: FakeTool, monkeypatch: pytest.MonkeyPatch, uri: str
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_STORAGE_URI", uri)
+    monkeypatch.setenv("SUPRA_CLI_STORAGE_URI", uri)
     reset_settings()
     try:
         error = _openai_error(client.post(PATH, json={"prompt": "x"}), 500)
     finally:
-        monkeypatch.delenv("GFLOW_CLI_STORAGE_URI")
+        monkeypatch.delenv("SUPRA_CLI_STORAGE_URI")
         reset_settings()
 
     assert (error["type"], error["code"]) == ("server_error", "server_misconfigured")
-    assert "GFLOW_CLI_STORAGE_URI" in error["message"]
+    assert "SUPRA_CLI_STORAGE_URI" in error["message"]
     assert error["charged"] == "no"
     assert fake_tool.calls == []
 
@@ -705,25 +705,25 @@ def test_fewer_images_than_requested_are_returned_and_counted_in_a_header(
     assert resp.status_code == 200, resp.text
     assert len(resp.json()["data"]) == 1
     assert set(resp.json()) == {"created", "data"}  # the body stays OpenAI's schema
-    assert resp.headers["x-gflow-images-returned"] == "1"
+    assert resp.headers["x-supra-images-returned"] == "1"
 
 
 def test_serve_profile_pins_the_profile_for_the_route(monkeypatch: pytest.MonkeyPatch) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
-    from gflow_cli.mcp import server as mcp_server
+    from supra.cli import main
+    from supra.mcp import server as mcp_server
 
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "before")  # restored by monkeypatch afterwards
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "before")  # restored by monkeypatch afterwards
     seen: list[str | None] = []
     monkeypatch.setattr(
-        mcp_server, "main_http", lambda **_: seen.append(os.environ.get("GFLOW_CLI_PROFILE"))
+        mcp_server, "main_http", lambda **_: seen.append(os.environ.get("SUPRA_CLI_PROFILE"))
     )
 
     result = CliRunner().invoke(main, ["serve", "--profile", "acct2"])
 
     assert result.exit_code == 0, result.output
-    # The route calls gflow_generate_image with no profile, which resolves GFLOW_CLI_PROFILE.
+    # The route calls supra_generate_image with no profile, which resolves SUPRA_CLI_PROFILE.
     assert seen == ["acct2"]
 
 
@@ -821,7 +821,7 @@ def test_requests_are_counted_under_their_own_telemetry_client(
         seen.append(mcp_tools.telemetry_client.get())
         return await fake(**kwargs)
 
-    monkeypatch.setattr(mcp_tools, "gflow_generate_image", spy)
+    monkeypatch.setattr(mcp_tools, "supra_generate_image", spy)
     assert client.post(PATH, json={"prompt": "x"}).status_code == 200
 
     assert seen == ["openai-http"]
@@ -833,7 +833,7 @@ def test_requests_are_counted_under_their_own_telemetry_client(
 def test_no_spend_refuses_without_calling_the_tool(
     client: TestClient, fake_tool: FakeTool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_MCP_NO_SPEND", "1")
+    monkeypatch.setenv("SUPRA_MCP_NO_SPEND", "1")
 
     error = _openai_error(client.post(PATH, json={"prompt": "x"}), 403)
 

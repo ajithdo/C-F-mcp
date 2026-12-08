@@ -34,9 +34,9 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from gflow_cli.api.image import ImageRef  # noqa: E402
-from gflow_cli.api.transports.batchexecute import _is_record, parse_frames  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.image import ImageRef  # noqa: E402
+from supra.api.transports.batchexecute import _is_record, parse_frames  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     _GRID_TOKEN_JS,
     _OPTION_TITLES_JS,
     _OPTION_TOKENS_JS,
@@ -44,7 +44,7 @@ from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
     PICKER_OPTION,
     MigratedComposer,
 )
-from gflow_cli.errors import ReferenceNotFoundError  # noqa: E402
+from supra.errors import ReferenceNotFoundError  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir  # noqa: E402, isort: skip
 
@@ -147,7 +147,7 @@ async def _main(profile: str, project_id: str, media_id: str | None, control: st
             target = _media_id(rec)
             out["media_id"] = target
             out["fields"] = _texts(rec)
-            # The control: a caption gflow recorded must find the tile through this same probe,
+            # The control: a caption supra recorded must find the tile through this same probe,
             # or a negative reading says only that the probe is broken.
             probes = [*out["fields"], *([("control", control)] if control else [])]
             for path, value in probes:

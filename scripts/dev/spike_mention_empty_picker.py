@@ -51,8 +51,8 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest  # noqa: E402
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.image import Aspect, GenerateImageRequest  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     COMPOSER,
     IMAGE_SUBMIT_RPC,
     PICKER_OPTION,
@@ -60,7 +60,7 @@ from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
     MigratedComposer,
     request_body,
 )
-from gflow_cli.api.video import GenerateVideoRequest  # noqa: E402
+from supra.api.video import GenerateVideoRequest  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir  # noqa: E402, isort: skip
 

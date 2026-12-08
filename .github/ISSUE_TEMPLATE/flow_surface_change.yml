@@ -1,18 +1,18 @@
 name: Flow surface change
-description: Flow changed — a selector, menu or wire call gflow relies on stopped working.
+description: Flow changed — a selector, menu or wire call supra relies on stopped working.
 labels: ["bug", "investigation"]
 body:
   - type: markdown
     attributes:
       value: |
-        gflow drives a product it does not control, so the most useful thing here is what Flow actually rendered or called on your machine.
+        supra drives a product it does not control, so the most useful thing here is what Flow actually rendered or called on your machine.
 
-        **A timeout is not proof of absence.** A selector that misses is evidence about the selector, never about the feature. Please describe what you *observed*, and if you can, capture it with the $0 spike tools: [skills/spike](https://github.com/ffroliva/gflow-cli/blob/develop/skills/spike/SKILL.md) and [docs/E2E_TESTING.md](https://github.com/ffroliva/gflow-cli/blob/develop/docs/E2E_TESTING.md).
+        **A timeout is not proof of absence.** A selector that misses is evidence about the selector, never about the feature. Please describe what you *observed*, and if you can, capture it with the $0 spike tools: [skills/spike](https://github.com/ajithdo/C-F-mcp/blob/develop/skills/spike/SKILL.md) and [docs/E2E_TESTING.md](https://github.com/ajithdo/C-F-mcp/blob/develop/docs/E2E_TESTING.md).
   - type: input
     id: version
     attributes:
-      label: gflow version
-      description: Output of `gflow --version`.
+      label: supra version
+      description: Output of `supra --version`.
     validations:
       required: true
   - type: textarea
@@ -36,15 +36,15 @@ body:
     id: locale
     attributes:
       label: Account / UI locale
-      description: Flow's UI language for this account (gflow's selectors must not depend on it).
+      description: Flow's UI language for this account (supra's selectors must not depend on it).
       placeholder: en, pt-BR, vi ...
     validations:
       required: true
   - type: textarea
     id: observed
     attributes:
-      label: What Flow did vs what gflow expected
-      description: What you saw in the web app at that step (button, menu, dialog, request), and the exit code / problem details gflow returned (`--json`).
+      label: What Flow did vs what supra expected
+      description: What you saw in the web app at that step (button, menu, dialog, request), and the exit code / problem details supra returned (`--json`).
     validations:
       required: true
   - type: textarea

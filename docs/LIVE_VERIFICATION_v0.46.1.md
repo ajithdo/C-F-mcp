@@ -16,7 +16,7 @@ them, and the pre-fix failure is reproduced mechanically in
 
 ## 1. Root-cause recon (credit-free, navigation only)
 
-`scripts/dev/spike_issue404_count_tabs_recon.py` against project `gflow-cli t2i`:
+`scripts/dev/spike_issue404_count_tabs_recon.py` against project `supra t2i`:
 
 | Probe | Result |
 |---|---|
@@ -32,7 +32,7 @@ step screenshots (`404_1`–`404_4_*.png`) + `_diagnostics/count_panel_dom_promp
 
 ## 2. Classic surface — the reported invocation (2 passed, 89 s)
 
-`tests/e2e/test_classic_count_setter_e2e.py` (`GFLOW_CLI_UI_MODE=classic`, 9:16,
+`tests/e2e/test_classic_count_setter_e2e.py` (`SUPRA_CLI_UI_MODE=classic`, 9:16,
 NARWHAL — mirroring the reporter's run):
 
 - **count=1 (the regression):** fresh project displays 2 → the renamed `x1` tab was

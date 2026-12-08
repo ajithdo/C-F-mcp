@@ -13,7 +13,7 @@ workflow id and aspect. So, over the CLI and the MCP tool:
 log: ``direct.upscale_browserless`` present, ``client.persistent_context_launch`` absent. The
 balance must not change. 4K is never sent.
 
-    GFLOW_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \\
+    SUPRA_CLI_E2E_PROFILE=<profile> uv run pytest -m e2e_auth -o faulthandler_timeout=0 \\
         tests/e2e/test_upscale_browserless_e2e.py -v
 """
 
@@ -26,16 +26,16 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from gflow_cli.config import reset_settings
-from gflow_cli.mcp import tools as mcp_tools
+from supra.config import reset_settings
+from supra.mcp import tools as mcp_tools
 from tests.e2e._visibility import OUTER_VISIBILITY
 from tests.e2e.test_direct_upscale_scales_e2e import (
     _CASES,
     _balance,
     _check_output,
-    _gflow,
     _real_rows,
     _seed,
+    _supra,
 )
 
 if TYPE_CHECKING:
@@ -44,12 +44,12 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
 _LAUNCH = "client.persistent_context_launch"
-_WIRE_READS = "GFLOW_CLI_WIRE_READS"
+_WIRE_READS = "SUPRA_CLI_WIRE_READS"
 
 
 def _cli(env: RedactedEnv, media_id: str, project_id: str, scale: str, out: Path) -> Any:
     env[_WIRE_READS] = "1"  # the no-browser reads are what is under test (off on macOS)
-    proc = _gflow(
+    proc = _supra(
         env,
         *("video", "upscale", media_id, "--scale", scale, "--json"),
         *("--project", project_id, "--out", str(out)),
@@ -117,17 +117,17 @@ def _clip_without_1080p_export(env: RedactedEnv, monkeypatch: pytest.MonkeyPatch
     """An Omni clip whose ``<wf>_upsampled`` record is absent (read with no browser), ``wf``
     being the listing's current workflow, as the product reads it: a catalog row can name an
     older one."""
-    from gflow_cli.api import flow_wire
-    from gflow_cli.api.transports.direct_http._parse import existing_record
-    from gflow_cli.api.transports.direct_http._upscale import read_listed_row
-    from gflow_cli.config import get_settings
+    from supra.api import flow_wire
+    from supra.api.transports.direct_http._parse import existing_record
+    from supra.api.transports.direct_http._upscale import read_listed_row
+    from supra.config import get_settings
 
     monkeypatch.setattr("tests.e2e.test_direct_upscale_scales_e2e._TRIES", 12)
     rows = _real_rows(env, monkeypatch, "AND model = 'omni_1_2_flash'")
-    if home := env.get("GFLOW_CLI_HOME"):
-        monkeypatch.setenv("GFLOW_CLI_HOME", home)
+    if home := env.get("SUPRA_CLI_HOME"):
+        monkeypatch.setenv("SUPRA_CLI_HOME", home)
     reset_settings()
-    profile_dir = get_settings().profile_subdir(env["GFLOW_CLI_PROFILE"])
+    profile_dir = get_settings().profile_subdir(env["SUPRA_CLI_PROFILE"])
     for row in rows:
         listed = asyncio.run(read_listed_row(profile_dir, row[1], row[0]))
         if listed is None:
@@ -161,24 +161,24 @@ def test_cli_uncatalogued_clip_mints_on_the_direct_route(
 def mcp_env(
     e2e_env: RedactedEnv, e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> RedactedEnv:
-    del e2e_profile_dir  # selects the real authenticated gflow home
+    del e2e_profile_dir  # selects the real authenticated supra home
     return e2e_env
 
 
 def _mcp(env: RedactedEnv, monkeypatch: pytest.MonkeyPatch, row: Any, scale: str) -> Any:
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR"):
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR"):
         monkeypatch.setenv(key, env[key])
-    monkeypatch.setenv("GFLOW_CLI_TRANSPORT", "direct_http")
+    monkeypatch.setenv("SUPRA_CLI_TRANSPORT", "direct_http")
     monkeypatch.setenv(_WIRE_READS, "1")
-    monkeypatch.delenv("GFLOW_CLI_BROWSER_VISIBILITY", raising=False)
-    monkeypatch.delenv("GFLOW_CLI_MAX_CREDITS", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_BROWSER_VISIBILITY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_MAX_CREDITS", raising=False)
     reset_settings()
     result = asyncio.run(
-        mcp_tools.gflow_upscale_video(
+        mcp_tools.supra_upscale_video(
             media_id=row[0],
             scale=scale,
             project=row[1],
-            profile=env["GFLOW_CLI_PROFILE"],
+            profile=env["SUPRA_CLI_PROFILE"],
             browser_visibility=OUTER_VISIBILITY,
         )
     )

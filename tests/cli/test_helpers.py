@@ -3,26 +3,26 @@
 Step 4b.0 findings (recorded for future maintainers):
 
 * The pre-relocation implementations of ``_resolve_profile`` and
-  ``_make_provider_dir`` in ``src/gflow_cli/cli_image.py:81-104`` and
-  ``src/gflow_cli/cli_video.py:37-60`` were **byte-identical** — no drift
+  ``_make_provider_dir`` in ``src/supra/cli_image.py:81-104`` and
+  ``src/supra/cli_video.py:37-60`` were **byte-identical** — no drift
   to reconcile.
 * ``_resolve_profile(profile)``:
     - returns *profile* verbatim if truthy;
     - otherwise delegates to ``profile_store.resolve_profile(None)`` which
       follows this precedence chain (see ``profile_store.py:161-174``):
-      ``GFLOW_CLI_PROFILE`` env > config.toml default >
-      single discovered profile under $GFLOW_CLI_HOME > raise.
+      ``SUPRA_CLI_PROFILE`` env > config.toml default >
+      single discovered profile under $SUPRA_CLI_HOME > raise.
     - The helper does **not** consult ``Settings()`` / pydantic-settings
       auto-binding — the env-var read happens inside ``profile_store``
       via ``os.environ.get``.
 * ``_make_provider_dir(profile_name)``:
     - calls ``auth_mod.profile_dir(name)`` which resolves to
-      ``$GFLOW_CLI_HOME/profile_<name>``;
+      ``$SUPRA_CLI_HOME/profile_<name>``;
     - **exits with code 2 if the directory does not exist** (it does NOT
-      create one). It does NOT read ``GFLOW_CLI_OUTPUT_DIR``.
+      create one). It does NOT read ``SUPRA_CLI_OUTPUT_DIR``.
 
 The test for ``_make_provider_dir`` therefore pre-creates the profile
-directory under ``GFLOW_CLI_HOME`` rather than expecting the helper to
+directory under ``SUPRA_CLI_HOME`` rather than expecting the helper to
 mkdir, as the plan's Step 4b.1 boilerplate had assumed.
 """
 
@@ -38,8 +38,8 @@ import pytest
 # import test works regardless of pytest's CWD (H_py-rev fix from the plan).
 # tests/cli/test_helpers.py -> repo root is two levels up.
 _REPO_ROOT = Path(__file__).parent.parent.parent
-_CLI_IMAGE_PATH = _REPO_ROOT / "src" / "gflow_cli" / "cli_image.py"
-_CLI_VIDEO_PATH = _REPO_ROOT / "src" / "gflow_cli" / "cli_video.py"
+_CLI_IMAGE_PATH = _REPO_ROOT / "src" / "supra" / "cli_image.py"
+_CLI_VIDEO_PATH = _REPO_ROOT / "src" / "supra" / "cli_video.py"
 
 
 def _toplevel_function_names(path: Path) -> set[str]:
@@ -51,8 +51,8 @@ def _toplevel_function_names(path: Path) -> set[str]:
 
 
 def test_helpers_relocated_to_cli_helpers_module() -> None:
-    """Both helpers must be importable from ``gflow_cli._cli_helpers``."""
-    from gflow_cli import _cli_helpers
+    """Both helpers must be importable from ``supra._cli_helpers``."""
+    from supra import _cli_helpers
 
     assert callable(_cli_helpers._resolve_profile)
     assert callable(_cli_helpers._make_provider_dir)
@@ -68,7 +68,7 @@ def test_helpers_relocated_to_cli_helpers_module() -> None:
 def test_no_local_helper_definitions_in_cli_modules(module_path: Path) -> None:
     """Negative test — drift prevention. After T4b, neither ``cli_image.py``
     nor ``cli_video.py`` defines ``_resolve_profile`` or ``_make_provider_dir``
-    locally; they import from ``gflow_cli._cli_helpers``. ``_validate_project_id``
+    locally; they import from ``supra._cli_helpers``. ``_validate_project_id``
     (the shared ``--project`` id allowlist) was byte-identically duplicated in both
     modules before being relocated here too — pin the same guard so it can't drift
     back.
@@ -77,15 +77,15 @@ def test_no_local_helper_definitions_in_cli_modules(module_path: Path) -> None:
     names = _toplevel_function_names(module_path)
     assert "_resolve_profile" not in names, (
         f"{module_path} still defines _resolve_profile locally — "
-        "import from gflow_cli._cli_helpers instead."
+        "import from supra._cli_helpers instead."
     )
     assert "_make_provider_dir" not in names, (
         f"{module_path} still defines _make_provider_dir locally — "
-        "import from gflow_cli._cli_helpers instead."
+        "import from supra._cli_helpers instead."
     )
     assert "_validate_project_id" not in names, (
         f"{module_path} still defines _validate_project_id locally — "
-        "import from gflow_cli._cli_helpers instead."
+        "import from supra._cli_helpers instead."
     )
 
 
@@ -94,12 +94,12 @@ def test_resolve_profile_returns_explicit_when_given(
 ) -> None:
     """When the caller passes a non-empty *profile* arg, ``_resolve_profile``
     must return it verbatim — no env, config.toml, or filesystem lookup."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
     reset_settings()
     try:
-        from gflow_cli._cli_helpers import _resolve_profile
+        from supra._cli_helpers import _resolve_profile
 
         assert _resolve_profile("experiments") == "experiments"
     finally:
@@ -108,16 +108,16 @@ def test_resolve_profile_returns_explicit_when_given(
 
 def test_resolve_profile_falls_back_to_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """When *profile* is None, ``_resolve_profile`` delegates to
-    ``profile_store.resolve_profile`` which reads ``GFLOW_CLI_PROFILE`` second
+    ``profile_store.resolve_profile`` which reads ``SUPRA_CLI_PROFILE`` second
     in its precedence chain (after the CLI flag, before the config.toml default).
     """
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_PROFILE", "work")
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_PROFILE", "work")
     reset_settings()
     try:
-        from gflow_cli._cli_helpers import _resolve_profile
+        from supra._cli_helpers import _resolve_profile
 
         assert _resolve_profile(None) == "work"
     finally:
@@ -129,7 +129,7 @@ def test_resolve_profile_exits_2_and_lists_bracketed_candidates(
 ) -> None:
     """Several profiles and no default → ``sys.exit(2)`` naming every candidate.
 
-    The sibling ``NoProfilesError`` arm ("run `gflow auth login`") is already
+    The sibling ``NoProfilesError`` arm ("run `supra auth login`") is already
     covered by ``tests/features/auth.feature``; this is the other one, and it is
     the one carrying user-controlled text: ``NoDefaultProfileError`` builds its
     message out of the discovered directory names.
@@ -138,22 +138,22 @@ def test_resolve_profile_exits_2_and_lists_bracketed_candidates(
     not parse, drops it from the output without a word. So an unescaped
     ``f"[yellow]{exc}[/yellow]"`` prints "Available: alpha, beta" for a profile
     actually called ``alpha[chain]`` — a name the user then cannot pass back to
-    ``gflow auth use``. ``escape()`` (#813) is what keeps it; reverting it at
+    ``supra auth use``. ``escape()`` (#813) is what keeps it; reverting it at
     ``_cli_helpers.py``'s ``NoDefaultProfileError`` print turns this red.
     """
     import re
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.delenv("GFLOW_CLI_PROFILE", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.delenv("SUPRA_CLI_PROFILE", raising=False)
     monkeypatch.setenv("COLUMNS", "300")  # no soft wrap inside the token
     reset_settings()
     try:
         (tmp_path / "profile_alpha[chain]").mkdir(parents=True)
         (tmp_path / "profile_beta").mkdir(parents=True)
 
-        from gflow_cli._cli_helpers import _resolve_profile
+        from supra._cli_helpers import _resolve_profile
 
         with pytest.raises(SystemExit) as excinfo:
             _resolve_profile(None)
@@ -170,19 +170,19 @@ def test_resolve_profile_exits_2_and_lists_bracketed_candidates(
 def test_make_provider_dir_returns_existing_profile_dir(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """``_make_provider_dir`` returns ``$GFLOW_CLI_HOME/profile_<name>`` when
+    """``_make_provider_dir`` returns ``$SUPRA_CLI_HOME/profile_<name>`` when
     that directory already exists. It does NOT create it — that responsibility
-    belongs to ``gflow auth login`` (see ``auth.login``)."""
-    from gflow_cli.config import reset_settings
+    belongs to ``supra auth login`` (see ``auth.login``)."""
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
     reset_settings()
     try:
-        # Pre-create the profile dir to simulate a prior `gflow auth login`.
+        # Pre-create the profile dir to simulate a prior `supra auth login`.
         pdir = tmp_path / "profile_experiments"
         pdir.mkdir(parents=True, exist_ok=True)
 
-        from gflow_cli._cli_helpers import _make_provider_dir
+        from supra._cli_helpers import _make_provider_dir
 
         result = _make_provider_dir("experiments")
         assert result == pdir
@@ -195,14 +195,14 @@ def test_make_provider_dir_exits_when_profile_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``_make_provider_dir`` calls ``sys.exit(2)`` if the profile dir is
-    absent (user must run ``gflow auth login`` first). This is the documented
+    absent (user must run ``supra auth login`` first). This is the documented
     behaviour from the pre-relocation implementations."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
     reset_settings()
     try:
-        from gflow_cli._cli_helpers import _make_provider_dir
+        from supra._cli_helpers import _make_provider_dir
 
         with pytest.raises(SystemExit) as excinfo:
             _make_provider_dir("nonexistent")
@@ -212,7 +212,7 @@ def test_make_provider_dir_exits_when_profile_missing(
 
 
 def test_apply_tool_option_no_tools_is_identity() -> None:
-    from gflow_cli._cli_helpers import apply_tool_option
+    from supra._cli_helpers import apply_tool_option
 
     sent, original, applied = apply_tool_option("cat", (), category="image", quiet=True)
     assert sent == "cat"
@@ -221,8 +221,8 @@ def test_apply_tool_option_no_tools_is_identity() -> None:
 
 
 def test_apply_tool_option_forwards_storyboard_panels(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli import _cli_helpers
-    from gflow_cli.tools.expander import ExpansionResult
+    from supra import _cli_helpers
+    from supra.tools.expander import ExpansionResult
 
     apply = Mock(return_value=ExpansionResult("chase", "expanded", True))
     monkeypatch.setattr(_cli_helpers, "apply_tool", apply)
@@ -238,7 +238,7 @@ def test_apply_tool_option_validates_panels_before_expanding_chain(
 ) -> None:
     import click
 
-    from gflow_cli import _cli_helpers
+    from supra import _cli_helpers
 
     apply = Mock()
     monkeypatch.setattr(_cli_helpers, "apply_tool", apply)
@@ -255,10 +255,10 @@ def test_image_t2i_rejects_invalid_panels_before_generation_setup(
 ) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     resolve_profile = Mock(side_effect=AssertionError("generation setup started"))
-    monkeypatch.setattr("gflow_cli.cli_image._resolve_profile", resolve_profile)
+    monkeypatch.setattr("supra.cli_image._resolve_profile", resolve_profile)
     result = CliRunner().invoke(
         main, ["image", "t2i", "chase", "--tool", f"storyboard:panels={value}"]
     )
@@ -268,8 +268,8 @@ def test_image_t2i_rejects_invalid_panels_before_generation_setup(
 
 
 def test_apply_tool_option_warns_and_falls_back_when_expansion_fails(monkeypatch) -> None:
-    from gflow_cli import _cli_helpers
-    from gflow_cli.tools.expander import ExpansionResult
+    from supra import _cli_helpers
+    from supra.tools.expander import ExpansionResult
 
     monkeypatch.setattr(
         _cli_helpers,
@@ -289,8 +289,8 @@ def test_apply_tool_option_warns_and_falls_back_when_expansion_fails(monkeypatch
 
 
 def test_apply_tool_option_warns_when_llm_is_not_configured(monkeypatch) -> None:
-    from gflow_cli import _cli_helpers
-    from gflow_cli.tools.expander import ExpansionResult
+    from supra import _cli_helpers
+    from supra.tools.expander import ExpansionResult
 
     monkeypatch.setattr(
         _cli_helpers,
@@ -305,12 +305,12 @@ def test_apply_tool_option_warns_when_llm_is_not_configured(monkeypatch) -> None
     )
 
     assert "not configured" in warnings[0]["message"]
-    assert "GFLOW_CLI_LLM_API_KEY" in warnings[0]["message"]
+    assert "SUPRA_CLI_LLM_API_KEY" in warnings[0]["message"]
 
 
 _TAIL = (
-    "the prompt was sent unchanged. Check GFLOW_CLI_LLM_BASE_URL / GFLOW_CLI_LLM_API_KEY, "
-    'or run `gflow tools run <tool> "test" --json` to see why.'
+    "the prompt was sent unchanged. Check SUPRA_CLI_LLM_BASE_URL / SUPRA_CLI_LLM_API_KEY, "
+    'or run `supra tools run <tool> "test" --json` to see why.'
 )
 
 
@@ -327,8 +327,8 @@ def test_tool_skipped_warning_text(
     failure_reason: str,
     reason: str,
 ) -> None:
-    from gflow_cli import _cli_helpers
-    from gflow_cli.tools.expander import ExpansionResult
+    from supra import _cli_helpers
+    from supra.tools.expander import ExpansionResult
 
     monkeypatch.setattr(
         _cli_helpers,
@@ -342,22 +342,22 @@ def test_tool_skipped_warning_text(
 
     err = capsys.readouterr().err
     assert f"Storyboard Creator skipped — {reason}; {_TAIL}" in " ".join(err.split())
-    assert err.count("GFLOW_CLI_LLM_API_KEY") == 1
-    assert err.count("GFLOW_CLI_LLM_BASE_URL") == 1
+    assert err.count("SUPRA_CLI_LLM_API_KEY") == 1
+    assert err.count("SUPRA_CLI_LLM_BASE_URL") == 1
 
 
 def test_not_configured_does_not_depend_on_the_reason_wording(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from gflow_cli import _cli_helpers
-    from gflow_cli.tools import expander
+    from supra import _cli_helpers
+    from supra.tools import expander
 
     monkeypatch.setattr(expander, "NOT_CONFIGURED", "reworded: no LLM")
     monkeypatch.setattr(_cli_helpers, "_tool_skip_notified", True)
-    for name in ("GFLOW_CLI_LLM_API_KEY", "GFLOW_CLI_LLM_BASE_URL"):
+    for name in ("SUPRA_CLI_LLM_API_KEY", "SUPRA_CLI_LLM_BASE_URL"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr("gflow_cli.config._env_files", tuple)
-    from gflow_cli.config import reset_settings
+    monkeypatch.setattr("supra.config._env_files", tuple)
+    from supra.config import reset_settings
 
     reset_settings()
     warnings: list[dict[str, str]] = []
@@ -373,15 +373,15 @@ def test_apply_tool_option_unknown_tool_raises_usage_error() -> None:
     import click
     import pytest
 
-    from gflow_cli._cli_helpers import apply_tool_option
+    from supra._cli_helpers import apply_tool_option
 
     with pytest.raises(click.UsageError):
         apply_tool_option("cat", ("nope",), category="image", quiet=True)
 
 
 def test_apply_tool_option_runs_creative_director(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli import _cli_helpers
-    from gflow_cli.tools.expander import ExpansionResult
+    from supra import _cli_helpers
+    from supra.tools.expander import ExpansionResult
 
     monkeypatch.setattr(
         _cli_helpers,
@@ -407,8 +407,8 @@ def test_apply_tool_option_wrong_category_raises(monkeypatch: pytest.MonkeyPatch
     import click
     import pytest
 
-    from gflow_cli._cli_helpers import apply_tool_option
-    from gflow_cli.tools.spec import ToolConfig, ToolSpec
+    from supra._cli_helpers import apply_tool_option
+    from supra.tools.spec import ToolConfig, ToolSpec
 
     video_only = ToolSpec(
         name="vid",
@@ -419,13 +419,13 @@ def test_apply_tool_option_wrong_category_raises(monkeypatch: pytest.MonkeyPatch
         config=ToolConfig(system_template="t"),
     )
     # get_tool is imported function-locally, so patch the registry source.
-    monkeypatch.setattr("gflow_cli.tools.registry.get_tool", lambda name: video_only)
+    monkeypatch.setattr("supra.tools.registry.get_tool", lambda name: video_only)
     with pytest.raises(click.UsageError):
         apply_tool_option("cat", ("vid",), category="image", quiet=True)
 
 
 def test_parse_tool_spec_handles_options() -> None:
-    from gflow_cli._cli_helpers import _parse_tool_spec
+    from supra._cli_helpers import _parse_tool_spec
 
     assert _parse_tool_spec("creative-director") == ("creative-director", {})
     assert _parse_tool_spec("creative-director:style=cinema") == (
@@ -440,7 +440,7 @@ def test_apply_tool_option_unknown_option_key_raises_usage_error() -> None:
     """An option key not declared in the tool's options_schema → UsageError."""
     import click
 
-    from gflow_cli._cli_helpers import apply_tool_option
+    from supra._cli_helpers import apply_tool_option
 
     with pytest.raises(click.UsageError, match="unknown option"):
         apply_tool_option(
@@ -455,7 +455,7 @@ def test_apply_tool_option_unknown_style_raises_usage_error() -> None:
     """A style value that is not a declared domain → UsageError."""
     import click
 
-    from gflow_cli._cli_helpers import apply_tool_option
+    from supra._cli_helpers import apply_tool_option
 
     with pytest.raises(click.UsageError, match="unknown image style"):
         apply_tool_option(
@@ -471,7 +471,7 @@ def test_apply_tool_option_rejects_cross_category_style() -> None:
     (category-gated domain resolution, review fold-in)."""
     import click
 
-    from gflow_cli._cli_helpers import apply_tool_option
+    from supra._cli_helpers import apply_tool_option
 
     # "cinematic" is a video domain — invalid on an image command.
     with pytest.raises(click.UsageError, match="unknown image style 'cinematic'"):
@@ -487,8 +487,8 @@ def test_apply_tool_option_valid_style_does_not_raise(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A recognized style value must pass validation and reach apply_tool."""
-    from gflow_cli import _cli_helpers
-    from gflow_cli.tools.expander import ExpansionResult
+    from supra import _cli_helpers
+    from supra.tools.expander import ExpansionResult
 
     monkeypatch.setattr(
         _cli_helpers,
@@ -508,12 +508,12 @@ def test_apply_tool_option_valid_style_does_not_raise(
 
 
 def test_slugify_project_name() -> None:
-    from gflow_cli._cli_helpers import slugify_project_name
+    from supra._cli_helpers import slugify_project_name
 
-    assert slugify_project_name(None) == "gflow-project"
-    assert slugify_project_name("") == "gflow-project"
-    assert slugify_project_name("   ") == "gflow-project"
-    assert slugify_project_name("!!!") == "gflow-project"
+    assert slugify_project_name(None) == "supra-project"
+    assert slugify_project_name("") == "supra-project"
+    assert slugify_project_name("   ") == "supra-project"
+    assert slugify_project_name("!!!") == "supra-project"
 
     assert slugify_project_name("A cute cat!") == "a-cute-cat"
     assert slugify_project_name("A cute cat!", prefix="myprefix") == "a-cute-cat"
@@ -534,12 +534,12 @@ def test_slugify_project_name() -> None:
     assert slug == "a-very-long-prompt-description-that-goes"
 
 
-def test_handle_gflow_error_displays_remediation_hint(capsys: pytest.CaptureFixture[str]) -> None:
-    from gflow_cli._cli_helpers import _handle_gflow_error
-    from gflow_cli.errors import ContentPolicyError
+def test_handle_supra_error_displays_remediation_hint(capsys: pytest.CaptureFixture[str]) -> None:
+    from supra._cli_helpers import _handle_supra_error
+    from supra.errors import ContentPolicyError
 
     exc = ContentPolicyError("Prompt violates policy")
-    code = _handle_gflow_error(exc, cli_command="test")
+    code = _handle_supra_error(exc, cli_command="test")
     captured = capsys.readouterr()
     assert code == 5
     assert exc.title in captured.out
@@ -548,12 +548,12 @@ def test_handle_gflow_error_displays_remediation_hint(capsys: pytest.CaptureFixt
     assert exc.remediation_hint in captured.out
 
 
-def test_handle_gflow_error_without_remediation_hint(capsys: pytest.CaptureFixture[str]) -> None:
-    from gflow_cli._cli_helpers import _handle_gflow_error
-    from gflow_cli.errors import GFlowError
+def test_handle_supra_error_without_remediation_hint(capsys: pytest.CaptureFixture[str]) -> None:
+    from supra._cli_helpers import _handle_supra_error
+    from supra.errors import SupraError
 
-    exc = GFlowError("No remediation", remediation_hint="")
-    code = _handle_gflow_error(exc, cli_command="test")
+    exc = SupraError("No remediation", remediation_hint="")
+    code = _handle_supra_error(exc, cli_command="test")
     captured = capsys.readouterr()
     assert code == 1
     assert "Error" in captured.out
@@ -567,7 +567,7 @@ def test_run_with_handlers_lets_usage_errors_exit_2() -> None:
     import click
     from click.testing import CliRunner
 
-    from gflow_cli._cli_helpers import run_with_handlers
+    from supra._cli_helpers import run_with_handlers
 
     async def _unknown_tool() -> None:
         raise click.UsageError("tool 'nope' is not registered")
@@ -585,8 +585,8 @@ def test_apply_tool_option_warns_specifically_when_reply_is_truncated(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    from gflow_cli import _cli_helpers
-    from gflow_cli.tools.expander import TRUNCATED_OUTPUT, ExpansionResult
+    from supra import _cli_helpers
+    from supra.tools.expander import TRUNCATED_OUTPUT, ExpansionResult
 
     monkeypatch.setattr(
         _cli_helpers,
@@ -617,10 +617,10 @@ def test_truncation_warning_names_the_tools_own_model_pin(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A tool's pin wins over GFLOW_CLI_LLM_MODEL, so the advice names the pin."""
-    from gflow_cli import _cli_helpers
-    from gflow_cli.tools.expander import TRUNCATED_OUTPUT, ExpansionResult
-    from gflow_cli.tools.registry import get_tool
+    """A tool's pin wins over SUPRA_CLI_LLM_MODEL, so the advice names the pin."""
+    from supra import _cli_helpers
+    from supra.tools.expander import TRUNCATED_OUTPUT, ExpansionResult
+    from supra.tools.registry import get_tool
 
     base = get_tool("storyboard")
     pinned = base.model_copy(
@@ -640,14 +640,14 @@ def test_truncation_warning_names_the_tools_own_model_pin(
 
     err = " ".join(capsys.readouterr().err.split())
     assert "pinned-reasoner" in err
-    assert "GFLOW_CLI_LLM_MODEL" not in err
+    assert "SUPRA_CLI_LLM_MODEL" not in err
 
 
 @pytest.fixture
 def broken_user_tool_file():
     """A malformed ``<home>/tools/*.toml``; the registry is reset around the test."""
-    from gflow_cli.config import get_settings
-    from gflow_cli.tools.registry import reset_registry
+    from supra.config import get_settings
+    from supra.tools.registry import reset_registry
 
     tools_dir = get_settings().user_tools_dir()
     tools_dir.mkdir(parents=True, exist_ok=True)
@@ -660,8 +660,8 @@ def broken_user_tool_file():
 @pytest.mark.usefixtures("broken_user_tool_file")
 def test_a_malformed_user_tool_file_is_a_configuration_error_not_a_usage_error() -> None:
     """The tool name is valid; the fault is the user's tool file, so exit 11 (#1844)."""
-    from gflow_cli._cli_helpers import apply_tool_option
-    from gflow_cli.errors import ConfigurationError
+    from supra._cli_helpers import apply_tool_option
+    from supra.errors import ConfigurationError
 
     with pytest.raises(ConfigurationError):
         apply_tool_option("cat", ("creative-director",), category="image", quiet=True)
@@ -673,10 +673,10 @@ def test_image_t2i_exits_11_on_a_malformed_user_tool_file(monkeypatch: pytest.Mo
     it, and exits 11 (#1844)."""
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     resolve_profile = Mock(side_effect=AssertionError("generation setup started"))
-    monkeypatch.setattr("gflow_cli.cli_image._resolve_profile", resolve_profile)
+    monkeypatch.setattr("supra.cli_image._resolve_profile", resolve_profile)
     result = CliRunner().invoke(main, ["image", "t2i", "chase", "--tool", "storyboard:panels=4"])
     resolve_profile.assert_not_called()
     assert result.exit_code == 11, result.output
@@ -700,7 +700,7 @@ def test_any_tool_spec_exits_11_on_a_malformed_user_tool_file(
     that applies tools outside ``run_with_handlers`` can let the error escape as exit 1."""
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     frame = tmp_path / "f.png"
     frame.write_bytes(b"PNG")  # existence is all click.Path checks
@@ -718,17 +718,17 @@ def test_image_t2i_json_reports_a_malformed_user_tool_file_as_configuration(
 
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     resolve_profile = Mock(side_effect=AssertionError("generation setup started"))
-    monkeypatch.setattr("gflow_cli.cli_image._resolve_profile", resolve_profile)
+    monkeypatch.setattr("supra.cli_image._resolve_profile", resolve_profile)
     result = CliRunner().invoke(
         main, ["image", "t2i", "chase", "--json", "--tool", "storyboard:panels=4"]
     )
     assert result.exit_code == 11, result.output
     payload = json.loads(result.stdout)
     assert payload["status"] == "fail"
-    assert payload["error"]["type"] == "https://gflow-cli.dev/errors/configuration"
+    assert payload["error"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/configuration"
 
 
 @pytest.mark.usefixtures("broken_user_tool_file")
@@ -737,8 +737,8 @@ def test_tab_completion_skips_the_tool_file_check() -> None:
     shell's completion output."""
     import click
 
-    from gflow_cli._cli_helpers import _preflight_tool_specs
-    from gflow_cli.cli import main
+    from supra._cli_helpers import _preflight_tool_specs
+    from supra.cli import main
 
     ctx = click.Context(main, resilient_parsing=True)
     param = click.Option(["--tool"], multiple=True)
@@ -764,9 +764,9 @@ def test_a_bad_tool_spec_is_refused_while_parsing(
     """#1846: refused before the command body resolves a profile or starts a browser."""
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
-    for module in ("gflow_cli.cli_image", "gflow_cli.cli_video"):
+    for module in ("supra.cli_image", "supra.cli_video"):
         monkeypatch.setattr(
             f"{module}._resolve_profile", Mock(side_effect=AssertionError("setup started"))
         )
@@ -779,7 +779,7 @@ def test_a_bad_tool_spec_is_refused_while_parsing(
 def test_a_valid_tool_spec_passes_the_parse_time_check() -> None:
     import click
 
-    from gflow_cli._cli_helpers import tool_option
+    from supra._cli_helpers import tool_option
 
     @click.command()
     @tool_option("image")
@@ -802,10 +802,10 @@ def test_a_bad_tool_spec_is_a_json_bad_parameter_under_json(
 
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     monkeypatch.setattr(
-        "gflow_cli.cli_video._resolve_profile", Mock(side_effect=AssertionError("setup started"))
+        "supra.cli_video._resolve_profile", Mock(side_effect=AssertionError("setup started"))
     )
     result = CliRunner().invoke(main, ["video", "t2v", "a tram", *fmt, "--tool", "nosuch"])
     assert result.exit_code == 2, result.output
@@ -823,7 +823,7 @@ def test_malformed_tool_file_remediation_names_tool_file_not_config_list() -> No
 
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     res = CliRunner().invoke(
         main, ["image", "t2i", "chase", "--json", "--tool", "storyboard:panels=4"]
@@ -832,15 +832,15 @@ def test_malformed_tool_file_remediation_names_tool_file_not_config_list() -> No
     payload = json.loads(res.stdout)
     hint = payload["error"]["remediation_hint"]
     assert "broken.toml" in hint
-    assert "gflow config list --show-origin" not in hint
+    assert "supra config list --show-origin" not in hint
 
 
 @pytest.mark.usefixtures("broken_user_tool_file")
 def test_a_broken_tool_file_wins_over_an_unknown_tool_name() -> None:
     """#1850: the registry check runs before any spec is looked up, so a broken user tool
     file is a ConfigurationError (exit 11), never a usage error about the name."""
-    from gflow_cli._cli_helpers import resolve_tool_specs
-    from gflow_cli.errors import ConfigurationError
+    from supra._cli_helpers import resolve_tool_specs
+    from supra.errors import ConfigurationError
 
     with pytest.raises(ConfigurationError, match="broken"):
         resolve_tool_specs(("nosuch",), category="video")
@@ -852,12 +852,12 @@ def test_video_chain_dry_run_refuses_bad_tool_while_parsing(
     """#1850: `video chain --dry-run` checks `--tool` during Click option parsing (exit 2)."""
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     manifest = tmp_path / "chain.toml"
     manifest.write_text('title = "c"\n[[links]]\nprompt = "a tram"\n', encoding="utf-8")
     monkeypatch.setattr(
-        "gflow_cli.cli_video._resolve_profile",
+        "supra.cli_video._resolve_profile",
         Mock(side_effect=AssertionError("setup started")),
     )
     res = CliRunner().invoke(

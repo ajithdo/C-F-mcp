@@ -3,7 +3,7 @@
 Hits the **real Google Flow API** and therefore:
   - Is NOT collected by default ``pytest`` runs (deselected by the repo's
     ``-m 'not e2e ...'`` addopts).
-  - Opt-in: ``GFLOW_CLI_E2E_PROFILE=<profile_name> pytest -m e2e``
+  - Opt-in: ``SUPRA_CLI_E2E_PROFILE=<profile_name> pytest -m e2e``
   - Requires a logged-in Chrome profile (Pro/Ultra account).
   - **Zero credits.** The generation task is cancelled DURING
     ``FlowApiClient.__aenter__`` — deterministically, right after the real
@@ -19,7 +19,7 @@ launch — before the credit-spending submit gesture — ``FlowApiClient``'s
 teardown (``_close_browser_resources``, invoked from ``__aenter__``'s
 partial-setup guard) must: close the Playwright context/browser, stop the
 driver, and release the ``ProfileLease`` — leaving the profile immediately
-re-leasable and no gflow-owned Chrome process behind. The deterministic
+re-leasable and no supra-owned Chrome process behind. The deterministic
 fakes in ``tests/api/test_concurrency.py``
 (``test_aenter_partial_failure_tears_down_browser``,
 ``test_close_hang_times_out_and_force_closes``,
@@ -47,7 +47,7 @@ REAL browser under a REAL cancellation.
 4. Assert the awaited task raises ``CancelledError``, and that a FRESH
    ``ProfileLease`` on the same profile dir is immediately acquirable — the
    load-bearing proof the OS-level lease was released by teardown. A
-   best-effort check for a leftover gflow-owned Chrome process runs when
+   best-effort check for a leftover supra-owned Chrome process runs when
    ``psutil`` is importable (it is not a project dependency, so this is
    skipped, not failed, when absent — the lease-reacquire assertion is the
    primary proof either way).
@@ -66,9 +66,9 @@ from typing import Any
 import pytest
 from playwright.async_api import BrowserContext
 
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.profile_lease import ProfileLease
+from supra.api.client import FlowApiClient
+from supra.api.image import GenerateImageRequest
+from supra.profile_lease import ProfileLease
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -125,11 +125,11 @@ async def test_cancel_during_launch_releases_lease_and_closes_browser(
     fresh_lease = ProfileLease(e2e_profile_dir)
     assert fresh_lease.try_acquire(), (
         "profile lease was not released by cancellation teardown — a leftover "
-        "gflow-owned Chrome process is likely still holding it"
+        "supra-owned Chrome process is likely still holding it"
     )
     fresh_lease.release()
 
-    # Secondary/best-effort: no leftover gflow-owned Chrome process for this
+    # Secondary/best-effort: no leftover supra-owned Chrome process for this
     # profile. psutil is NOT a project dependency (see profile_lease.py's own
     # "no psutil dependency" comment), so this check is skipped — not
     # failed — when it isn't installed. The lease-reacquire assertion above
@@ -148,5 +148,5 @@ async def test_cancel_during_launch_releases_lease_and_closes_browser(
         and any(profile_str in (arg or "") for arg in (proc.info.get("cmdline") or []))
     ]
     assert not leftover, (
-        f"gflow-owned Chrome process(es) still running for this profile: {leftover}"
+        f"supra-owned Chrome process(es) still running for this profile: {leftover}"
     )

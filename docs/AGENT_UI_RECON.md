@@ -1,6 +1,6 @@
 # Agentic Flow UI — Recon Findings
 
-> Reverse-engineered 2026-06-14 via `gflow-agent-browser-spike` (CDP-attached
+> Reverse-engineered 2026-06-14 via `supra-agent-browser-spike` (CDP-attached
 > real Chrome, `agent-browser@0.27.0`) against the live Flow editor on two
 > Chrome profiles. Account-specific values (emails, project UUIDs) are redacted.
 > Relates to issues #183 (image `t2i` exit 23) and #174 (library-UI entity drop).
@@ -12,9 +12,9 @@
 - It is **volatile**: the *same* Chrome profile rendered the classic composer at
   one point and the agentic composer later on the *same* project — confirming the
   #174 flapping (denon82 reverting within 12h).
-- **gflow's own dedicated automation profiles DO land in the agentic cohort**
+- **supra's own dedicated automation profiles DO land in the agentic cohort**
   (not only the user's primary profile), so #183/#174 are reproducible through
-  gflow — the feature must handle it.
+  supra — the feature must handle it.
 - The cohort is **NOT discoverable from client-side state**: localStorage keys and
   JS-visible cookies are byte-identical across both UIs, and the prime-suspect key
   `FLOW_MAIN_PROMPT_BOX_STATE` holds only generation settings, not a mode flag.
@@ -24,7 +24,7 @@
 
 ## How it was captured
 
-`gflow-agent-browser-spike` launches real Chrome with `--remote-debugging-port`
+`supra-agent-browser-spike` launches real Chrome with `--remote-debugging-port`
 on a chosen profile and drives `agent-browser` over CDP. JS is passed as
 **base64-wrapped `eval`** (`eval(atob('…'))`) — multi-line eval args get mangled
 through `npx`, so base64 is the reliable path (this also applies to
@@ -52,7 +52,7 @@ thumb_up, tune, warning` — and **no `crop_*`**.
 
 ## Gating mechanism (the cohort key)
 
-Captured on agentic profiles (both the user's primary and a gflow dedicated
+Captured on agentic profiles (both the user's primary and a supra dedicated
 profile), the client-visible state is **identical**:
 
 - **localStorage keys**: `FLOW_MAIN_PROMPT_BOX_STATE`, `FLOW_QUICK_SEARCH_MODE`,

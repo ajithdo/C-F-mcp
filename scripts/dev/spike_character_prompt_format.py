@@ -55,9 +55,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import default_out_path  # noqa: E402, isort: skip
 
-from gflow_cli._cli_helpers import _make_provider_dir, _resolve_profile  # noqa: E402
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports.ui_automation import (
+from supra._cli_helpers import _make_provider_dir, _resolve_profile  # noqa: E402
+from supra.api.client import FlowApiClient
+from supra.api.transports.ui_automation import (
     PROMPT_FORMAT_SELECTORS,
     UiAutomationTransport,
 )

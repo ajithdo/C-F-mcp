@@ -12,10 +12,10 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.dto import GeneratedImage, ProjectInfo
-from gflow_cli.api.recaptcha import RecaptchaError
-from gflow_cli.errors import TransportTimeoutError
-from gflow_cli.image_batch import (
+from supra.api.dto import GeneratedImage, ProjectInfo
+from supra.api.recaptcha import RecaptchaError
+from supra.errors import TransportTimeoutError
+from supra.image_batch import (
     BatchOutcome,
     BatchPromptItem,
     render_image_batch_summary,
@@ -164,7 +164,7 @@ def test_summary_shows_why_a_row_was_skipped(
 
 
 def test_a_mint_failure_fails_its_row_and_the_run_continues(tmp_path: Path) -> None:
-    """#915: a RecaptchaError used to escape the batch (not a GFlowError) and end the run."""
+    """#915: a RecaptchaError used to escape the batch (not a SupraError) and end the run."""
     client = FakeClient(fail_generate=set(), fail_download=set())
     client.fail_mint = {"a"}
     outcomes = asyncio.run(

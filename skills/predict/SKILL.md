@@ -2,7 +2,7 @@
 name: predict
 version: "1.0"
 description: >
-  Pre-implementation multi-persona adversarial analysis for gflow-cli proposals.
+  Pre-implementation multi-persona adversarial analysis for supra proposals.
   Five expert personas independently evaluate a proposed change before a single
   line of code is written, then converge on a GO / CAUTION / STOP verdict.
   Invoke before any high-stakes decision: new transport, auth change, selector
@@ -25,7 +25,7 @@ Use before implementing any of:
 - A new transport strategy (`sapisidhash`, `cdp_attach`, `official_veo`)
 - Auth flow changes (new strategy, G12 bypass technique, cookie extraction)
 - Selector cascade redesigns affecting `ONBOARDING_SELECTORS`, `NEW_PROJECT_SELECTORS`, `FRAME_SLOTS_STRUCT`
-- Schema migrations in `gflow_cli/data/`
+- Schema migrations in `supra/data/`
 - New CLI surface or exit-code changes
 - Any backlog item with an "investigation gate" in PLAN.md before coding
 
@@ -36,14 +36,14 @@ Skip for: trivial bug fixes (< 10 lines, isolated, no boundary cross), already-a
 ## Invocation
 
 ```
-/gflow:predict <proposal>
+/supra:predict <proposal>
 ```
 
 `<proposal>` is a short description of what you intend to build or change —
 one paragraph is enough. Examples:
 - "Wire SAPISIDHASH auth header into `_post_json` for all `aisandbox-pa` routes (Issue #15)"
 - "Add CDP-attach transport as opt-in `--transport cdp_attach` alongside `ui_automation`"
-- "Redesign `gflow video batch` to use a local manifest ledger for skip-already-done"
+- "Redesign `supra video batch` to use a local manifest ledger for skip-already-done"
 - "Add `AuthBrowserBlockedError` to `internal_chromium.py` when Google rejects bundled Chromium"
 
 ---
@@ -72,7 +72,7 @@ Output: structured analysis, confidence `0–10`, architectural risks.
 Asks:
 - Does this touch auth headers, cookie extraction, or token minting? If yes, what's the trust boundary?
 - Could this trigger WAF score inflation on a per-profile basis?
-- Does the Chrome profile isolation guarantee (`SecurityError` if profile_dir outside `GFLOW_CLI_HOME`) remain intact?
+- Does the Chrome profile isolation guarantee (`SecurityError` if profile_dir outside `SUPRA_CLI_HOME`) remain intact?
 - Are any auth secrets (SAPISID, bearer tokens, reCAPTCHA tokens) at risk of leaking to logs? (`show_locals=False` is mandatory on exception renderers.)
 - Could this bypass the G12 stealth flag mechanism or reintroduce `navigator.webdriver=true`?
 - What's the attack surface against a third party who controls the Flow UI (XSS / selector injection)?
@@ -86,7 +86,7 @@ Asks:
 - Does this add latency to the hot path (per-generation or per-poll)?
 - Does it interact with the Page pool (`_checkout_page` / `_checkin_page`)? Is there a `QueueFull` risk?
 - Does it require additional `page.evaluate` calls? What's the latency budget vs the 200 ms/page threshold?
-- Does it affect `GFLOW_CLI_CONCURRENCY`? Could it reduce or increase the safe ceiling?
+- Does it affect `SUPRA_CLI_CONCURRENCY`? Could it reduce or increase the safe ceiling?
 - Could running this in a headless context trigger reCAPTCHA detection or WAF scoring?
 - Does it add any persistent state that's not cleaned up when `FlowApiClient.__aexit__` runs?
 
@@ -96,10 +96,10 @@ Output: structured analysis, confidence `0–10`, performance bottlenecks.
 *Scope: exit codes (RFC 9457), `structlog` events, Windows/macOS/Linux path handling, `--help` text, error recovery UX, **and the MCP tool surface that mirrors all of it**.*
 
 Asks:
-- **Does this change land on the MCP surface too, and what breaks if it does not?** gflow ships every capability twice — as a CLI command and an MCP tool — and the automated parity gate is command-level only, so an unmirrored option or a docstring that still describes removed behaviour passes every check. Name the affected MCP tool, the payload keys on the queued `worker/codec.py` path, and any docstring claim that becomes false. If the proposal genuinely has no MCP surface, say so explicitly — silence here is what let #626 ship a CLI unlock with `mcp/tools.py` still telling agents the combination was rejected.
+- **Does this change land on the MCP surface too, and what breaks if it does not?** supra ships every capability twice — as a CLI command and an MCP tool — and the automated parity gate is command-level only, so an unmirrored option or a docstring that still describes removed behaviour passes every check. Name the affected MCP tool, the payload keys on the queued `worker/codec.py` path, and any docstring claim that becomes false. If the proposal genuinely has no MCP surface, say so explicitly — silence here is what let #626 ship a CLI unlock with `mcp/tools.py` still telling agents the combination was rejected.
 - What exit code does failure produce? Is it in `EXIT_CODE_MAP`? Is it distinct from existing codes?
 - What `structlog` events does this introduce? Are `error_raised` / `error_unhandled` paths handled?
-- Are new env vars or flags introduced? Do they follow `GFLOW_CLI_*` convention and have a `.env.template` entry?
+- Are new env vars or flags introduced? Do they follow `SUPRA_CLI_*` convention and have a `.env.template` entry?
 - Does the UX degrade gracefully if the new feature fails (remediation hint in error message)?
 - On Windows: are path separators, `platformdirs` paths, and `PYTHONUTF8=1` requirements respected?
 - If this is a new subcommand or flag: is the `--help` text self-contained and accurate?
@@ -198,8 +198,8 @@ On STOP, output the specific blocking concern and the minimum change required to
 
 ## Integration & Pipeline Continuation (Next Step Handoff)
 
-- **After GO:** Proactively announce: **"Predict GO. Next step: Phase 3 BDD Scaffolding (`/gflow:scenario <feature>`) or Phase 4 Implementation Plan (`/gflow:plan <feature>`)."**
-- **After CAUTION:** Address required mitigations in the PLAN spec, then announce: **"Predict CAUTION. Next step: Address mitigations in Phase 4 Implementation Plan (`/gflow:plan <feature>`)."**
+- **After GO:** Proactively announce: **"Predict GO. Next step: Phase 3 BDD Scaffolding (`/supra:scenario <feature>`) or Phase 4 Implementation Plan (`/supra:plan <feature>`)."**
+- **After CAUTION:** Address required mitigations in the PLAN spec, then announce: **"Predict CAUTION. Next step: Address mitigations in Phase 4 Implementation Plan (`/supra:plan <feature>`)."**
 - **After STOP:** Address blocking concern or file an investigation gate task before moving to Phase 4.
 
 ---
@@ -207,4 +207,4 @@ On STOP, output the specific blocking concern and the minimum change required to
 ## Provenance
 
 Adapted from `vc-predict` in [vibecode-pro-max-kit](https://github.com/withkynam/vibecode-pro-max-kit) (assessment 2026-05-28).
-Personas re-scoped to gflow-cli surfaces: Google anti-bot stack, Playwright Page pool, RFC 9457 exit codes, hexagonal architecture target.
+Personas re-scoped to supra surfaces: Google anti-bot stack, Playwright Page pool, RFC 9457 exit codes, hexagonal architecture target.

@@ -1,6 +1,6 @@
 import pytest
 
-from gflow_cli.errors import EXIT_CODE_MAP, AisandboxAuthError, AuthExpiredError
+from supra.errors import EXIT_CODE_MAP, AisandboxAuthError, AuthExpiredError
 
 
 def _exit_code_for(err: Exception) -> int:

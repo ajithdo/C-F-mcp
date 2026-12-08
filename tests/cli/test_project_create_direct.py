@@ -1,6 +1,6 @@
-"""`gflow project create` through the direct tier (``jHPbke``, #1798).
+"""`supra project create` through the direct tier (``jHPbke``, #1798).
 
-Off by default behind ``GFLOW_CLI_WIRE_WRITES``. With it on, a standalone create sends
+Off by default behind ``SUPRA_CLI_WIRE_WRITES``. With it on, a standalone create sends
 flow.google.com's own RPC before any browser opens; a stop before the send or a definite
 refusal creates through the browser, and a reply lost after the send is reported, never
 retried through the browser.
@@ -16,13 +16,13 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.api.dto import ProjectInfo
-from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
-from gflow_cli.cli import main
-from gflow_cli.config import reset_settings
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import RpcResponseUnavailableError
+from supra.api.dto import ProjectInfo
+from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
+from supra.cli import main
+from supra.config import reset_settings
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import RpcResponseUnavailableError
 
 PID = "0f3c2a1e-7d4b-4c55-9a8e-1b2c3d4e5f60"
 
@@ -57,18 +57,18 @@ def _run(
     *args: str,
     env: dict[str, str] | None = None,
 ) -> tuple[int, dict[str, Any], Any]:
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / "gflow.db"))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / "supra.db"))
     monkeypatch.chdir(tmp_path)  # no ./.env reaches the settings
-    for key in ("GFLOW_CLI_WIRE_WRITES", "GFLOW_CLI_FLOW_HOST", "GFLOW_CLI_TRANSPORT"):
+    for key in ("SUPRA_CLI_WIRE_WRITES", "SUPRA_CLI_FLOW_HOST", "SUPRA_CLI_TRANSPORT"):
         monkeypatch.delenv(key, raising=False)  # the routing settings come from `env` only
     for key, value in (env or {}).items():
         monkeypatch.setenv(key, value)
     reset_settings()
     with (
-        patch("gflow_cli.cli_project.FlowApiClient", return_value=browser) as client_cls,
-        patch("gflow_cli.cli_project.flow_wire.direct_create_project", wire),
-        patch("gflow_cli.cli_project._resolve_profile", return_value="default"),
-        patch("gflow_cli.cli_project._make_provider_dir", return_value=tmp_path / "profile"),
+        patch("supra.cli_project.FlowApiClient", return_value=browser) as client_cls,
+        patch("supra.cli_project.flow_wire.direct_create_project", wire),
+        patch("supra.cli_project._resolve_profile", return_value="default"),
+        patch("supra.cli_project._make_provider_dir", return_value=tmp_path / "profile"),
     ):
         result = CliRunner().invoke(main, ["project", "create", *args, "--json"])
     reset_settings()
@@ -76,7 +76,7 @@ def _run(
     return result.exit_code, json.loads(document), client_cls
 
 
-_ON = {"GFLOW_CLI_WIRE_WRITES": "1"}
+_ON = {"SUPRA_CLI_WIRE_WRITES": "1"}
 
 
 def test_the_switch_is_off_by_default(
@@ -106,9 +106,9 @@ def test_a_direct_create_opens_no_browser_and_is_catalogued(
     )
     assert "warnings" not in payload
     client_cls.assert_not_called()
-    record = DataRepository(DataStore.open(tmp_path / "gflow.db")).get_project("default", PID)
+    record = DataRepository(DataStore.open(tmp_path / "supra.db")).get_project("default", PID)
     assert record is not None
-    assert (record.title, record.source) == ("My film", "gflow-cli")
+    assert (record.title, record.source) == ("My film", "supra")
 
 
 def test_a_title_flow_did_not_keep_warns_on_the_direct_route(
@@ -128,7 +128,7 @@ def test_no_title_sends_the_browser_paths_default_title(
     code, _, _ = _run(monkeypatch, tmp_path, browser, wire, env=_ON)
     assert code == 0
     assert len(wire.calls) == 1
-    assert wire.calls[0].startswith("gflow-cli ")
+    assert wire.calls[0].startswith("supra ")
 
 
 @pytest.mark.parametrize(
@@ -172,7 +172,7 @@ def test_a_host_pinned_to_labs_skips_the_direct_tier(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, browser: Any
 ) -> None:
     wire = _Wire(ProjectInfo(project_id=PID, title="My film"))
-    env = {**_ON, "GFLOW_CLI_FLOW_HOST": "labs.google"}
+    env = {**_ON, "SUPRA_CLI_FLOW_HOST": "labs.google"}
     code, payload, _ = _run(monkeypatch, tmp_path, browser, wire, "--name", "My film", env=env)
     assert code == 0
     assert wire.calls == []
@@ -183,7 +183,7 @@ def test_the_ui_transport_kill_switch_skips_the_direct_tier(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, browser: Any
 ) -> None:
     wire = _Wire(ProjectInfo(project_id=PID, title="My film"))
-    env = {**_ON, "GFLOW_CLI_TRANSPORT": "ui_automation"}
+    env = {**_ON, "SUPRA_CLI_TRANSPORT": "ui_automation"}
     code, payload, _ = _run(monkeypatch, tmp_path, browser, wire, "--name", "My film", env=env)
     assert code == 0
     assert wire.calls == []

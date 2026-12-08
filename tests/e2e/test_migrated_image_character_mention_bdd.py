@@ -3,8 +3,8 @@
 Binds ``tests/features/migrated_image_character_mention.feature``. Selected by
 ``-m e2e_image``; see ``docs/E2E_TESTING.md`` § BDD-bound e2e::
 
-    GFLOW_CLI_E2E_PROFILE=<profile> GFLOW_CLI_E2E_PROJECT=<project-uuid> \\
-    GFLOW_CLI_E2E_CHARACTER=<OneWordName> \\
+    SUPRA_CLI_E2E_PROFILE=<profile> SUPRA_CLI_E2E_PROJECT=<project-uuid> \\
+    SUPRA_CLI_E2E_CHARACTER=<OneWordName> \\
         uv run pytest -m e2e_image tests/e2e/test_migrated_image_character_mention_bdd.py -v
 
 **Why an e2e.** Offline tests model the picker as measured on 2026-10-13: character and
@@ -34,13 +34,13 @@ import pytest
 import structlog
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.mcp import tools as mcp_tools
+from supra.mcp import tools as mcp_tools
 from tests.e2e._redacted_env import RedactedEnv
 
 scenarios("../features/migrated_image_character_mention.feature")
 
-_PROJECT_ENV = "GFLOW_CLI_E2E_PROJECT"
-_CHARACTER_ENV = "GFLOW_CLI_E2E_CHARACTER"
+_PROJECT_ENV = "SUPRA_CLI_E2E_PROJECT"
+_CHARACTER_ENV = "SUPRA_CLI_E2E_CHARACTER"
 
 
 def _env(name: str) -> str:
@@ -75,7 +75,7 @@ def _run_cli(
         [
             sys.executable,
             "-m",
-            "gflow_cli",
+            "supra",
             "image",
             mode,
             *extra,
@@ -87,7 +87,7 @@ def _run_cli(
             str(out),
         ],
         # The steps read INFO events from stderr; the CLI defaults to WARNING (#1041, #1332).
-        env=e2e_env | {"GFLOW_CLI_LOG_LEVEL": "INFO", "GFLOW_CLI_LOG_FORMAT": "json"},
+        env=e2e_env | {"SUPRA_CLI_LOG_LEVEL": "INFO", "SUPRA_CLI_LOG_FORMAT": "json"},
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -144,7 +144,7 @@ def _log_events(stderr: str) -> list[dict[str, Any]]:
             except json.JSONDecodeError:
                 continue
     # No events at all is a logging setup problem, not a missing character (#1332).
-    assert events, "the CLI wrote no JSON log events; check GFLOW_CLI_LOG_LEVEL/_FORMAT"
+    assert events, "the CLI wrote no JSON log events; check SUPRA_CLI_LOG_LEVEL/_FORMAT"
     return events
 
 
@@ -191,13 +191,13 @@ def _mcp(
     e2e_profile_dir: Path,
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
-    del e2e_profile_dir  # fixture selects the real authenticated gflow home
+    del e2e_profile_dir  # fixture selects the real authenticated supra home
     world["capture"] = install_log_capture
     world["result"] = asyncio.run(
-        mcp_tools.gflow_generate_image(
+        mcp_tools.supra_generate_image(
             prompt=_prompt(world, template),
             aspect="16:9",
-            profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+            profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
             project=world["project"],
             wait=True,
         )

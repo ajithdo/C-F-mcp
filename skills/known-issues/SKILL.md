@@ -5,7 +5,7 @@ description: >
   Surface open known issues. Call before touching auth, reCAPTCHA, or anything previously flagged.
 ---
 
-# `/gflow:known-issues` — Open issues
+# `/supra:known-issues` — Open issues
 
 Read KNOWN_ISSUES.md and return items that are still open or mitigated (not resolved).
 
@@ -17,7 +17,7 @@ Read KNOWN_ISSUES.md and return items that are still open or mitigated (not reso
 
 ## When to call
 
-- Before touching `src/gflow_cli/auth.py`
-- Before touching `src/gflow_cli/api/recaptcha.py`
+- Before touching `src/supra/auth.py`
+- Before touching `src/supra/api/recaptcha.py`
 - Before any work the user flags as "this felt flaky before"
 - When a test or behaviour feels unexpectedly broken

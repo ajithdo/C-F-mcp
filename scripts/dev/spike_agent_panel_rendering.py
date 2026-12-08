@@ -5,7 +5,7 @@ ligatures `menu`, `edit_square`, `close`, `add`, `article_spark`, `tune` and `ar
 and its `close` button brought the Agent chip back. #1384 (2026-11-20, macOS, an Ultra
 account) reports a page with none of `close`, `tune`, `edit_square`, `article_spark` or `menu`.
 It has `right_panel_close`, `forum` and `settings_2` instead, and the agent settings gear sits
-in the panel header. gflow pins its panel close to `close` and its agent-only check to `tune`
+in the panel header. supra pins its panel close to `close` and its agent-only check to `tune`
 inside `flow-creative-agent-prompt-box`, so on that page the readiness gate ends as drift
 (exit 23).
 
@@ -47,7 +47,7 @@ whichever toggle exists (`AGENT_TOGGLE`).
 
 | Observation | Reading |
 |---|---|
-| switch pressed after C1, its ligature changes (e.g. `spark`) | the switch is the agent-mode toggle; gflow's `AGENT_MODE_CHIP` no longer matches it, so #749's recovery is dead on this build |
+| switch pressed after C1, its ligature changes (e.g. `spark`) | the switch is the agent-mode toggle; supra's `AGENT_MODE_CHIP` no longer matches it, so #749's recovery is dead on this build |
 | C1 opens the panel directly (no expand control needed) | the new build has no compact agent composer; agent mode on = panel |
 | after the C4 close, the switch is present and pressed | closing the panel is recoverable, and the switch is the second click |
 | C6 classic after reload | the two-step recovery persists |
@@ -71,16 +71,16 @@ import time
 from pathlib import Path
 from typing import Any
 
-from gflow_cli.api.transports._mc_common import (
+from supra.api.transports._mc_common import (
     AGENT_MODE_CHIP,
     AGENT_MODE_CHIP_ANY,
     AGENT_ONLY_ANCHOR,
     MIGRATED_PROJECT_URL,
     READY_ANCHOR,
 )
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import get_settings
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import get_settings
 
 OUT_ROOT = Path(__file__).parent / "_spike_out"
 #: Both renderings' close ligatures, in the order the restore step tries them.
@@ -181,7 +181,7 @@ async def _settle(page: Any) -> None:
 
 
 async def _verdict(page: Any, project: str) -> str:
-    """gflow's own reading of the page, or the exception class it raises."""
+    """supra's own reading of the page, or the exception class it raises."""
     try:
         return str(await MigratedComposer().ensure_editor(page, project, timeout_s=45.0))
     except Exception as exc:  # noqa: BLE001 - the class IS the observation
@@ -246,15 +246,15 @@ async def cycle(page: Any, project: str, snaps: dict[str, Any]) -> None:
         await page.reload(wait_until="domcontentloaded")
         await _settle(page)
         snaps["C3_after_reload"] = await page.evaluate(SNAPSHOT_JS)
-        # The verdict gflow reaches today, before any recovery of ours.
-        snaps["C3_gflow_verdict"] = await _verdict(page, project)
+        # The verdict supra reaches today, before any recovery of ours.
+        snaps["C3_supra_verdict"] = await _verdict(page, project)
     finally:
         await _close_panel(page, snaps, "C4")
         await _chip_off(page, snaps, "C5")
         await page.reload(wait_until="domcontentloaded")
         await _settle(page)
         snaps["C6_after_reload"] = await page.evaluate(SNAPSHOT_JS)
-        snaps["C6_gflow_verdict"] = await _verdict(page, project)
+        snaps["C6_supra_verdict"] = await _verdict(page, project)
 
 
 def _summary(snaps: dict[str, Any]) -> None:

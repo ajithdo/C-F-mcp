@@ -8,7 +8,7 @@ development lifecycle — `release`, `check`, `pr-council-review`, `sonar`, `doc
 are useless to a user driving Google Flow and actively misleading to their agent, and two of
 the three channels were shipping them already.
 
-So the curated payload under `plugins/gflow/` is generated (never hand-edited) by
+So the curated payload under `plugins/supra/` is generated (never hand-edited) by
 `scripts/ci/generate_plugin_skills.py`, and these tests pin the properties a green
 `--check` alone does not:
 
@@ -35,14 +35,14 @@ import pytest
 
 _REPO = Path(__file__).resolve().parents[1]
 _MARKETPLACE = _REPO / ".claude-plugin" / "marketplace.json"
-_PLUGIN_DIR = _REPO / "plugins" / "gflow"
+_PLUGIN_DIR = _REPO / "plugins" / "supra"
 _PLUGIN_MANIFEST = _PLUGIN_DIR / ".claude-plugin" / "plugin.json"
 _MCP_JSON = _PLUGIN_DIR / ".mcp.json"
 _CODEX = _REPO / ".codex-plugin" / "plugin.json"
 _AGENTS = _REPO / ".agents" / "plugins" / "marketplace.json"
 
 #: Kept in step with generate_plugin_skills.SHIPPED — asserted below, not assumed.
-_SHIPPED = {"gflow-cli", "video-production"}
+_SHIPPED = {"supra", "video-production"}
 
 #: Names reserved by Anthropic for official marketplaces; a third party using one is blocked.
 _RESERVED_MARKETPLACE_NAMES = {
@@ -111,9 +111,9 @@ def test_plugin_version_tracks_pyproject(plugin: dict[str, Any], version: str) -
 
 
 def test_plugin_declares_identity_a_stranger_can_check(plugin: dict[str, Any]) -> None:
-    assert plugin["name"] == "gflow"
+    assert plugin["name"] == "supra"
     assert plugin["license"] == "MIT"
-    assert plugin["repository"] == "https://github.com/ffroliva/gflow-cli"
+    assert plugin["repository"] == "https://github.com/ajithdo/C-F-mcp"
     assert plugin["description"].strip()
 
 
@@ -153,13 +153,13 @@ def test_enabling_requires_an_explicit_billing_acknowledgement(plugin: dict[str,
 def test_the_mcp_command_is_a_console_script_that_exists() -> None:
     """`command` is executed verbatim; a name with no entry point fails at enable time."""
     servers = _load(_MCP_JSON)["mcpServers"]
-    assert set(servers) == {"gflow"}, servers
+    assert set(servers) == {"supra"}, servers
     scripts = _pyproject()["project"]["scripts"]
-    assert servers["gflow"]["command"] in scripts, (
-        f"the plugin runs {servers['gflow']['command']!r}, "
+    assert servers["supra"]["command"] in scripts, (
+        f"the plugin runs {servers['supra']['command']!r}, "
         f"but [project.scripts] defines only {sorted(scripts)}"
     )
-    assert servers["gflow"]["args"] == ["mcp", "run"]
+    assert servers["supra"]["args"] == ["mcp", "run"]
 
 
 # --- curation: the property that matters -------------------------------------------
@@ -223,13 +223,13 @@ def test_no_link_in_the_plugin_climbs_out_of_the_repo() -> None:
 def test_codex_ships_the_curated_payload_not_every_skill() -> None:
     """`skills: ./skills/` shipped all 18 to every Codex user, `release` included."""
     declared = _load(_CODEX)["skills"]
-    assert declared == "./plugins/gflow/skills/", declared
+    assert declared == "./plugins/supra/skills/", declared
 
 
 def test_chatgpt_desktop_marketplace_ships_the_curated_payload() -> None:
     """`source.path: ./` published the whole repo tree as the plugin."""
     path = _load(_AGENTS)["plugins"][0]["source"]["path"]
-    assert path == "./plugins/gflow", path
+    assert path == "./plugins/supra", path
 
 
 def test_the_generator_ships_only_what_git_tracks() -> None:

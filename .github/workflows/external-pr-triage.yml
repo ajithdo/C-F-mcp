@@ -96,7 +96,7 @@ jobs:
               core.warning(`Could not request maintainer review: ${error.message}`);
             }
 
-            const marker = "<!-- gflow-cli-external-pr-triage -->";
+            const marker = "<!-- supra-external-pr-triage -->";
             const body = `${marker}
             Thanks for the contribution. This PR has been marked as an external contribution and routed for maintainer review.
 

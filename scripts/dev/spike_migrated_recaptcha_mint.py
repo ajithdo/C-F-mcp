@@ -1,6 +1,6 @@
 r"""Can flow.google.com mint a reCAPTCHA Enterprise token? ($0)
 
-`gflow image` exits 36 on the migrated host at `raise_if_migrated(at=
+`supra image` exits 36 on the migrated host at `raise_if_migrated(at=
 "mint_recaptcha_token")` — a guard, not an observed failure. Its own comment
 states the mechanism precisely:
 
@@ -15,7 +15,7 @@ flow_app`, so the route is the only tell. Recon on the migrated character
 editor separately found a live reCAPTCHA Enterprise anchor iframe keyed to
 `https://flow.` — the origin is configured.
 
-This measures the difference directly, on the SAME page pool gflow uses:
+This measures the difference directly, on the SAME page pool supra uses:
 
   A. the migrated ROOT grid      -> script present? site key? mint?
   B. a migrated /project/<id>    -> script present? site key? mint?
@@ -42,8 +42,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api._engine import mint_evaluate_kwargs  # noqa: E402
-from gflow_cli.api.recaptcha import TokenMinter  # noqa: E402
+from supra.api._engine import mint_evaluate_kwargs  # noqa: E402
+from supra.api.recaptcha import TokenMinter  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,

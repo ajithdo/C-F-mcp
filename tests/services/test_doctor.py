@@ -1,6 +1,6 @@
-"""Red spec for the `gflow doctor` service layer (#542, Task D1).
+"""Red spec for the `supra doctor` service layer (#542, Task D1).
 
-These tests ARE the contract for `gflow_cli.services.doctor` (Task D2):
+These tests ARE the contract for `supra.services.doctor` (Task D2):
 
 - ``Finding`` — frozen dataclass ``(check, severity, summary, remediation,
   row_uuids)`` with severity in {"pass", "info", "warn", "fail"}.
@@ -9,8 +9,8 @@ These tests ARE the contract for `gflow_cli.services.doctor` (Task D2):
 - ``run_all(db_path, settings) -> DoctorReport`` — read-only, never migrates.
 
 Env-shaped checks are pinned to their source modules: tests monkeypatch
-``gflow_cli.browser_manager.installed_chromium_version`` and
-``gflow_cli.profile_store.list_profiles``, so the implementation must call
+``supra.browser_manager.installed_chromium_version`` and
+``supra.profile_store.list_profiles``, so the implementation must call
 them through their module namespaces (no ``from x import y`` re-binding).
 """
 
@@ -26,12 +26,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gflow_cli._cli_helpers import safe_path_text
-from gflow_cli.config import get_settings, reset_settings
-from gflow_cli.data.store import DataStore
-from gflow_cli.profile_store import ProfileMeta
-from gflow_cli.services.config_store import env_paths
-from gflow_cli.services.doctor import DoctorReport, Finding, run_all
+from supra._cli_helpers import safe_path_text
+from supra.config import get_settings, reset_settings
+from supra.data.store import DataStore
+from supra.profile_store import ProfileMeta
+from supra.services.config_store import env_paths
+from supra.services.doctor import DoctorReport, Finding, run_all
 from tests.fixtures.doctor_env import CHECK_IDS
 
 if TYPE_CHECKING:
@@ -174,7 +174,7 @@ def test_finding_is_frozen_with_expected_fields() -> None:
         check="catalog.sha256_null",
         severity="warn",
         summary="1 local file has no sha256",
-        remediation="run gflow data sync",
+        remediation="run supra data sync",
         row_uuids=("a" * 36,),
     )
     assert finding.check == "catalog.sha256_null"
@@ -330,7 +330,7 @@ def test_check_exception_becomes_fail_finding_naming_the_check(
 ) -> None:
     """The _guarded never-crash contract: an arbitrary exception inside any
     check becomes a fail finding for that check id — run_all never raises."""
-    import gflow_cli.services.doctor as doctor_mod
+    import supra.services.doctor as doctor_mod
 
     def _boom(conn: sqlite3.Connection) -> list[Finding]:
         msg = "boom"
@@ -415,8 +415,8 @@ def test_wal_state_ignores_sidecars_on_wal_mode_db(
 @pytest.mark.parametrize(
     ("var", "successor"),
     [
-        ("GFLOW_CLI_PREFER_CLASSIC", "GFLOW_CLI_UI_MODE"),
-        ("GFLOW_CLI_FORCE_AGENT_UI", "GFLOW_CLI_UI_MODE"),
+        ("SUPRA_CLI_PREFER_CLASSIC", "SUPRA_CLI_UI_MODE"),
+        ("SUPRA_CLI_FORCE_AGENT_UI", "SUPRA_CLI_UI_MODE"),
         ("GEMINI_API_KEY", None),
     ],
 )
@@ -438,19 +438,19 @@ def test_deprecated_env_var_flags(
         assert successor in text
 
 
-def test_doctor_flags_gflow_cli_headless(
+def test_doctor_flags_supra_cli_headless(
     tmp_path: Path,
     healthy_doctor_env: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     db = _clean_db(tmp_path)
-    monkeypatch.setenv("GFLOW_CLI_HEADLESS", "false")
+    monkeypatch.setenv("SUPRA_CLI_HEADLESS", "false")
     reset_settings()
     flagged = _flagged(run_all(db, get_settings()), "env.deprecated_vars")
     assert flagged
     text = " ".join(f.summary + " " + f.remediation for f in flagged)
-    assert "GFLOW_CLI_HEADLESS" in text
-    assert "GFLOW_CLI_BROWSER_VISIBILITY" in text
+    assert "SUPRA_CLI_HEADLESS" in text
+    assert "SUPRA_CLI_BROWSER_VISIBILITY" in text
     assert "false now means auto" in text
 
 
@@ -460,10 +460,10 @@ def test_db_path_env_settings_disagreement_flags(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     db = _clean_db(tmp_path)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     reset_settings()
     settings = get_settings()  # resolved_db_path() == db
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / "somewhere_else.db"))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / "somewhere_else.db"))
     assert _flagged(run_all(db, settings), "env.deprecated_vars")
 
 
@@ -477,7 +477,7 @@ def test_browsers_missing_flags_when_no_chromium(
     healthy_doctor_env: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("gflow_cli.browser_manager.installed_chromium_version", lambda: None)
+    monkeypatch.setattr("supra.browser_manager.installed_chromium_version", lambda: None)
     flagged = _flagged(run_all(_clean_db(tmp_path), get_settings()), "env.browsers_missing")
     assert flagged
     assert flagged[0].severity == "warn"
@@ -489,7 +489,7 @@ def test_auth_files_present_flags_profile_without_cookies(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "gflow_cli.profile_store.list_profiles",
+        "supra.profile_store.list_profiles",
         lambda: [
             ProfileMeta(
                 name="default",
@@ -571,8 +571,8 @@ def test_catalog_summaries_split_counts_per_profile_when_multiple(
 
     name_finding = by_check["catalog.display_name_missing"]
     assert "(default: 2, work: 1)" in name_finding.summary
-    assert "gflow data sync --names --profile default" in name_finding.remediation
-    assert "gflow data sync --names --profile work" in name_finding.remediation
+    assert "supra data sync --names --profile default" in name_finding.remediation
+    assert "supra data sync --names --profile work" in name_finding.remediation
 
     assert "(default: 1, work: 1)" in by_check["catalog.local_file_missing"].summary
     assert "(default: 1, work: 1)" in by_check["catalog.sha256_null"].summary
@@ -586,7 +586,7 @@ def test_display_name_missing_is_info_under_redacted_privacy(
     db = _new_db(tmp_path)
     with DataStore.open(db) as store:
         _insert_asset(store.conn, display_name=None)
-    monkeypatch.setenv("GFLOW_CLI_HISTORY_PROMPTS", "redacted")
+    monkeypatch.setenv("SUPRA_CLI_HISTORY_PROMPTS", "redacted")
     reset_settings()
     report = run_all(db, get_settings())
     findings = [f for f in report.findings if f.check == "catalog.display_name_missing"]
@@ -605,7 +605,7 @@ def test_browser_proxy_reported_and_never_flips_status(
     healthy_doctor_env: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_PROXY", "http://127.0.0.1:7897")
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_PROXY", "http://127.0.0.1:7897")
     reset_settings()
     report = run_all(_clean_db(tmp_path), get_settings())
     [row] = [f for f in report.findings if f.check == "env.browser_proxy"]
@@ -621,7 +621,7 @@ def test_browser_proxy_unset_is_a_pass(
     report = run_all(_clean_db(tmp_path), get_settings())
     [row] = [f for f in report.findings if f.check == "env.browser_proxy"]
     assert row.severity == "pass"
-    assert "GFLOW_CLI_BROWSER_PROXY" in row.summary
+    assert "SUPRA_CLI_BROWSER_PROXY" in row.summary
 
 
 # ---------------------------------------------------------------------------
@@ -636,19 +636,19 @@ def test_unknown_keys_flag_each_key_and_file_never_the_value(
     local = Path.cwd() / ".env"
     home = env_paths()[0]
     home.parent.mkdir(parents=True, exist_ok=True)
-    local.write_text("GFLOW_CLI_MAX_CREDIT=sk-local-secret\nOTHER=1\n", encoding="utf-8")
+    local.write_text("SUPRA_CLI_MAX_CREDIT=sk-local-secret\nOTHER=1\n", encoding="utf-8")
     home.write_text("FLOW_CLI_TYPO=sk-home-secret\n", encoding="utf-8")
     report = run_all(_clean_db(tmp_path), get_settings())
     rows = [f for f in report.findings if f.check == "env.unknown_keys"]
     assert [f.severity for f in rows] == ["warn", "warn"]
     for row, key, path in zip(
-        rows, ("GFLOW_CLI_MAX_CREDIT", "FLOW_CLI_TYPO"), (local, home), strict=True
+        rows, ("SUPRA_CLI_MAX_CREDIT", "FLOW_CLI_TYPO"), (local, home), strict=True
     ):
         assert key in row.summary
         assert safe_path_text(path) in row.summary
-    # #1735: `gflow config unset` removes an unknown key from the file that holds it.
-    assert rows[0].remediation.endswith("gflow config unset GFLOW_CLI_MAX_CREDIT --local")
-    assert rows[1].remediation.endswith("gflow config unset FLOW_CLI_TYPO")
+    # #1735: `supra config unset` removes an unknown key from the file that holds it.
+    assert rows[0].remediation.endswith("supra config unset SUPRA_CLI_MAX_CREDIT --local")
+    assert rows[1].remediation.endswith("supra config unset FLOW_CLI_TYPO")
     assert "secret" not in repr(report)
     assert report.overall_status == "issues"
 
@@ -658,10 +658,10 @@ def test_unknown_key_with_shell_syntax_is_quoted_in_the_repair_command(
     healthy_doctor_env: None,
 ) -> None:
     # The dotenv reader accepts any non-space key, so a copied command must not run `id`.
-    (Path.cwd() / ".env").write_text("GFLOW_CLI_OLD$(id)=x\n", encoding="utf-8")
+    (Path.cwd() / ".env").write_text("SUPRA_CLI_OLD$(id)=x\n", encoding="utf-8")
     report = run_all(_clean_db(tmp_path), get_settings())
     [row] = _flagged(report, "env.unknown_keys")
-    assert row.remediation.endswith("gflow config unset 'GFLOW_CLI_OLD$(id)' --local")
+    assert row.remediation.endswith("supra config unset 'SUPRA_CLI_OLD$(id)' --local")
 
 
 def test_unreadable_dotenv_file_is_a_fail_finding(
@@ -680,19 +680,19 @@ def test_home_key_in_home_env_is_flagged_as_no_effect_without_echoing_value(
     tmp_path: Path,
     healthy_doctor_env: None,
 ) -> None:
-    """#1746: GFLOW_CLI_HOME in <home>/.env has no effect; doctor flags it (names only)."""
+    """#1746: SUPRA_CLI_HOME in <home>/.env has no effect; doctor flags it (names only)."""
     home = env_paths()[0]
     home.parent.mkdir(parents=True, exist_ok=True)
-    home.write_text("GFLOW_CLI_HOME=/secret-relocated-home\n", encoding="utf-8")
+    home.write_text("SUPRA_CLI_HOME=/secret-relocated-home\n", encoding="utf-8")
 
     report = run_all(_clean_db(tmp_path), get_settings())
 
     [row] = _flagged(report, "env.unknown_keys")
     assert row.severity == "warn"
-    assert "GFLOW_CLI_HOME" in row.summary
+    assert "SUPRA_CLI_HOME" in row.summary
     assert safe_path_text(home) in row.summary
     assert "no effect" in row.summary
-    assert "gflow config unset GFLOW_CLI_HOME" in row.remediation
+    assert "supra config unset SUPRA_CLI_HOME" in row.remediation
     assert "secret-relocated-home" not in repr(report)
     assert report.overall_status == "issues"
 
@@ -702,11 +702,11 @@ def test_home_key_in_local_env_is_not_flagged(
     healthy_doctor_env: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """./.env legitimately sets GFLOW_CLI_HOME; doctor must not flag it."""
+    """./.env legitimately sets SUPRA_CLI_HOME; doctor must not flag it."""
     moved = tmp_path / "moved-home"
     moved.mkdir()
-    (Path.cwd() / ".env").write_text(f"GFLOW_CLI_HOME={moved}\n", encoding="utf-8")
-    monkeypatch.delenv("GFLOW_CLI_HOME", raising=False)
+    (Path.cwd() / ".env").write_text(f"SUPRA_CLI_HOME={moved}\n", encoding="utf-8")
+    monkeypatch.delenv("SUPRA_CLI_HOME", raising=False)
     reset_settings()
 
     report = run_all(_clean_db(tmp_path), get_settings())
@@ -736,7 +736,7 @@ def test_absent_db_reports_info_and_overall_ok(
     healthy_doctor_env: None,
 ) -> None:
     missing_dir = tmp_path / "missing"
-    db = missing_dir / "gflow.db"
+    db = missing_dir / "supra.db"
     report = run_all(db, get_settings())
     by_check = {f.check: f for f in report.findings}
     assert set(by_check) == set(CHECK_IDS)
@@ -758,8 +758,8 @@ def test_absent_db_still_surfaces_env_and_auth_warnings(
     healthy_doctor_env: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("gflow_cli.profile_store.list_profiles", list)
-    report = run_all(tmp_path / "fresh" / "gflow.db", get_settings())
+    monkeypatch.setattr("supra.profile_store.list_profiles", list)
+    report = run_all(tmp_path / "fresh" / "supra.db", get_settings())
     by_check = {f.check: f for f in report.findings}
     for check_id in _ALL_DB_CHECK_IDS:
         assert by_check[check_id].severity == "info"
@@ -771,7 +771,7 @@ def test_absent_db_still_flags_orphan_wal_sidecar(
     tmp_path: Path,
     healthy_doctor_env: None,
 ) -> None:
-    db = tmp_path / "gflow.db"
+    db = tmp_path / "supra.db"
     db.with_name(db.name + "-wal").write_bytes(b"\x00" * 128)
     report = run_all(db, get_settings())
     by_check = {f.check: f for f in report.findings}

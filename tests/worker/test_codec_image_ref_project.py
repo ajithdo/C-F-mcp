@@ -7,7 +7,7 @@ The MCP layer records each image ref's catalog project in ``ref_meta`` (see
 
 from __future__ import annotations
 
-from gflow_cli.worker.codec import build_image_request
+from supra.worker.codec import build_image_request
 
 _UUID = "550e8400-e29b-41d4-a716-446655440000"
 

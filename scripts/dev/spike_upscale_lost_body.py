@@ -53,14 +53,14 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.transports.migrated_upscale import (  # noqa: E402
+from supra.api.transports.migrated_upscale import (  # noqa: E402
     UPSCALE_RPCID,
     _sprcad_b64,  # pyright: ignore[reportPrivateUsage]
     find_download_menu_item,
     open_tile_download_menu,
 )
-from gflow_cli.config import get_settings  # noqa: E402
-from gflow_cli.data.queries import list_images  # noqa: E402
+from supra.config import get_settings  # noqa: E402
+from supra.data.queries import list_images  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 

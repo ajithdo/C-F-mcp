@@ -13,7 +13,7 @@ That hypothesis makes three checkable predictions:
 
 Each is recorded separately, because they can disagree — a shared BACKEND with a
 rewritten FRONTEND would satisfy P3 and fail P2, and that distinction decides
-whether gflow needs a new driver, a new transport, or only a new selector.
+whether supra needs a new driver, a new transport, or only a new selector.
 
 Every request is logged (method, host, path, status) so the answer is the
 network's, not a guess. Credit-free: navigation and DOM reads only; nothing is
@@ -36,7 +36,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.routes import character_editor_url  # noqa: E402
+from supra.api.routes import character_editor_url  # noqa: E402
 
 from _spike_common import (  # noqa: E402, isort: skip
     build_client,

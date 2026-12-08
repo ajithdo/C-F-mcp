@@ -33,7 +33,7 @@ transport then **prefers selecting the existing asset in place**:
 
 ## Live end-to-end result — GREEN
 
-`gflow_generate_image(prompt="the same rustic workshop wall, wider shot, more
+`supra_generate_image(prompt="the same rustic workshop wall, wider shot, more
 tools", reference_images=["60dcb880-…" (a generated image's UUID)],
 project="0f4e7eaa-…" (the asset's project), profile="ffroliva")` via the real
 stdio MCP server. 5-layer ledger:

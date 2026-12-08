@@ -1,4 +1,4 @@
-"""CLI tests for `gflow video upscale`."""
+"""CLI tests for `supra video upscale`."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.errors import UpscaleUnavailableError
+from supra.errors import UpscaleUnavailableError
 
 _MEDIA_ID = "3a56bb5e-92a2-44f4-9992-3c6a9bf0cd14"
 _PROJECT_ID = "ffb768fb-cf2d-48b7-a135-92978667c37d"
@@ -36,33 +36,31 @@ def _invoke(
     tmp_path: Path | None = None,
     catalog_project: str | None = None,
 ):
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     with ExitStack() as stack:
-        stack.enter_context(patch("gflow_cli.cli_image._resolve_profile", return_value="default"))
+        stack.enter_context(patch("supra.cli_image._resolve_profile", return_value="default"))
         stack.enter_context(
-            patch("gflow_cli.cli_video_upscale._resolve_profile", return_value="default")
+            patch("supra.cli_video_upscale._resolve_profile", return_value="default")
         )
         stack.enter_context(
-            patch("gflow_cli.cli_video_upscale._make_provider_dir", return_value=Path("/tmp/p"))
+            patch("supra.cli_video_upscale._make_provider_dir", return_value=Path("/tmp/p"))
         )
         if catalog_project is not None or "lookup_project_in_catalog" in str(stack):
             stack.enter_context(
                 patch(
-                    "gflow_cli.cli_image._lookup_project_in_catalog",
+                    "supra.cli_image._lookup_project_in_catalog",
                     return_value=catalog_project,
                 )
             )
             stack.enter_context(
                 patch(
-                    "gflow_cli.cli_image.lookup_project_in_catalog",
+                    "supra.cli_image.lookup_project_in_catalog",
                     return_value=catalog_project,
                 )
             )
         if client is not None:
-            stack.enter_context(
-                patch("gflow_cli.cli_video_upscale.FlowApiClient", return_value=client)
-            )
+            stack.enter_context(patch("supra.cli_video_upscale.FlowApiClient", return_value=client))
         return runner.invoke(main, args, catch_exceptions=False)
 
 
@@ -161,8 +159,8 @@ def test_video_upscale_unavailable_exit_22(runner: CliRunner, tmp_path: Path) ->
 def test_video_upscale_json_prints_the_mcp_result_shape(runner: CliRunner, tmp_path: Path) -> None:
     import json
 
-    from gflow_cli.api.generation_route import Route
-    from gflow_cli.api.submit_policy import BrowserVisibility
+    from supra.api.generation_route import Route
+    from supra.api.submit_policy import BrowserVisibility
 
     saved = tmp_path / f"{_MEDIA_ID}_1080p.mp4"
     saved.write_bytes(b"x" * 7)
@@ -193,8 +191,8 @@ def test_video_upscale_without_scale_reports_the_scale_flow_offered(
     """#1344: no --scale leaves the choice to the menu; --json names the scale exported."""
     import json
 
-    from gflow_cli.api.generation_route import Route
-    from gflow_cli.api.submit_policy import BrowserVisibility
+    from supra.api.generation_route import Route
+    from supra.api.submit_policy import BrowserVisibility
 
     saved = tmp_path / f"{_MEDIA_ID}_720p.mp4"
     saved.write_bytes(b"x" * 3)
@@ -213,7 +211,7 @@ def test_video_upscale_without_scale_reports_the_scale_flow_offered(
 def test_video_upscale_json_refusal_reads_charged_and_next_action(runner: CliRunner) -> None:
     import json
 
-    from gflow_cli.api.refusal import upscale_refusal
+    from supra.api.refusal import upscale_refusal
 
     client = _mock_client(Path("unused.mp4"))
     client.upsample_video = AsyncMock(
@@ -241,13 +239,13 @@ def test_video_upscale_read_without_a_browser_reports_no_visibility(
     """A token-free read with stored cookies saves the file before any launch (#1554)."""
     import json
 
-    from gflow_cli.services.video_upscale import BrowserlessUpscale
+    from supra.services.video_upscale import BrowserlessUpscale
 
     saved = tmp_path / f"{_MEDIA_ID}_270p.gif"
     saved.write_bytes(b"GIF89a")
     browserless = AsyncMock(return_value=BrowserlessUpscale(saved, "270p"))
     client = _mock_client(saved)
-    with patch("gflow_cli.services.video_upscale.upscale_without_browser", browserless):
+    with patch("supra.services.video_upscale.upscale_without_browser", browserless):
         result = _invoke(
             runner,
             ["video", "upscale", _MEDIA_ID, "--scale", "270p", "--project", _PROJECT_ID, "--json"],

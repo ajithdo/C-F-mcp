@@ -1,6 +1,6 @@
 import pytest
 
-from gflow_cli.composition import FRAMING, Character, DialogueLine, Scene, StyleSpec
+from supra.composition import FRAMING, Character, DialogueLine, Scene, StyleSpec
 
 
 def test_style_spec_all_optional() -> None:

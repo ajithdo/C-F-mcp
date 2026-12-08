@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 from rich.console import Console
 
-import gflow_cli._cli_helpers as cli_helpers
-from gflow_cli.diagnostics import IncidentRef
-from gflow_cli.errors import FlowAppError
+import supra._cli_helpers as cli_helpers
+from supra.diagnostics import IncidentRef
+from supra.errors import FlowAppError
 
 
 @pytest.fixture
@@ -29,14 +29,14 @@ def test_local_incident_output_warns_review_before_sharing(
     exc.incident_ref = IncidentRef(
         id="corr-fp",
         capture_status="complete",
-        path=Path("C:/gflow/incidents/2026-07-22/x"),
+        path=Path("C:/supra/incidents/2026-07-22/x"),
         artifacts=("ui.json", "sensitive/screenshot.png"),
     )
-    code = cli_helpers._handle_gflow_error(exc, cli_command="video t2v")
+    code = cli_helpers._handle_supra_error(exc, cli_command="video t2v")
     out = captured_console.getvalue()
     assert code == 31
     assert "Incident bundle:" in out
-    assert str(Path("C:/gflow/incidents/2026-07-22/x")) in out
+    assert str(Path("C:/supra/incidents/2026-07-22/x")) in out
     assert "eview before sharing" in out  # Review/review
     assert "account or media data" in out
 
@@ -53,7 +53,7 @@ def test_report_path_printed_when_ref_carries_report(
         path=tmp_path,
         artifacts=("report.md", "ui.json"),
     )
-    cli_helpers._handle_gflow_error(exc, cli_command="video t2v")
+    cli_helpers._handle_supra_error(exc, cli_command="video t2v")
     out = captured_console.getvalue()
     assert "Pre-filled bug report:" in out
     assert str(tmp_path / "report.md") in out
@@ -71,12 +71,12 @@ def test_no_report_line_when_report_write_failed(
         path=tmp_path,
         artifacts=("ui.json",),
     )
-    cli_helpers._handle_gflow_error(exc, cli_command="video t2v")
+    cli_helpers._handle_supra_error(exc, cli_command="video t2v")
     assert "Pre-filled bug report:" not in captured_console.getvalue()
 
 
 def test_no_incident_sentence_without_a_bundle(captured_console: io.StringIO) -> None:
-    code = cli_helpers._handle_gflow_error(FlowAppError("crash"), cli_command="video t2v")
+    code = cli_helpers._handle_supra_error(FlowAppError("crash"), cli_command="video t2v")
     assert code == 31
     assert "Incident bundle:" not in captured_console.getvalue()
 
@@ -88,11 +88,11 @@ def test_unhandled_error_surfaces_incident_bundle(captured_console: io.StringIO)
     exc.incident_ref = IncidentRef(  # type: ignore[attr-defined]
         id="corr-fp",
         capture_status="partial",
-        path=Path("C:/gflow/incidents/2026-07-23/x"),
+        path=Path("C:/supra/incidents/2026-07-23/x"),
         artifacts=("network.json",),
     )
     code = cli_helpers._handle_unhandled_error(exc, cli_command="video t2v")
     out = captured_console.getvalue()
     assert code == 1
     assert "Incident bundle:" in out
-    assert str(Path("C:/gflow/incidents/2026-07-23/x")) in out
+    assert str(Path("C:/supra/incidents/2026-07-23/x")) in out

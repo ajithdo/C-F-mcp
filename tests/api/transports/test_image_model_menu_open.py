@@ -10,10 +10,10 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.image import Model as ImageModel
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.api.video import VideoModel
-from gflow_cli.errors import UiSelectorDriftError
+from supra.api.image import Model as ImageModel
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.api.video import VideoModel
+from supra.errors import UiSelectorDriftError
 
 
 def _pane_with_picker(text: str) -> tuple[Any, Any]:

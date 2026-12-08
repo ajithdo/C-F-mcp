@@ -40,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
+from supra.api import routes  # noqa: E402
 
 # Route fragments we care about (POST bodies / responses).
 _CAPTURE_FRAGMENTS = (
@@ -202,7 +202,7 @@ async def _run(*, profile_dir: Path, project_id: str, locale: str, window: int, 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Movie spike Tier-2: capture r2v dialogue wire (you generate).")
-    p.add_argument("--profile", default=os.environ.get("GFLOW_CLI_PROFILE", "denon82"))
+    p.add_argument("--profile", default=os.environ.get("SUPRA_CLI_PROFILE", "denon82"))
     p.add_argument("--project", required=True)
     p.add_argument("--locale", default="pt")
     p.add_argument("--window", type=int, default=480, help="Capture window seconds (default 480).")

@@ -10,16 +10,16 @@ import pytest
 import structlog
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.errors import (
+from supra.cli import main
+from supra.errors import (
     AuthBrowserRejectedError,
     AuthExpiredError,
     AuthLoginTimeoutError,
     ContentPolicyError,
-    GFlowError,
     NetworkError,
     RateLimitError,
     SecurityError,
+    SupraError,
     WireFormatError,
 )
 
@@ -44,7 +44,7 @@ def _isolate_structlog(monkeypatch: pytest.MonkeyPatch):
     bind_contextvars values would persist. Reset both before AND after each
     test so order doesn't matter.
 
-    Also patches the ``configure_logging`` calls that ``gflow_cli.cli.main``
+    Also patches the ``configure_logging`` calls that ``supra.cli.main``
     invokes at the process boundary (T5) to a no-op so the test's own
     ``LogCapture`` (installed BEFORE ``runner.invoke``) survives the CLI
     bootstrap. Without this, ``configure_logging`` overwrites the test's
@@ -52,7 +52,7 @@ def _isolate_structlog(monkeypatch: pytest.MonkeyPatch):
     """
     structlog.reset_defaults()
     structlog.contextvars.clear_contextvars()
-    monkeypatch.setattr("gflow_cli.cli.configure_logging", lambda *a, **kw: None)
+    monkeypatch.setattr("supra.cli.configure_logging", lambda *a, **kw: None)
     yield
     structlog.reset_defaults()
     structlog.contextvars.clear_contextvars()
@@ -73,7 +73,7 @@ def _patch_profile_resolution(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, m
         (
             AuthExpiredError(detail="401", status=401, route="createProject"),
             3,
-            "Run `gflow auth login",
+            "Run `supra auth login",
         ),
         (
             RateLimitError(detail="429", status=429, retry_after=42),
@@ -86,21 +86,21 @@ def _patch_profile_resolution(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, m
     ],
 )
 def test_cli_error_to_exit_code_and_remediation(
-    exc: GFlowError,
+    exc: SupraError,
     expected_exit_code: int,
     expected_in_output: str,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """Each typed GFlowError surfaces with the right exit code + remediation hint."""
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _make_raiser(exc))
+    """Each typed SupraError surfaces with the right exit code + remediation hint."""
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
+    monkeypatch.setattr("supra.cli_image._run_t2i", _make_raiser(exc))
 
     runner = CliRunner()
     result = runner.invoke(main, ["image", "t2i", "test prompt"])
     assert result.exit_code == expected_exit_code, result.output
     assert expected_in_output.lower() in result.output.lower()
-    assert "Docs: gflow docs " in result.output
+    assert "Docs: supra docs " in result.output
 
 
 # ---- wiring smoke: all 6 wrapped _run_* helpers ----
@@ -116,10 +116,10 @@ def _make_image_file(parent: Path, name: str = "in.png") -> Path:
 def test_image_upload_wires_run_with_handlers(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image_upload")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image_upload")
     img = _make_image_file(tmp_path)
     monkeypatch.setattr(
-        "gflow_cli.cli_image_upload._run_upload",
+        "supra.cli_image_upload._run_upload",
         _make_raiser(AuthExpiredError(detail="401", status=401, route="upload")),
     )
     runner = CliRunner()
@@ -128,10 +128,10 @@ def test_image_upload_wires_run_with_handlers(
 
 
 def test_image_i2i_wires_run_with_handlers(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
     ref = _make_image_file(tmp_path, "ref.png")
     monkeypatch.setattr(
-        "gflow_cli.cli_image._run_i2i",
+        "supra.cli_image._run_i2i",
         _make_raiser(AuthExpiredError(detail="401", status=401, route="batchGenerateImages")),
     )
     runner = CliRunner()
@@ -140,9 +140,9 @@ def test_image_i2i_wires_run_with_handlers(monkeypatch: pytest.MonkeyPatch, tmp_
 
 
 def test_video_t2v_wires_run_with_handlers(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_video")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_video")
     monkeypatch.setattr(
-        "gflow_cli.cli_video._run_t2v",
+        "supra.cli_video._run_t2v",
         _make_raiser(AuthExpiredError(detail="401", status=401, route="generateVideo")),
     )
     runner = CliRunner()
@@ -151,10 +151,10 @@ def test_video_t2v_wires_run_with_handlers(monkeypatch: pytest.MonkeyPatch, tmp_
 
 
 def test_video_i2v_wires_run_with_handlers(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_video")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_video")
     img = _make_image_file(tmp_path, "first_frame.png")
     monkeypatch.setattr(
-        "gflow_cli.cli_video._run_i2v",
+        "supra.cli_video._run_i2v",
         _make_raiser(AuthExpiredError(detail="401", status=401, route="generateVideo")),
     )
     runner = CliRunner()
@@ -168,7 +168,7 @@ def test_video_i2v_frame_that_is_not_a_file_is_a_usage_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, flag: str, kind: str
 ) -> None:
     """A frame that resolves to a folder exits 2 before the run starts, like a missing file."""
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_video")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_video")
     monkeypatch.chdir(tmp_path)
     folder = tmp_path / "frames"
     folder.mkdir()
@@ -179,7 +179,7 @@ def test_video_i2v_frame_that_is_not_a_file_is_a_usage_error(
     async def _record(*args: Any, **kwargs: Any) -> None:
         ran.append(args)
 
-    monkeypatch.setattr("gflow_cli.cli_video._run_i2v", _record)
+    monkeypatch.setattr("supra.cli_video._run_i2v", _record)
     args = ["video", "i2v", "make it move", flag, frame]
     if flag == "--end-frame":
         args += ["--initial-frame", str(img)]
@@ -194,7 +194,7 @@ def test_video_i2v_empty_initial_frame_does_not_fall_back_to_the_image(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """An explicit empty --initial-frame is refused, not replaced by the positional IMAGE."""
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_video")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_video")
     monkeypatch.chdir(tmp_path)
     img = _make_image_file(tmp_path, "first_frame.png")
     ran: list[object] = []
@@ -202,7 +202,7 @@ def test_video_i2v_empty_initial_frame_does_not_fall_back_to_the_image(
     async def _record(*args: Any, **kwargs: Any) -> None:
         ran.append(args)
 
-    monkeypatch.setattr("gflow_cli.cli_video._run_i2v", _record)
+    monkeypatch.setattr("supra.cli_video._run_i2v", _record)
     result = CliRunner().invoke(
         main, ["video", "i2v", str(img), "make it move", "--initial-frame", ""]
     )
@@ -217,7 +217,7 @@ def test_video_i2v_unresolvable_frame_path_is_a_usage_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, flag: str
 ) -> None:
     """A path resolve() rejects outright (here a NUL byte) exits 2, not a traceback."""
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_video")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_video")
     img = _make_image_file(tmp_path, "first_frame.png")
     args = ["video", "i2v", "make it move", flag, "bad\x00path.png"]
     if flag == "--end-frame":
@@ -229,10 +229,10 @@ def test_video_i2v_unresolvable_frame_path_is_a_usage_error(
 
 
 def test_video_r2v_wires_run_with_handlers(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_video")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_video")
     ref = _make_image_file(tmp_path, "ref.png")
     monkeypatch.setattr(
-        "gflow_cli.cli_video._run_r2v",
+        "supra.cli_video._run_r2v",
         _make_raiser(AuthExpiredError(detail="401", status=401, route="generateVideo")),
     )
     runner = CliRunner()
@@ -247,12 +247,12 @@ def test_cli_keyboard_interrupt_exits_130(monkeypatch: pytest.MonkeyPatch, tmp_p
     """`run_with_handlers` translates KeyboardInterrupt -> exit 130 (standard SIGINT code).
     Without this the user's Ctrl-C would surface as exit 1 (catch-all) and the telemetry
     layer would emit a noisy error_unhandled event for what is normal control flow."""
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
 
     async def _interrupt(*args: Any, **kwargs: Any) -> None:
         raise KeyboardInterrupt
 
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _interrupt)
+    monkeypatch.setattr("supra.cli_image._run_t2i", _interrupt)
 
     runner = CliRunner()
     result = runner.invoke(main, ["image", "t2i", "test prompt"])
@@ -267,12 +267,12 @@ def test_cli_unhandled_exception_exits_1_and_emits_unhandled_event(
     tmp_path: Path,
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
-    """Non-GFlowError exception -> exit code 1 + error_unhandled event fires."""
+    """Non-SupraError exception -> exit code 1 + error_unhandled event fires."""
     log_capture = install_log_capture.entries
 
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
     monkeypatch.setattr(
-        "gflow_cli.cli_image._run_t2i",
+        "supra.cli_image._run_t2i",
         _make_raiser(ValueError("bad input")),
     )
 
@@ -294,16 +294,16 @@ def test_cli_unhandled_exception_debug_traceback_prints_real_error(
     tmp_path: Path,
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
-    """GFLOW_CLI_DEBUG_TRACEBACK=1 -> console shows the real message + traceback,
+    """SUPRA_CLI_DEBUG_TRACEBACK=1 -> console shows the real message + traceback,
     with a yellow leak-risk warning, instead of the generic 'Unexpected error.'"""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_DEBUG_TRACEBACK", "1")
+    monkeypatch.setenv("SUPRA_CLI_DEBUG_TRACEBACK", "1")
     reset_settings()
 
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
     monkeypatch.setattr(
-        "gflow_cli.cli_image._run_t2i",
+        "supra.cli_image._run_t2i",
         _make_raiser(ValueError("bad input")),
     )
 
@@ -312,7 +312,7 @@ def test_cli_unhandled_exception_debug_traceback_prints_real_error(
     assert result.exit_code == 1
     assert "bad input" in result.output
     assert "ValueError" in result.output
-    assert "GFLOW_CLI_DEBUG_TRACEBACK" in result.output  # the leak-risk warning
+    assert "SUPRA_CLI_DEBUG_TRACEBACK" in result.output  # the leak-risk warning
     assert "Unexpected error." not in result.output
 
 
@@ -326,15 +326,15 @@ def test_cli_unhandled_exception_debug_traceback_disables_markup_parsing(
     rich.errors.MarkupError, and must be printed verbatim -- not stripped or
     mangled by Rich's markup parser. Regression test for the ``markup=False``
     fix on the raw-traceback print in `_handle_unhandled_error`."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_DEBUG_TRACEBACK", "1")
+    monkeypatch.setenv("SUPRA_CLI_DEBUG_TRACEBACK", "1")
     reset_settings()
 
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
     bracketed = 'selector not found: [data-testid="foo"]'
     monkeypatch.setattr(
-        "gflow_cli.cli_image._run_t2i",
+        "supra.cli_image._run_t2i",
         _make_raiser(ValueError(bracketed)),
     )
 
@@ -349,22 +349,22 @@ def test_cli_unhandled_exception_default_hides_real_error_from_console(
     tmp_path: Path,
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
-    """Default (GFLOW_CLI_DEBUG_TRACEBACK unset) -> console never shows the raw
+    """Default (SUPRA_CLI_DEBUG_TRACEBACK unset) -> console never shows the raw
     message, and the hint now points at the real env var, not the misleading
     --verbose claim.
 
-    Explicitly clears GFLOW_CLI_DEBUG_TRACEBACK: the autouse _isolate_settings
-    fixture (tests/conftest.py) only pins GFLOW_CLI_HOME/GFLOW_CLI_DB_PATH, so
+    Explicitly clears SUPRA_CLI_DEBUG_TRACEBACK: the autouse _isolate_settings
+    fixture (tests/conftest.py) only pins SUPRA_CLI_HOME/SUPRA_CLI_DB_PATH, so
     a developer's shell or .env.local exporting this var would otherwise leak
     into "default" behavior and make this test flaky outside CI.
     """
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_DEBUG_TRACEBACK", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DEBUG_TRACEBACK", raising=False)
     reset_settings()
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
     monkeypatch.setattr(
-        "gflow_cli.cli_image._run_t2i",
+        "supra.cli_image._run_t2i",
         _make_raiser(ValueError("bad input")),
     )
 
@@ -372,7 +372,7 @@ def test_cli_unhandled_exception_default_hides_real_error_from_console(
     result = runner.invoke(main, ["image", "t2i", "test prompt"])
     assert result.exit_code == 1
     assert "bad input" not in result.output
-    assert "GFLOW_CLI_DEBUG_TRACEBACK=1" in result.output
+    assert "SUPRA_CLI_DEBUG_TRACEBACK=1" in result.output
 
 
 def test_cli_json_unhandled_exception_debug_traceback_includes_raw_detail(
@@ -380,18 +380,18 @@ def test_cli_json_unhandled_exception_debug_traceback_includes_raw_detail(
     tmp_path: Path,
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
-    """--json + GFLOW_CLI_DEBUG_TRACEBACK=1 -> the JSON payload's error.detail /
+    """--json + SUPRA_CLI_DEBUG_TRACEBACK=1 -> the JSON payload's error.detail /
     error.traceback carry the real exception, same observability as console."""
     import json as json_mod
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.setenv("GFLOW_CLI_DEBUG_TRACEBACK", "1")
+    monkeypatch.setenv("SUPRA_CLI_DEBUG_TRACEBACK", "1")
     reset_settings()
 
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
     monkeypatch.setattr(
-        "gflow_cli.cli_image._run_t2i",
+        "supra.cli_image._run_t2i",
         _make_raiser(ValueError("bad input")),
     )
 
@@ -410,20 +410,20 @@ def test_cli_json_unhandled_exception_default_stays_privacy_safe(
 ) -> None:
     """--json without the debug flag -> no detail/traceback fields, same as today.
 
-    Explicitly clears GFLOW_CLI_DEBUG_TRACEBACK for the same reason as
+    Explicitly clears SUPRA_CLI_DEBUG_TRACEBACK for the same reason as
     test_cli_unhandled_exception_default_hides_real_error_from_console (Task 2)
     — the autouse fixture doesn't isolate this var, so a developer's shell
     exporting it would otherwise make this test environment-dependent.
     """
     import json as json_mod
 
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
-    monkeypatch.delenv("GFLOW_CLI_DEBUG_TRACEBACK", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_DEBUG_TRACEBACK", raising=False)
     reset_settings()
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
     monkeypatch.setattr(
-        "gflow_cli.cli_image._run_t2i",
+        "supra.cli_image._run_t2i",
         _make_raiser(ValueError("bad input")),
     )
 
@@ -435,17 +435,17 @@ def test_cli_json_unhandled_exception_default_stays_privacy_safe(
     assert "traceback" not in payload["error"]
 
 
-def test_cli_gflow_error_emits_error_raised_event_with_correlation_id(
+def test_cli_supra_error_emits_error_raised_event_with_correlation_id(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
-    """A typed GFlowError -> exit 3 + structured error_raised event with Problem Details."""
+    """A typed SupraError -> exit 3 + structured error_raised event with Problem Details."""
     log_capture = install_log_capture.entries
 
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
     exc = AuthExpiredError(detail="401", status=401, route="createProject")
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _make_raiser(exc))
+    monkeypatch.setattr("supra.cli_image._run_t2i", _make_raiser(exc))
 
     runner = CliRunner()
     result = runner.invoke(main, ["image", "t2i", "test prompt"])
@@ -454,14 +454,14 @@ def test_cli_gflow_error_emits_error_raised_event_with_correlation_id(
     assert events
     e = events[0]
     assert e["error_class"] == "AuthExpiredError"
-    assert e["problem"]["type"] == "https://gflow-cli.dev/errors/auth-expired"
+    assert e["problem"]["type"] == "https://ajithdo.github.io/C-F-mcp/errors/auth-expired"
     assert e["problem"]["status"] == 401
     # T5: correlation_id flows from a contextvar bound at the cli.main
     # process boundary. merge_contextvars (installed above) folds it into
     # the event dict before LogCapture sees the call.
     assert "correlation_id" in e
     assert e["cli_command"].startswith("image t2i")
-    # Cross-contamination guard — error_unhandled MUST NOT fire on a GFlowError.
+    # Cross-contamination guard — error_unhandled MUST NOT fire on a SupraError.
     assert not [evt for evt in log_capture if evt.get("event") == "error_unhandled"]
 
 
@@ -477,7 +477,7 @@ def test_cli_wire_format_error_logs_full_discovery_payload(
     let log mining propose new error subclasses."""
     log_capture = install_log_capture.entries
 
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
     exc = WireFormatError(
         detail="unknown shape",
         status=200,
@@ -490,7 +490,7 @@ def test_cli_wire_format_error_logs_full_discovery_payload(
             "body_prefix_redacted": '{"error": "..."}',
         },
     )
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _make_raiser(exc))
+    monkeypatch.setattr("supra.cli_image._run_t2i", _make_raiser(exc))
 
     runner = CliRunner()
     runner.invoke(main, ["image", "t2i", "test"])
@@ -521,9 +521,9 @@ def test_content_policy_logs_upstream_status_200_extension(
     """ContentPolicyError -> upstream_status=200 extension + RFC 9457 omits status."""
     log_capture = install_log_capture.entries
 
-    _patch_profile_resolution(monkeypatch, tmp_path, "gflow_cli.cli_image")
+    _patch_profile_resolution(monkeypatch, tmp_path, "supra.cli_image")
     exc = ContentPolicyError(detail="empty media[]")
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _make_raiser(exc))
+    monkeypatch.setattr("supra.cli_image._run_t2i", _make_raiser(exc))
 
     runner = CliRunner()
     runner.invoke(main, ["image", "t2i", "test"])
@@ -549,16 +549,16 @@ def _make_raiser(exc: BaseException):
 
 
 class TestAuthLoginErrors:
-    """Verify `gflow auth login` exits with the right code for each GFlowError subclass.
+    """Verify `supra auth login` exits with the right code for each SupraError subclass.
 
     The CLI must NEVER print "Session saved" on error — agents rely on the
     exit code to distinguish success (0) from failure (non-zero).
     """
 
     def _invoke_auth_login(self, error: BaseException) -> Any:
-        """Invoke `gflow auth login` with asyncio.run mocked to raise *error*.
+        """Invoke `supra auth login` with asyncio.run mocked to raise *error*.
 
-        Typed ``BaseException`` rather than ``GFlowError`` so the broad
+        Typed ``BaseException`` rather than ``SupraError`` so the broad
         ``except Exception`` arm below the typed handlers can be reached too —
         that arm exists precisely for errors this class hierarchy does not name.
         """
@@ -571,7 +571,7 @@ class TestAuthLoginErrors:
             raise error
 
         runner = CliRunner()
-        with patch("gflow_cli.cli.asyncio.run", side_effect=_raise_and_close):
+        with patch("supra.cli.asyncio.run", side_effect=_raise_and_close):
             return runner.invoke(
                 main, ["auth", "login", "--browser", "internal", "--profile", "test"]
             )
@@ -589,22 +589,22 @@ class TestAuthLoginErrors:
         """Remediation hint is printed to help agents and users know what to do."""
         err = AuthLoginTimeoutError(
             "timed out",
-            remediation_hint="Run `gflow auth login` again.",
+            remediation_hint="Run `supra auth login` again.",
         )
         result = self._invoke_auth_login(err)
         assert result.exit_code == 12
-        assert "Run `gflow auth login` again." in result.output
+        assert "Run `supra auth login` again." in result.output
 
     def test_security_error_exits_13(self) -> None:
         """SecurityError → exit code 13; never claims success."""
-        result = self._invoke_auth_login(SecurityError("outside of GFLOW_CLI_HOME"))
+        result = self._invoke_auth_login(SecurityError("outside of SUPRA_CLI_HOME"))
         assert result.exit_code == 13, result.output
         assert "Security violation" in result.output
         assert "Session saved" not in result.output
 
     def test_configuration_error_exits_11(self) -> None:
         """ConfigurationError keeps its exit code 11 under the new broad catch."""
-        from gflow_cli.errors import ConfigurationError
+        from supra.errors import ConfigurationError
 
         result = self._invoke_auth_login(ConfigurationError("unknown browser mode"))
         assert result.exit_code == 11, result.output
@@ -614,7 +614,7 @@ class TestAuthLoginErrors:
         """AuthBrowserRejectedError blames the automation signal, not the binary.
 
         This test previously asserted the guidance "rerun with `--browser chrome`"
-        and "set GFLOW_CLI_AUTH_BROWSER=chrome", on the premise that Google rejects
+        and "set SUPRA_CLI_AUTH_BROWSER=chrome", on the premise that Google rejects
         Playwright's bundled Chromium. The 2026-09-08 spike disproved that premise:
         bundled Chromium signed in normally *with* the stealth flags, while real
         Chrome *without* them was rejected at /v3/signin/rejected in 17.5 s. The
@@ -634,30 +634,32 @@ class TestAuthLoginErrors:
         assert "--browser chrome" in result.output
         # The claim that a plain re-run recovers on its own must stay gone.
         assert "retries automatically" not in result.output
-        assert "GFLOW_CLI_AUTH_BROWSER=chrome" not in result.output
+        assert "SUPRA_CLI_AUTH_BROWSER=chrome" not in result.output
         assert "Session saved" not in result.output
 
     def test_untyped_exception_exits_1_and_keeps_bracketed_text(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """An error outside the GFlowError hierarchy still exits 1 with its text.
+        """An error outside the SupraError hierarchy still exits 1 with its text.
 
         This is the last-resort arm: whatever Playwright, asyncio or a third
         party throws lands here, so the message is the only thing the user gets.
         Rich reads a lowercase ``[...]`` run as a style tag and drops it without
         a word when the style will not parse — unescaped, an
-        "install gflow-cli[chain]" hint arrives as "install gflow-cli" and sends
+        "install supra[chain]" hint arrives as "install supra" and sends
         the user to install nothing. ``escape()`` (#813) is what stops that;
         reverting it at cli.py's broad-catch print turns this assert red.
         """
         monkeypatch.setenv("COLUMNS", "300")  # no soft wrap inside the token
 
         result = self._invoke_auth_login(
-            RuntimeError("chromium is missing: pip install gflow-cli[chain]")
+            RuntimeError(
+                "chromium is missing: pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
+            )
         )
 
         assert result.exit_code == 1, result.output
         plain = _plain(result.output)
         assert "Unexpected error during login" in plain
-        assert "gflow-cli[chain]" in plain
+        assert "supra[chain]" in plain
         assert "Session saved" not in plain

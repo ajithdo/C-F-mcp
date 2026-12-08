@@ -1,4 +1,4 @@
-"""``gflow_character_create``: the MCP twin of ``character create`` (#639, #691, #1587)."""
+"""``supra_character_create``: the MCP twin of ``character create`` (#639, #691, #1587)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.character import CharacterCreateResult
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.mcp import character_tools
-from gflow_cli.mcp import server as mcp_server
-from gflow_cli.mcp import tools as mcp_tools
+from supra.api.character import CharacterCreateResult
+from supra.errors import ConfigurationError
+from supra.mcp import character_tools
+from supra.mcp import server as mcp_server
+from supra.mcp import tools as mcp_tools
 
 _PROJECT = "00000000-0000-4000-8000-000000000003"
 _CREATED = CharacterCreateResult(
@@ -53,7 +53,7 @@ async def test_builds_from_files_with_a_canonical_voice(tmp_path: Path) -> None:
         patch.object(character_tools, "character_create_from_files", service),
         patch.object(character_tools.OperationRecorder, "open", return_value=recorder),
     ):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_PROJECT,
             name="Nora",
             image=str(tmp_path / "f.jpg"),
@@ -83,19 +83,19 @@ async def test_refuses_an_unknown_voice_before_any_browser(tmp_path: Path) -> No
         raise AssertionError("an unknown voice must be refused before a client opens")
 
     with patch.object(character_tools, "FlowApiClient", explode):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_PROJECT, name="Nora", image=str(tmp_path / "x.jpg"), voice="NotAVoice"
         )
     assert result["status"] == "error"
-    assert "gflow_character_voices" in result["error"]["detail"]
+    assert "supra_character_voices" in result["error"]["detail"]
 
 
 @pytest.mark.usefixtures("_no_rate_limit")
 async def test_the_image_consent_dialog_reaches_the_caller_as_consent(tmp_path: Path) -> None:
     """#1496 scenario 17: an image tool hitting Flow's consent dialog returns exit 46's
     envelope, so the agent asks the account owner instead of fixing its input."""
-    from gflow_cli.api.transports._mc_upload_consent import upload_terms_remediation
-    from gflow_cli.errors import UploadConsentRequiredError
+    from supra.api.transports._mc_upload_consent import upload_terms_remediation
+    from supra.errors import UploadConsentRequiredError
 
     (tmp_path / "face.png").write_bytes(b"x")
     err = UploadConsentRequiredError(remediation_hint=upload_terms_remediation("image"))
@@ -104,7 +104,7 @@ async def test_the_image_consent_dialog_reaches_the_caller_as_consent(tmp_path: 
         patch.object(character_tools, "character_create_from_files", AsyncMock(side_effect=err)),
         patch.object(character_tools.OperationRecorder, "open", return_value=MagicMock()),
     ):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_PROJECT, name="Nora", image=str(tmp_path / "face.png")
         )
     assert result["status"] == "error"
@@ -122,7 +122,7 @@ async def test_a_refused_image_comes_back_as_a_problem_not_a_crash(tmp_path: Pat
         patch.object(character_tools, "character_create_from_files", service),
         patch.object(character_tools.OperationRecorder, "open", return_value=MagicMock()),
     ):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_PROJECT, name="Nora", image=str(tmp_path / "x.txt")
         )
     assert result["status"] == "error"
@@ -141,15 +141,15 @@ async def test_a_bad_profile_is_returned_before_any_browser(
     monkeypatch.setattr(mcp_tools._rate_limiter, "acquire", always_allow)  # pyright: ignore[reportPrivateUsage]
     monkeypatch.setattr(mcp_tools, "_resolve_and_validate_profile", lambda p: refusal)
     with patch.object(character_tools, "FlowApiClient", side_effect=AssertionError):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_PROJECT, name="Nora", image=str(tmp_path / "x.jpg"), profile="nobody"
         )
     assert result == refusal
 
 
 def test_the_tool_is_registered_and_survives_the_no_spend_gate() -> None:
-    assert "gflow_character_create" in mcp_server.server._tool_manager._tools  # pyright: ignore[reportPrivateUsage]
-    assert "gflow_character_create" not in mcp_server._SPEND_TOOLS  # pyright: ignore[reportPrivateUsage]
+    assert "supra_character_create" in mcp_server.server._tool_manager._tools  # pyright: ignore[reportPrivateUsage]
+    assert "supra_character_create" not in mcp_server._SPEND_TOOLS  # pyright: ignore[reportPrivateUsage]
 
 
 _VALID_PROJECT = _PROJECT
@@ -175,7 +175,7 @@ async def test_bad_inputs_are_refused_before_any_browser(
     face.write_bytes(b"x")
     args: dict[str, Any] = {"image": str(face), **kwargs}
     with patch.object(character_tools, "FlowApiClient", side_effect=AssertionError):
-        result = await character_tools.gflow_character_create(**args)
+        result = await character_tools.supra_character_create(**args)
     assert result["status"] == "error"
     assert result["error"]["title"] == title
 
@@ -183,7 +183,7 @@ async def test_bad_inputs_are_refused_before_any_browser(
 @pytest.mark.usefixtures("_no_rate_limit")
 async def test_a_directory_is_not_an_image(tmp_path: Path) -> None:
     with patch.object(character_tools, "FlowApiClient", side_effect=AssertionError):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_VALID_PROJECT, name="Nora", image=str(tmp_path)
         )
     assert result["status"] == "error"
@@ -202,7 +202,7 @@ async def test_generates_from_prompts_with_a_canonical_voice(
         patch.object(character_tools, "character_create_from_files", files),
         patch.object(character_tools.OperationRecorder, "open", return_value=MagicMock()),
     ):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_PROJECT,
             name="Nora",
             face_prompt="a calm face",
@@ -231,7 +231,7 @@ async def test_generates_from_prompts_with_a_canonical_voice(
 )
 async def test_a_source_mismatch_is_refused_before_any_browser(kwargs: dict[str, Any]) -> None:
     with patch.object(character_tools, "FlowApiClient", side_effect=AssertionError):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_PROJECT, name="Nora", **kwargs
         )
     assert result["status"] == "error"
@@ -242,7 +242,7 @@ async def test_a_source_mismatch_is_refused_before_any_browser(kwargs: dict[str,
 async def test_no_spend_refuses_a_face_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(character_tools, "no_spend_active", lambda: True)
     with patch.object(character_tools, "FlowApiClient", side_effect=AssertionError):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_PROJECT, name="Nora", face_prompt="a face"
         )
     assert result["status"] == "error"
@@ -253,7 +253,7 @@ async def test_no_spend_refuses_a_face_prompt(monkeypatch: pytest.MonkeyPatch) -
 @pytest.mark.parametrize("blank", ["", "   "])
 async def test_a_blank_face_prompt_is_refused_before_any_browser(blank: str) -> None:
     with patch.object(character_tools, "FlowApiClient", side_effect=AssertionError):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_PROJECT, name="Nora", face_prompt=blank
         )
     assert result["status"] == "error"
@@ -261,17 +261,17 @@ async def test_a_blank_face_prompt_is_refused_before_any_browser(blank: str) -> 
 
 
 def test_the_description_names_the_labs_pin() -> None:
-    from gflow_cli.mcp.server import server
+    from supra.mcp.server import server
 
-    tool = server._tool_manager._tools["gflow_character_create"]  # pyright: ignore[reportPrivateUsage]
-    assert "GFLOW_CLI_FLOW_HOST=labs.google" in (tool.description or "")
+    tool = server._tool_manager._tools["supra_character_create"]  # pyright: ignore[reportPrivateUsage]
+    assert "SUPRA_CLI_FLOW_HOST=labs.google" in (tool.description or "")
 
 
 @pytest.mark.usefixtures("_no_rate_limit")
 @pytest.mark.parametrize("blank", ["", "   "])
 async def test_a_blank_body_prompt_is_refused_before_any_browser(blank: str) -> None:
     with patch.object(character_tools, "FlowApiClient", side_effect=AssertionError):
-        result = await character_tools.gflow_character_create(
+        result = await character_tools.supra_character_create(
             project=_PROJECT, name="Nora", face_prompt="a portrait", body_prompt=blank
         )
     assert result["status"] == "error"

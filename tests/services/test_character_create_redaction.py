@@ -26,11 +26,11 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 import structlog
 
-from gflow_cli.api.character import CharacterImageRequest
-from gflow_cli.data.recorder import OperationRecorder
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.services.character_create import character_create
+from supra.api.character import CharacterImageRequest
+from supra.data.recorder import OperationRecorder
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.services.character_create import character_create
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -97,7 +97,7 @@ async def test_personality_redacted_end_to_end(tmp_path: Path) -> None:
     """
     secret = "SECRET_PII_12345"
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
         client = _make_client()
 
@@ -130,7 +130,7 @@ async def test_personality_stored_end_to_end(tmp_path: Path) -> None:
     """Full saga with real DB + store mode: personality IS persisted as plaintext."""
     text = "Friendly and curious"
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         client = _make_client()
 
@@ -167,7 +167,7 @@ async def test_signed_url_never_reaches_recorder(tmp_path: Path) -> None:
     2. record_character_completed is invoked without media_metadata, confirming
        the safe-ids-only contract at the saga boundary.
     """
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         # Wrap recorder to spy on record_character_completed calls
         original_completed = recorder.record_character_completed
@@ -226,7 +226,7 @@ async def test_downloaded_image_path_persisted_no_signed_url(tmp_path: Path) -> 
     face_file.parent.mkdir(parents=True, exist_ok=True)
     face_file.write_bytes(b"\x89PNG\r\n\x1a\nFAKE")
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="store")
         client = _make_client(face_path=str(face_file))
 
@@ -268,7 +268,7 @@ async def test_observability_events_emitted(
     """
     secret_personality = "SUPER_SECRET_PERSONALITY"
 
-    with DataStore.open(tmp_path / "gflow.db") as store:
+    with DataStore.open(tmp_path / "supra.db") as store:
         recorder = OperationRecorder(DataRepository(store), prompt_mode="redacted")
         client = _make_client()
 

@@ -16,9 +16,9 @@ from typing import Any
 import pytest
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
-from gflow_cli.api.transports.migrated_composer import FRAME_SEARCH_ATTEMPTS
-from gflow_cli.api.video import Aspect, GenerateVideoRequest, Mode
-from gflow_cli.errors import ReferenceNotFoundError
+from supra.api.transports.migrated_composer import FRAME_SEARCH_ATTEMPTS
+from supra.api.video import Aspect, GenerateVideoRequest, Mode
+from supra.errors import ReferenceNotFoundError
 
 pytestmark = pytest.mark.anyio
 
@@ -37,11 +37,11 @@ def _r2v(**kw: Any) -> GenerateVideoRequest:
 
 
 def test_migrated_can_serve_takes_r2v_from_local_files_only() -> None:
-    from gflow_cli.api.transports.migrated_composer import _unported_form, migrated_can_serve
+    from supra.api.transports.migrated_composer import _unported_form, migrated_can_serve
 
     assert migrated_can_serve(_r2v(reference_images=(Path("a.png"),)), "p1")
     # By NAME is refused for the same reason i2v refuses a UUID frame: the picker lists
-    # assets by display name with no media id, so a reference gflow did not upload has
+    # assets by display name with no media id, so a reference supra did not upload has
     # nothing to anchor on — and nothing to assert on the submit body.
     assert _unported_form(_r2v(ref_names=("product1.png",))) is not None
     assert not migrated_can_serve(_r2v(ref_names=("product1.png",)), "p1")
@@ -56,7 +56,7 @@ def test_migrated_can_serve_takes_r2v_from_local_files_only() -> None:
 def test_a_submit_that_lost_the_references_is_a_wire_problem() -> None:
     """The expensive failure: the picker closes having inserted nothing, the app submits
     anyway, and Flow bills a clip with none of the user's references on it."""
-    from gflow_cli.api.transports.migrated_composer import _r2v_body_problem
+    from supra.api.transports.migrated_composer import _r2v_body_problem
 
     good = '["veo_3_1_r2v_lite_low_priority", "aaaaaaaa-1111-2222-3333-444444444444"]'
     assert _r2v_body_problem(good, "MZZa6b", ("aaaaaaaa-1111-2222-3333-444444444444",)) is None
@@ -83,7 +83,7 @@ def test_a_t2v_key_carrying_a_duration_names_the_duration_as_the_cause() -> None
     """The measured cause of a degraded r2v submit, not a guess: below 8s this host
     flattens the mentions and goes out as t2v. "No reference was bound" on its own sent
     the first reporter reading the attach code, which was working correctly."""
-    from gflow_cli.api.transports.migrated_composer import _r2v_body_problem
+    from supra.api.transports.migrated_composer import _r2v_body_problem
 
     ref = "aaaaaaaa-1111-2222-3333-444444444444"
     degraded = f'["veo_3_1_t2v_lite_4s_low_priority", "{ref}"]'
@@ -102,7 +102,7 @@ def test_the_submit_body_is_form_decoded_before_it_is_quoted_back() -> None:
     """`batchexecute` sends `f.req=<percent-encoded JSON>`. Raw, the key reads as
     `%5C%22veo_...%5C%22` and a real run quoted it back to the user as
     `22veo_3_1_t2v_lite_4s_low_priority`."""
-    from gflow_cli.api.transports.migrated_composer import request_body
+    from supra.api.transports.migrated_composer import request_body
 
     class _Req:
         post_data = (
@@ -126,7 +126,7 @@ def test_the_submit_body_is_form_decoded_before_it_is_quoted_back() -> None:
 def test_submit_rpcs_cover_the_ingredients_submit() -> None:
     """An Ingredients run submits on MZZa6b, not YhhmEf. Watching only the latter is why
     every early capture reported "no submit" while the request was plainly being made."""
-    from gflow_cli.api.transports.migrated_composer import SUBMIT_RPCS
+    from supra.api.transports.migrated_composer import SUBMIT_RPCS
 
     assert "YhhmEf" in SUBMIT_RPCS  # t2v
     assert "MZZa6b" in SUBMIT_RPCS  # r2v / ingredients
@@ -259,7 +259,7 @@ class FakeComposerPage:
             raise PlaywrightTimeoutError("the requested upload is not active")
 
     async def evaluate(self, script: str, arg: Any = None) -> Any:
-        from gflow_cli.api.transports._mc_mention import _UPLOAD_OPTION_STEPS_JS
+        from supra.api.transports._mc_mention import _UPLOAD_OPTION_STEPS_JS
 
         if isinstance(arg, dict) and "name" in arg:
             titles = self.titles()
@@ -273,7 +273,7 @@ class FakeComposerPage:
 
 
 async def test_each_reference_must_land_as_its_own_chip() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeComposerPage()
     composer = MigratedComposer()
@@ -288,7 +288,7 @@ async def test_a_picker_that_misses_the_first_query_is_retried() -> None:
     """Same measured failure `_pick_frame_by_name` retries through: the asset search is
     server-side and does not always index a fresh upload by the first query. One query
     behind a fixed wait would fail a reference that is merely late."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeComposerPage(miss_first=1)
     await MigratedComposer()._mention_by_name(page, "me.jpg", expect_chips=1)  # noqa: SLF001
@@ -300,7 +300,7 @@ async def test_a_picker_that_misses_the_first_query_is_retried() -> None:
 
 
 async def test_a_late_upload_option_can_land_on_the_first_query() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeComposerPage(assets=["og-image-test.png"], search_delay_ms=3500)
     await MigratedComposer()._mention_by_name(page, "og-image-test.png", expect_chips=1)  # noqa: SLF001
@@ -312,7 +312,7 @@ async def test_a_late_upload_option_can_land_on_the_first_query() -> None:
 async def test_the_exact_upload_below_another_row_is_reached_with_arrowdown() -> None:
     """An earlier upload sharing the stem is listed first and highlighted; the requested
     row is moved to with the keyboard (a click commits nothing), then committed."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeComposerPage(assets=["sheet copy.png", "sheet.png"])
     await MigratedComposer()._mention_by_name(page, "sheet.png", expect_chips=1)  # noqa: SLF001
@@ -326,8 +326,8 @@ async def test_a_patchright_timeout_in_the_picker_wait_is_a_miss_not_a_crash(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Patchright raises its own TimeoutError class; it must take the same retry path."""
-    from gflow_cli.api import _engine
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api import _engine
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class PatchrightTimeoutError(Exception):
         pass
@@ -353,7 +353,7 @@ async def test_a_patchright_timeout_in_the_picker_wait_is_a_miss_not_a_crash(
 
 @pytest.mark.parametrize("delay", [0, 3500])
 async def test_an_unrelated_option_is_not_committed(delay: int) -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeComposerPage(assets=["another-image.png"], search_delay_ms=delay)
     with pytest.raises(ReferenceNotFoundError):
@@ -362,7 +362,7 @@ async def test_an_unrelated_option_is_not_committed(delay: int) -> None:
 
 
 async def test_option_replaced_after_the_wait_is_not_committed() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class ChangingPage(FakeComposerPage):
         async def wait_for_function(
@@ -412,7 +412,7 @@ class RenderedPickerPage(FakeComposerPage):
 async def test_uploaded_filename_with_leading_spaces_matches_the_rendered_chip() -> None:
     """The typed name keeps its spaces; the rendered row and chip are trimmed. Without the
     picker JS's trim the row never qualifies and Enter is never pressed."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     playwright_api = pytest.importorskip("playwright.async_api")
     # Own browser: this module runs under anyio, and the shared `page` fixture is bound to
@@ -434,8 +434,8 @@ async def test_uploaded_filename_with_leading_spaces_matches_the_rendered_chip()
 async def test_enter_waits_for_the_highlight_to_settle_even_with_no_arrowdown() -> None:
     """An Enter sent before the highlighted row's detail settles commits nothing, whether
     ArrowDown moved the highlight or the search put it on the exact row from the start."""
-    from gflow_cli.api.transports._mc_common import ARROW_SETTLE_MS
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports._mc_common import ARROW_SETTLE_MS
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class WaitLog(FakeComposerPage):
         async def wait_for_timeout(self, ms: float) -> None:
@@ -451,7 +451,7 @@ async def test_enter_waits_for_the_highlight_to_settle_even_with_no_arrowdown() 
 
 async def test_an_enter_press_that_raises_is_not_reported_as_never_pressed() -> None:
     """The row WAS highlighted; a press that raises may still have delivered the key."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class RaisingEnter(FakeComposerPage):
         def locator(self, css: str) -> FakeLoc:
@@ -486,7 +486,7 @@ def test_the_e2e_submit_guard_sees_a_submit_batched_behind_another_rpc() -> None
 
 
 async def test_unexpected_committed_chip_stops_before_a_second_attempt() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     class WrongChipPage(FakeComposerPage):
         def on_enter(self) -> None:
@@ -504,7 +504,7 @@ async def test_unexpected_committed_chip_stops_before_a_second_attempt() -> None
 async def test_enter_is_never_pressed_when_the_picker_offers_nothing() -> None:
     """With no picker open, Enter submits the composer: it would start a billed generation
     with the references missing. An empty result is retried and then refused."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeComposerPage(assets=[])
     with pytest.raises(ReferenceNotFoundError) as exc_info:
@@ -516,7 +516,7 @@ async def test_enter_is_never_pressed_when_the_picker_offers_nothing() -> None:
 
 
 async def test_an_enter_that_inserts_nothing_blames_the_commit_gesture() -> None:
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeComposerPage(miss_first=99)
     with pytest.raises(ReferenceNotFoundError, match="commit gesture"):
@@ -528,7 +528,7 @@ async def test_a_retry_that_would_eat_an_attached_chip_refuses_instead() -> None
     """If cancelling the failed query takes a reference someone already attached, the
     prompt is no longer the one that was built — abandon rather than submit a silently
     different generation."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeComposerPage(miss_first=99)
     page.chips = [{"text": "first", "entity_id": "", "reference_type": "media"}]
@@ -546,7 +546,7 @@ async def test_a_retry_that_would_eat_an_attached_chip_refuses_instead() -> None
 async def test_the_last_attempt_also_cancels_its_query_and_checks_the_chips() -> None:
     """The final miss must clean up too: the caller may keep the page, and a chip lost to
     that last Escape has to be reported as lost, not as a plain miss."""
-    from gflow_cli.api.transports.migrated_composer import (
+    from supra.api.transports.migrated_composer import (
         FRAME_SEARCH_ATTEMPTS,
         MigratedComposer,
     )
@@ -568,7 +568,7 @@ async def test_the_last_attempt_also_cancels_its_query_and_checks_the_chips() ->
 async def test_a_reference_that_does_not_attach_is_refused_before_submit() -> None:
     """The picker silently inserting nothing is the failure mode that would otherwise
     generate — and bill — a clip with none of the user's references on it."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeComposerPage(assets=["somethingelseImage"], chips_per_enter=0)
     with pytest.raises(ReferenceNotFoundError) as exc_info:
@@ -583,7 +583,7 @@ async def test_a_reference_that_does_not_attach_is_refused_before_submit() -> No
 async def test_the_prompt_is_appended_so_the_mentions_survive() -> None:
     """Clicking the composer would move the caret away from the last mention; an r2v run
     must add its text after the chips, not on top of them."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeComposerPage()
     await MigratedComposer().send_prompt(page, "a woman holding it", append=True)
@@ -626,7 +626,7 @@ class FakeEntityPage(FakeComposerPage):
         **kw: Any,
     ) -> None:
         super().__init__(**kw)
-        # The lazy list growing AFTER gflow read the titles, before it pressed Enter.
+        # The lazy list growing AFTER supra read the titles, before it pressed Enter.
         self.late_options = late_options
         self.keyboard = FakePickerKeyboard(self)
         self.options = options if options is not None else list((entities or {}).items())
@@ -675,7 +675,7 @@ class FakeEntityPage(FakeComposerPage):
 
 async def test_character_mentions_land_as_entity_chips() -> None:
     """The whole point: the chip must carry the ENTITY id, not merely exist."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeEntityPage(entities={"Kael": "ent-kael", "Naia": "ent-naia"})
     await MigratedComposer().attach_character_entities(
@@ -691,8 +691,8 @@ async def test_character_attachment_logs_respect_prompt_history(
 ) -> None:
     from structlog.testing import capture_logs
 
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
-    from gflow_cli.config import get_settings
+    from supra.api.transports.migrated_composer import MigratedComposer
+    from supra.config import get_settings
 
     monkeypatch.setattr(get_settings(), "history_prompts", history_prompts)
     page = FakeEntityPage(entities={"Kael": "ent-kael"})
@@ -715,7 +715,7 @@ async def test_the_option_titled_exactly_the_name_is_committed_directly() -> Non
     The option whose own title IS the name is reached in one ArrowDown run and committed
     once — no media option is ever committed, because a deleted chip still rides the
     submit."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeEntityPage(
         options=[
@@ -738,7 +738,7 @@ async def test_the_option_titled_exactly_the_name_is_committed_directly() -> Non
 
 async def test_media_chips_already_on_the_prompt_are_kept() -> None:
     """i2i: the uploaded reference's chip is legitimate and stays."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeEntityPage(options=[("Sussy cooking", ""), ("Sussy", "ent-sussy")])
     page.chips = [{"text": "style.jpg", "entity_id": "", "reference_type": "media"}]
@@ -751,7 +751,7 @@ async def test_media_chips_already_on_the_prompt_are_kept() -> None:
 async def test_no_option_titled_the_name_is_refused_without_committing() -> None:
     """Media that merely CONTAIN the name are never tried: refuse before submit and say
     what the picker offered."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeEntityPage(options=[("kael_ref.jpg", ""), ("Kael on a hill", "")])
     with pytest.raises(ReferenceNotFoundError, match="no option is titled exactly") as exc:
@@ -767,7 +767,7 @@ async def test_no_option_titled_the_name_is_refused_without_committing() -> None
 async def test_a_different_character_landing_under_the_highlight_is_refused() -> None:
     """The list can grow between reading titles and pressing Enter; a by-name character
     has no id to check, so the chip's own name is what catches the wrong person."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeEntityPage(
         options=[("Sussy cooking", ""), ("Sussy", "ent-sussy")],
@@ -781,7 +781,7 @@ async def test_a_different_character_landing_under_the_highlight_is_refused() ->
 async def test_several_options_titled_the_name_are_refused_without_committing() -> None:
     """A media asset literally titled the name cannot be told apart from the character
     before one is committed, and a trial commit would leak — so refuse instead."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeEntityPage(options=[("Sussy", ""), ("Sussy", "ent-sussy")])
     with pytest.raises(ReferenceNotFoundError, match="2 options are titled exactly"):
@@ -792,7 +792,7 @@ async def test_several_options_titled_the_name_are_refused_without_committing() 
 async def test_a_single_exact_title_that_commits_media_is_refused() -> None:
     """The kind check stays as the backstop: a lone media asset titled exactly the name
     commits a media chip, and the run is refused before submit."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeEntityPage(options=[("Sussy", "")])
     with pytest.raises(ReferenceNotFoundError, match="media"):
@@ -801,7 +801,7 @@ async def test_a_single_exact_title_that_commits_media_is_refused() -> None:
 
 async def test_the_wrong_entity_is_refused_even_though_a_chip_landed() -> None:
     """A chip of the right KIND is not proof it is the right PERSON."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeEntityPage(entities={"Kael": "ent-someone-else"})
     with pytest.raises(ReferenceNotFoundError, match="ent-kael"):
@@ -813,7 +813,7 @@ async def test_the_wrong_entity_is_refused_even_though_a_chip_landed() -> None:
 async def test_a_character_named_without_an_id_attaches_as_an_entity() -> None:
     """#723: with no catalog to look the character up in, only its name is known; the
     chip's KIND is what is verified."""
-    from gflow_cli.api.transports.migrated_composer import MigratedComposer
+    from supra.api.transports.migrated_composer import MigratedComposer
 
     page = FakeEntityPage(entities={"Sussy": "ent-sussy"})
     committed = await MigratedComposer().attach_character_entities(
@@ -828,7 +828,7 @@ def test_named_character_references_are_served_on_r2v() -> None:
     so a named character is served. An id with no name has nothing to type into the `@`
     picker and is refused before submit, as on the image path.
     """
-    from gflow_cli.api.transports.migrated_composer import _unported_form
+    from supra.api.transports.migrated_composer import _unported_form
 
     assert (
         _unported_form(_r2v(reference_entities=("ent-kael",), reference_entity_names=("Kael",)))
@@ -847,7 +847,7 @@ async def test_the_chip_count_refusal_states_the_numbers_it_compared(
     reporting only the image count printed "1 requested but 1 on the prompt"."""
     from unittest.mock import AsyncMock, MagicMock
 
-    from gflow_cli.api.transports import migrated_composer as mc
+    from supra.api.transports import migrated_composer as mc
 
     composer = MagicMock()
     composer.ensure_editor = AsyncMock(return_value="classic")
@@ -897,8 +897,8 @@ async def test_the_submit_body_must_carry_the_committed_characters(
     """
     from unittest.mock import AsyncMock, MagicMock
 
-    from gflow_cli.api.transports import migrated_composer as mc
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
+    from supra.api.transports import migrated_composer as mc
+    from supra.api.transports.batchexecute import GenerationRecord
 
     composer = MagicMock()
     composer.ensure_editor = AsyncMock(return_value="classic")
@@ -947,9 +947,9 @@ async def test_only_a_single_clip_text_run_finds_its_clip_by_prompt_1141(
     """Two clips of one run share a prompt, so a prompt match could never name one of them."""
     from unittest.mock import AsyncMock, MagicMock
 
-    from gflow_cli.api.transports import migrated_composer as mc
-    from gflow_cli.api.transports.batchexecute import GenerationRecord
-    from gflow_cli.api.video import GenerateVideoRequest, Mode
+    from supra.api.transports import migrated_composer as mc
+    from supra.api.transports.batchexecute import GenerationRecord
+    from supra.api.video import GenerateVideoRequest, Mode
 
     composer = MagicMock()
     composer.ensure_editor = AsyncMock(return_value="classic")

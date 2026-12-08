@@ -3,7 +3,7 @@ r"""Does the migrated composer have a SECOND arm, and what hides the settings tr
 Settles the discriminating question behind #749.
 
 A reporter on `flow.google.com` finds `READY_ANCHOR = ".settings-trigger-button"`
-(`src/gflow_cli/api/transports/migrated_composer.py:73`) present in the DOM but carrying
+(`src/supra/api/transports/migrated_composer.py:73`) present in the DOM but carrying
 a bare `hidden` attribute, so the `state="visible"` wait at `:466` can never pass. Their
 DOM shows a different settings control living in an `agent-footer-actions` component:
 a `button.agent-action-button` whose `mat-icon` ligature is `tune`.

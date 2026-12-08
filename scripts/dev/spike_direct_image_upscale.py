@@ -1,4 +1,4 @@
-"""Spike: can ``gflow image upscale --scale 2k`` go over direct HTTP? (#1592)
+"""Spike: can ``supra image upscale --scale 2k`` go over direct HTTP? (#1592)
 
 Question
 --------
@@ -10,7 +10,7 @@ token minted on a headless project page (like image and video generation, and ``
 
 Arms
 ----
-``control``: the menu, driven through gflow's own transport
+``control``: the menu, driven through supra's own transport
 (``migrated_upscale.upscale_image_migrated``) on the spike's page, with a recorder on every
 ``SPrCad`` POST (payload with the token elided, its length kept) and the reCAPTCHA action the
 page mints. Run once; it supplies the captured payload the other arms replay.
@@ -83,10 +83,10 @@ from urllib.parse import parse_qs, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.image_upscale import TargetResolution  # noqa: E402
-from gflow_cli.api.transports.batchexecute import parse_frames, rpc_errors  # noqa: E402
-from gflow_cli.api.transports.migrated_upscale import upscale_image_migrated  # noqa: E402
-from gflow_cli.paths import image_dimensions  # noqa: E402
+from supra.api.image_upscale import TargetResolution  # noqa: E402
+from supra.api.transports.batchexecute import parse_frames, rpc_errors  # noqa: E402
+from supra.api.transports.migrated_upscale import upscale_image_migrated  # noqa: E402
+from supra.paths import image_dimensions  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 from spike_direct_video import _ACTION_HOOK, Wire  # noqa: E402, isort: skip
@@ -177,7 +177,7 @@ async def control(page: Any, wire: Wire, project: str, media: str) -> tuple[Any,
         outcome = {"result": "error", "class": type(exc).__name__, "detail": str(exc)[:400]}
     finally:
         page.remove_listener("request", on_request)
-    actions = await page.evaluate("() => window.__gflowActions || null")
+    actions = await page.evaluate("() => window.__supraActions || null")
     _log(
         "control",
         s=round(time.monotonic() - t0, 1),

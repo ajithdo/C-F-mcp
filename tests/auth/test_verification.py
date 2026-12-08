@@ -9,14 +9,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from playwright.async_api import Error as PlaywrightError
 
-from gflow_cli.auth.verification import (
+from supra.auth.verification import (
     FlowSessionOutcome,
     FlowSessionStatus,  # noqa: F401 — imported to assert it's part of the public API
     evaluate_session_response,
     verify_flow_profile,
     verify_flow_session,
 )
-from gflow_cli.errors import ProfileLockedError, SecurityError
+from supra.errors import ProfileLockedError, SecurityError
 from tests.fixtures.settings_mock import NO_PROXY
 
 # Representative authenticated /api/auth/session body. Sanitised — no real
@@ -113,7 +113,7 @@ def _build_verify_mock(
 
     Mocks the headless persistent context: ctx.cookies(), ctx.request.get()
     (an APIResponse-like object with `.status` and async `.text()`), and
-    ctx.close(). Patch target for the shim is gflow_cli.auth.strategies.
+    ctx.close(). Patch target for the shim is supra.auth.strategies.
     """
     if cookies is None:
         cookies = [{"name": "SAPISID", "value": "x"}]
@@ -149,24 +149,24 @@ class TestVerifyFlowSession:
     def _browser_cookie3_route(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """These tests drive the browser_cookie3 read, which macOS skips (see
         tests/auth/test_cookies.py); run them on the non-macOS route there too."""
-        monkeypatch.setattr("gflow_cli.auth.cookies._SKIP_DIRECT_READ", False)
+        monkeypatch.setattr("supra.auth.cookies._SKIP_DIRECT_READ", False)
 
     @pytest.fixture
-    def gflow_home(self, tmp_path: Path) -> Path:
-        home = tmp_path / "gflow_home"
+    def supra_home(self, tmp_path: Path) -> Path:
+        home = tmp_path / "supra_home"
         home.mkdir()
         return home
 
     @pytest.mark.asyncio
-    async def test_authenticated_profile(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_authenticated_profile(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
         mock_ap, mock_ctx = _build_verify_mock(response_body=AUTHENTICATED_BODY)
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_session(profile, channel="chrome", source="chrome")
         assert status.outcome is FlowSessionOutcome.AUTHENTICATED
         assert status.user_email == "test.user@example.com"
@@ -174,13 +174,13 @@ class TestVerifyFlowSession:
 
     @pytest.mark.asyncio
     async def test_probe_wraps_launch_in_profile_lease(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """verify_flow_session owns the profile for its headless probe context:
         acquire before launch, release after the context closes (D3)."""
-        from gflow_cli.profile_lease import ProfileLease
+        from supra.profile_lease import ProfileLease
 
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         profile.mkdir()
 
         events: list[str] = []
@@ -203,16 +203,16 @@ class TestVerifyFlowSession:
         chromium.launch_persistent_context = _launch
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             await verify_flow_session(profile, channel="chrome", source="chrome")
         assert events == ["acquire", "launch", "release"]
 
     @pytest.mark.asyncio
-    async def test_authenticated_profile_httpx(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_authenticated_profile_httpx(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
 
         fake_bc3 = MagicMock()
@@ -235,14 +235,14 @@ class TestVerifyFlowSession:
         fake_httpx.AsyncClient.return_value = fake_client
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
             patch(
-                "gflow_cli.auth.cookies.get_cookies_path",
+                "supra.auth.cookies.get_cookies_path",
                 return_value=Path("/fake/Cookies"),
             ),
             patch.dict(sys.modules, {"browser_cookie3": fake_bc3, "httpx": fake_httpx}),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile)
 
         assert status.outcome is FlowSessionOutcome.AUTHENTICATED
@@ -252,17 +252,17 @@ class TestVerifyFlowSession:
         assert client_kwargs["follow_redirects"] is False
 
     @pytest.mark.asyncio
-    async def test_profile_outside_home_raises_security_error_httpx(self, gflow_home: Path) -> None:
-        outside = gflow_home.parent / "outside_profile"
+    async def test_profile_outside_home_raises_security_error_httpx(self, supra_home: Path) -> None:
+        outside = supra_home.parent / "outside_profile"
         outside.mkdir()
-        with patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings:
-            mock_settings.return_value.home = gflow_home
+        with patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings:
+            mock_settings.return_value.home = supra_home
             with pytest.raises(SecurityError):
                 await verify_flow_profile(outside)
 
     @pytest.mark.asyncio
-    async def test_missing_cookie_store_is_no_session(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_missing_cookie_store_is_no_session(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
 
         fake_resp = MagicMock(status_code=200, text="{}")
@@ -275,14 +275,14 @@ class TestVerifyFlowSession:
         fake_httpx.AsyncClient.return_value = fake_client
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
             patch(
-                "gflow_cli.auth.cookies.get_cookies_path",
+                "supra.auth.cookies.get_cookies_path",
                 side_effect=FileNotFoundError,
             ),
             patch.dict(sys.modules, {"httpx": fake_httpx}),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile)
 
         assert status.outcome is FlowSessionOutcome.NO_SESSION
@@ -291,9 +291,9 @@ class TestVerifyFlowSession:
 
     @pytest.mark.asyncio
     async def test_verification_error_on_browser_cookie_permission_error(
-        self, gflow_home: Path
+        self, supra_home: Path
     ) -> None:
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         profile.mkdir()
 
         fake_bc3 = MagicMock()
@@ -302,21 +302,21 @@ class TestVerifyFlowSession:
         fake_httpx = MagicMock()
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
             patch(
-                "gflow_cli.auth.cookies.get_cookies_path",
+                "supra.auth.cookies.get_cookies_path",
                 return_value=Path("/fake/Cookies"),
             ),
             patch.dict(sys.modules, {"browser_cookie3": fake_bc3, "httpx": fake_httpx}),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile)
 
         assert status.outcome is FlowSessionOutcome.VERIFICATION_ERROR
 
     @pytest.mark.asyncio
-    async def test_playwright_fallback_requires_chrome_marker(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_playwright_fallback_requires_chrome_marker(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
 
         class BrowserCookieError(Exception):
@@ -330,15 +330,15 @@ class TestVerifyFlowSession:
         fake_async_playwright = MagicMock()
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
             patch(
-                "gflow_cli.auth.cookies.get_cookies_path",
+                "supra.auth.cookies.get_cookies_path",
                 return_value=Path("/fake/Cookies"),
             ),
             patch.dict(sys.modules, {"browser_cookie3": fake_bc3, "httpx": fake_httpx}),
-            patch("gflow_cli.auth.strategies.async_playwright", fake_async_playwright),
+            patch("supra.auth.strategies.async_playwright", fake_async_playwright),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile)
 
         # #796: the gate itself is unchanged (Playwright is never launched), but a
@@ -359,24 +359,24 @@ class TestVerifyFlowSession:
     )
     @pytest.mark.asyncio
     async def test_corrupt_cookie_store_is_not_reported_as_a_network_fault(
-        self, gflow_home: Path
+        self, supra_home: Path
     ) -> None:
         """#796: a corrupt cookie DB raises sqlite3.DatabaseError from the real
         browser_cookie3 read. It is local profile state, so it must not land in
         VERIFICATION_ERROR ("check network connectivity"), nor launch the
         Playwright fallback — Chrome would raze the file during a status probe."""
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         cookies = profile / "Default" / "Network" / "Cookies"
         cookies.parent.mkdir(parents=True)
         cookies.write_bytes(b"SQLite format 3\x00" + b"\xa5" * 4080)  # real file, not a mock
-        (profile / ".gflow_browser_strategy").write_text("chrome", encoding="utf-8")
+        (profile / ".supra_browser_strategy").write_text("chrome", encoding="utf-8")
         fake_async_playwright = MagicMock()
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", fake_async_playwright),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", fake_async_playwright),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile)
 
         assert status.outcome is FlowSessionOutcome.COOKIE_STORE_UNREADABLE
@@ -386,28 +386,28 @@ class TestVerifyFlowSession:
 
     @pytest.mark.asyncio
     async def test_a_database_error_from_the_cookie_read_is_unreadable_on_every_os(
-        self, gflow_home: Path
+        self, supra_home: Path
     ) -> None:
         """#796, portable: the exception the real corrupt file raises on Windows,
         injected where browser_cookie3 raises it, classifies the same everywhere."""
         import sqlite3
 
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         cookies = profile / "Default" / "Network" / "Cookies"
         cookies.parent.mkdir(parents=True)
         cookies.write_bytes(b"x")
-        (profile / ".gflow_browser_strategy").write_text("chrome", encoding="utf-8")
+        (profile / ".supra_browser_strategy").write_text("chrome", encoding="utf-8")
         fake_async_playwright = MagicMock()
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", fake_async_playwright),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", fake_async_playwright),
             patch(
                 "browser_cookie3.chrome",
                 side_effect=sqlite3.DatabaseError("file is not a database"),
             ),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile)
 
         assert status.outcome is FlowSessionOutcome.COOKIE_STORE_UNREADABLE
@@ -416,9 +416,9 @@ class TestVerifyFlowSession:
 
     @pytest.mark.asyncio
     async def test_verification_error_on_browser_cookie_decryption_error(
-        self, gflow_home: Path
+        self, supra_home: Path
     ) -> None:
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         profile.mkdir()
 
         # Define a mock exception mimicking browser_cookie3.BrowserCookieError
@@ -434,26 +434,26 @@ class TestVerifyFlowSession:
         # classified PROFILE_MARKER_MISSING (#796) — which the sibling test above
         # already covers. This test is about the decryption path itself: the
         # fallback is entered and then fails, which is a genuine VERIFICATION_ERROR.
-        (profile / ".gflow_browser_strategy").write_text("chrome", encoding="utf-8")
+        (profile / ".supra_browser_strategy").write_text("chrome", encoding="utf-8")
         fake_async_playwright = MagicMock(side_effect=RuntimeError("no browser here"))
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
             patch(
-                "gflow_cli.auth.cookies.get_cookies_path",
+                "supra.auth.cookies.get_cookies_path",
                 return_value=Path("/fake/Cookies"),
             ),
             patch.dict(sys.modules, {"browser_cookie3": fake_bc3, "httpx": fake_httpx}),
-            patch("gflow_cli.auth.strategies.async_playwright", fake_async_playwright),
+            patch("supra.auth.strategies.async_playwright", fake_async_playwright),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile)
 
         assert status.outcome is FlowSessionOutcome.VERIFICATION_ERROR
 
     @pytest.mark.asyncio
     async def test_dpapi_runtime_error_triggers_playwright_fallback(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Regression for fix #1: RuntimeError('Failed to decrypt the cipher text with DPAPI')
 
@@ -463,12 +463,12 @@ class TestVerifyFlowSession:
         routes it to the Playwright fallback, not silently returns VERIFICATION_ERROR.
         """
         monkeypatch.setattr(
-            "gflow_cli.browser_manager.is_playwright_chrome_channel_available", lambda: True
+            "supra.browser_manager.is_playwright_chrome_channel_available", lambda: True
         )
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         profile.mkdir()
         # Write chrome marker so the Playwright fallback is allowed.
-        (profile / ".gflow_browser_strategy").write_text("chrome", encoding="utf-8")
+        (profile / ".supra_browser_strategy").write_text("chrome", encoding="utf-8")
 
         # Simulate DPAPI failure — RuntimeError, not BrowserCookieError.
         class BrowserCookieError(Exception):
@@ -501,15 +501,15 @@ class TestVerifyFlowSession:
         )
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
             patch(
-                "gflow_cli.auth.cookies.get_cookies_path",
+                "supra.auth.cookies.get_cookies_path",
                 return_value=Path("/fake/Cookies"),
             ),
             patch.dict(sys.modules, {"browser_cookie3": fake_bc3, "httpx": fake_httpx}),
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.strategies.async_playwright", mock_ap),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile)
 
         # DPAPI RuntimeError must trigger the Playwright fallback, yielding AUTHENTICATED.
@@ -518,7 +518,7 @@ class TestVerifyFlowSession:
 
     @pytest.mark.asyncio
     async def test_macos_route_verifies_without_browser_cookie3(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """#1400 on the #1397 route: current Chrome on macOS stores every cookie as v11,
         which browser_cookie3 0.20.1 cannot read there. macOS never asks it: the real
@@ -526,17 +526,17 @@ class TestVerifyFlowSession:
         supplies the cookies and the session verifies end to end."""
         import sqlite3
 
-        monkeypatch.setattr("gflow_cli.auth.cookies._SKIP_DIRECT_READ", True)
+        monkeypatch.setattr("supra.auth.cookies._SKIP_DIRECT_READ", True)
         monkeypatch.setattr(
-            "gflow_cli.browser_manager.is_playwright_chrome_channel_available", lambda: True
+            "supra.browser_manager.is_playwright_chrome_channel_available", lambda: True
         )
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         jar = profile / "Default" / "Network" / "Cookies"
         jar.parent.mkdir(parents=True)
         conn = sqlite3.connect(jar)
         conn.execute("create table cookies(x)")
         conn.close()
-        (profile / ".gflow_browser_strategy").write_text("chrome", encoding="utf-8")
+        (profile / ".supra_browser_strategy").write_text("chrome", encoding="utf-8")
 
         fake_bc3 = MagicMock()
         fake_bc3.chrome.side_effect = AssertionError("v11 keys should only appear on Linux.")
@@ -561,11 +561,11 @@ class TestVerifyFlowSession:
         )
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
             patch.dict(sys.modules, {"browser_cookie3": fake_bc3, "httpx": fake_httpx}),
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.strategies.async_playwright", mock_ap),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile, source="status")
 
         assert status.outcome is FlowSessionOutcome.AUTHENTICATED
@@ -573,7 +573,7 @@ class TestVerifyFlowSession:
         fake_bc3.chrome.assert_not_called()
 
     def _fail_the_browser_read(self, monkeypatch: pytest.MonkeyPatch, failure: Exception) -> None:
-        from gflow_cli.auth import cookies as cookies_mod
+        from supra.auth import cookies as cookies_mod
 
         monkeypatch.setattr(cookies_mod, "_SKIP_DIRECT_READ", False)
         monkeypatch.setattr(
@@ -589,28 +589,28 @@ class TestVerifyFlowSession:
         [
             ProfileLockedError(
                 detail="profile is locked (held)",
-                remediation_hint="set GFLOW_CLI_LEASE_WAIT_SECONDS to wait for the holder",
+                remediation_hint="set SUPRA_CLI_LEASE_WAIT_SECONDS to wait for the holder",
             ),
             ProfileLockedError(
                 detail="Chrome reports the profile dir is already in use",
                 remediation_hint="Close the Chrome window that is using this profile",
             ),
         ],
-        ids=["gflow-lease", "chrome-holds-it"],
+        ids=["supra-lease", "chrome-holds-it"],
     )
     async def test_a_held_profile_raises_its_own_profile_locked_error(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch, failure: ProfileLockedError
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch, failure: ProfileLockedError
     ) -> None:
-        """#1400 item 1: a profile another gflow process leases, or a Chrome window
+        """#1400 item 1: a profile another supra process leases, or a Chrome window
         holds, is not a network fault. Each raise site's own remediation (the lease's
-        owner and GFLOW_CLI_LEASE_WAIT_SECONDS, or the Chrome window) must reach the
+        owner and SUPRA_CLI_LEASE_WAIT_SECONDS, or the Chrome window) must reach the
         user, so the typed error propagates instead of becoming VERIFICATION_ERROR."""
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         profile.mkdir()
         self._fail_the_browser_read(monkeypatch, failure)
 
-        with patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings:
-            mock_settings.return_value.home = gflow_home
+        with patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings:
+            mock_settings.return_value.home = supra_home
             with pytest.raises(ProfileLockedError) as raised:
                 await verify_flow_profile(profile, source="status")
 
@@ -618,19 +618,19 @@ class TestVerifyFlowSession:
 
     @pytest.mark.asyncio
     async def test_a_browser_read_that_cannot_run_is_local_and_names_its_class(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """#1400 item 1: the headless cookie read failed (a launch error, a timeout, a
         read-only profile, a cookies() failure). Local, not the network; the detail
         names the error class and never its text."""
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         profile.mkdir()
         self._fail_the_browser_read(
             monkeypatch, PlaywrightError("secret-ish launch text /home/someone")
         )
 
-        with patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings:
-            mock_settings.return_value.home = gflow_home
+        with patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings:
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile, source="status")
 
         assert status.outcome is FlowSessionOutcome.PROFILE_UNAVAILABLE
@@ -641,7 +641,7 @@ class TestVerifyFlowSession:
 
     @pytest.mark.asyncio
     async def test_httpx_retryable_status_retried_then_verification_error(
-        self, gflow_home: Path
+        self, supra_home: Path
     ) -> None:
         """Regression for fix #3: verify_flow_profile must retry on 429/503/504.
 
@@ -649,7 +649,7 @@ class TestVerifyFlowSession:
         A transient 503 should be retried up to _MAX_ATTEMPTS times (matching the
         Playwright path), then resolve to VERIFICATION_ERROR.
         """
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         profile.mkdir()
 
         fake_bc3 = MagicMock()
@@ -673,15 +673,15 @@ class TestVerifyFlowSession:
         fake_httpx.AsyncClient.return_value = fake_client
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
             patch(
-                "gflow_cli.auth.cookies.get_cookies_path",
+                "supra.auth.cookies.get_cookies_path",
                 return_value=Path("/fake/Cookies"),
             ),
             patch.dict(sys.modules, {"browser_cookie3": fake_bc3, "httpx": fake_httpx}),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile)
 
         assert status.outcome is FlowSessionOutcome.VERIFICATION_ERROR
@@ -689,37 +689,37 @@ class TestVerifyFlowSession:
         assert fake_client.get.await_count == 3
 
     @pytest.mark.asyncio
-    async def test_google_session_only(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_google_session_only(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
         mock_ap, _ = _build_verify_mock(
             cookies=[{"name": "SAPISID", "value": "x"}], response_body="{}"
         )
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_session(profile, source="chrome")
         assert status.outcome is FlowSessionOutcome.GOOGLE_SESSION_ONLY
 
     @pytest.mark.asyncio
-    async def test_migrated_host_fallback_success_logs_at_info(self, gflow_home: Path) -> None:
+    async def test_migrated_host_fallback_success_logs_at_info(self, supra_home: Path) -> None:
         """#1400: the normal path on a flow.google.com profile is not a warning."""
         from structlog.testing import capture_logs
 
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         profile.mkdir()
         fallback = FlowSessionStatus(
             outcome=FlowSessionOutcome.AUTHENTICATED, user_email="a@b.co", source="chrome"
         )
         with (
             patch(
-                "gflow_cli.auth.verification.fetch_flow_session_httpx",
+                "supra.auth.verification.fetch_flow_session_httpx",
                 AsyncMock(return_value=(200, "{}", True)),
             ),
             patch(
-                "gflow_cli.auth.verification._verify_migrated_host_fallback",
+                "supra.auth.verification._verify_migrated_host_fallback",
                 AsyncMock(return_value=fallback),
             ),
             capture_logs() as logs,
@@ -730,71 +730,71 @@ class TestVerifyFlowSession:
         assert [e["log_level"] for e in events] == ["info"]
 
     @pytest.mark.asyncio
-    async def test_no_session(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_no_session(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
         mock_ap, _ = _build_verify_mock(cookies=[], response_body="{}")
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_session(profile, source="chrome")
         assert status.outcome is FlowSessionOutcome.NO_SESSION
 
     @pytest.mark.asyncio
-    async def test_launch_failure_is_verification_error(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_launch_failure_is_verification_error(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
         mock_ap, _ = _build_verify_mock()
         mock_ap.return_value.__aenter__.return_value.chromium.launch_persistent_context = AsyncMock(
             side_effect=RuntimeError("launch failed")
         )
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_session(profile, source="chrome")
         assert status.outcome is FlowSessionOutcome.VERIFICATION_ERROR
 
     @pytest.mark.asyncio
-    async def test_transient_errors_exhaust_to_verification_error(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_transient_errors_exhaust_to_verification_error(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
         # Every fetch attempt raises a network error -> retries exhausted.
         mock_ap, mock_ctx = _build_verify_mock(get_side_effect=[RuntimeError("net::ERR")] * 3)
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_session(profile, source="chrome")
         assert status.outcome is FlowSessionOutcome.VERIFICATION_ERROR
         assert mock_ctx.request.get.await_count == 3
 
     @pytest.mark.asyncio
-    async def test_retryable_status_retried_then_verification_error(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_retryable_status_retried_then_verification_error(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
         # HTTP 503 every time -> retried 3x, then evaluated as VERIFICATION_ERROR.
         mock_ap, mock_ctx = _build_verify_mock(response_status=503)
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_session(profile, source="chrome")
         assert status.outcome is FlowSessionOutcome.VERIFICATION_ERROR
         assert mock_ctx.request.get.await_count == 3
 
     @pytest.mark.asyncio
     async def test_mixed_transient_failures_exhaust_to_verification_error(
-        self, gflow_home: Path
+        self, supra_home: Path
     ) -> None:
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         profile.mkdir()
         # Sequence: exception -> retryable 503 -> exception.
         # All three retry branches are exercised in one pass.
@@ -805,51 +805,51 @@ class TestVerifyFlowSession:
             get_side_effect=[RuntimeError("net::ERR"), resp_503, RuntimeError("net::ERR")]
         )
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_session(profile, source="chrome")
         assert status.outcome is FlowSessionOutcome.VERIFICATION_ERROR
         assert mock_ctx.request.get.await_count == 3
 
     @pytest.mark.asyncio
-    async def test_non_retryable_status_not_retried(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_non_retryable_status_not_retried(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
         # HTTP 401 -> not retried; one attempt, then VERIFICATION_ERROR.
         mock_ap, mock_ctx = _build_verify_mock(response_status=401)
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_session(profile, source="chrome")
         assert status.outcome is FlowSessionOutcome.VERIFICATION_ERROR
         assert mock_ctx.request.get.await_count == 1
 
     @pytest.mark.asyncio
-    async def test_ctx_closed_on_error_path(self, gflow_home: Path) -> None:
-        profile = gflow_home / "profile_default"
+    async def test_ctx_closed_on_error_path(self, supra_home: Path) -> None:
+        profile = supra_home / "profile_default"
         profile.mkdir()
         mock_ap, mock_ctx = _build_verify_mock(get_side_effect=[RuntimeError("net::ERR")] * 3)
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
             patch("asyncio.sleep", AsyncMock()),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             await verify_flow_session(profile, source="chrome")
         mock_ctx.close.assert_awaited_once()
 
     @pytest.mark.asyncio
-    async def test_profile_outside_home_raises_security_error(self, gflow_home: Path) -> None:
-        outside = gflow_home.parent / "outside_profile"
+    async def test_profile_outside_home_raises_security_error(self, supra_home: Path) -> None:
+        outside = supra_home.parent / "outside_profile"
         outside.mkdir()
-        with patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings:
-            mock_settings.return_value.home = gflow_home
+        with patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings:
+            mock_settings.return_value.home = supra_home
             with pytest.raises(SecurityError):
                 await verify_flow_session(outside, source="chrome")
 
@@ -867,21 +867,21 @@ class TestVerifyFlowSessionEngineDowngrade:
         """#477: a profile last written by a newer Chromium maps to
         VERIFICATION_ERROR (fail-closed contract) and the persistent context is
         never launched — the probe must not trigger downgrade cleanup either."""
-        import gflow_cli.browser_manager as bm
+        import supra.browser_manager as bm
 
-        gflow_home = tmp_path / "gflow_home"
-        gflow_home.mkdir()
-        profile = gflow_home / "profile_default"
+        supra_home = tmp_path / "supra_home"
+        supra_home.mkdir()
+        profile = supra_home / "profile_default"
         profile.mkdir()
         (profile / "Last Version").write_text("999.0.0.0", encoding="utf-8")
         monkeypatch.setattr(bm, "installed_chromium_version", lambda: "149.0.7827.55")
 
         mock_ap, mock_ctx = _build_verify_mock()
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
-            patch("gflow_cli.auth.strategies.async_playwright", mock_ap),
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.strategies.async_playwright", mock_ap),
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_session(profile, channel=None, source="internal")
         assert status.outcome is FlowSessionOutcome.VERIFICATION_ERROR
         mock_ap.return_value.__aenter__.assert_not_awaited()
@@ -946,7 +946,7 @@ class TestMigratedHostFallback:
 
     @staticmethod
     def _patch(monkeypatch: pytest.MonkeyPatch, mock_ap: MagicMock) -> None:
-        monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+        monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
 
     @pytest.mark.asyncio
     async def test_a_workspace_address_authenticates(
@@ -958,7 +958,7 @@ class TestMigratedHostFallback:
         and even `user@googlemail.com` all failed to match, so #791 stayed open for
         every Google Workspace account with no signal that the fallback had refused.
         """
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
+        from supra.auth.verification import _verify_migrated_host_fallback
 
         self._patch(monkeypatch, _migrated_mock(body="<b>dev@axelate.io</b>"))
         result = await _verify_migrated_host_fallback(tmp_path, "t")
@@ -976,7 +976,7 @@ class TestMigratedHostFallback:
         single support or noreply address rendered ABOVE the account's would have
         relabelled the user, and the user would have no way to tell.
         """
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
+        from supra.auth.verification import _verify_migrated_host_fallback
 
         body = (
             "<a>noreply@google.com</a>"  # rendered first, appears once
@@ -997,7 +997,7 @@ class TestMigratedHostFallback:
         password change or a "sign out of all devices", so cookie presence is a gate,
         never a proof. The landing URL is what the server actually attests.
         """
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
+        from supra.auth.verification import _verify_migrated_host_fallback
 
         self._patch(
             monkeypatch,
@@ -1018,7 +1018,7 @@ class TestMigratedHostFallback:
         If Google reshapes the page, the user must not lose their login over a cosmetic
         field — which is exactly what making the address the decision would cost them.
         """
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
+        from supra.auth.verification import _verify_migrated_host_fallback
 
         self._patch(monkeypatch, _migrated_mock(body="<div>no address here</div>"))
         result = await _verify_migrated_host_fallback(tmp_path, "t")
@@ -1030,7 +1030,7 @@ class TestMigratedHostFallback:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Four of five local profiles reproducing #791 look exactly like this."""
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
+        from supra.auth.verification import _verify_migrated_host_fallback
 
         mock_ap = _migrated_mock(cookies=[{"name": "SAPISID", "domain": ".google.com"}])
         self._patch(monkeypatch, mock_ap)
@@ -1041,7 +1041,7 @@ class TestMigratedHostFallback:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Fail-closed: My Account cannot answer and the workspace does not attest either."""
-        from gflow_cli.auth import verification
+        from supra.auth import verification
 
         oracle = AsyncMock(return_value=None)
         monkeypatch.setattr(verification, "_verify_migrated_workspace", oracle)
@@ -1054,7 +1054,7 @@ class TestMigratedHostFallback:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The handoff the workspace oracle exists for, with the bot flags masked first."""
-        from gflow_cli.auth import verification
+        from supra.auth import verification
 
         attested = verification.FlowSessionStatus(
             outcome=verification.FlowSessionOutcome.AUTHENTICATED,
@@ -1081,7 +1081,7 @@ class TestMigratedHostFallbackChannel:
     It hard-coded ``channel="chrome"``. On a host without Google Chrome at
     ``/opt/google/chrome/chrome`` (the only Linux path Playwright's channel
     resolves), the launch raised, the fail-closed wrapper swallowed it as
-    ``auth_migrated_fallback_probe_error``, and ``gflow auth status`` reported
+    ``auth_migrated_fallback_probe_error``, and ``supra auth status`` reported
     "Signed in to Google, but not to the Flow app" for a profile that
     generation — which picks its channel via ``channel_for_profile`` — drove
     successfully on bundled Chromium.
@@ -1097,10 +1097,10 @@ class TestMigratedHostFallbackChannel:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """No strategy marker = an `--browser internal` profile: channel must be None."""
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
+        from supra.auth.verification import _verify_migrated_host_fallback
 
         mock_ap = _migrated_mock()
-        monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+        monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
 
         result = await _verify_migrated_host_fallback(tmp_path, "t")
 
@@ -1112,17 +1112,17 @@ class TestMigratedHostFallbackChannel:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The reported host: chrome marker, no Chrome at Playwright's path → channel None."""
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
+        from supra.auth.verification import _verify_migrated_host_fallback
 
-        (tmp_path / ".gflow_browser_strategy").write_text("chrome", encoding="utf-8")
+        (tmp_path / ".supra_browser_strategy").write_text("chrome", encoding="utf-8")
         mock_ap = _migrated_mock()
-        monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+        monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
         monkeypatch.setattr(
-            "gflow_cli.browser_manager.is_playwright_chrome_channel_available", lambda: False
+            "supra.browser_manager.is_playwright_chrome_channel_available", lambda: False
         )
         guarded: list[str | None] = []
         monkeypatch.setattr(
-            "gflow_cli.browser_manager.ensure_profile_engine_compatible",
+            "supra.browser_manager.ensure_profile_engine_compatible",
             lambda _p, channel: guarded.append(channel),
         )
 
@@ -1137,13 +1137,13 @@ class TestMigratedHostFallbackChannel:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The Chrome-strategy path keeps its behaviour exactly."""
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
+        from supra.auth.verification import _verify_migrated_host_fallback
 
-        (tmp_path / ".gflow_browser_strategy").write_text("chrome", encoding="utf-8")
+        (tmp_path / ".supra_browser_strategy").write_text("chrome", encoding="utf-8")
         mock_ap = _migrated_mock()
-        monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+        monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
         monkeypatch.setattr(
-            "gflow_cli.browser_manager.is_playwright_chrome_channel_available", lambda: True
+            "supra.browser_manager.is_playwright_chrome_channel_available", lambda: True
         )
 
         result = await _verify_migrated_host_fallback(tmp_path, "t")
@@ -1160,16 +1160,16 @@ class TestMigratedHostFallbackChannel:
         A refusal is a probe that cannot run — it maps to None, and Chromium is
         never launched against the newer profile.
         """
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
-        from gflow_cli.errors import ProfileEngineDowngradeError
+        from supra.auth.verification import _verify_migrated_host_fallback
+        from supra.errors import ProfileEngineDowngradeError
 
         mock_ap = _migrated_mock()
-        monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+        monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
 
         def _refuse(_profile_dir: Path, _channel: str | None) -> None:
             raise ProfileEngineDowngradeError("older bundled Chromium")
 
-        monkeypatch.setattr("gflow_cli.browser_manager.ensure_profile_engine_compatible", _refuse)
+        monkeypatch.setattr("supra.browser_manager.ensure_profile_engine_compatible", _refuse)
 
         assert await _verify_migrated_host_fallback(tmp_path, "t") is None
         pw = mock_ap.return_value.__aenter__.return_value
@@ -1182,14 +1182,14 @@ class TestMigratedHostFallbackChannel:
         """#1640: Playwright launch/read errors yield PROFILE_UNAVAILABLE, not signed-out."""
         from playwright._impl._errors import TargetClosedError
 
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
+        from supra.auth.verification import _verify_migrated_host_fallback
 
         mock_ap = _migrated_mock()
         pw = mock_ap.return_value.__aenter__.return_value
         pw.chromium.launch_persistent_context = AsyncMock(
             side_effect=TargetClosedError("Target page, context or browser has been closed")
         )
-        monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+        monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
 
         status = await _verify_migrated_host_fallback(tmp_path, "t")
 
@@ -1204,11 +1204,11 @@ class TestMigratedHostFallbackChannel:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """#1640: lease contention and Chrome-in-use propagate ProfileLockedError."""
-        from gflow_cli.auth.verification import _verify_migrated_host_fallback
-        from gflow_cli.profile_lease import ProfileLease
+        from supra.auth.verification import _verify_migrated_host_fallback
+        from supra.profile_lease import ProfileLease
 
         mock_ap = _migrated_mock()
-        monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+        monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
 
         with ProfileLease(tmp_path), pytest.raises(ProfileLockedError):
             await _verify_migrated_host_fallback(tmp_path, "t")
@@ -1264,7 +1264,7 @@ class TestFindEmails:
         ],
     )
     def test_matches_what_the_single_pattern_matched(self, body: str, expected: list[str]) -> None:
-        from gflow_cli.auth.verification import find_emails
+        from supra.auth.verification import find_emails
 
         assert find_emails(body) == expected
 
@@ -1280,7 +1280,7 @@ class TestFindEmails:
         """
         import time
 
-        from gflow_cli.auth.verification import find_emails
+        from supra.auth.verification import find_emails
 
         blob = "abcDEF012_-" * 20_000  # 220 000 chars, no `@` anywhere
         started = time.perf_counter()
@@ -1291,7 +1291,7 @@ class TestFindEmails:
         """What keeps it linear: the scan left of each `@` is capped, so one `@`
         costs the same whatever precedes it. RFC 5321 caps a local part at 64,
         so no real address is truncated by this."""
-        from gflow_cli.auth.verification import _MAX_LOCAL_PART, find_emails
+        from supra.auth.verification import _MAX_LOCAL_PART, find_emails
 
         local = "x" * (_MAX_LOCAL_PART + 10)
         assert find_emails(f"{local}@example.com") == ["x" * _MAX_LOCAL_PART + "@example.com"]
@@ -1304,36 +1304,36 @@ class TestLabsSessionGone:
     marker back on a session flow.google.com served fine."""
 
     @pytest.fixture
-    def gflow_home(self, tmp_path: Path) -> Path:
-        home = tmp_path / "gflow_home"
+    def supra_home(self, tmp_path: Path) -> Path:
+        home = tmp_path / "supra_home"
         home.mkdir()
         return home
 
     @staticmethod
     def _labs(
-        monkeypatch: pytest.MonkeyPatch, status: int, gflow_home: Path, *, google: bool = True
+        monkeypatch: pytest.MonkeyPatch, status: int, supra_home: Path, *, google: bool = True
     ) -> Path:
-        profile = gflow_home / "profile_default"
+        profile = supra_home / "profile_default"
         profile.mkdir()
         monkeypatch.setattr(
-            "gflow_cli.auth.verification.fetch_flow_session_httpx",
+            "supra.auth.verification.fetch_flow_session_httpx",
             AsyncMock(return_value=(status, '{"error":"gone"}', google)),
         )
         settings = MagicMock()
-        settings.home = gflow_home
-        monkeypatch.setattr("gflow_cli.auth.verification.get_settings", lambda: settings)
+        settings.home = supra_home
+        monkeypatch.setattr("supra.auth.verification.get_settings", lambda: settings)
         return profile
 
     @pytest.mark.asyncio
     async def test_a_gone_labs_oracle_defers_to_the_migrated_host_probe(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        profile = self._labs(monkeypatch, 410, gflow_home)
+        profile = self._labs(monkeypatch, 410, supra_home)
         attested = FlowSessionStatus(
             outcome=FlowSessionOutcome.AUTHENTICATED, user_email="a@b.co", source="t"
         )
         probe = AsyncMock(return_value=attested)
-        monkeypatch.setattr("gflow_cli.auth.verification._verify_migrated_host_fallback", probe)
+        monkeypatch.setattr("supra.auth.verification._verify_migrated_host_fallback", probe)
 
         status = await verify_flow_profile(profile, source="t")
 
@@ -1342,13 +1342,13 @@ class TestLabsSessionGone:
 
     @pytest.mark.asyncio
     async def test_a_gone_labs_oracle_is_still_fail_closed(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Google cookies, but the server-attested probe declines: never AUTHENTICATED,
         and the advice is to sign in again, not to check the network."""
-        profile = self._labs(monkeypatch, 410, gflow_home)
+        profile = self._labs(monkeypatch, 410, supra_home)
         monkeypatch.setattr(
-            "gflow_cli.auth.verification._verify_migrated_host_fallback",
+            "supra.auth.verification._verify_migrated_host_fallback",
             AsyncMock(return_value=None),
         )
         status = await verify_flow_profile(profile, source="t")
@@ -1356,46 +1356,46 @@ class TestLabsSessionGone:
 
     @pytest.mark.asyncio
     async def test_a_gone_labs_oracle_without_google_cookies_is_no_session(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The e2e `no_session` case: an empty profile read as a network problem."""
-        profile = self._labs(monkeypatch, 410, gflow_home, google=False)
+        profile = self._labs(monkeypatch, 410, supra_home, google=False)
         probe = AsyncMock(return_value=None)
-        monkeypatch.setattr("gflow_cli.auth.verification._verify_migrated_host_fallback", probe)
+        monkeypatch.setattr("supra.auth.verification._verify_migrated_host_fallback", probe)
         status = await verify_flow_profile(profile, source="t")
         assert status.outcome is FlowSessionOutcome.NO_SESSION
         probe.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_a_transient_labs_error_does_not_launch_the_probe(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        profile = self._labs(monkeypatch, 503, gflow_home)
+        profile = self._labs(monkeypatch, 503, supra_home)
         probe = AsyncMock(return_value=None)
-        monkeypatch.setattr("gflow_cli.auth.verification._verify_migrated_host_fallback", probe)
+        monkeypatch.setattr("supra.auth.verification._verify_migrated_host_fallback", probe)
         status = await verify_flow_profile(profile, source="t")
         assert status.outcome is FlowSessionOutcome.VERIFICATION_ERROR
         probe.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_a_gone_labs_oracle_with_unavailable_probe_is_profile_unavailable(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """#1640: a Playwright failure in migrated fallback surfaces PROFILE_UNAVAILABLE."""
         from structlog.testing import capture_logs
 
-        profile = self._labs(monkeypatch, 410, gflow_home)
+        profile = self._labs(monkeypatch, 410, supra_home)
         mock_ap = _migrated_mock()
         mock_ap.return_value.__aenter__.return_value.chromium.launch_persistent_context = AsyncMock(
             side_effect=PlaywrightError("TargetClosedError /secret/profile/path")
         )
-        monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+        monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
 
         with (
-            patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings,
+            patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings,
             capture_logs() as logs,
         ):
-            mock_settings.return_value.home = gflow_home
+            mock_settings.return_value.home = supra_home
             status = await verify_flow_profile(profile, source="status")
 
         assert status.outcome is FlowSessionOutcome.PROFILE_UNAVAILABLE
@@ -1405,17 +1405,17 @@ class TestLabsSessionGone:
 
     @pytest.mark.asyncio
     async def test_a_gone_labs_oracle_with_held_profile_raises_profile_locked(
-        self, gflow_home: Path, monkeypatch: pytest.MonkeyPatch
+        self, supra_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """#1640: holding ProfileLease stops verify_flow_profile from reporting signed out."""
-        from gflow_cli.profile_lease import ProfileLease
+        from supra.profile_lease import ProfileLease
 
-        profile = self._labs(monkeypatch, 410, gflow_home)
+        profile = self._labs(monkeypatch, 410, supra_home)
         mock_ap = _migrated_mock()
-        monkeypatch.setattr("gflow_cli.auth.strategies.async_playwright", mock_ap)
+        monkeypatch.setattr("supra.auth.strategies.async_playwright", mock_ap)
 
-        with patch("gflow_cli.auth.verification.get_settings", **NO_PROXY) as mock_settings:
-            mock_settings.return_value.home = gflow_home
+        with patch("supra.auth.verification.get_settings", **NO_PROXY) as mock_settings:
+            mock_settings.return_value.home = supra_home
             with ProfileLease(profile), pytest.raises(ProfileLockedError):
                 await verify_flow_profile(profile, source="status")
 
@@ -1429,7 +1429,7 @@ def test_a_gone_labs_session_reads_as_no_labs_user(
 ) -> None:
     """#1023, at the shared classifier: the login poll, `verify_flow_session` and
     `verify_flow_profile` all read labs through it, so all three see the same answer."""
-    from gflow_cli.auth.verification import evaluate_session_response
+    from supra.auth.verification import evaluate_session_response
 
     status = evaluate_session_response(
         410, '{"error":"gone"}', google_session=google_session, source="t"

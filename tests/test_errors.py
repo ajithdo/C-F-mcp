@@ -1,4 +1,4 @@
-"""Tests for gflow_cli.errors — RFC 9457 Problem Details hierarchy."""
+"""Tests for supra.errors — RFC 9457 Problem Details hierarchy."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.errors import (
+from supra.errors import (
     EXIT_CODE_MAP,
     AuthBrowserRejectedError,
     AuthExpiredError,
@@ -20,12 +20,12 @@ from gflow_cli.errors import (
     FlowAgentUiError,
     FlowApiError,
     FrameExtractionError,
-    GFlowError,
     MediaAttributionError,
     ModelModeIncompatibilityError,
     NetworkError,
     ProblemDetails,
     RateLimitError,
+    SupraError,
     TransportTimeoutError,
     UiSelectorDriftError,
     UpscaleUnavailableError,
@@ -46,7 +46,7 @@ from gflow_cli.errors import (
             {
                 "detail": "401",
                 "status": 401,
-                "instance": "gflow:error:abc",
+                "instance": "supra:error:abc",
                 "route": "createProject",
             },
             {"type", "title", "status", "detail", "instance", "remediation_hint", "route"},
@@ -59,7 +59,7 @@ from gflow_cli.errors import (
             {
                 "detail": "429",
                 "status": 429,
-                "instance": "gflow:error:def",
+                "instance": "supra:error:def",
                 "route": "batchGenerateImages",
             },
             {"type", "title", "status", "detail", "instance", "remediation_hint", "route"},
@@ -71,7 +71,7 @@ from gflow_cli.errors import (
             ContentPolicyError,
             {
                 "detail": "empty media[]",
-                "instance": "gflow:error:ghi",
+                "instance": "supra:error:ghi",
                 "route": "batchGenerateImages",
             },
             {"type", "title", "detail", "instance", "remediation_hint", "route"},
@@ -84,7 +84,7 @@ from gflow_cli.errors import (
             {
                 "detail": "503 after 3 retries",
                 "status": 503,
-                "instance": "gflow:error:jkl",
+                "instance": "supra:error:jkl",
                 "route": "createProject",
             },
             {"type", "title", "status", "detail", "instance", "remediation_hint", "route"},
@@ -120,15 +120,17 @@ def test_problem_type_uris_stable():
     """Lock the URIs — they're greppable identifiers in production logs."""
     assert (
         AuthBrowserRejectedError.problem_type
-        == "https://gflow-cli.dev/errors/auth-browser-rejected"
+        == "https://ajithdo.github.io/C-F-mcp/errors/auth-browser-rejected"
     )
-    assert AuthExpiredError.problem_type == "https://gflow-cli.dev/errors/auth-expired"
-    assert RateLimitError.problem_type == "https://gflow-cli.dev/errors/rate-limit"
-    assert ContentPolicyError.problem_type == "https://gflow-cli.dev/errors/content-policy"
-    assert NetworkError.problem_type == "https://gflow-cli.dev/errors/network"
-    assert WireFormatError.problem_type == "https://gflow-cli.dev/errors/wire-format"
-    assert FlowApiError.problem_type == "https://gflow-cli.dev/errors/api-error"
-    assert GFlowError.problem_type == "about:blank"
+    assert AuthExpiredError.problem_type == "https://ajithdo.github.io/C-F-mcp/errors/auth-expired"
+    assert RateLimitError.problem_type == "https://ajithdo.github.io/C-F-mcp/errors/rate-limit"
+    assert (
+        ContentPolicyError.problem_type == "https://ajithdo.github.io/C-F-mcp/errors/content-policy"
+    )
+    assert NetworkError.problem_type == "https://ajithdo.github.io/C-F-mcp/errors/network"
+    assert WireFormatError.problem_type == "https://ajithdo.github.io/C-F-mcp/errors/wire-format"
+    assert FlowApiError.problem_type == "https://ajithdo.github.io/C-F-mcp/errors/api-error"
+    assert SupraError.problem_type == "about:blank"
 
 
 # ---------- EXIT_CODE_MAP isinstance walk ----------
@@ -138,7 +140,7 @@ class _SyntheticAuthError(AuthExpiredError):
     """Hypothetical future subclass — must inherit AuthExpired's exit code 3."""
 
 
-def _exit_code_for(exc: GFlowError) -> int:
+def _exit_code_for(exc: SupraError) -> int:
     for cls, code in EXIT_CODE_MAP.items():
         if isinstance(exc, cls):
             return code
@@ -196,7 +198,7 @@ def test_upscale_unavailable_error_exit_code_22():
     "upgrade your tier" vs "WAF blocked the request" without parsing stderr.
     """
     err = UpscaleUnavailableError(detail="4K requires an Ultra subscription", status=403)
-    assert isinstance(err, GFlowError)
+    assert isinstance(err, SupraError)
     assert not isinstance(err, WafRejectionError)
     assert EXIT_CODE_MAP[UpscaleUnavailableError] == 22
     assert next(code for cls, code in EXIT_CODE_MAP.items() if isinstance(err, cls)) == 22
@@ -230,7 +232,7 @@ def test_flow_api_error_legacy_positional_constructor():
 
 
 def test_flow_api_error_new_style_constructor():
-    exc = FlowApiError("custom detail", status=500, route="r", instance="gflow:error:x")
+    exc = FlowApiError("custom detail", status=500, route="r", instance="supra:error:x")
     assert exc.status == 500
     assert exc.route == "r"
     assert exc.detail == "custom detail"
@@ -246,7 +248,7 @@ def test_typed_subclass_caught_by_flow_api_error_clause():
         raised = e
     assert isinstance(raised, AuthExpiredError)
     assert isinstance(raised, FlowApiError)
-    assert isinstance(raised, GFlowError)
+    assert isinstance(raised, SupraError)
 
 
 # ---------- _redact_for_log mandate ----------
@@ -273,7 +275,7 @@ def test_wire_format_error_carries_discovery_fields():
     exc = WireFormatError(
         detail="unknown shape",
         status=200,
-        instance="gflow:error:xyz",
+        instance="supra:error:xyz",
         route="batchGenerateImages",
         discovery={
             "route_name": "batchGenerateImages",
@@ -351,7 +353,7 @@ def test_transport_timeout_default_text_names_no_fixed_ceiling():
 
 
 def test_an_unknown_write_outcome_is_exit_7_and_never_retryable():
-    from gflow_cli.errors import RpcResponseUnavailableError, is_retryable
+    from supra.errors import RpcResponseUnavailableError, is_retryable
 
     err = RpcResponseUnavailableError(detail="x")
     assert _exit_code_for(err) == 7
@@ -369,11 +371,11 @@ def test_configuration_error_exit_code():
 
 
 def test_configuration_error_default_remediation_names_a_real_command() -> None:
-    """#1726: the default hint named `gflow config list-transports`, which never existed."""
+    """#1726: the default hint named `supra config list-transports`, which never existed."""
     hint = ConfigurationError("bad").remediation_hint
     assert "list-transports" not in hint, hint
     assert "make_transport" not in hint, hint
-    assert "gflow config list --show-origin" in hint, hint
+    assert "supra config list --show-origin" in hint, hint
 
 
 def test_auth_missing_error_exit_code():
@@ -385,8 +387,8 @@ def test_auth_missing_error_exit_code():
 
 
 def test_batch_partial_error_carries_partial_results() -> None:
-    from gflow_cli.api.dto import BatchSubmissionResult
-    from gflow_cli.errors import BatchPartialError, GFlowError
+    from supra.api.dto import BatchSubmissionResult
+    from supra.errors import BatchPartialError, SupraError
 
     partial = BatchSubmissionResult(
         status="ok",
@@ -395,7 +397,7 @@ def test_batch_partial_error_carries_partial_results() -> None:
         prompt_hash="aa",
         images=(),
     )
-    cause = GFlowError(detail="upstream timeout", route="batch")
+    cause = SupraError(detail="upstream timeout", route="batch")
     err = BatchPartialError(
         detail="batch failed on prompt 1",
         route="batch",
@@ -404,11 +406,11 @@ def test_batch_partial_error_carries_partial_results() -> None:
     )
     assert err.partial_results == (partial,)
     assert err.cause is cause
-    assert isinstance(err, GFlowError)
+    assert isinstance(err, SupraError)
 
 
 def test_batch_integrity_error_carries_indices() -> None:
-    from gflow_cli.errors import BatchIntegrityError, GFlowError
+    from supra.errors import BatchIntegrityError, SupraError
 
     err = BatchIntegrityError(
         detail="expected 4 files, got 3",
@@ -416,11 +418,11 @@ def test_batch_integrity_error_carries_indices() -> None:
         prompt_indices=(1, 2),
     )
     assert err.prompt_indices == (1, 2)
-    assert isinstance(err, GFlowError)
+    assert isinstance(err, SupraError)
 
 
 def test_batch_integrity_error_advises_repairing_download_without_rerunning() -> None:
-    from gflow_cli.errors import BatchIntegrityError
+    from supra.errors import BatchIntegrityError
 
     err = BatchIntegrityError(detail="expected 4 files, got 3")
 
@@ -431,21 +433,21 @@ def test_batch_integrity_error_advises_repairing_download_without_rerunning() ->
     assert "integrity" in err.remediation_hint.lower() or "download" in err.remediation_hint.lower()
 
 
-# ---------- gflow_cli.exceptions alias ----------
+# ---------- supra.exceptions alias ----------
 
 
 def test_exceptions_module_is_alias_for_errors() -> None:
-    """gflow_cli.exceptions must re-export the same objects as gflow_cli.errors.
+    """supra.exceptions must re-export the same objects as supra.errors.
 
     Both module names must resolve to identical class objects — ``is`` check
     ensures no accidental duplicate-class creation (which would break
-    ``except GFlowError`` clauses imported from one module while the raise
+    ``except SupraError`` clauses imported from one module while the raise
     site uses the other).
     """
-    import gflow_cli.errors as _errors
-    import gflow_cli.exceptions as _exceptions
+    import supra.errors as _errors
+    import supra.exceptions as _exceptions
 
-    assert _exceptions.GFlowError is _errors.GFlowError
+    assert _exceptions.SupraError is _errors.SupraError
     assert _exceptions.FlowApiError is _errors.FlowApiError
     assert _exceptions.AuthExpiredError is _errors.AuthExpiredError
     assert _exceptions.ContentPolicyError is _errors.ContentPolicyError
@@ -464,7 +466,7 @@ def test_frame_extraction_error_exit_code_20() -> None:
     err = FrameExtractionError(detail="av not installed")
     assert _exit_code_for(err) == 20
     assert EXIT_CODE_MAP[FrameExtractionError] == 20
-    assert isinstance(err, GFlowError)
+    assert isinstance(err, SupraError)
     # Has a remediation hint (the install-the-extra guidance).
     assert err.remediation_hint != ""
 
@@ -485,7 +487,7 @@ def test_chain_partial_error_exit_code_21_and_partial_results() -> None:
     assert EXIT_CODE_MAP[ChainPartialError] == 21
     assert err.partial_results == completed
     assert all(isinstance(p, Path) for p in err.partial_results)
-    assert isinstance(err, GFlowError)
+    assert isinstance(err, SupraError)
 
 
 def test_chain_partial_error_partial_results_defaults_empty() -> None:
@@ -509,7 +511,7 @@ def test_ui_selector_drift_error_exit_code_23() -> None:
     )
     assert _exit_code_for(err) == 23
     assert EXIT_CODE_MAP[UiSelectorDriftError] == 23
-    assert isinstance(err, GFlowError)
+    assert isinstance(err, SupraError)
     assert err.remediation_hint != ""
 
 
@@ -517,7 +519,7 @@ def test_ui_selector_drift_error_problem_details() -> None:
     """UiSelectorDriftError carries RFC 9457 Problem Details with a stable type URI."""
     err = UiSelectorDriftError(detail="probe=image_mode_tab: Image tab not found.")
     pd = err.to_problem_details()
-    assert pd["type"] == "https://gflow-cli.dev/errors/ui-selector-drift"
+    assert pd["type"] == "https://ajithdo.github.io/C-F-mcp/errors/ui-selector-drift"
     assert pd["title"] == "Flow UI selector drift"
     assert "image_mode_tab" in pd.get("detail", "")
     assert "remediation_hint" in pd
@@ -543,16 +545,16 @@ def test_browser_engine_unavailable_error_exit_code_24() -> None:
 def test_browser_engine_unavailable_error_problem_details() -> None:
     err = BrowserEngineUnavailableError(detail="patchright missing")
     pd = err.to_problem_details()
-    assert pd["type"] == "https://gflow-cli.dev/errors/browser-engine-unavailable"
+    assert pd["type"] == "https://ajithdo.github.io/C-F-mcp/errors/browser-engine-unavailable"
     assert pd["title"] == "Selected browser engine is unavailable"
     assert "remediation_hint" in pd
 
 
 def test_ui_selector_drift_error_not_a_subclass_of_flow_api_error() -> None:
-    """UiSelectorDriftError is a direct GFlowError subclass — it is NOT a
+    """UiSelectorDriftError is a direct SupraError subclass — it is NOT a
     FlowApiError (it is a UI-automation concern, not a wire-protocol error)."""
     err = UiSelectorDriftError(detail="probe=mode_switch_trigger: selector cascade failed.")
-    assert isinstance(err, GFlowError)
+    assert isinstance(err, SupraError)
     assert not isinstance(err, FlowApiError)
 
 
@@ -562,7 +564,7 @@ def test_ui_selector_drift_error_not_a_subclass_of_flow_api_error() -> None:
 def test_flow_agent_ui_error_exit_code_25() -> None:
     """FlowAgentUiError -> exit 25."""
     err = FlowAgentUiError(detail="Agentic UI detected.")
-    assert isinstance(err, GFlowError)
+    assert isinstance(err, SupraError)
     assert EXIT_CODE_MAP[FlowAgentUiError] == 25
     assert _exit_code_for(err) == 25
 
@@ -570,7 +572,7 @@ def test_flow_agent_ui_error_exit_code_25() -> None:
 def test_flow_agent_ui_error_problem_details() -> None:
     err = FlowAgentUiError(detail="Agentic UI detected.")
     pd = err.to_problem_details()
-    assert pd["type"] == "https://gflow-cli.dev/errors/flow-agent-ui"
+    assert pd["type"] == "https://ajithdo.github.io/C-F-mcp/errors/flow-agent-ui"
     assert pd["title"] == "Google Flow Agentic UI detected"
     assert "remediation_hint" in pd
 
@@ -585,7 +587,7 @@ def test_media_attribution_error_exit_code_26() -> None:
     scrape ambiguity, or a downstream already-recorded check) -- fail-fast
     over silently downloading/reporting the wrong asset (issue #281)."""
     err = MediaAttributionError(detail="cannot attribute the generation among 3 candidates")
-    assert isinstance(err, GFlowError)
+    assert isinstance(err, SupraError)
     assert EXIT_CODE_MAP[MediaAttributionError] == 26
     assert _exit_code_for(err) == 26
 
@@ -593,7 +595,7 @@ def test_media_attribution_error_exit_code_26() -> None:
 def test_media_attribution_error_problem_details() -> None:
     err = MediaAttributionError(detail="cannot attribute the generation among 3 candidates")
     pd = err.to_problem_details()
-    assert pd["type"] == "https://gflow-cli.dev/errors/media-attribution"
+    assert pd["type"] == "https://ajithdo.github.io/C-F-mcp/errors/media-attribution"
     assert pd["title"] == "Generated media could not be attributed"
     assert "remediation_hint" in pd
     assert err.remediation_hint != ""
@@ -603,7 +605,7 @@ def test_media_upload_rejected_error_exit_code_27():
     """#287: a Flow upload endpoint 4xx is a typed, scriptable failure —
     distinct from generic error (1) so callers can branch on 're-encode the
     input image' instead of parsing stderr."""
-    from gflow_cli.errors import MediaUploadRejectedError
+    from supra.errors import MediaUploadRejectedError
 
     err = MediaUploadRejectedError(detail="frame image upload rejected (HTTP 400)")
     assert EXIT_CODE_MAP[MediaUploadRejectedError] == 27
@@ -613,7 +615,7 @@ def test_media_upload_rejected_error_exit_code_27():
 def test_upload_consent_required_error_is_exit_46_and_asks_for_consent():
     """#1496: the consent dialog is not a bad file. The subclass must resolve to 46
     before its parent's 27 in the isinstance walk, and tell an agent to ask the owner."""
-    from gflow_cli.errors import (
+    from supra.errors import (
         MediaUploadRejectedError,
         UploadConsentRequiredError,
         is_retryable,
@@ -634,7 +636,7 @@ def test_mention_index_unavailable_error_exit_code_29():
     """Task B1: an @mention was present but its catalog source (character or
     media) failed to load. Distinct exit code 29 lets callers branch on 'the
     catalog is unreachable' vs an unknown-mention ConfigurationError (11)."""
-    from gflow_cli.errors import MentionIndexUnavailableError
+    from supra.errors import MentionIndexUnavailableError
 
     err = MentionIndexUnavailableError(detail="the character source is unavailable")
     assert EXIT_CODE_MAP[MentionIndexUnavailableError] == 29
@@ -642,11 +644,11 @@ def test_mention_index_unavailable_error_exit_code_29():
 
 
 def test_mention_index_unavailable_error_problem_details():
-    from gflow_cli.errors import MentionIndexUnavailableError
+    from supra.errors import MentionIndexUnavailableError
 
     err = MentionIndexUnavailableError(detail="the media source is unavailable")
     pd = err.to_problem_details()
-    assert pd["type"] == "https://gflow-cli.dev/errors/mention-index-unavailable"
+    assert pd["type"] == "https://ajithdo.github.io/C-F-mcp/errors/mention-index-unavailable"
     assert pd["title"] == "Mention index unavailable"
     assert "remediation_hint" in pd
     assert err.remediation_hint != ""
@@ -658,14 +660,14 @@ def test_problem_details_incident_is_opaque() -> None:
     import json
     from pathlib import Path
 
-    from gflow_cli.diagnostics import IncidentRef
-    from gflow_cli.errors import FlowAppError
+    from supra.diagnostics import IncidentRef
+    from supra.errors import FlowAppError
 
     exc = FlowAppError("crash")
     exc.incident_ref = IncidentRef(
         id="corr-fp",
         capture_status="complete",
-        path=Path("/home/CANARYUSER/gflow/incidents/x"),
+        path=Path("/home/CANARYUSER/supra/incidents/x"),
         artifacts=("ui.json", "sensitive/screenshot.png"),
     )
     pd = exc.to_problem_details()
@@ -676,25 +678,25 @@ def test_problem_details_incident_is_opaque() -> None:
 
 
 def test_problem_details_without_ref_has_no_incident_key() -> None:
-    from gflow_cli.errors import FlowAppError
+    from supra.errors import FlowAppError
 
     assert "incident" not in FlowAppError("crash").to_problem_details()
 
 
 def test_all_domain_errors_provide_remediation_hint() -> None:
     """Assert to_problem_details() returns remediation_hint for all domain error classes."""
-    # Load every module that defines a GFlowError subclass, so discovery does not depend on
+    # Load every module that defines a SupraError subclass, so discovery does not depend on
     # which other tests ran in this worker first.
-    import gflow_cli.api.client  # noqa: F401  # pyright: ignore[reportUnusedImport]
-    from gflow_cli.errors import CreditCapExceededError, GFlowError
+    import supra.api.client  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    from supra.errors import CreditCapExceededError, SupraError
 
-    def get_subclasses(c: type[GFlowError]) -> set[type[GFlowError]]:
+    def get_subclasses(c: type[SupraError]) -> set[type[SupraError]]:
         subs = set(c.__subclasses__())
         for sub in list(subs):
             subs.update(get_subclasses(sub))
         return subs
 
-    domain_classes = get_subclasses(GFlowError)
+    domain_classes = get_subclasses(SupraError)
     assert len(domain_classes) >= 30
 
     for exc_cls in domain_classes:
@@ -718,7 +720,7 @@ def test_all_domain_errors_provide_remediation_hint() -> None:
 
 def test_specific_remediation_hints() -> None:
     """Assert exact expected default remediation hints on Task 1 error classes."""
-    from gflow_cli.errors import (
+    from supra.errors import (
         ContentPolicyError,
         DataStoreError,
         FrameExtractionError,
@@ -731,7 +733,7 @@ def test_specific_remediation_hints() -> None:
     assert (
         WireFormatError().remediation_hint
         == "Check request payload parameters or retry with a simpler prompt text. "
-        "File a bug at https://github.com/ffroliva/gflow-cli/issues with the "
+        "File a bug at https://github.com/ajithdo/C-F-mcp/issues with the "
         "discovery payload above."
     )
     assert (
@@ -744,28 +746,28 @@ def test_specific_remediation_hints() -> None:
     )
     assert (
         DataStoreError().remediation_hint
-        == "Check database file permissions or run 'gflow data errors prune'"
+        == "Check database file permissions or run 'supra data errors prune'"
     )
     assert (
         SceneConcatError().remediation_hint
         == "Ensure video clip dimensions and codecs match before concatenation"
     )
     # #813: the hint must name the extra AND packages it carries. It used to
-    # say only "PyAV", so an operator whose `gflow-cli[chain]` install was missing
+    # say only "PyAV", so an operator whose `supra[chain]` install was missing
     # a required package was told to check the one dependency they already had.
     assert (
         FrameExtractionError().remediation_hint
-        == "Verify input video file is readable and non-corrupt. Ensure the gflow-cli[chain] "
+        == "Verify input video file is readable and non-corrupt. Ensure the supra[chain] "
         "extra and its packages (av, pillow) are installed: "
-        "pip install 'gflow-cli[chain]'"
+        "pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'"
     )
     # #493: the hint must name the artifacts drift sites actually write (the
     # mode-switch probe produces a diagnostics JSON, not a screenshot) — exact
     # equality so a phantom-artifact ask cannot silently return.
     assert UiSelectorDriftError().remediation_hint == (
         "A Flow editor UI element could not be located — Google may have updated "
-        "their frontend. Check for a newer gflow-cli release, then file a bug at "
-        "https://github.com/ffroliva/gflow-cli/issues referencing the probe name "
+        "their frontend. Check for a newer supra release, then file a bug at "
+        "https://github.com/ajithdo/C-F-mcp/issues referencing the probe name "
         "and attaching the diagnostics JSON and/or debug screenshot referenced in "
         "this message, plus the incident bundle's report.md when one was written "
         "(review artifacts before sharing — screenshots may show your account "
@@ -777,16 +779,16 @@ def test_reference_not_found_error_exit_code():
     """#493 recon: a reference NAME that Flow's picker does not offer used to be
     a bare Playwright TimeoutError (exit 1). Exit 32 lets scripts branch on
     "that name is not in the picker" instead of guessing at UI drift (23)."""
-    from gflow_cli.errors import ReferenceNotFoundError
+    from supra.errors import ReferenceNotFoundError
 
     err = ReferenceNotFoundError(detail="no media named 'a brass key' in this project's picker")
     assert EXIT_CODE_MAP[ReferenceNotFoundError] == 32
-    # The isinstance walk must resolve to 32, not be shadowed by GFlowError (1).
+    # The isinstance walk must resolve to 32, not be shadowed by SupraError (1).
     assert next(code for cls, code in EXIT_CODE_MAP.items() if isinstance(err, cls)) == 32
 
 
 def test_reference_not_found_error_problem_details():
-    from gflow_cli.errors import ReferenceNotFoundError
+    from supra.errors import ReferenceNotFoundError
 
     err = ReferenceNotFoundError(detail="no media named 'x' in this project's picker")
     body = err.to_problem_details()
@@ -798,7 +800,7 @@ def test_reference_not_found_error_problem_details():
 
 def test_upscale_unavailable_title_is_media_neutral() -> None:
     """#966: the video upscale raise site printed "Image upscale unavailable"."""
-    from gflow_cli.api.transports.migrated_video_upscale import _unavailable_error
+    from supra.api.transports.migrated_video_upscale import _unavailable_error
 
     err = _unavailable_error("1080p")
     assert "image" not in err.title.lower()
@@ -808,15 +810,15 @@ def test_upscale_unavailable_title_is_media_neutral() -> None:
 
 def test_refused_2k_image_upscale_does_not_advise_2k() -> None:
     """The 2K site inherited the class default, which says "use --scale 2k"."""
-    from gflow_cli.api.image_upscale import TargetResolution
-    from gflow_cli.api.transports.migrated_upscale import _unavailable_error
+    from supra.api.image_upscale import TargetResolution
+    from supra.api.transports.migrated_upscale import _unavailable_error
 
     err = _unavailable_error(TargetResolution.RES_2K)
     assert "--scale 2k" not in (err.remediation_hint or "")
 
 
 def test_nothing_submitted_marks_a_pre_submit_error_charged_no() -> None:
-    from gflow_cli.errors import UiSelectorDriftError, nothing_submitted
+    from supra.errors import UiSelectorDriftError, nothing_submitted
 
     with pytest.raises(UiSelectorDriftError) as info, nothing_submitted():
         raise UiSelectorDriftError(detail="no radio")
@@ -825,7 +827,7 @@ def test_nothing_submitted_marks_a_pre_submit_error_charged_no() -> None:
 
 def test_nothing_submitted_withholds_the_claim_once_a_submit_left() -> None:
     """#1320 review: a stray Enter in a closing picker can submit; then it is not 'no'."""
-    from gflow_cli.errors import UiSelectorDriftError, nothing_submitted
+    from supra.errors import UiSelectorDriftError, nothing_submitted
 
     with pytest.raises(UiSelectorDriftError) as info, nothing_submitted(sent=lambda: True):
         raise UiSelectorDriftError(detail="chip vanished after the key press")
@@ -833,8 +835,8 @@ def test_nothing_submitted_withholds_the_claim_once_a_submit_left() -> None:
 
 
 def test_free_read_turns_a_reconcile_into_an_uncharged_retry_1810() -> None:
-    from gflow_cli.errors import free_read
-    from gflow_cli.json_output import error_payload
+    from supra.errors import free_read
+    from supra.json_output import error_payload
 
     with pytest.raises(WireFormatError) as info, free_read():
         raise WireFormatError(detail="not an MP4")
@@ -848,7 +850,7 @@ def test_free_read_turns_a_reconcile_into_an_uncharged_retry_1810() -> None:
 
 def test_free_read_retries_an_error_a_site_turned_non_retryable_1810() -> None:
     """``reconcile`` there comes from the flag, not the class: still a charge-free retry."""
-    from gflow_cli.errors import free_read
+    from supra.errors import free_read
 
     with pytest.raises(TransportTimeoutError) as info, free_read():
         raise TransportTimeoutError(detail="read timed out", retryable=False)
@@ -859,7 +861,7 @@ def test_free_read_retries_an_error_a_site_turned_non_retryable_1810() -> None:
 
 
 def test_free_read_keeps_a_site_specific_hint_1810() -> None:
-    from gflow_cli.errors import free_read
+    from supra.errors import free_read
 
     with pytest.raises(WireFormatError) as info, free_read():
         raise WireFormatError(detail="unreadable", remediation_hint="Re-run once.")
@@ -874,8 +876,8 @@ def test_free_read_keeps_a_site_specific_hint_1810() -> None:
         (RateLimitError(detail="429"), "retry_after"),
     ],
 )
-def test_free_read_keeps_every_action_but_reconcile_1810(raised: GFlowError, action: str) -> None:
-    from gflow_cli.errors import free_read
+def test_free_read_keeps_every_action_but_reconcile_1810(raised: SupraError, action: str) -> None:
+    from supra.errors import free_read
 
     with pytest.raises(type(raised)) as info, free_read():
         raise raised
@@ -883,34 +885,34 @@ def test_free_read_keeps_every_action_but_reconcile_1810(raised: GFlowError, act
     assert (problem["charged"], problem["next_action"]) == ("no", action)
 
 
-def test_free_read_leaves_a_non_gflow_error_alone_1810() -> None:
-    from gflow_cli.errors import free_read
+def test_free_read_leaves_a_non_supra_error_alone_1810() -> None:
+    from supra.errors import free_read
 
     with pytest.raises(ValueError, match="plain"), free_read():
         raise ValueError("plain")
 
 
 def test_batch_partial_error_keeps_free_image_partials_uncharged() -> None:
-    from gflow_cli.errors import BatchPartialError, GFlowError
+    from supra.errors import BatchPartialError, SupraError
 
     error = BatchPartialError(
-        partial_results=(object(),), cause=GFlowError("later prompt failed", charged="no")
+        partial_results=(object(),), cause=SupraError("later prompt failed", charged="no")
     )
 
     assert error.charged == "no"
 
 
 def test_batch_partial_error_inherits_cause_charge_without_partial_results() -> None:
-    from gflow_cli.errors import BatchPartialError, GFlowError
+    from supra.errors import BatchPartialError, SupraError
 
-    error = BatchPartialError(cause=GFlowError("first prompt failed", charged="maybe"))
+    error = BatchPartialError(cause=SupraError("first prompt failed", charged="maybe"))
 
     assert error.charged == "maybe"
 
 
 def test_marking_prior_work_billed_disables_retry_for_retryable_error() -> None:
-    from gflow_cli.api.credit_cap import mark_prior_work_billed
-    from gflow_cli.errors import FlowAppError, is_retryable
+    from supra.api.credit_cap import mark_prior_work_billed
+    from supra.errors import FlowAppError, is_retryable
 
     error = FlowAppError("selector drift", remediation_hint="retry in a moment")
     mark_prior_work_billed(error, True)
@@ -928,7 +930,7 @@ def test_marking_prior_work_billed_disables_retry_for_retryable_error() -> None:
 
 
 def test_batch_partial_maybe_charged_cause_keeps_its_retry_advice() -> None:
-    from gflow_cli.errors import BatchPartialError, TransportTimeoutError, is_retryable
+    from supra.errors import BatchPartialError, TransportTimeoutError, is_retryable
 
     cause = TransportTimeoutError("prompt 0 timed out", charged="maybe")
     error = BatchPartialError(cause=cause)
@@ -937,8 +939,8 @@ def test_batch_partial_maybe_charged_cause_keeps_its_retry_advice() -> None:
 
 
 def test_mark_prior_work_preserves_non_retry_advice_and_cap_hint() -> None:
-    from gflow_cli.api.credit_cap import mark_prior_work_billed
-    from gflow_cli.errors import AuthExpiredError, CreditCapExceededError, InsufficientCreditsError
+    from supra.api.credit_cap import mark_prior_work_billed
+    from supra.errors import AuthExpiredError, CreditCapExceededError, InsufficientCreditsError
 
     auth = AuthExpiredError("login required", charged="no")
     auth_hint = auth.remediation_hint
@@ -957,7 +959,7 @@ def test_mark_prior_work_preserves_non_retry_advice_and_cap_hint() -> None:
 
 
 def test_batch_partial_without_results_inherits_cause_recovery_metadata() -> None:
-    from gflow_cli.errors import BatchPartialError, FlowAgentUiError, is_retryable
+    from supra.errors import BatchPartialError, FlowAgentUiError, is_retryable
 
     cause = FlowAgentUiError("selector drift", charged="no")
     error = BatchPartialError(cause=cause)
@@ -985,7 +987,7 @@ def test_each_labs_presubmit_raise_site_keeps_its_charged_no_guard(
     source: str, function_name: str, expected_guards: int
 ) -> None:
     """Pin #1336 guards to their owning function so each missing guard is caught."""
-    transport_dir = Path(__file__).parents[1] / "src" / "gflow_cli" / "api" / "transports"
+    transport_dir = Path(__file__).parents[1] / "src" / "supra" / "api" / "transports"
     tree = ast.parse((transport_dir / source).read_text(encoding="utf-8"))
     functions = [
         node
@@ -1032,13 +1034,13 @@ def test_each_labs_presubmit_raise_site_keeps_its_charged_no_guard(
 
 
 def test_waf_refusal_final_is_not_retryable_and_not_charged() -> None:
-    from gflow_cli.api.refusal import waf_refusal_final
-    from gflow_cli.errors import (
+    from supra.api.refusal import waf_refusal_final
+    from supra.errors import (
         WafRejectionError,
         exit_code_for,
         is_retryable,
     )
-    from gflow_cli.mcp.tools import _gflow_error_dict
+    from supra.mcp.tools import _supra_error_dict
 
     err = waf_refusal_final(reason="UNUSUAL_ACTIVITY")
 
@@ -1052,16 +1054,16 @@ def test_waf_refusal_final_is_not_retryable_and_not_charged() -> None:
     pd = err.to_problem_details()
     assert pd["charged"] == "no"
     assert pd["next_action"] == "wait"
-    assert pd["type"] == "https://gflow-cli.dev/errors/waf-rejection"
+    assert pd["type"] == "https://ajithdo.github.io/C-F-mcp/errors/waf-rejection"
 
-    mcp_dict = _gflow_error_dict(err)
+    mcp_dict = _supra_error_dict(err)
     assert mcp_dict["charged"] == "no"
     assert mcp_dict["next_action"] == "wait"
     assert mcp_dict["retryable"] is False
 
 
 def test_waf_refusal_final_remediation_names_headed_and_cooldown() -> None:
-    from gflow_cli.api.refusal import waf_refusal_final
+    from supra.api.refusal import waf_refusal_final
 
     err = waf_refusal_final(reason="UNUSUAL_ACTIVITY")
 
@@ -1083,14 +1085,14 @@ def test_auth_browser_rejected_remediation_names_the_chrome_login() -> None:
     `auto` picks when Chrome is absent; the chrome strategy absorbs the rejection."""
     hint = AuthBrowserRejectedError().remediation_hint or ""
     assert "Install Google Chrome" in hint
-    assert "gflow auth login --browser chrome" in hint
+    assert "supra auth login --browser chrome" in hint
     assert "--profile" in hint
     assert "--browser internal" in hint
     assert "retries automatically" not in hint
 
 
 def test_video_model_selection_remediation_agrees_with_fix_input() -> None:
-    from gflow_cli.errors import VideoModelSelectionError
+    from supra.errors import VideoModelSelectionError
 
     err = VideoModelSelectionError()
     hint = err.remediation_hint or ""
@@ -1106,7 +1108,7 @@ def test_video_model_selection_remediation_agrees_with_fix_input() -> None:
 def test_flow_access_unavailable_remediation_matches_googles_eligibility() -> None:
     """support.google.com/flow/answer/16353333: 18 or older, a supported country, a
     Google AI plan only for some features."""
-    from gflow_cli.errors import FlowAccessUnavailableError
+    from supra.errors import FlowAccessUnavailableError
 
     hint = FlowAccessUnavailableError().remediation_hint or ""
     assert "18 or older" in hint
@@ -1117,14 +1119,14 @@ def test_flow_access_unavailable_remediation_matches_googles_eligibility() -> No
 
 
 def test_every_split_name_is_exported_under_its_public_identity() -> None:
-    """#1715: the error classes and helpers live in ``gflow_cli._errors`` but are
-    reached, repr'd, pickled and recorded as ``gflow_cli.errors``. A name added there
+    """#1715: the error classes and helpers live in ``supra._errors`` but are
+    reached, repr'd, pickled and recorded as ``supra.errors``. A name added there
     without a re-export would silently keep its private path."""
     import importlib
     import pkgutil
 
-    import gflow_cli._errors as pkg
-    import gflow_cli.errors as errors
+    import supra._errors as pkg
+    import supra.errors as errors
 
     checked = 0
     for info in pkgutil.iter_modules(pkg.__path__):
@@ -1138,6 +1140,6 @@ def test_every_split_name_is_exported_under_its_public_identity() -> None:
         for name in defined:
             obj = getattr(mod, name)
             assert getattr(errors, name, None) is obj, f"{info.name}.{name} is not re-exported"
-            assert obj.__module__ == "gflow_cli.errors", f"{name}: {obj.__module__}"
+            assert obj.__module__ == "supra.errors", f"{name}: {obj.__module__}"
             checked += 1
     assert checked > 50, checked

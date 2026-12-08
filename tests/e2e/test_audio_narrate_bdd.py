@@ -16,16 +16,16 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from pytest_bdd import given, scenarios, then, when
 
-from tests.e2e.conftest import InstalledGFlow
+from tests.e2e.conftest import InstalledSupra
 from tests.e2e.test_telemetry_local_e2e import clean_home as _clean_home_fixture  # noqa: F401
 
 scenarios("../features/audio_narrate_e2e.feature")
 
 
 @pytest.fixture
-def installed_tts_gflow(request: pytest.FixtureRequest) -> InstalledGFlow:
-    installed = request.getfixturevalue("installed_gflow")
-    assert isinstance(installed, InstalledGFlow)
+def installed_tts_supra(request: pytest.FixtureRequest) -> InstalledSupra:
+    installed = request.getfixturevalue("installed_supra")
+    assert isinstance(installed, InstalledSupra)
     result = subprocess.run(
         [
             "uv",
@@ -48,12 +48,12 @@ def installed_tts_gflow(request: pytest.FixtureRequest) -> InstalledGFlow:
 
 @pytest.fixture
 def narration_case(request: pytest.FixtureRequest, tmp_path: Path) -> dict[str, Any]:
-    installed = request.getfixturevalue("installed_tts_gflow")
+    installed = request.getfixturevalue("installed_tts_supra")
     clean = request.getfixturevalue("_clean_home_fixture")
-    assert isinstance(installed, InstalledGFlow)
+    assert isinstance(installed, InstalledSupra)
     assert isinstance(clean, tuple)
     _, env = clean
-    env["GFLOW_CLI_OUTPUT_DIR"] = str(tmp_path)
+    env["SUPRA_CLI_OUTPUT_DIR"] = str(tmp_path)
     return {"installed": installed, "env": env, "root": tmp_path}
 
 
@@ -90,12 +90,12 @@ def synthetic_clip(narration_case: dict[str, Any]) -> None:
 
 @when("the installed CLI creates narration audio")
 def cli_narration(narration_case: dict[str, Any]) -> None:
-    installed: InstalledGFlow = narration_case["installed"]
+    installed: InstalledSupra = narration_case["installed"]
     root: Path = narration_case["root"]
     voice = root / "cli-voice.mp3"
     result = subprocess.run(
         [
-            str(installed.gflow),
+            str(installed.supra),
             "voice",
             "tts",
             "A clear voice speaks.",
@@ -118,12 +118,12 @@ def cli_narration(narration_case: dict[str, Any]) -> None:
 
 @when("the installed CLI creates narration audio with the deprecated name")
 def deprecated_cli_narration(narration_case: dict[str, Any]) -> None:
-    installed: InstalledGFlow = narration_case["installed"]
+    installed: InstalledSupra = narration_case["installed"]
     root: Path = narration_case["root"]
     voice = root / "deprecated-voice.mp3"
     result = subprocess.run(
         [
-            str(installed.gflow),
+            str(installed.supra),
             "audio",
             "narrate",
             "A clear voice speaks.",
@@ -141,16 +141,16 @@ def deprecated_cli_narration(narration_case: dict[str, Any]) -> None:
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert json.loads(result.stdout)["provider"] == "edge"
-    assert result.stderr.count("'gflow audio narrate' is deprecated; use 'gflow voice tts'.") == 1
+    assert result.stderr.count("'supra audio narrate' is deprecated; use 'supra voice tts'.") == 1
     narration_case["voice"] = voice
 
 
 @when("the installed MCP tool creates narration audio in no-spend mode")
 def mcp_narration(narration_case: dict[str, Any]) -> None:
-    installed: InstalledGFlow = narration_case["installed"]
-    env = {**narration_case["env"], "GFLOW_CLI_OUTPUT_DIR": str(narration_case["root"])}
+    installed: InstalledSupra = narration_case["installed"]
+    env = {**narration_case["env"], "SUPRA_CLI_OUTPUT_DIR": str(narration_case["root"])}
     params = StdioServerParameters(
-        command=str(installed.gflow), args=["mcp", "run", "--no-spend"], env=env
+        command=str(installed.supra), args=["mcp", "run", "--no-spend"], env=env
     )
 
     async def call() -> Path:
@@ -158,9 +158,9 @@ def mcp_narration(narration_case: dict[str, Any]) -> None:
             async with ClientSession(reader, writer) as session:
                 await session.initialize()
                 names = {tool.name for tool in (await session.list_tools()).tools}
-                assert "gflow_voice_tts" in names
+                assert "supra_voice_tts" in names
                 result = await session.call_tool(
-                    "gflow_voice_tts",
+                    "supra_voice_tts",
                     {
                         "text": "A clear voice speaks.",
                         "out_file": "mcp-voice.mp3",
@@ -178,12 +178,12 @@ def mcp_narration(narration_case: dict[str, Any]) -> None:
 @when("the installed CLI assembles the clip with the narration voiceover")
 @when("the installed CLI assembles the clip with the MCP narration voiceover")
 def assemble(narration_case: dict[str, Any]) -> None:
-    installed: InstalledGFlow = narration_case["installed"]
+    installed: InstalledSupra = narration_case["installed"]
     root: Path = narration_case["root"]
     output = root / "assembled.mp4"
     result = subprocess.run(
         [
-            str(installed.gflow),
+            str(installed.supra),
             "video",
             "assemble",
             str(narration_case["clip"]),
@@ -213,19 +213,19 @@ def audible_assembly(narration_case: dict[str, Any]) -> None:
 def test_gemini_narration_e2e_skips_without_dedicated_key(
     request: pytest.FixtureRequest, tmp_path: Path
 ) -> None:
-    key = os.environ.get("GFLOW_CLI_GEMINI_TTS_API_KEY", "").strip()
+    key = os.environ.get("SUPRA_CLI_GEMINI_TTS_API_KEY", "").strip()
     if not key:
-        pytest.skip("GFLOW_CLI_GEMINI_TTS_API_KEY is unset; Gemini TTS e2e was not requested")
-    installed = request.getfixturevalue("installed_gflow")
+        pytest.skip("SUPRA_CLI_GEMINI_TTS_API_KEY is unset; Gemini TTS e2e was not requested")
+    installed = request.getfixturevalue("installed_supra")
     clean = request.getfixturevalue("_clean_home_fixture")
-    assert isinstance(installed, InstalledGFlow)
+    assert isinstance(installed, InstalledSupra)
     assert isinstance(clean, tuple)
     _, env = clean
-    env["GFLOW_CLI_GEMINI_TTS_API_KEY"] = key
+    env["SUPRA_CLI_GEMINI_TTS_API_KEY"] = key
     voice = tmp_path / "gemini-voice.wav"
     result = subprocess.run(
         [
-            str(installed.gflow),
+            str(installed.supra),
             "voice",
             "tts",
             "A clear voice speaks.",

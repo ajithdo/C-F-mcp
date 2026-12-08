@@ -54,14 +54,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402
 from playwright.async_api import Page  # noqa: E402
 
-from gflow_cli.api import routes  # noqa: E402
-from gflow_cli.api.client import FlowApiClient  # noqa: E402
-from gflow_cli.api.transports.ui_automation import (  # noqa: E402
+from supra.api import routes  # noqa: E402
+from supra.api.client import FlowApiClient  # noqa: E402
+from supra.api.transports.ui_automation import (  # noqa: E402
     PROMPT_INPUT_SELECTORS,
     SUBMIT_BUTTON_SELECTORS,
     UiAutomationTransport,
 )
-from gflow_cli.data.redaction import redact_metadata  # noqa: E402
+from supra.data.redaction import redact_metadata  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Minimal prompt-submit helper (avoids needing a full UiAutomationTransport
@@ -269,8 +269,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--profile",
-        default=os.environ.get("GFLOW_CLI_PROFILE", "denon82"),
-        help="Chrome-strategy profile name. Default: denon82 / $GFLOW_CLI_PROFILE.",
+        default=os.environ.get("SUPRA_CLI_PROFILE", "denon82"),
+        help="Chrome-strategy profile name. Default: denon82 / $SUPRA_CLI_PROFILE.",
     )
     parser.add_argument(
         "--project",

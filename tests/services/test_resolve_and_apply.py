@@ -12,11 +12,11 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.image import GenerateImageRequest
-from gflow_cli.api.video import GenerateVideoRequest, VideoModel
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.services import mentions
-from gflow_cli.services.mentions import AssetIndex, _model_str, resolve_and_apply
+from supra.api.image import GenerateImageRequest
+from supra.api.video import GenerateVideoRequest, VideoModel
+from supra.errors import ConfigurationError
+from supra.services import mentions
+from supra.services.mentions import AssetIndex, _model_str, resolve_and_apply
 
 _ENTITY = {
     "entityId": "e1-uuid-12345678901234567890123456",
@@ -33,7 +33,7 @@ def patch_index(monkeypatch: pytest.MonkeyPatch) -> None:
         return index
 
     monkeypatch.setattr(
-        "gflow_cli.services.mentions.AssetIndex.build_for_project",
+        "supra.services.mentions.AssetIndex.build_for_project",
         classmethod(_fake_build),
     )
 
@@ -83,7 +83,7 @@ async def test_tool_specs_rewrite_prompt(
         assert category == "image"
         return f"EXPANDED::{text}", text, sentinel_tool
 
-    monkeypatch.setattr("gflow_cli._cli_helpers.apply_tool_option", _fake_apply)
+    monkeypatch.setattr("supra._cli_helpers.apply_tool_option", _fake_apply)
 
     req = GenerateImageRequest(prompt="A @Zoro")
     out = await resolve_and_apply(
@@ -114,8 +114,8 @@ async def test_mention_free_prompt_never_touches_catalog_sources(
             "list_project_media_assets must not be called for a mention-free prompt"
         )
 
-    monkeypatch.setattr("gflow_cli.api.client.FlowApiClient._list_characters", _fail_characters)
-    monkeypatch.setattr("gflow_cli.data.queries.list_project_media_assets", _fail_media)
+    monkeypatch.setattr("supra.api.client.FlowApiClient._list_characters", _fail_characters)
+    monkeypatch.setattr("supra.data.queries.list_project_media_assets", _fail_media)
 
     req = GenerateImageRequest(prompt="plain prompt, no mentions")
     out = await resolve_and_apply(None, req, path="image", project_id="proj-1", tool_specs=())

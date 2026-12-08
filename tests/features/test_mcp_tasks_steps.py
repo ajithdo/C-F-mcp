@@ -11,15 +11,15 @@ from mcp.shared.exceptions import MCPError
 from mcp.types import CancelTaskRequestParams, GetTaskRequestParams
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from gflow_cli.data.store import DataStore
-from gflow_cli.mcp.tasks_extension import TasksExtension
+from supra.data.store import DataStore
+from supra.mcp.tasks_extension import TasksExtension
 
 scenarios("mcp_tasks.feature")
 
 
 @pytest.fixture
 def temp_db(tmp_path: Path) -> DataStore:
-    db_path = tmp_path / "test_gflow.db"
+    db_path = tmp_path / "test_supra.db"
     store = DataStore.open(db_path)
     store.conn.execute(
         "INSERT OR IGNORE INTO profiles (name, first_seen_at) VALUES ('default', CURRENT_TIMESTAMP)"
@@ -32,7 +32,7 @@ def mcp_context() -> dict[str, Any]:
     return {"task": None, "response": None}
 
 
-@given("a running gflow MCP server")
+@given("a running supra MCP server")
 def running_mcp_server(temp_db: DataStore) -> None:
     pass
 

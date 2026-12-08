@@ -38,7 +38,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
+from supra.api.transports.migrated_composer import MigratedComposer
 
 if TYPE_CHECKING:  # pragma: no cover
     from playwright.async_api import Page
@@ -89,7 +89,7 @@ async def test_a_bare_hidden_attribute_really_does_read_as_present_but_invisible
     page: Page,
 ) -> None:
     """The load-bearing third-party assumption, measured rather than assumed."""
-    from gflow_cli.api.transports.migrated_composer import READY_ANCHOR
+    from supra.api.transports.migrated_composer import READY_ANCHOR
 
     await page.set_content(AGENT_ONLY)
     trigger = page.locator(READY_ANCHOR).first
@@ -141,7 +141,7 @@ async def test_the_agent_only_composer_is_reported_without_waiting_out_the_full_
 ) -> None:
     """Every agent-only run used to pay the whole 30 s readiness wait before the
     discriminator ran. It is reported after the short early wait instead."""
-    from gflow_cli.api.transports.migrated_composer import AGENT_ONLY_EARLY_S
+    from supra.api.transports.migrated_composer import AGENT_ONLY_EARLY_S
 
     kind, elapsed = await _ensure_editor_on(page, AGENT_ONLY, timeout_s=30.0)
     assert kind == "agent_only"
@@ -160,7 +160,7 @@ async def test_a_chip_that_mounts_late_is_not_called_agent_only(
 ) -> None:
     """Review: both facts are absences, so a slow classic mount (hidden trigger now, chip a
     second later) passed as agent-only and would have had account defaults written to it."""
-    from gflow_cli.api.transports import _mc_agent_mode
+    from supra.api.transports import _mc_agent_mode
 
     monkeypatch.setattr(_mc_agent_mode, "AGENT_ONLY_SETTLE_S", 0.6)
     late_chip = AGENT_ONLY + (

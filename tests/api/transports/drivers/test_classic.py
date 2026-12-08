@@ -14,10 +14,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.transports.drivers.classic import ClassicFlowUiDriver
-from gflow_cli.api.transports.ui_automation_video import VideoGenerationMixin
-from gflow_cli.api.video import GenerateVideoRequest
-from gflow_cli.errors import UiSelectorDriftError
+from supra.api.transports.drivers.classic import ClassicFlowUiDriver
+from supra.api.transports.ui_automation_video import VideoGenerationMixin
+from supra.api.video import GenerateVideoRequest
+from supra.errors import UiSelectorDriftError
 
 
 def _settings_page() -> MagicMock:

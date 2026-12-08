@@ -11,8 +11,8 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.async_api import Page, Route, async_playwright
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli.api.transports import migrated_composer as mc
-from gflow_cli.errors import RpcResponseUnavailableError, is_retryable
+from supra.api.transports import migrated_composer as mc
+from supra.errors import RpcResponseUnavailableError, is_retryable
 
 scenarios("../features/unconfirmed_project_title.feature")
 

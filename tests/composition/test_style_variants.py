@@ -8,7 +8,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from gflow_cli.composition import (
+from supra.composition import (
     Character,
     Scene,
     StyleSpec,
@@ -16,7 +16,7 @@ from gflow_cli.composition import (
     compose_prompt,
     resume_hash,
 )
-from gflow_cli.movie_manifest import MovieState, SceneState
+from supra.movie_manifest import MovieState, SceneState
 
 _SCHEMA_PATH = (
     Path(__file__).resolve().parents[2] / "docs" / "schemas" / "movie-handoff.schema.json"

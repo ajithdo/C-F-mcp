@@ -17,8 +17,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.video import VideoResult, VideoStatus
-from gflow_cli.data.store import DataStore
+from supra.api.video import VideoResult, VideoStatus
+from supra.data.store import DataStore
 
 # ---------------------------------------------------------------------------
 # Shared fixtures
@@ -28,7 +28,7 @@ from gflow_cli.data.store import DataStore
 @pytest.fixture()
 def temp_db(tmp_path: Path) -> Iterator[DataStore]:
     """Isolated DataStore with a seeded 'default' profile row."""
-    db_file = tmp_path / "gflow_test.db"
+    db_file = tmp_path / "supra_test.db"
     store = DataStore.open(db_file)
     store.conn.execute(
         "INSERT INTO profiles(name, profile_dir, first_seen_at) "
@@ -105,20 +105,20 @@ class TestGenerateImageWired:
     async def test_storyboard_panels_reach_the_worker(
         self, panels: object, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from gflow_cli.mcp.tools import gflow_generate_image
-        from gflow_cli.tools.expander import ExpansionResult
+        from supra.mcp.tools import supra_generate_image
+        from supra.tools.expander import ExpansionResult
 
-        monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(tmp_path / "out"))
+        monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(tmp_path / "out"))
         client = _FakeFlowApiClient()
         with (
-            patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
-            patch("gflow_cli.worker.daemon.FlowApiClient", return_value=client),
+            patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
+            patch("supra.worker.daemon.FlowApiClient", return_value=client),
             patch(
-                "gflow_cli._cli_helpers.apply_tool",
+                "supra._cli_helpers.apply_tool",
                 return_value=ExpansionResult("chase", "expanded chase", True),
             ) as apply,
         ):
-            result = await gflow_generate_image(
+            result = await supra_generate_image(
                 prompt="chase", tools=[{"name": "storyboard", "options": {"panels": panels}}]
             )
 
@@ -132,13 +132,13 @@ class TestGenerateImageWired:
     async def test_invalid_storyboard_panels_are_refused_before_queueing(
         self, panels: object
     ) -> None:
-        from gflow_cli.mcp.tools import gflow_generate_image
+        from supra.mcp.tools import supra_generate_image
 
         with (
-            patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
-            patch("gflow_cli.mcp.tools._run_generation_task") as submit,
+            patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
+            patch("supra.mcp.tools._run_generation_task") as submit,
         ):
-            result = await gflow_generate_image(
+            result = await supra_generate_image(
                 prompt="chase", tools=[{"name": "storyboard", "options": {"panels": panels}}]
             )
 
@@ -150,20 +150,20 @@ class TestGenerateImageWired:
 
     @pytest.mark.asyncio
     async def test_image_t2i_returns_completed(self, temp_db: DataStore, tmp_path: Path) -> None:
-        """gflow_generate_image should return status='completed' with the wired path."""
-        from gflow_cli.mcp.tools import gflow_generate_image
+        """supra_generate_image should return status='completed' with the wired path."""
+        from supra.mcp.tools import supra_generate_image
 
         with (
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=_FakeFlowApiClient(),
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -172,7 +172,7 @@ class TestGenerateImageWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -182,7 +182,7 @@ class TestGenerateImageWired:
                 ),
             ),
         ):
-            result = await gflow_generate_image(prompt="scenic mountain at sunset")
+            result = await supra_generate_image(prompt="scenic mountain at sunset")
 
         assert result["status"] == "completed"
         assert result["task_id"]
@@ -195,19 +195,19 @@ class TestGenerateImageWired:
         self, temp_db: DataStore, tmp_path: Path
     ) -> None:
         """#1013: the result carries the catalogued seed Flow chose, never a requested one."""
-        from gflow_cli.mcp.tools import gflow_generate_image
+        from supra.mcp.tools import supra_generate_image
 
         with (
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=_FakeFlowApiClient(),
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -216,7 +216,7 @@ class TestGenerateImageWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -226,7 +226,7 @@ class TestGenerateImageWired:
                 ),
             ),
         ):
-            result = await gflow_generate_image(prompt="scenic mountain at sunset")
+            result = await supra_generate_image(prompt="scenic mountain at sunset")
 
         assert result["status"] == "completed"
         assert result["seed"] == 12345  # _FakeImage.seed, as persisted in the catalog
@@ -237,19 +237,19 @@ class TestGenerateImageWired:
         self, temp_db: DataStore, tmp_path: Path
     ) -> None:
         """The result always carries the original request params."""
-        from gflow_cli.mcp.tools import gflow_generate_image
+        from supra.mcp.tools import supra_generate_image
 
         with (
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=_FakeFlowApiClient(),
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -258,7 +258,7 @@ class TestGenerateImageWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -268,7 +268,7 @@ class TestGenerateImageWired:
                 ),
             ),
         ):
-            result = await gflow_generate_image(
+            result = await supra_generate_image(
                 prompt="cat in a garden",
                 model="nano-pro",
                 aspect="16:9",
@@ -284,7 +284,7 @@ class TestGenerateImageWired:
         self, temp_db: DataStore, tmp_path: Path
     ) -> None:
         """#1469: wait=True and task_payload return every image file generated for count > 1."""
-        from gflow_cli.mcp.tools import gflow_generate_image, task_payload
+        from supra.mcp.tools import supra_generate_image, task_payload
 
         fake_client = _FakeFlowApiClient()
         fake_client.generate_images_batch = AsyncMock(
@@ -296,15 +296,15 @@ class TestGenerateImageWired:
         )
         with (
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=fake_client,
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -313,7 +313,7 @@ class TestGenerateImageWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -323,7 +323,7 @@ class TestGenerateImageWired:
                 ),
             ),
         ):
-            result = await gflow_generate_image(prompt="three cats", count=3)
+            result = await supra_generate_image(prompt="three cats", count=3)
 
         assert result["status"] == "completed"
         assert len(result["files"]) == 3
@@ -345,9 +345,9 @@ class TestGenerateImageWired:
 
         import httpx
 
-        from gflow_cli.mcp.server import build_app
+        from supra.mcp.server import build_app
 
-        monkeypatch.delenv("GFLOW_MCP_NO_SPEND", raising=False)
+        monkeypatch.delenv("SUPRA_MCP_NO_SPEND", raising=False)
         fake_client = _FakeFlowApiClient()
         fake_client.generate_images_batch = AsyncMock(
             return_value=[
@@ -357,10 +357,10 @@ class TestGenerateImageWired:
         )
         transport = httpx.ASGITransport(app=build_app(transport="http"))
         with (
-            patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
-            patch("gflow_cli.worker.daemon.FlowApiClient", return_value=fake_client),
+            patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
+            patch("supra.worker.daemon.FlowApiClient", return_value=fake_client),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -369,7 +369,7 @@ class TestGenerateImageWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -392,7 +392,7 @@ class TestGenerateImageWired:
         self, temp_db: DataStore, tmp_path: Path
     ) -> None:
         """#1469: when Flow returns fewer than count images, files lists the actual outputs."""
-        from gflow_cli.mcp.tools import gflow_generate_image
+        from supra.mcp.tools import supra_generate_image
 
         fake_client = _FakeFlowApiClient()
         fake_client.generate_images_batch = AsyncMock(
@@ -403,15 +403,15 @@ class TestGenerateImageWired:
         )
         with (
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=fake_client,
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -420,7 +420,7 @@ class TestGenerateImageWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -430,7 +430,7 @@ class TestGenerateImageWired:
                 ),
             ),
         ):
-            result = await gflow_generate_image(prompt="two cats", count=3)
+            result = await supra_generate_image(prompt="two cats", count=3)
 
         assert result["status"] == "completed"
         assert len(result["files"]) == 2
@@ -444,10 +444,10 @@ class TestGenerateImageWired:
         self, temp_db: DataStore, tmp_path: Path
     ) -> None:
         """Legacy/unlinked assets without operation_assets rows still resolve via flow_media_id."""
-        from gflow_cli.data.models import AssetKind, AssetRecord, LocalFileRecord
-        from gflow_cli.data.repository import DataRepository
-        from gflow_cli.mcp.tools import task_payload
-        from gflow_cli.worker.queue import QueueRepository
+        from supra.data.models import AssetKind, AssetRecord, LocalFileRecord
+        from supra.data.repository import DataRepository
+        from supra.mcp.tools import task_payload
+        from supra.worker.queue import QueueRepository
 
         img_file = tmp_path / "single.png"
         img_file.write_bytes(b"PNG")
@@ -497,7 +497,7 @@ class TestGenerateImageWired:
         """#1469: later character ops reusing an image media id must not shadow task outputs."""
         import dataclasses
 
-        from gflow_cli.data.models import (
+        from supra.data.models import (
             AssetKind,
             AssetRecord,
             LocalFileRecord,
@@ -505,9 +505,9 @@ class TestGenerateImageWired:
             OperationKind,
             OperationRecord,
         )
-        from gflow_cli.data.repository import DataRepository
-        from gflow_cli.mcp.tools import gflow_generate_image, task_payload
-        from gflow_cli.worker.queue import QueueRepository
+        from supra.data.repository import DataRepository
+        from supra.mcp.tools import supra_generate_image, task_payload
+        from supra.worker.queue import QueueRepository
 
         fake_client = _FakeFlowApiClient()
         fake_client.generate_images_batch = AsyncMock(
@@ -519,15 +519,15 @@ class TestGenerateImageWired:
         )
         with (
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=fake_client,
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -536,7 +536,7 @@ class TestGenerateImageWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -546,7 +546,7 @@ class TestGenerateImageWired:
                 ),
             ),
         ):
-            result = await gflow_generate_image(prompt="three cats", count=3)
+            result = await supra_generate_image(prompt="three cats", count=3)
 
         assert len(result["files"]) == 3
         repo = DataRepository(temp_db)
@@ -618,24 +618,24 @@ class TestGenerateImageWired:
     @pytest.mark.asyncio
     async def test_image_explicit_output_file(self, temp_db: DataStore, tmp_path: Path) -> None:
         """When output is specified, the generated asset lands at the custom path."""
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_image
+        from supra.mcp.tools import _TokenBucket, supra_generate_image
 
         custom_output = tmp_path / "out" / "custom_sub" / "hero.png"
         with (
             patch(
-                "gflow_cli.mcp.tools._rate_limiter",
+                "supra.mcp.tools._rate_limiter",
                 _TokenBucket(capacity=8, refill_rate=0.0),
             ),
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=_FakeFlowApiClient(),
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -644,7 +644,7 @@ class TestGenerateImageWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -655,7 +655,7 @@ class TestGenerateImageWired:
                 ),
             ),
         ):
-            result = await gflow_generate_image(
+            result = await supra_generate_image(
                 prompt="custom output test",
                 out_file=str(custom_output),
             )
@@ -667,14 +667,14 @@ class TestGenerateImageWired:
     @pytest.mark.asyncio
     async def test_image_rate_limited_bypasses_worker(self, temp_db: DataStore) -> None:
         """Rate-limited calls must not invoke the worker at all."""
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_image
+        from supra.mcp.tools import _TokenBucket, supra_generate_image
 
         exhausted_bucket = _TokenBucket(capacity=0, refill_rate=0.0)
         with (
-            patch("gflow_cli.mcp.tools._rate_limiter", exhausted_bucket),
-            patch("gflow_cli.mcp.tools._run_generation_task") as mock_run,
+            patch("supra.mcp.tools._rate_limiter", exhausted_bucket),
+            patch("supra.mcp.tools._run_generation_task") as mock_run,
         ):
-            result = await gflow_generate_image(prompt="blocked")
+            result = await supra_generate_image(prompt="blocked")
 
         assert result["status"] == "rate_limited"
         mock_run.assert_not_called()
@@ -688,24 +688,24 @@ class TestGenerateImageWired:
 class TestGenerateVideoWired:
     @pytest.mark.asyncio
     async def test_video_t2v_returns_completed(self, temp_db: DataStore, tmp_path: Path) -> None:
-        """gflow_generate_video t2v should return status='completed' with the wired path."""
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        """supra_generate_video t2v should return status='completed' with the wired path."""
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
         with (
             patch(
-                "gflow_cli.mcp.tools._rate_limiter",
+                "supra.mcp.tools._rate_limiter",
                 _TokenBucket(capacity=8, refill_rate=0.0),
             ),
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=_FakeFlowApiClient(),
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -714,7 +714,7 @@ class TestGenerateVideoWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -724,7 +724,7 @@ class TestGenerateVideoWired:
                 ),
             ),
         ):
-            result = await gflow_generate_video(prompt="cinematic drone over ocean")
+            result = await supra_generate_video(prompt="cinematic drone over ocean")
 
         assert result["status"] == "completed"
         assert "flow_media_id" in result
@@ -733,7 +733,7 @@ class TestGenerateVideoWired:
     @pytest.mark.asyncio
     async def test_video_explicit_output_file(self, temp_db: DataStore, tmp_path: Path) -> None:
         """When output is specified for video, the generated video relocates to custom output."""
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
         src_mp4 = tmp_path / "generated.mp4"
         src_mp4.write_bytes(b"MP4_FAKE")
@@ -754,19 +754,19 @@ class TestGenerateVideoWired:
 
         with (
             patch(
-                "gflow_cli.mcp.tools._rate_limiter",
+                "supra.mcp.tools._rate_limiter",
                 _TokenBucket(capacity=8, refill_rate=0.0),
             ),
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=fake_client,
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -776,7 +776,7 @@ class TestGenerateVideoWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -787,7 +787,7 @@ class TestGenerateVideoWired:
                 ),
             ),
         ):
-            result = await gflow_generate_video(
+            result = await supra_generate_video(
                 prompt="custom video test",
                 out_file=str(custom_output),
             )
@@ -799,16 +799,16 @@ class TestGenerateVideoWired:
     async def test_video_i2v_without_initial_frame_is_rejected(self) -> None:
         """i2v without initial_frame must fail fast at the tool boundary with a
         clear 400, not enqueue a task that dies on a cryptic ValueError."""
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
         with (
-            patch("gflow_cli.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
+            patch("supra.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
         ):
-            result = await gflow_generate_video(prompt="pan across the scene", mode="i2v")
+            result = await supra_generate_video(prompt="pan across the scene", mode="i2v")
 
         assert result["status"] == "error"
         assert result["error"]["title"] == "Missing Start Image"
@@ -817,16 +817,16 @@ class TestGenerateVideoWired:
     @pytest.mark.asyncio
     async def test_video_r2v_without_any_reference_is_rejected(self) -> None:
         """r2v with neither images nor entities must fail fast at the tool boundary."""
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
         with (
-            patch("gflow_cli.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
+            patch("supra.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
         ):
-            result = await gflow_generate_video(prompt="blend these refs", mode="r2v")
+            result = await supra_generate_video(prompt="blend these refs", mode="r2v")
 
         assert result["status"] == "error"
         assert result["error"]["title"] == "Missing References"
@@ -840,18 +840,18 @@ class TestGenerateVideoWired:
         reference_entities"; the tool guard used to demand images, so an agent holding
         only an entity id could not reach r2v at all.
         """
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
         with (
-            patch("gflow_cli.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
+            patch("supra.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
-            patch("gflow_cli.mcp.tools._run_generation_task") as run,
+            patch("supra.mcp.tools._run_generation_task") as run,
         ):
             run.return_value = {"status": "queued"}
-            result = await gflow_generate_video(
+            result = await supra_generate_video(
                 prompt="the same man, three angles",
                 mode="r2v",
                 reference_entities=["11111111-2222-3333-4444-555555555555"],
@@ -866,9 +866,9 @@ class TestGenerateVideoWired:
     async def test_video_failed_task_returns_error(
         self, temp_db: DataStore, tmp_path: Path
     ) -> None:
-        """When the worker marks a task failed, gflow_generate_video returns status='failed'."""
-        from gflow_cli.errors import FlowApiError
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        """When the worker marks a task failed, supra_generate_video returns status='failed'."""
+        from supra.errors import FlowApiError
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
         failing_client = _FakeFlowApiClient()
         failing_client.generate_video.side_effect = FlowApiError(
@@ -879,17 +879,17 @@ class TestGenerateVideoWired:
         full_bucket = _TokenBucket(capacity=8, refill_rate=0.0)
 
         with (
-            patch("gflow_cli.mcp.tools._rate_limiter", full_bucket),
+            patch("supra.mcp.tools._rate_limiter", full_bucket),
             patch(
-                "gflow_cli.mcp.tools._resolve_and_validate_profile",
+                "supra.mcp.tools._resolve_and_validate_profile",
                 return_value="default",
             ),
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=failing_client,
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
@@ -898,7 +898,7 @@ class TestGenerateVideoWired:
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -908,7 +908,7 @@ class TestGenerateVideoWired:
                 ),
             ),
         ):
-            result = await gflow_generate_video(prompt="will fail")
+            result = await supra_generate_video(prompt="will fail")
 
         assert result["status"] == "failed"
         assert "error" in result
@@ -928,7 +928,7 @@ class TestGenerateVideoWired:
         """
         from unittest.mock import AsyncMock
 
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
         captured: dict[str, Any] = {}
 
@@ -939,11 +939,11 @@ class TestGenerateVideoWired:
             return {"status": "completed", "files": []}
 
         with (
-            patch("gflow_cli.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
-            patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
-            patch("gflow_cli.mcp.tools._run_generation_task", AsyncMock(side_effect=_fake_run)),
+            patch("supra.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
+            patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
+            patch("supra.mcp.tools._run_generation_task", AsyncMock(side_effect=_fake_run)),
         ):
-            result = await gflow_generate_video(
+            result = await supra_generate_video(
                 prompt="a slow zoom", model="omni_flash", duration=8, count=2
             )
 
@@ -959,7 +959,7 @@ class TestGenerateVideoWired:
         transport's own i2v veo-lite default (issue #125) still applies."""
         from unittest.mock import AsyncMock
 
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
         captured: dict[str, Any] = {}
 
@@ -970,11 +970,11 @@ class TestGenerateVideoWired:
             return {"status": "completed", "files": []}
 
         with (
-            patch("gflow_cli.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
-            patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
-            patch("gflow_cli.mcp.tools._run_generation_task", AsyncMock(side_effect=_capture)),
+            patch("supra.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
+            patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
+            patch("supra.mcp.tools._run_generation_task", AsyncMock(side_effect=_capture)),
         ):
-            await gflow_generate_video(prompt="a slow zoom")
+            await supra_generate_video(prompt="a slow zoom")
 
         assert "model" not in captured
         assert "duration" not in captured
@@ -984,13 +984,13 @@ class TestGenerateVideoWired:
     async def test_video_invalid_model_is_rejected_before_enqueue(self) -> None:
         """An unknown model must fail fast at the tool boundary (400), not enqueue
         a task that dies on a cryptic ValueError deep in the worker."""
-        from gflow_cli.mcp.tools import _TokenBucket, gflow_generate_video
+        from supra.mcp.tools import _TokenBucket, supra_generate_video
 
         with (
-            patch("gflow_cli.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
-            patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
+            patch("supra.mcp.tools._rate_limiter", _TokenBucket(capacity=8, refill_rate=0.0)),
+            patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
         ):
-            result = await gflow_generate_video(prompt="x", model="not-a-real-model")
+            result = await supra_generate_video(prompt="x", model="not-a-real-model")
 
         assert result["status"] == "error"
         assert result["error"]["status"] == 400
@@ -998,7 +998,7 @@ class TestGenerateVideoWired:
 
 
 # ---------------------------------------------------------------------------
-# gflow_list_projects — wired path
+# supra_list_projects — wired path
 # ---------------------------------------------------------------------------
 
 
@@ -1006,13 +1006,13 @@ class TestListProjectsWired:
     @pytest.mark.asyncio
     async def test_list_projects_empty_db(self, temp_db: DataStore) -> None:
         """With an empty catalog, list_projects should return empty results."""
-        from gflow_cli.mcp.tools import gflow_list_projects
+        from supra.mcp.tools import supra_list_projects
 
         with patch(
-            "gflow_cli.mcp.tools.get_settings",
+            "supra.mcp.tools.get_settings",
             return_value=MagicMock(resolved_db_path=lambda: temp_db.path),
         ):
-            result = await gflow_list_projects(profile="default")
+            result = await supra_list_projects(profile="default")
 
         assert result["status"] == "ok"
         assert result["projects"] == []
@@ -1022,10 +1022,10 @@ class TestListProjectsWired:
 
     @pytest.mark.asyncio
     async def test_list_projects_returns_data(self, temp_db: DataStore) -> None:
-        """Projects seeded in the catalog are returned by gflow_list_projects."""
+        """Projects seeded in the catalog are returned by supra_list_projects."""
         import uuid
 
-        from gflow_cli.mcp.tools import gflow_list_projects
+        from supra.mcp.tools import supra_list_projects
 
         # Seed a project directly.
         temp_db.conn.execute(
@@ -1036,10 +1036,10 @@ class TestListProjectsWired:
         temp_db.conn.commit()
 
         with patch(
-            "gflow_cli.mcp.tools.get_settings",
+            "supra.mcp.tools.get_settings",
             return_value=MagicMock(resolved_db_path=lambda: temp_db.path),
         ):
-            result = await gflow_list_projects(profile="default")
+            result = await supra_list_projects(profile="default")
 
         assert result["status"] == "ok"
         assert result["count"] == 1
@@ -1056,22 +1056,22 @@ class TestRunGenerationTask:
     @pytest.mark.asyncio
     async def test_task_enqueued_and_completed(self, temp_db: DataStore, tmp_path: Path) -> None:
         """_run_generation_task enqueues, runs worker, and returns completed status."""
-        from gflow_cli.mcp.tools import _run_generation_task
+        from supra.mcp.tools import _run_generation_task
 
         with (
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=_FakeFlowApiClient(),
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -1097,22 +1097,22 @@ class TestRunGenerationTask:
     ) -> None:
         """PR #245 review #2: the 'flow_media_id' key must carry the real media
         id, not the asset's flow_workflow_id, which is exposed separately."""
-        from gflow_cli.mcp.tools import _run_generation_task
+        from supra.mcp.tools import _run_generation_task
 
         with (
             patch(
-                "gflow_cli.worker.daemon.FlowApiClient",
+                "supra.worker.daemon.FlowApiClient",
                 return_value=_FakeFlowApiClient(),
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(
                     resolved_db_path=lambda: temp_db.path,
                     profile_subdir=lambda _: tmp_path / "profile_default",
                 ),
             ),
             patch(
-                "gflow_cli.worker.daemon.get_settings",
+                "supra.worker.daemon.get_settings",
                 return_value=MagicMock(
                     profile_subdir=lambda _: tmp_path / "profile_default",
                     headless=True,
@@ -1138,15 +1138,15 @@ class TestRunGenerationTask:
         self, temp_db: DataStore, tmp_path: Path
     ) -> None:
         """An unexpected exception in _run_generation_task returns status='error'."""
-        from gflow_cli.mcp.tools import _run_generation_task
+        from supra.mcp.tools import _run_generation_task
 
         with (
             patch(
-                "gflow_cli.mcp.tools.DataStore",
+                "supra.mcp.tools.DataStore",
                 side_effect=RuntimeError("DB exploded"),
             ),
             patch(
-                "gflow_cli.mcp.tools.get_settings",
+                "supra.mcp.tools.get_settings",
                 return_value=MagicMock(resolved_db_path=lambda: temp_db.path),
             ),
         ):
@@ -1171,7 +1171,7 @@ class TestProjectParam:
 
     @pytest.mark.asyncio
     async def test_image_project_threads_to_payload(self) -> None:
-        from gflow_cli.mcp import tools as tools_mod
+        from supra.mcp import tools as tools_mod
 
         captured: dict[str, Any] = {}
 
@@ -1183,20 +1183,20 @@ class TestProjectParam:
 
         with (
             patch(
-                "gflow_cli.mcp.tools._rate_limiter",
+                "supra.mcp.tools._rate_limiter",
                 tools_mod._TokenBucket(capacity=8, refill_rate=0.0),
             ),
-            patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
+            patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
             patch.object(tools_mod, "_run_generation_task", _fake_run),
         ):
-            result = await tools_mod.gflow_generate_image(prompt="a cat", project="PROJ123")
+            result = await tools_mod.supra_generate_image(prompt="a cat", project="PROJ123")
 
         assert captured["payload"]["project_id"] == "PROJ123"
         assert result["params"]["project"] == "PROJ123"
 
     @pytest.mark.asyncio
     async def test_video_project_threads_to_payload(self) -> None:
-        from gflow_cli.mcp import tools as tools_mod
+        from supra.mcp import tools as tools_mod
 
         captured: dict[str, Any] = {}
 
@@ -1208,20 +1208,20 @@ class TestProjectParam:
 
         with (
             patch(
-                "gflow_cli.mcp.tools._rate_limiter",
+                "supra.mcp.tools._rate_limiter",
                 tools_mod._TokenBucket(capacity=8, refill_rate=0.0),
             ),
-            patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
+            patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
             patch.object(tools_mod, "_run_generation_task", _fake_run),
         ):
-            result = await tools_mod.gflow_generate_video(prompt="a dog", project="PROJ123")
+            result = await tools_mod.supra_generate_video(prompt="a dog", project="PROJ123")
 
         assert captured["payload"]["project_id"] == "PROJ123"
         assert result["params"]["project"] == "PROJ123"
 
     @pytest.mark.asyncio
     async def test_image_omitted_project_has_no_project_id(self) -> None:
-        from gflow_cli.mcp import tools as tools_mod
+        from supra.mcp import tools as tools_mod
 
         captured: dict[str, Any] = {}
 
@@ -1233,29 +1233,29 @@ class TestProjectParam:
 
         with (
             patch(
-                "gflow_cli.mcp.tools._rate_limiter",
+                "supra.mcp.tools._rate_limiter",
                 tools_mod._TokenBucket(capacity=8, refill_rate=0.0),
             ),
-            patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="default"),
+            patch("supra.mcp.tools._resolve_and_validate_profile", return_value="default"),
             patch.object(tools_mod, "_run_generation_task", _fake_run),
         ):
-            await tools_mod.gflow_generate_image(prompt="a cat")
+            await tools_mod.supra_generate_image(prompt="a cat")
 
         assert "project_id" not in captured["payload"]
 
     @pytest.mark.asyncio
     async def test_image_bad_project_rejected_before_worker(self) -> None:
-        from gflow_cli.mcp import tools as tools_mod
+        from supra.mcp import tools as tools_mod
 
-        result = await tools_mod.gflow_generate_image(prompt="a cat", project="bad/id")
+        result = await tools_mod.supra_generate_image(prompt="a cat", project="bad/id")
         assert result["status"] == "error"
         assert result["error"]["title"] == "Invalid Project Id"
 
     @pytest.mark.asyncio
     async def test_video_bad_project_rejected_before_worker(self) -> None:
-        from gflow_cli.mcp import tools as tools_mod
+        from supra.mcp import tools as tools_mod
 
-        result = await tools_mod.gflow_generate_video(prompt="a dog", project="bad/id")
+        result = await tools_mod.supra_generate_video(prompt="a dog", project="bad/id")
         assert result["status"] == "error"
         assert result["error"]["title"] == "Invalid Project Id"
 
@@ -1265,10 +1265,10 @@ class TestProjectParam:
     ) -> None:
         # #1114 spike arm E: shutil.move drops the clip INSIDE a directory and the row
         # records the directory as the clip; the CLI refuses it via dir_okay=False.
-        from gflow_cli.mcp import tools as tools_mod
+        from supra.mcp import tools as tools_mod
 
         with patch.object(tools_mod, "_run_generation_task") as run:
-            result = await tools_mod.gflow_generate_video(prompt="a dog", out_file=str(tmp_path))
+            result = await tools_mod.supra_generate_video(prompt="a dog", out_file=str(tmp_path))
         assert result["status"] == "error"
         assert result["error"]["title"] == "Invalid Output"
         run.assert_not_called()

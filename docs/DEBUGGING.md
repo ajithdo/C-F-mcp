@@ -10,11 +10,11 @@
 | Symptom | First thing to try | Read |
 |---|---|---|
 | Any operational failure (crash, drift, timeout, WAF, lock) | Open the incident bundle path printed with the error | [Automatic incident bundles](#automatic-incident-bundles) |
-| Filing a bug after a failure | `gflow feedback` prints an issue draft and a URL to the prefilled Bug report form, and sends no incident data | [Filing an issue from a bundle](#filing-an-issue-from-a-bundle-gflow-feedback) |
-| `gflow image t2i` hangs ≥ 3 min then fails with `TimeoutError` | Re-run with `--verbose` and grep for `batch_response_seen` | [Listener log keys](#listener--http-layer-debugging) |
+| Filing a bug after a failure | `supra feedback` prints an issue draft and a URL to the prefilled Bug report form, and sends no incident data | [Filing an issue from a bundle](#filing-an-issue-from-a-bundle-supra-feedback) |
+| `supra image t2i` hangs ≥ 3 min then fails with `TimeoutError` | Re-run with `--verbose` and grep for `batch_response_seen` | [Listener log keys](#listener--http-layer-debugging) |
 | `aspect_ratio_set_failed` warning then wrong-aspect output | The aspect-tab selector cascade missed; capture a DOM snapshot of the gen-settings panel | [Inspecting Flow's live UI](#inspecting-flows-live-ui) |
-| `UnicodeEncodeError: 'charmap' codec can't encode` on Windows | Set `PYTHONUTF8=1` (PowerShell: `$env:PYTHONUTF8="1"`) before any `gflow` invocation | [Windows console](#windows-console-encoding) |
-| `AuthBrowserRejectedError` / exit 14 | Raised only from the internal browser (used when Google Chrome is not installed, or with `--browser internal`): install Chrome, then `gflow auth login --browser chrome` with the same `--profile` | [`AUTHENTICATION.md`](AUTHENTICATION.md), `/gflow:known-issues` |
+| `UnicodeEncodeError: 'charmap' codec can't encode` on Windows | Set `PYTHONUTF8=1` (PowerShell: `$env:PYTHONUTF8="1"`) before any `supra` invocation | [Windows console](#windows-console-encoding) |
+| `AuthBrowserRejectedError` / exit 14 | Raised only from the internal browser (used when Google Chrome is not installed, or with `--browser internal`): install Chrome, then `supra auth login --browser chrome` with the same `--profile` | [`AUTHENTICATION.md`](AUTHENTICATION.md), `/supra:known-issues` |
 | `BrowserSessionClosedError` / exit 15 in a long-lived worker | Recreate the `FlowApiClient` via its async context manager | [Lifecycle errors](#lifecycle--browser-state) |
 | Test suite OOMs / sandbox crashes | Run dirs separately (`tests/api`, `tests/auth tests/cli`, `tests/features`, then the rest with `--ignore`) | [Test suite memory](#test-suite-memory) |
 | New Flow UI label breaks a selector | Add a candidate to `_ASPECT_TAB_CANDIDATES` (or the relevant cascade) and live-verify | [Selector cascades](#selector-cascades) |
@@ -60,7 +60,7 @@ filter:
 
 ```bash
 export PYTHONUTF8=1
-uv run gflow --verbose image t2i "prompt" --profile <name> --out tmp/debug 2>&1 |
+uv run supra --verbose image t2i "prompt" --profile <name> --out tmp/debug 2>&1 |
   tee tmp/debug/run.log |
   grep -E 'batch_response|aspect_ratio|prompt_submitted|error_unhandled'
 ```
@@ -68,7 +68,7 @@ uv run gflow --verbose image t2i "prompt" --profile <name> --out tmp/debug 2>&1 
 ```powershell
 # PowerShell
 $env:PYTHONUTF8 = "1"
-uv run gflow --verbose image t2i "prompt" --profile <name> --out tmp\debug 2>&1 |
+uv run supra --verbose image t2i "prompt" --profile <name> --out tmp\debug 2>&1 |
   Tee-Object tmp\debug\run.log |
   Select-String 'batch_response|aspect_ratio|prompt_submitted|error_unhandled'
 ```
@@ -76,13 +76,13 @@ uv run gflow --verbose image t2i "prompt" --profile <name> --out tmp\debug 2>&1 
 ## Automatic incident bundles
 
 Since v0.43.0, relevant operational failures automatically write a **private
-incident bundle** (`GFLOW_CLI_INCIDENT_CAPTURE`, default `true` — see
-[CONFIGURATION § GFLOW_CLI_INCIDENT_CAPTURE](CONFIGURATION.md#gflow_cli_incident_capture)).
+incident bundle** (`SUPRA_CLI_INCIDENT_CAPTURE`, default `true` — see
+[CONFIGURATION § SUPRA_CLI_INCIDENT_CAPTURE](CONFIGURATION.md#supra_cli_incident_capture)).
 The human error output prints the bundle path; `--json` carries it as the
 `error.incident` object; remote surfaces (MCP/HTTP/worker) receive only an
 opaque `{id, capture_status}`.
 
-An error of type `https://gflow-cli.dev/errors/unknown` means gflow could not
+An error of type `https://ajithdo.github.io/C-F-mcp/errors/unknown` means supra could not
 classify the exception. If the error includes an incident ID, use it to find
 the matching local bundle. Check the project in Flow before repeating a generation
 whose billing status is uncertain.
@@ -94,7 +94,7 @@ the same value in `manifest.json`'s `incident_id` and the CLI's `incident`
 object) between the UTC timestamp and a collision-resistant random suffix:
 
 ```text
-<GFLOW_CLI_HOME>/incidents/<YYYY-MM-DD>/<UTC-stamp>-<incident-id>-<rand>/
+<SUPRA_CLI_HOME>/incidents/<YYYY-MM-DD>/<UTC-stamp>-<incident-id>-<rand>/
 ├── manifest.json             # allowlisted facts: version/env, error class + exit
 │                             # code + retryable, safe crash fingerprint, sanitized
 │                             # route, phase, artifact classifications, HAR state
@@ -135,8 +135,8 @@ only, the kernel lock stays authoritative and nothing is ever reclaimed).
 Never captured: expected `ContentPolicyError`, ordinary `AuthExpiredError`,
 `FlowAccessUnavailableError` (39), usage/config validation, cancellation (Ctrl-C).
 `FlowAccessUnavailableError` is excluded **by falling through** rather than by a named
-exclusion: it is a direct `GFlowError` subclass and is not in `_capture_triggers()`, so
-`should_capture()` returns `False` on its generic-`GFlowError` arm. That is the wanted
+exclusion: it is a direct `SupraError` subclass and is not in `_capture_triggers()`, so
+`should_capture()` returns `False` on its generic-`SupraError` arm. That is the wanted
 answer — the account cannot open Flow (age, country, or a plan some features need), the
 remediation is Google's eligibility page, and a
 DOM dump of Flow's unavailable screen tells nobody anything. If Flow ever renames
@@ -147,7 +147,7 @@ now covers one more path than it used to:** since
 [#756](https://github.com/ffroliva/gflow-cli/issues/756), landing on one of Flow's
 OAuth/sign-in routes raises `AuthExpiredError` where it previously raised
 `UiSelectorDriftError`, which *is* captured. The change is deliberate — the remediation
-is `gflow auth login` either way, and a bundle there would put a DOM dump and a
+is `supra auth login` either way, and a bundle there would put a DOM dump and a
 full-page screenshot of a Google auth surface into the artifact users are prompted to
 attach to issues. It is recorded here because swapping a class silently switches
 capture off, which is exactly the trap `docs/PROJECT_STATUS.md` records. Successful commands write
@@ -159,31 +159,31 @@ and best-effort: the original error, exit code, and traceback always win,
 and a capture problem surfaces only as an `incident.capture_failed` log
 event.
 
-### Filing an issue from a bundle: `gflow feedback`
+### Filing an issue from a bundle: `supra feedback`
 
-`gflow feedback` drafts a GitHub issue from the newest complete bundle, or from
-`gflow feedback <incident-id>`. It prints a title, a Markdown body for copy-paste and a URL
+`supra feedback` drafts a GitHub issue from the newest complete bundle, or from
+`supra feedback <incident-id>`. It prints a title, a Markdown body for copy-paste and a URL
 that opens the repository's **Bug report** form, prefilled
-(`https://github.com/ffroliva/gflow-cli/issues/new?template=bug_report.yml&title=...`, one
+(`https://github.com/ajithdo/C-F-mcp/issues/new?template=bug_report.yml&title=...`, one
 query parameter per text field: version, OS, command, expected vs actual, problem
 details; GitHub does not prefill the form's dropdowns, so the Flow host is in the problem
 details and the install method, surface and host are chosen in the form). It sends no incident data, starts no process for the draft and does not open a browser (as with any command, the weekly usage upload may run when telemetry is on and one is due): opening the URL
 shows the form, where everything is reviewed and edited before anything is filed. `--json`
-returns `{status, title, body, url}`; the MCP tool `gflow_feedback` returns the same draft
+returns `{status, title, body, url}`; the MCP tool `supra_feedback` returns the same draft
 and has no parameter that files it. Both spend 0 credits and need no Flow account.
 
 The draft carries allow-listed manifest fields only, and each value is checked against what
-gflow itself writes, not only its shape: a closed enum (OS, provider, host, transport,
-phase), an error class and problem type gflow defines (or a builtin exception class), a
-command path from gflow's own command tree, the incident id format, a PEP 440 version. A
+supra itself writes, not only its shape: a closed enum (OS, provider, host, transport,
+phase), an error class and problem type supra defines (or a builtin exception class), a
+command path from supra's own command tree, the incident id format, a PEP 440 version. A
 flag renders only if it is an option of that command; any other flag is dropped. A crash
-fingerprint renders only if every frame names a gflow module and a function or class that
+fingerprint renders only if every frame names a supra module and a function or class that
 module defines, or an installed package. A value that fails its check renders `unknown`, so
 a hand-edited manifest cannot carry a prompt, a path, an id or a name into the draft.
 
 | Section | Fields |
 |---|---|
-| Environment | gflow-cli and Python versions, OS family, headless or headed, provider, the Flow host served (`labs`, `flow` or `unknown`) |
+| Environment | supra and Python versions, OS family, headless or headed, provider, the Flow host served (`labs`, `flow` or `unknown`) |
 | Failure | the command path and its flag **names** (never values), transport, error class, problem type, exit code, retryable, phase, crash fingerprint, incident id and time |
 
 The exception text never reaches the draft, redacted or not: it can hold a prompt, a local
@@ -195,16 +195,16 @@ local correlation id that names the bundle on this machine, not a project or med
 |---|---|
 | 0 | Draft printed |
 | 2 | The incident id is not 1-80 letters, digits, `_` or `-`; nothing was read |
-| 11 | No complete bundle (or none with that id), or `<GFLOW_CLI_HOME>/incidents` is a link, which is not followed. The message names `GFLOW_CLI_INCIDENT_CAPTURE` |
+| 11 | No complete bundle (or none with that id), or `<SUPRA_CLI_HOME>/incidents` is a link, which is not followed. The message names `SUPRA_CLI_INCIDENT_CAPTURE` |
 
-Bundles written before `gflow feedback` existed have no `host` or `flags` field; they render the
+Bundles written before `supra feedback` existed have no `host` or `flags` field; they render the
 host as `unknown` and say no flags were recorded.
 
 ### Escalation path
 
 The automatic bundle answers "what state was Flow in?". When you need raw
 payloads (wire-format surprises, WAF forensics), escalate explicitly to
-[`GFLOW_CLI_HAR_PATH`](CONFIGURATION.md#gflow_cli_har_path) — the manifest's
+[`SUPRA_CLI_HAR_PATH`](CONFIGURATION.md#supra_cli_har_path) — the manifest's
 `har_state` field records honestly whether that session's HAR demonstrably
 finalized (`disabled` / `pending_flush` / `complete` / `possibly_incomplete`).
 Raw HAR is never enabled or copied automatically.
@@ -227,7 +227,7 @@ enforces quality floors on real bundles so a regression that hollows out the
 evidence is caught even though the artifacts still exist.
 
 **It is an opt-in gate, not a CI one** — it needs `-m e2e` and
-`GFLOW_CLI_E2E_PROFILE`, so nothing runs it on a pull request. And until #792 it
+`SUPRA_CLI_E2E_PROFILE`, so nothing runs it on a pull request. And until #792 it
 graded only bundles captured deliberately on a *healthy* page, which is how a bug
 that hollowed out every **failure** bundle on the migrated host survived it. The
 file now also drives a real failed generation and asserts the DOM capture is not
@@ -306,10 +306,10 @@ First visible-and-clickable wins. Log:
 |---|---|---|---|
 | `BrowserSessionClosedError` | 15 | Playwright page/context/browser was closed mid-call (translated from `TargetClosedError`) | Recreate `FlowApiClient` via `async with` |
 | `RelaunchFailed` | 15 | The browser could not be relaunched for the refusal retry or a UI fallback; nothing was charged (`charged: "no"`) | Re-run; check that Chrome can start (see [BROWSER_MODES.md](BROWSER_MODES.md)) |
-| `AuthExpiredError` | 3 | Session cookies no longer valid | `gflow auth login --profile <name>` |
-| `AuthBrowserRejectedError` | 14 | Google's sign-in rejected the browser for advertising automation; only the `internal` strategy surfaces it | Install Google Chrome, then `gflow auth login --browser chrome` with the same `--profile`: the `chrome` strategy signs in again on a no-automation path |
-| `AuthLoginTimeoutError` | 12 | User did not finish the OAuth flow in time | Run `gflow auth login` again; raise `GFLOW_CLI_AUTH_LOGIN_TIMEOUT` |
-| `IdentityRecheckPendingError` | 12 | Login ended while Flow was still sending the account to `/about` because Google wants it to "Confirm it's you" (#902) | Run `gflow auth login` again, press the page's main button, and finish Google's check until the Flow app loads |
+| `AuthExpiredError` | 3 | Session cookies no longer valid | `supra auth login --profile <name>` |
+| `AuthBrowserRejectedError` | 14 | Google's sign-in rejected the browser for advertising automation; only the `internal` strategy surfaces it | Install Google Chrome, then `supra auth login --browser chrome` with the same `--profile`: the `chrome` strategy signs in again on a no-automation path |
+| `AuthLoginTimeoutError` | 12 | User did not finish the OAuth flow in time | Run `supra auth login` again; raise `SUPRA_CLI_AUTH_LOGIN_TIMEOUT` |
+| `IdentityRecheckPendingError` | 12 | Login ended while Flow was still sending the account to `/about` because Google wants it to "Confirm it's you" (#902) | Run `supra auth login` again, press the page's main button, and finish Google's check until the Flow app loads |
 | `TransportTimeoutError` | 9 | A single API call exceeded its timeout | Retry; check Flow status. When `retryable` is `false` the submit was already clicked (#1010): check the project in Flow before re-running |
 | `WafRejectionError` | 10 | reCAPTCHA / WAF blocked the request (`PUBLIC_ERROR_UNUSUAL_ACTIVITY`) | Stop on that profile — each rejected request can raise its score. Wait hours or switch profile; see [ACCOUNT_SAFETY § When Google does push back](ACCOUNT_SAFETY.md#when-google-does-push-back) |
 
@@ -325,7 +325,7 @@ canonical example. Short form:
 export PYTHONUTF8=1          # Windows PowerShell: $env:PYTHONUTF8 = "1"
 mkdir -p tmp/debug
 
-uv run gflow --verbose image t2i "<prompt>" \
+uv run supra --verbose image t2i "<prompt>" \
   --profile <your-profile-name> \
   --count 1 \
   --aspect <9:16|16:9|1:1|4:3|3:4> \
@@ -337,7 +337,7 @@ On PowerShell the flags are the same; only the line-continuation character diffe
 
 ## Test suite memory
 
-The full smoke set (`-m "not e2e and not live"`) with `--cov=gflow_cli`
+The full smoke set (`-m "not e2e and not live"`) with `--cov=supra`
 runs cleanly in a plain shell (~90 s on a developer laptop, ~700 tests).
 Inside the **context-mode MCP sandbox**, coverage instrumentation crosses
 the sandbox's memory ceiling and the MCP sidecar exits with
@@ -350,8 +350,8 @@ the sandbox's memory ceiling and the MCP sidecar exits with
 ## Windows console encoding
 
 PowerShell defaults to cp1252. Rich/structlog output that includes the
-`●` glyph (used in `gflow auth` profile tables) will crash with
-`UnicodeEncodeError`. Always export UTF-8 before `gflow` calls:
+`●` glyph (used in `supra auth` profile tables) will crash with
+`UnicodeEncodeError`. Always export UTF-8 before `supra` calls:
 
 ```powershell
 $env:PYTHONUTF8 = "1"
@@ -382,11 +382,11 @@ Practical guidance:
 
 - **Pace multi-prompt runs — escalate only when needed.** All multi-prompt
   image paths (`image batch`, `image t2i --prompts-file` / `--stdin` /
-  multiple prompts, `gflow run` image batches) apply a small random
+  multiple prompts, `supra run` image batches) apply a small random
   0.5–1.5 s pause between submissions by default — enough to break a
   perfectly uniform burst signature without wasting wall-clock. If runs
   start returning 403s, widen with `--jitter 10-30` or
-  `GFLOW_CLI_JITTER_RANGE` ([CONFIGURATION § GFLOW_CLI_JITTER_RANGE](CONFIGURATION.md#gflow_cli_jitter_range)),
+  `SUPRA_CLI_JITTER_RANGE` ([CONFIGURATION § SUPRA_CLI_JITTER_RANGE](CONFIGURATION.md#supra_cli_jitter_range)),
   then dial back once the score decays. `--jitter 0` disables pacing.
 - **Cool down after a 403.** Wait 30–60 min, then probe with a single small
   generation before batching again.
@@ -394,7 +394,7 @@ Practical guidance:
   between generations) adds to the bot-like signature. For repeated
   single-prompt runs (`t2i`, `i2i`), pass `--project` to reuse a standing
   project. Multi-prompt runs already create only **one** shared project per
-  run (never one per prompt), and `t2i` / `gflow run` take `--project` to
+  run (never one per prompt), and `t2i` / `supra run` take `--project` to
   create none.
 
 ## Common failure modes
@@ -417,5 +417,5 @@ remediations. The most-hit categories:
 - [`USAGE.md`](USAGE.md) — CLI surface
 - [`LIVE_VERIFICATION_v0.7.0.md`](LIVE_VERIFICATION_v0.7.0.md) —
   per-release end-to-end evidence
-- `/gflow:known-issues` — surface open known issues from the CLI
-- `/gflow:check` — local quality gate (lint, format, types, tests)
+- `/supra:known-issues` — surface open known issues from the CLI
+- `/supra:check` — local quality gate (lint, format, types, tests)

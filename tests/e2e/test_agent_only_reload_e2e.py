@@ -7,7 +7,7 @@ stops at the image settings, so nothing is generated.
 **Why the verdict is forced.** No account here is served the agent-only composer (#799),
 so this proves the wiring on both doors, not that a reload escapes that composer on an
 account that gets it. **Cost: $0**, one small image uploaded into the project.
-Opt-in: ``-m e2e_auth`` with ``GFLOW_CLI_E2E_PROFILE`` and ``GFLOW_CLI_E2E_PROJECT``.
+Opt-in: ``-m e2e_auth`` with ``SUPRA_CLI_E2E_PROFILE`` and ``SUPRA_CLI_E2E_PROJECT``.
 """
 
 from __future__ import annotations
@@ -23,8 +23,8 @@ import pytest
 import structlog
 from click.testing import CliRunner
 
-from gflow_cli.api.transports.migrated_composer import AGENT_ONLY_RELOADS, MigratedComposer
-from gflow_cli.config import get_settings
+from supra.api.transports.migrated_composer import AGENT_ONLY_RELOADS, MigratedComposer
+from supra.config import get_settings
 
 pytestmark = [pytest.mark.e2e, pytest.mark.e2e_auth]
 
@@ -63,9 +63,9 @@ def _ref(tmp_path: Path) -> Path:
 
 
 def _project() -> str:
-    project = os.environ.get("GFLOW_CLI_E2E_PROJECT", "").strip()
+    project = os.environ.get("SUPRA_CLI_E2E_PROJECT", "").strip()
     if not project:
-        pytest.skip("GFLOW_CLI_E2E_PROJECT must name an existing migrated project")
+        pytest.skip("SUPRA_CLI_E2E_PROJECT must name an existing migrated project")
     return project
 
 
@@ -84,16 +84,16 @@ async def test_mcp_reference_image_reloads_past_the_agent_only_composer(
     monkeypatch: pytest.MonkeyPatch,
     install_log_capture: structlog.testing.LogCapture,
 ) -> None:
-    from gflow_cli.mcp import tools
+    from supra.mcp import tools
 
-    del e2e_profile_dir  # selects the real authenticated gflow home
+    del e2e_profile_dir  # selects the real authenticated supra home
     project = _project()
     verdicts = _force_first_verdict(monkeypatch)
-    result = await tools.gflow_generate_image(
+    result = await tools.supra_generate_image(
         prompt="unused: never submitted",
         model="nano2",
         reference_images=[str(_ref(tmp_path))],
-        profile=os.environ["GFLOW_CLI_E2E_PROFILE"].strip(),
+        profile=os.environ["SUPRA_CLI_E2E_PROFILE"].strip(),
         project=project,
         wait=True,
     )
@@ -104,15 +104,15 @@ async def test_mcp_reference_image_reloads_past_the_agent_only_composer(
 async def test_cli_ref_reloads_past_the_agent_only_composer(
     e2e_profile_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
     del e2e_profile_dir
     args = ["image", "i2i", "unused: never submitted", "--ref", str(_ref(tmp_path))]
     args += ["--project", _project(), "--model", "nano2", "--out", str(tmp_path / "out")]
-    args += ["--profile", os.environ["GFLOW_CLI_E2E_PROFILE"].strip()]
+    args += ["--profile", os.environ["SUPRA_CLI_E2E_PROFILE"].strip()]
     verdicts = _force_first_verdict(monkeypatch)
     # The reload and upload events are info-level; the CLI defaults to WARNING.
-    monkeypatch.setenv("GFLOW_CLI_LOG_LEVEL", "INFO")
+    monkeypatch.setenv("SUPRA_CLI_LOG_LEVEL", "INFO")
     get_settings.cache_clear()
     # The command runs its own event loop, so it is invoked off this test's loop.
     try:

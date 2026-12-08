@@ -7,7 +7,7 @@ Proves the two user-visible guarantees the typed error exists for:
    leaving the user with an opaque "Unexpected error" (exit 1);
 2. the ``out_dir`` wiring on the image surface — the transport can only
    capture debug screenshots when ``FlowApiClient`` receives ``out_dir``,
-   and it was silently ``None`` for every ``gflow image`` command.
+   and it was silently ``None`` for every ``supra image`` command.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from click.testing import CliRunner, Result
 
-from gflow_cli.errors import UiSelectorDriftError
+from supra.errors import UiSelectorDriftError
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ def _drifting_client() -> MagicMock:
     client.__aenter__ = AsyncMock(return_value=client)
     client.__aexit__ = AsyncMock(return_value=None)
     client.create_project = AsyncMock(
-        return_value=MagicMock(project_id="proj-1", title="gflow-cli t2i")
+        return_value=MagicMock(project_id="proj-1", title="supra t2i")
     )
     client.generate_image = AsyncMock(
         side_effect=UiSelectorDriftError(
@@ -45,11 +45,11 @@ def _drifting_client() -> MagicMock:
 def _invoke_t2i(runner: CliRunner, tmp_path: Path, out_dir: Path) -> tuple[Result, MagicMock]:
     client = _drifting_client()
     with (
-        patch("gflow_cli.cli_image.FlowApiClient", return_value=client) as client_cls,
-        patch("gflow_cli.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
-        patch("gflow_cli.cli_image._resolve_profile", return_value="default"),
+        patch("supra.cli_image.FlowApiClient", return_value=client) as client_cls,
+        patch("supra.cli_image._make_provider_dir", return_value=tmp_path / "prof"),
+        patch("supra.cli_image._resolve_profile", return_value="default"),
     ):
-        from gflow_cli.cli import main
+        from supra.cli import main
 
         result = runner.invoke(
             main,

@@ -26,7 +26,7 @@ Guards, stricter than ``spike_719_attach_uploads.py`` whose checks it reuses:
     (before that click only submits are aborted). A copy/import RPC is therefore observed
     without being executed unless it is named with ``--allow-rpc`` on a later run;
   * ``SubmitWatch`` (production) observes the submit probe as a backstop;
-  * ``gflow credits user`` is read before the run and, in a ``finally``, after it; a drop or
+  * ``supra credits user`` is read before the run and, in a ``finally``, after it; a drop or
     an unreadable balance exits 4.
 
 BILLED, opt-in only: ``--allow-one-submit`` lets exactly ONE ``eb1hJf`` through, and only one
@@ -74,7 +74,7 @@ import structlog
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.transports._mc_common import (  # noqa: E402
+from supra.api.transports._mc_common import (  # noqa: E402
     _OPTION_TOKENS_JS,  # pyright: ignore[reportPrivateUsage]
     BOUND_CHIP,
     COMPOSER,
@@ -86,19 +86,19 @@ from gflow_cli.api.transports._mc_common import (  # noqa: E402
     batch_rpcids,
     url_rpcids,
 )
-from gflow_cli.api.transports._mc_settings_pane import (  # noqa: E402
+from supra.api.transports._mc_settings_pane import (  # noqa: E402
     CREDIT_QUOTE_LABEL,
     SETTINGS_PANE,
     read_credit_label,
 )
-from gflow_cli.api.transports.batchexecute import generation_record, parse_frames  # noqa: E402
-from gflow_cli.api.transports.direct_http._parse import (  # noqa: E402
+from supra.api.transports.batchexecute import generation_record, parse_frames  # noqa: E402
+from supra.api.transports.direct_http._parse import (  # noqa: E402
     existing_record,
     failed_record,
 )
-from gflow_cli.api.transports.migrated_composer import MigratedComposer  # noqa: E402
-from gflow_cli.api.transports.migrated_recover import read_clip_record  # noqa: E402
-from gflow_cli.api.video import GenerateVideoRequest, Mode, VideoModel  # noqa: E402
+from supra.api.transports.migrated_composer import MigratedComposer  # noqa: E402
+from supra.api.transports.migrated_recover import read_clip_record  # noqa: E402
+from supra.api.video import GenerateVideoRequest, Mode, VideoModel  # noqa: E402
 
 from _spike_common import build_client, default_out_path, resolve_profile_dir, step  # noqa: E402, isort: skip
 from spike_719_attach_uploads import is_submit_request, read_credits, refuse_agent_only  # noqa: E402, isort: skip

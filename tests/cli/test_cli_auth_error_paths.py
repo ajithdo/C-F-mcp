@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Failure arms of `gflow auth use` / `auth logout` and of `_resolve_or_exit`.
+"""Failure arms of `supra auth use` / `auth logout` and of `_resolve_or_exit`.
 
 WHY a module of its own. Every other auth-flavoured test file here is pinned by
 its own docstring to one narrow concern — ``test_cli_auth_list.py`` to the #82
@@ -15,7 +15,8 @@ Rich markup string. Rich reads a ``[...]`` run whose first character is
 lowercase (or ``#``/``/``/``@``) as a style tag and, when that style will not
 parse, drops it from the output **silently** — no error, no marker, just
 missing text. An unescaped ``f"[red]{exc}[/red]"`` therefore deletes
-``[chain]`` out of a "pip install gflow-cli[chain]" hint and ``[chain]`` out of
+``[chain]`` out of a "pip install 'supra[chain] @ git+https://github.com/ajithdo/C-F-mcp'" hint
+and ``[chain]`` out of
 a profile name. ``rich.markup.escape()`` is the fix (#813); asserting that a
 lowercase-bracketed token reaches the user is what keeps it. A test asserting
 only "some error text appeared" passes with the escape reverted and is worth
@@ -29,8 +30,8 @@ import re
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.config import get_settings
+from supra.cli import main
+from supra.config import get_settings
 
 _ANSI_SGR = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -58,7 +59,7 @@ def _wide_console(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _make_profile_dir(name: str) -> None:
-    """Create ``$GFLOW_CLI_HOME/profile_<name>`` so ``list_profiles`` finds it."""
+    """Create ``$SUPRA_CLI_HOME/profile_<name>`` so ``list_profiles`` finds it."""
     get_settings().profile_subdir(name).mkdir(parents=True, exist_ok=True)
 
 
@@ -66,7 +67,7 @@ def _make_profile_dir(name: str) -> None:
 
 
 def test_auth_use_unknown_profile_exits_2_and_keeps_bracketed_name() -> None:
-    """`gflow auth use` on a missing profile: exit 2, and the name is intact.
+    """`supra auth use` on a missing profile: exit 2, and the name is intact.
 
     ``set_default_profile`` raises ``FileNotFoundError`` naming the directory it
     looked for. A profile called ``p[chain]`` is a legal name (``paths.py``
@@ -86,7 +87,7 @@ def test_auth_use_unknown_profile_exits_2_and_keeps_bracketed_name() -> None:
 
 
 def test_auth_logout_unknown_profile_exits_2_and_keeps_bracketed_name() -> None:
-    """`gflow auth logout --yes` on a missing profile: exit 2, name intact.
+    """`supra auth logout --yes` on a missing profile: exit 2, name intact.
 
     ``--yes`` skips the ``click.confirm(abort=True)`` so the test exercises the
     delete arm rather than the confirmation prompt.
@@ -104,7 +105,7 @@ def test_auth_logout_unknown_profile_exits_2_and_keeps_bracketed_name() -> None:
 
 
 def test_command_without_profile_exits_2_when_no_profiles_exist() -> None:
-    """A fresh $GFLOW_CLI_HOME has no profiles: exit 2 and send the user to login.
+    """A fresh $SUPRA_CLI_HOME has no profiles: exit 2 and send the user to login.
 
     ``auth status`` is the shortest command through ``_resolve_or_exit`` — the
     probe it would run afterwards is never reached, so this stays offline.
@@ -114,7 +115,7 @@ def test_command_without_profile_exits_2_when_no_profiles_exist() -> None:
     assert result.exit_code == 2, result.output
     out = _plain(result.output)
     assert "No profiles found" in out
-    assert "gflow auth login" in out
+    assert "supra auth login" in out
 
 
 # --- cli.py:473 — _resolve_or_exit, several profiles and no default ----------
@@ -126,7 +127,7 @@ def test_command_without_profile_exits_2_and_lists_bracketed_candidates() -> Non
     ``NoDefaultProfileError`` builds its message out of the discovered directory
     names, so a profile named ``alpha[chain]`` puts untrusted-shaped text
     straight into a Rich markup string. Unescaped, the list renders as
-    "alpha, beta" — a name the user cannot then pass to ``gflow auth use``.
+    "alpha, beta" — a name the user cannot then pass to ``supra auth use``.
     """
     _make_profile_dir("alpha[chain]")
     _make_profile_dir("beta")
@@ -138,4 +139,4 @@ def test_command_without_profile_exits_2_and_lists_bracketed_candidates() -> Non
     assert "Cannot pick a default profile" in out
     assert "alpha[chain]" in out
     assert "beta" in out
-    assert "gflow auth use" in out
+    assert "supra auth use" in out

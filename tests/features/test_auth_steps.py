@@ -5,8 +5,8 @@ Scoped to this feature only — pytest-bdd uses module-scoped step registries
 video or image scenarios.
 
 The first three scenarios touch real ``profile_store`` + filesystem under
-``tmp_path`` (sandboxed via ``GFLOW_CLI_HOME``). The fourth scenario
-(``Auth-expired error``) patches ``gflow_cli.cli_image._run_t2i`` to raise
+``tmp_path`` (sandboxed via ``SUPRA_CLI_HOME``). The fourth scenario
+(``Auth-expired error``) patches ``supra.cli_image._run_t2i`` to raise
 :class:`AuthExpiredError`, mirroring ``tests/cli/test_error_handling.py``.
 """
 
@@ -19,10 +19,10 @@ import pytest
 from click.testing import CliRunner
 from pytest_bdd import given, scenarios, then, when
 
-from gflow_cli import config
-from gflow_cli.auth.verification import FlowSessionOutcome, FlowSessionStatus
-from gflow_cli.cli import main
-from gflow_cli.errors import AuthExpiredError
+from supra import config
+from supra.auth.verification import FlowSessionOutcome, FlowSessionStatus
+from supra.cli import main
+from supra.errors import AuthExpiredError
 
 scenarios("auth.feature")
 
@@ -53,12 +53,12 @@ def cli_result_holder() -> dict[str, Any]:
 
 @pytest.fixture(autouse=True)
 def _isolate_profile_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Redirect ``$GFLOW_CLI_HOME`` to ``tmp_path`` so profile-store I/O is
+    """Redirect ``$SUPRA_CLI_HOME`` to ``tmp_path`` so profile-store I/O is
     sandboxed. ``Settings`` is cached via ``lru_cache``; reset on enter and
     exit so cache state doesn't bleed between tests.
     """
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.delenv("GFLOW_CLI_PROFILE", raising=False)
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.delenv("SUPRA_CLI_PROFILE", raising=False)
     config.reset_settings()
     yield
     config.reset_settings()
@@ -66,7 +66,7 @@ def _isolate_profile_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
 
 @pytest.fixture(autouse=True)
 def _no_live_login(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``gflow auth`` (no subcommand) invokes ``auth login`` when no profiles
+    """``supra auth`` (no subcommand) invokes ``auth login`` when no profiles
     exist — which would open a real Chromium window. Stub out the async
     Playwright login so the "no profiles" scenario stays mocked-only."""
 
@@ -82,7 +82,7 @@ def _no_live_login(monkeypatch: pytest.MonkeyPatch) -> None:
 
         return Path(os.devnull)
 
-    monkeypatch.setattr("gflow_cli.auth.login", _fake_login)
+    monkeypatch.setattr("supra.auth.login", _fake_login)
 
 
 # ---------------------------------------------------------------------------
@@ -92,7 +92,7 @@ def _no_live_login(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @given("the profile root is empty")
 def _empty_profile_root(tmp_path: Path) -> None:
-    # ``_isolate_profile_home`` already points ``GFLOW_CLI_HOME`` at
+    # ``_isolate_profile_home`` already points ``SUPRA_CLI_HOME`` at
     # ``tmp_path``. Nothing to create — absence is the precondition.
     assert not any(tmp_path.glob("profile_*"))
 
@@ -112,7 +112,7 @@ def _patch_probe(monkeypatch: pytest.MonkeyPatch, outcome: FlowSessionOutcome) -
     async def fake_probe(profile_dir: Path, *, source: str = "chrome") -> FlowSessionStatus:
         return FlowSessionStatus(outcome=outcome, user_email=None, source=source)
 
-    monkeypatch.setattr("gflow_cli.auth.verification.verify_flow_profile", fake_probe)
+    monkeypatch.setattr("supra.auth.verification.verify_flow_profile", fake_probe)
 
 
 @given("the Flow session probe reports authenticated")
@@ -128,17 +128,17 @@ def _probe_no_session(monkeypatch: pytest.MonkeyPatch) -> None:
 @given("the mocked FlowApiClient raises AuthExpiredError")
 def _mock_auth_expired(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Patch ``_run_t2i`` to raise :class:`AuthExpiredError` so the CLI
-    boundary maps it to exit code 3 + the ``gflow auth login`` remediation
+    boundary maps it to exit code 3 + the ``supra auth login`` remediation
     hint. Also patch profile resolution (a profile must exist for the t2i
     command to reach the run-helper).
     """
-    monkeypatch.setattr("gflow_cli.cli_image._resolve_profile", lambda profile: "test")
-    monkeypatch.setattr("gflow_cli.cli_image._make_provider_dir", lambda name: tmp_path)
+    monkeypatch.setattr("supra.cli_image._resolve_profile", lambda profile: "test")
+    monkeypatch.setattr("supra.cli_image._make_provider_dir", lambda name: tmp_path)
 
     async def _raise(*args: Any, **kwargs: Any) -> None:
         raise AuthExpiredError(detail="401", status=401, route="createProject")
 
-    monkeypatch.setattr("gflow_cli.cli_image._run_t2i", _raise)
+    monkeypatch.setattr("supra.cli_image._run_t2i", _raise)
 
 
 # ---------------------------------------------------------------------------
@@ -146,24 +146,24 @@ def _mock_auth_expired(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-@when('I run "gflow auth"')
+@when('I run "supra auth"')
 def _run_auth_bare(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(main, ["auth"])
 
 
-@when('I run "gflow auth status --profile experiments"')
+@when('I run "supra auth status --profile experiments"')
 def _run_auth_status(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(
         main, ["auth", "status", "--profile", "experiments"]
     )
 
 
-@when('I run "gflow auth use experiments"')
+@when('I run "supra auth use experiments"')
 def _run_auth_use(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(main, ["auth", "use", "experiments"])
 
 
-@when('I run "gflow image t2i some prompt"')
+@when('I run "supra image t2i some prompt"')
 def _run_image_t2i_some_prompt(runner: CliRunner, cli_result_holder: dict[str, Any]) -> None:
     cli_result_holder["result"] = runner.invoke(main, ["image", "t2i", "some prompt"])
 
@@ -203,15 +203,15 @@ def _check_contains_experiments(cli_result_holder: dict[str, Any]) -> None:
     assert "experiments" in result.output
 
 
-@then('the output contains "gflow auth login"')
+@then('the output contains "supra auth login"')
 def _check_login_remediation(cli_result_holder: dict[str, Any]) -> None:
     result = cli_result_holder["result"]
-    assert "gflow auth login" in result.output
+    assert "supra auth login" in result.output
 
 
 @then('the default profile is "experiments"')
 def _check_default_profile(tmp_path: Path) -> None:
-    """``gflow auth use experiments`` writes ``default_profile = "experiments"``
+    """``supra auth use experiments`` writes ``default_profile = "experiments"``
     into ``config.toml`` at the profile-store root. Verify on disk so we
     don't have to round-trip back through the cached ``Settings`` singleton.
     """

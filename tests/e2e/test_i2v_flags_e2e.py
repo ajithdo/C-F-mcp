@@ -1,4 +1,4 @@
-"""CLI-level e2e test for ``gflow video i2v`` flag rename (issue #122).
+"""CLI-level e2e test for ``supra video i2v`` flag rename (issue #122).
 
 Verifies that the new canonical flags ``--initial-frame`` and ``--end-frame``
 (and the deprecated ``--end-image`` alias) route correctly to the i2v transport
@@ -8,16 +8,16 @@ These tests hit the **real Google Flow API** and therefore:
   - Are NOT collected by default ``pytest`` runs (gated behind ``e2e`` +
     ``e2e_video``). They NEVER run in normal CI and spend NO credits unless you
     explicitly opt in.
-  - Opt-in: ``GFLOW_CLI_E2E_PROFILE=<profile_name> pytest -m e2e_video``.
+  - Opt-in: ``SUPRA_CLI_E2E_PROFILE=<profile_name> pytest -m e2e_video``.
   - Requires a logged-in Chrome profile (Pro/Ultra account).
   - **Burns 1 Veo credit per test.** Run selectively.
 
 Criteria covered:
-  I2V-FLAG-1 — ``gflow video i2v --initial-frame <img> "<prompt>"`` (canonical
+  I2V-FLAG-1 — ``supra video i2v --initial-frame <img> "<prompt>"`` (canonical
                form) produces a downloaded mp4 and a frame-bound
                structlog event fires at least once, confirming the initial frame
                was bound through the editor's media dialog (not silently dropped).
-  I2V-FLAG-2 — Positional back-compat form (``gflow video i2v <img> "<prompt>"``)
+  I2V-FLAG-2 — Positional back-compat form (``supra video i2v <img> "<prompt>"``)
                still produces a successful VideoResult — no regression.
   I2V-FLAG-3 — ``--initial-frame`` + ``--end-frame`` together bind both slots.
   I2V-FLAG-4 — omni-flash + end frame + ``--duration 10``: the largest-payload
@@ -52,8 +52,8 @@ import pytest
 import structlog
 from click.testing import CliRunner
 
-from gflow_cli.api.video import VideoModel
-from gflow_cli.cli_video import video
+from supra.api.video import VideoModel
+from supra.cli_video import video
 from tests.e2e.conftest import until_retired
 
 # ---------------------------------------------------------------------------
@@ -113,18 +113,18 @@ def _make_png(path: Path) -> Path:
 
 @pytest.fixture
 def unisolated_home(monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    """Fixture that temporarily restores the real GFLOW_CLI_HOME for the test.
+    """Fixture that temporarily restores the real SUPRA_CLI_HOME for the test.
 
     Allows CliRunner-based tests to find real Chromium profiles.
     """
-    from gflow_cli.config import Settings, reset_settings
+    from supra.config import Settings, reset_settings
 
     # Resolve real home
     with monkeypatch.context() as m:
-        m.delenv("GFLOW_CLI_HOME", raising=False)
+        m.delenv("SUPRA_CLI_HOME", raising=False)
         real_home = Settings().home
 
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(real_home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(real_home))
     reset_settings()
     yield real_home
     reset_settings()
@@ -149,7 +149,7 @@ def test_e2e_i2v_initial_frame_flag(
     out_dir = tmp_path / "out"
     out_dir.mkdir(exist_ok=True)
 
-    profile_name = os.environ["GFLOW_CLI_E2E_PROFILE"]
+    profile_name = os.environ["SUPRA_CLI_E2E_PROFILE"]
     runner = CliRunner()
     result = runner.invoke(
         video,
@@ -187,7 +187,7 @@ def test_e2e_i2v_positional_back_compat(
 ) -> None:
     """I2V-FLAG-2: positional IMAGE form still works after the flag rename.
 
-    Regression guard: ``gflow video i2v <image> "<prompt>"`` (no --initial-frame)
+    Regression guard: ``supra video i2v <image> "<prompt>"`` (no --initial-frame)
     must produce a successful VideoResult — the rename must not break callers that
     rely on the positional convention.
     """
@@ -195,7 +195,7 @@ def test_e2e_i2v_positional_back_compat(
     out_dir = tmp_path / "out"
     out_dir.mkdir(exist_ok=True)
 
-    profile_name = os.environ["GFLOW_CLI_E2E_PROFILE"]
+    profile_name = os.environ["SUPRA_CLI_E2E_PROFILE"]
     runner = CliRunner()
     result = runner.invoke(
         video,
@@ -228,7 +228,7 @@ def test_e2e_i2v_start_end_frame_flags(
 ) -> None:
     """I2V-FLAG-3: both ``--initial-frame`` and ``--end-frame`` together.
 
-    Verifies the full interpolation CLI path: ``gflow video i2v --initial-frame <a>
+    Verifies the full interpolation CLI path: ``supra video i2v --initial-frame <a>
     --end-frame <b> "prompt"``. A frame-bound event must fire TWICE (one per
     slot) — on whichever driver served the account.
     """
@@ -237,7 +237,7 @@ def test_e2e_i2v_start_end_frame_flags(
     out_dir = tmp_path / "out"
     out_dir.mkdir(exist_ok=True)
 
-    profile_name = os.environ["GFLOW_CLI_E2E_PROFILE"]
+    profile_name = os.environ["SUPRA_CLI_E2E_PROFILE"]
     runner = CliRunner()
     result = runner.invoke(
         video,
@@ -295,7 +295,7 @@ def test_e2e_i2v_omni_flash_end_frame_max_duration(
     out_dir = tmp_path / "out"
     out_dir.mkdir(exist_ok=True)
 
-    profile_name = os.environ["GFLOW_CLI_E2E_PROFILE"]
+    profile_name = os.environ["SUPRA_CLI_E2E_PROFILE"]
     runner = CliRunner()
     result = runner.invoke(
         video,

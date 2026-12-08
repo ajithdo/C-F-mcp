@@ -247,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         description="upsampleImage response-schema + Bearer-only REST probe (0 credits)."
     )
-    p.add_argument("--profile", default=os.environ.get("GFLOW_CLI_PROFILE", "ffroliva"))
+    p.add_argument("--profile", default=os.environ.get("SUPRA_CLI_PROFILE", "ffroliva"))
     p.add_argument("--project", required=True)
     p.add_argument("--media", default=None)
     p.add_argument("--locale", default="pt")

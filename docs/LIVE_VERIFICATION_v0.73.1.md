@@ -44,12 +44,12 @@ than clicking the bar itself — so the arm always measures what ships.
 
 ---
 
-## 3. Five-layer ledger — `gflow image t2i` end-to-end through the fixed path
+## 3. Five-layer ledger — `supra image t2i` end-to-end through the fixed path
 
 The command a user actually runs, pure CLI, on the merged code:
 
 ```
-gflow image t2i "a single white ceramic cup on a grey stone table, soft daylight" \
+supra image t2i "a single white ceramic cup on a grey stone table, soft daylight" \
   --profile ci-probe --project 1e4efe0d-… --model nano-pro --aspect 16:9 --json
 ```
 

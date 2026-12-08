@@ -13,11 +13,11 @@ a user-confirmable artefact.
 
 | # | Profile (state) | Entrypoint | Command | Exit | Output |
 |---|---|---|---|---|---|
-| 1 | `denon82`, moved | CLI | `gflow video r2v --ref Stacky_canonical_face.jpg --ref Stacky_canonical_body.jpg --project 7fa97443… --model veo-lite --aspect 16:9` | **0** | `f7f7ce79-….mp4`, `ftypisom`, **1,125,515 B**, 8.000 s, 1280×720 |
-| 2 | `denon82`, moved | CLI | `gflow video t2v … --model veo-quality --aspect 16:9` (beat 1, "The Ridge") | **0** | `s1_hero.mp4`, 8.000 s, 1280×720 |
-| 3 | `denon82`, moved | CLI | `gflow video r2v --ref ridge_char_kael.png --model veo-lite` (beat 2) | **0** | `b2_wide.mp4`, 8.000 s, 1280×720 |
-| 4 | `denon82`, moved | CLI | `gflow video t2v … --model veo-quality` (beat 3) | **0** | `s2_naia.mp4`, 8.000 s, 1280×720 |
-| 5 | `denon82`, moved | CLI | `gflow video r2v --ref ridge_char_naia.png --model veo-lite` (beat 4) | **0** | `b4_reveal.mp4`, 8.000 s, 1280×720 |
+| 1 | `denon82`, moved | CLI | `supra video r2v --ref Stacky_canonical_face.jpg --ref Stacky_canonical_body.jpg --project 7fa97443… --model veo-lite --aspect 16:9` | **0** | `f7f7ce79-….mp4`, `ftypisom`, **1,125,515 B**, 8.000 s, 1280×720 |
+| 2 | `denon82`, moved | CLI | `supra video t2v … --model veo-quality --aspect 16:9` (beat 1, "The Ridge") | **0** | `s1_hero.mp4`, 8.000 s, 1280×720 |
+| 3 | `denon82`, moved | CLI | `supra video r2v --ref ridge_char_kael.png --model veo-lite` (beat 2) | **0** | `b2_wide.mp4`, 8.000 s, 1280×720 |
+| 4 | `denon82`, moved | CLI | `supra video t2v … --model veo-quality` (beat 3) | **0** | `s2_naia.mp4`, 8.000 s, 1280×720 |
+| 5 | `denon82`, moved | CLI | `supra video r2v --ref ridge_char_naia.png --model veo-lite` (beat 4) | **0** | `b4_reveal.mp4`, 8.000 s, 1280×720 |
 | 6 | `denon82`, moved | `pytest -m e2e` | `tests/e2e/test_auth_verification_e2e.py` | **PASS** | 3 passed |
 | 7 | `denon82`, moved | `pytest -m e2e` | `tests/e2e/test_migrated_host_e2e.py -k "image_on_a_moved_account or kill_switch or serves_this_account"` | **PASS** | 3 passed |
 | 8 | `denon82`, moved | `pytest -m e2e` | `tests/e2e/test_transports_e2e.py -k health_check` | **PASS** | 2 passed |
@@ -27,13 +27,13 @@ a user-confirmable artefact.
 
 | Command | Before | After |
 |---|---|---|
-| `gflow video r2v … -o <existing directory>` | exit **1** "Unexpected error" after ~2 min, **one clip billed and orphaned** | exit **2** in **0.8 s**, `Invalid value for '-o' / '--output': File 'tmp/promo' is a directory`, no browser launched |
-| `gflow character create` on a moved account | exit **1**, bare `RuntimeError: Character editor not ready…` after a 20 s wait | **exit 0 — the character is created.** See below; the exit-36 behaviour this row originally recorded was itself the defect |
-| `gflow image t2i` on a moved account | — | exit **36** (confirmed on `ffroliva` and `compiledgrowth.official`; the constraint, not a regression) |
-| `gflow video r2v --model veo-lite-lp` | — | exit **11**, names the four tiers this account is actually offered, **$0** |
-| `gflow video t2v --duration 8` | — | exit **11**, "renders no duration control … only Omni 1.1 Flash does", **$0** (#451/#288/#630 cohort) |
+| `supra video r2v … -o <existing directory>` | exit **1** "Unexpected error" after ~2 min, **one clip billed and orphaned** | exit **2** in **0.8 s**, `Invalid value for '-o' / '--output': File 'tmp/promo' is a directory`, no browser launched |
+| `supra character create` on a moved account | exit **1**, bare `RuntimeError: Character editor not ready…` after a 20 s wait | **exit 0 — the character is created.** See below; the exit-36 behaviour this row originally recorded was itself the defect |
+| `supra image t2i` on a moved account | — | exit **36** (confirmed on `ffroliva` and `compiledgrowth.official`; the constraint, not a regression) |
+| `supra video r2v --model veo-lite-lp` | — | exit **11**, names the four tiers this account is actually offered, **$0** |
+| `supra video t2v --duration 8` | — | exit **11**, "renders no duration control … only Omni 1.1 Flash does", **$0** (#451/#288/#630 cohort) |
 
-## `gflow character create` on the migrated host — verified, and the premise corrected
+## `supra character create` on the migrated host — verified, and the premise corrected
 
 This release originally recorded "exit 36, immediate" as the *improvement* for
 `character create` on a moved account, and recorded CHARACTER entities as unexercisable.
@@ -49,7 +49,7 @@ selectors missed. `[data-slate-editor]` matched 0; `.ProseMirror[contenteditable
 matched 1, unoccluded.
 
 **Verified live on `ci-probe` (migrated), read back independently with
-`gflow character show`:**
+`supra character show`:**
 
 | | |
 |---|---|
@@ -130,10 +130,10 @@ same face and the same paper texture — not a generic figure.
   and are deliberately not linked from here while they sit on another branch: a ledger
   must not carry a reference its own branch cannot resolve, and `check_doc_links.py`
   does not cover this file, so nothing would have caught it.
-- **`gflow image`, `scene`, `movie`, `extend`** were not exercised on a generation path.
+- **`supra image`, `scene`, `movie`, `extend`** were not exercised on a generation path.
   **Blocker:** all four exit 36 on the migrated host, and no unmoved account exists here —
   every profile on this machine has been moved, so the labs path cannot be driven at all.
-  `gflow image t2i` was re-measured for this release and still exits 36
+  `supra image t2i` was re-measured for this release and still exits 36
   ([#639](https://github.com/ffroliva/gflow-cli/issues/639) tracks the migrated-frontend
   feature matrix). The reason is now known and recorded: the migrated project composer has
   no image-generation mode — its add menu is a media library (Scenes / Images / Videos /

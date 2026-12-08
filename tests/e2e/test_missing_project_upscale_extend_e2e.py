@@ -1,6 +1,6 @@
 """#1053: upscale and extend into a --project Flow will not open stop with exit 11.
 
-Needs GFLOW_CLI_E2E_PROFILE on a profile Flow serves at flow.google.com. $0: Flow answers
+Needs SUPRA_CLI_E2E_PROFILE on a profile Flow serves at flow.google.com. $0: Flow answers
 the project navigation with /404?reason=project, so nothing is exported or submitted.
 """
 
@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from gflow_cli.config import reset_settings
-from gflow_cli.mcp import tools as mcp_tools
+from supra.config import reset_settings
+from supra.mcp import tools as mcp_tools
 
-from .test_image_uuid_ref_e2e import _run_gflow
+from .test_image_uuid_ref_e2e import _run_supra
 
 pytestmark = pytest.mark.e2e
 
@@ -33,7 +33,7 @@ _ANY_MEDIA = "11111111-1111-1111-1111-111111111111"
     ids=["image-upscale", "video-upscale", "video-extend"],
 )
 def test_e2e_missing_project_is_exit_11(e2e_env: dict[str, str], args: list[str]) -> None:
-    proc = _run_gflow([*args, "--project", _NO_SUCH_PROJECT], e2e_env)
+    proc = _run_supra([*args, "--project", _NO_SUCH_PROJECT], e2e_env)
 
     assert proc.returncode == 11, proc.stderr[-800:]
     assert "reason=project" in proc.stdout + proc.stderr
@@ -43,17 +43,17 @@ def test_e2e_missing_project_is_exit_11(e2e_env: dict[str, str], args: list[str]
 def test_e2e_mcp_image_upscale_missing_project_is_a_configuration_error(
     e2e_env: dict[str, str], e2e_profile_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    del e2e_profile_dir  # selects the real authenticated gflow home
-    for key in ("GFLOW_CLI_DB_PATH", "GFLOW_CLI_OUTPUT_DIR"):
+    del e2e_profile_dir  # selects the real authenticated supra home
+    for key in ("SUPRA_CLI_DB_PATH", "SUPRA_CLI_OUTPUT_DIR"):
         monkeypatch.setenv(key, e2e_env[key])
     reset_settings()
 
     result = asyncio.run(
-        mcp_tools.gflow_upscale_image(
+        mcp_tools.supra_upscale_image(
             media_id=_ANY_MEDIA,
             scale="2k",
             project=_NO_SUCH_PROJECT,
-            profile=e2e_env["GFLOW_CLI_PROFILE"],
+            profile=e2e_env["SUPRA_CLI_PROFILE"],
         )
     )
 

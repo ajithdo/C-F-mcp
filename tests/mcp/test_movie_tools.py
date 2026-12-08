@@ -1,4 +1,4 @@
-"""gflow_movie_run (#1459): boundary refusals, stdout, payload, replies and checkpoints."""
+"""supra_movie_run (#1459): boundary refusals, stdout, payload, replies and checkpoints."""
 
 from __future__ import annotations
 
@@ -10,22 +10,22 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import structlog
 
-from gflow_cli.api.dto import GenerationCheckpoint
-from gflow_cli.api.submit_policy import BrowserVisibility
-from gflow_cli.observability import configure_logging
-from gflow_cli.worker import codec
+from supra.api.dto import GenerationCheckpoint
+from supra.api.submit_policy import BrowserVisibility
+from supra.observability import configure_logging
+from supra.worker import codec
 from tests.features.test_movie_run_mcp_steps import _call, _FakeClient, _manifest
 
 
 @pytest.fixture
 def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     """The same world the BDD steps use: an output directory and a run-wide cap."""
-    from gflow_cli.config import reset_settings
+    from supra.config import reset_settings
 
     out = tmp_path / "out"
     out.mkdir()
-    monkeypatch.setenv("GFLOW_CLI_OUTPUT_DIR", str(out))
-    monkeypatch.setenv("GFLOW_CLI_MAX_CREDITS", "100")
+    monkeypatch.setenv("SUPRA_CLI_OUTPUT_DIR", str(out))
+    monkeypatch.setenv("SUPRA_CLI_MAX_CREDITS", "100")
     reset_settings()
     return {"out": out, "submits": [], "fail": set(), "fetched": [], "results": []}
 
@@ -64,7 +64,7 @@ def test_a_manifest_output_dir_outside_the_output_directory_is_refused(
 
 def test_an_instruction_card_file_reference_is_refused(world: dict[str, Any]) -> None:
     toml = _manifest() + '\n[[instructions.card]]\ntitle = "Look"\ntext = "x"\nref = ["hero.png"]\n'
-    with patch("gflow_cli.mcp.movie_tools.get_settings") as settings:
+    with patch("supra.mcp.movie_tools.get_settings") as settings:
         settings.return_value.flow_host = "labs.google"
         settings.return_value.max_credits = 10
         result = _call(world, manifest_toml=toml, run_id="card", max_credits=10)
@@ -76,7 +76,7 @@ def test_a_network_path_is_refused_before_any_filesystem_call(
     world: dict[str, Any], path: str
 ) -> None:
     with patch(
-        "gflow_cli.mcp.tools._confine_to_output_dir",
+        "supra.mcp.tools._confine_to_output_dir",
         side_effect=AssertionError("the filesystem was touched"),
     ):
         _refused(_call(world, manifest_path=path, max_credits=10), "network path")
@@ -88,7 +88,7 @@ def test_a_card_reference_that_is_not_a_media_id_is_refused(
 ) -> None:
     """A bare name would be resolved against the server's working directory and uploaded."""
     toml = _manifest() + _card(ref)
-    with patch("gflow_cli.mcp.movie_tools.get_settings") as settings:
+    with patch("supra.mcp.movie_tools.get_settings") as settings:
         settings.return_value.flow_host = "labs.google"
         settings.return_value.max_credits = 10
         result = _call(world, manifest_toml=toml, run_id="refs", max_credits=10)
@@ -129,12 +129,12 @@ def test_an_unreadable_state_file_refuses_without_keeping_the_staged_manifest(
 def test_the_worker_rechecks_a_manifest_changed_after_it_was_queued(world: dict[str, Any]) -> None:
     """Defence in depth: a manifest edited on disk after the tool checked it is refused when
     the worker starts, before any browser."""
-    from gflow_cli.services.movie_run import mcp_refusal
+    from supra.services.movie_run import mcp_refusal
 
     toml = _manifest() + _card("a.png")
     path = world["out"] / "m.toml"
     path.write_text(toml, encoding="utf-8")
-    from gflow_cli.movie_manifest import MovieManifest
+    from supra.movie_manifest import MovieManifest
 
     assert "media ids" in (mcp_refusal(MovieManifest.from_toml_path(path), "labs.google") or "")
 
@@ -146,7 +146,7 @@ def test_characters_without_a_display_are_refused_even_when_headless_is_asked(
     world: dict[str, Any],
 ) -> None:
     toml = _manifest() + '\n[[characters]]\nname = "Ada"\nappearance = "red coat"\n'
-    with patch("gflow_cli.services.movie_run.has_display", return_value=False):
+    with patch("supra.services.movie_run.has_display", return_value=False):
         result = _call(
             world, manifest_toml=toml, run_id="ada", max_credits=10, browser_visibility="headless"
         )
@@ -186,8 +186,8 @@ def test_a_failed_run_reply_reports_every_scene(world: dict[str, Any]) -> None:
 
 
 def test_tasks_get_reports_scene_progress_while_a_movie_runs(world: dict[str, Any]) -> None:
-    from gflow_cli.movie_manifest import MovieState, SceneState
-    from gflow_cli.services.movie_run import movie_progress_message
+    from supra.movie_manifest import MovieState, SceneState
+    from supra.services.movie_run import movie_progress_message
 
     path = world["out"] / "movies" / "live" / "movie.toml"
     path.parent.mkdir(parents=True)
@@ -230,7 +230,7 @@ def test_movie_payload_round_trips_through_the_codec(tmp_path: Path) -> None:
 def test_a_malformed_movie_payload_is_refused_before_a_browser(
     tmp_path: Path, bad: dict[str, Any]
 ) -> None:
-    from gflow_cli.errors import QueueSchemaError
+    from supra.errors import QueueSchemaError
 
     payload = {
         "manifest_path": str(tmp_path / "movie.toml"),
@@ -248,9 +248,9 @@ def test_a_malformed_movie_payload_is_refused_before_a_browser(
 def test_a_cancel_between_scenes_stops_the_run_at_the_submit_gate(world: dict[str, Any]) -> None:
     """`tasks/cancel` (abort_task) while scene 1 is done: scene 2 stops at the worker's gate
     before anything is sent, and scene 3 never starts."""
-    from gflow_cli.config import get_settings
-    from gflow_cli.data.store import DataStore
-    from gflow_cli.worker.queue import QueueRepository, abort_task
+    from supra.config import get_settings
+    from supra.data.store import DataStore
+    from supra.worker.queue import QueueRepository, abort_task
 
     def cancel() -> None:
         with DataStore.open(get_settings().resolved_db_path()) as store:
@@ -273,7 +273,7 @@ def test_a_cancel_between_scenes_stops_the_run_at_the_submit_gate(world: dict[st
 
 
 def test_the_call_cap_is_the_one_each_scene_is_checked_against(world: dict[str, Any]) -> None:
-    """max_credits on the call wins over GFLOW_CLI_MAX_CREDITS (100 in this world), and it
+    """max_credits on the call wins over SUPRA_CLI_MAX_CREDITS (100 in this world), and it
     caps the run: scene 2 may spend only what scene 1 (quoted 10) left."""
     _call(world, manifest_toml=_manifest(), run_id="cap", max_credits=40)
 
@@ -288,13 +288,13 @@ def test_a_dead_holder_releases_the_run_lock(world: dict[str, Any]) -> None:
     import subprocess
     import sys
 
-    from gflow_cli.services.movie_run import run_lock
+    from supra.services.movie_run import run_lock
 
     manifest = world["out"] / "movies" / "crash" / "movie.toml"
     holder = (
         "import os, sys\n"
         "from pathlib import Path\n"
-        "from gflow_cli.services.movie_run import run_lock\n"
+        "from supra.services.movie_run import run_lock\n"
         "with run_lock(Path(sys.argv[1]), 'task-crashed'):\n"
         "    os._exit(0)\n"
     )
@@ -305,7 +305,7 @@ def test_a_dead_holder_releases_the_run_lock(world: dict[str, Any]) -> None:
 
 
 def test_two_manifests_in_one_folder_run_independently(world: dict[str, Any]) -> None:
-    from gflow_cli.services.movie_run import run_lock
+    from supra.services.movie_run import run_lock
 
     folder = world["out"] / "films"
     with run_lock(folder / "a.toml", "task-a"), run_lock(folder / "b.toml", "task-b"):
@@ -313,7 +313,7 @@ def test_two_manifests_in_one_folder_run_independently(world: dict[str, Any]) ->
 
 
 def test_the_state_file_is_replaced_in_one_step(tmp_path: Path) -> None:
-    from gflow_cli.movie_manifest import MovieState, SceneState
+    from supra.movie_manifest import MovieState, SceneState
 
     path = tmp_path / "m-state.json"
     state = MovieState(title="T", project="p")
@@ -330,7 +330,7 @@ def test_the_state_file_is_replaced_in_one_step(tmp_path: Path) -> None:
 
 
 def test_an_unbilled_refusal_after_a_billed_scene_keeps_the_spend_recorded() -> None:
-    from gflow_cli.services.movie_run import monotonic_observer
+    from supra.services.movie_run import monotonic_observer
 
     seen: list[GenerationCheckpoint] = []
     observe = monotonic_observer(seen.append)
@@ -353,7 +353,7 @@ def test_an_unbilled_refusal_after_a_billed_scene_keeps_the_spend_recorded() -> 
 def test_an_unanswered_submit_then_a_refusal_keeps_the_spend_recorded() -> None:
     """Scene 1 passed the gate and timed out before Flow answered (maybe billed); scene 2 is
     refused unbilled. The row must not go back to "nothing spent"."""
-    from gflow_cli.services.movie_run import monotonic_observer
+    from supra.services.movie_run import monotonic_observer
 
     seen: list[GenerationCheckpoint] = []
     observe = monotonic_observer(seen.append)
@@ -367,15 +367,15 @@ def test_an_unanswered_submit_then_a_refusal_keeps_the_spend_recorded() -> None:
 def test_the_cli_refuses_a_manifest_another_run_holds(tmp_path: Path) -> None:
     from click.testing import CliRunner
 
-    from gflow_cli.cli import main as cli_main
-    from gflow_cli.services.movie_run import run_lock
+    from supra.cli import main as cli_main
+    from supra.services.movie_run import run_lock
 
     manifest = tmp_path / "movie.toml"
     manifest.write_text(_manifest(), encoding="utf-8")
     with (
         run_lock(manifest, "task-mcp"),
-        patch("gflow_cli.cli_movie._resolve_profile", return_value="p"),
-        patch("gflow_cli.cli_movie._make_provider_dir", return_value=tmp_path / "profile"),
+        patch("supra.cli_movie._resolve_profile", return_value="p"),
+        patch("supra.cli_movie._make_provider_dir", return_value=tmp_path / "profile"),
     ):
         result = CliRunner().invoke(cli_main, ["movie", "run", str(manifest)])
 
@@ -384,7 +384,7 @@ def test_the_cli_refuses_a_manifest_another_run_holds(tmp_path: Path) -> None:
 
 
 def test_a_refusal_before_anything_billed_still_resets_the_row() -> None:
-    from gflow_cli.services.movie_run import monotonic_observer
+    from supra.services.movie_run import monotonic_observer
 
     seen: list[GenerationCheckpoint] = []
     observe = monotonic_observer(seen.append)
@@ -398,12 +398,12 @@ def test_a_refusal_before_anything_billed_still_resets_the_row() -> None:
 
 
 def test_browser_visibility_reaches_the_flow_client(world: dict[str, Any]) -> None:
-    from gflow_cli.mcp import movie_tools
-    from gflow_cli.services import movie_run
+    from supra.mcp import movie_tools
+    from supra.services import movie_run
 
     client = MagicMock(side_effect=lambda **kw: _FakeClient(world))
     with (
-        patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="bdd"),
+        patch("supra.mcp.tools._resolve_and_validate_profile", return_value="bdd"),
         patch.object(movie_run, "FlowApiClient", client),
         patch.object(movie_run, "OperationRecorder") as recorder,
         patch("asyncio.sleep", new=AsyncMock()),
@@ -413,7 +413,7 @@ def test_browser_visibility_reaches_the_flow_client(world: dict[str, Any]) -> No
         import asyncio
 
         result = asyncio.run(
-            movie_tools.gflow_movie_run(
+            movie_tools.supra_movie_run(
                 manifest_toml=_manifest(("s1",)),
                 run_id="vis",
                 max_credits=100,
@@ -431,11 +431,11 @@ def test_browser_visibility_reaches_the_flow_client(world: dict[str, Any]) -> No
 def test_a_run_with_the_real_recorder_completes(world: dict[str, Any]) -> None:
     """One scene: the recorder queries once per generation, and sharpit counts per test, so a
     second scene here would read as an N+1 that the product does not have."""
-    from gflow_cli.mcp import movie_tools
-    from gflow_cli.services import movie_run
+    from supra.mcp import movie_tools
+    from supra.services import movie_run
 
     with (
-        patch("gflow_cli.mcp.tools._resolve_and_validate_profile", return_value="bdd"),
+        patch("supra.mcp.tools._resolve_and_validate_profile", return_value="bdd"),
         patch.object(movie_run, "FlowApiClient", return_value=_FakeClient(world)),
         patch.object(
             movie_run,
@@ -447,7 +447,7 @@ def test_a_run_with_the_real_recorder_completes(world: dict[str, Any]) -> None:
         import asyncio
 
         result = asyncio.run(
-            movie_tools.gflow_movie_run(
+            movie_tools.supra_movie_run(
                 manifest_toml=_manifest(("s1",)), run_id="db", max_credits=100
             )
         )
@@ -462,7 +462,7 @@ def test_an_explicit_headed_run_without_a_display_is_refused(
     world: dict[str, Any], visibility: str
 ) -> None:
     """A headed browser cannot open on a server with no display: refused before queueing."""
-    from gflow_cli.mcp import movie_tools
+    from supra.mcp import movie_tools
 
     with patch.object(movie_tools, "has_display", return_value=False):
         result = _call(

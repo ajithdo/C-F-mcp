@@ -1,4 +1,4 @@
-"""CLI integration tests for `gflow data list ...`."""
+"""CLI integration tests for `supra data list ...`."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
+from supra.cli import main
 from tests.fixtures.seeded_catalog import build_seeded_catalog
 
 
@@ -17,17 +17,17 @@ def seeded_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     db = tmp_path / "catalog.db"
     store, _repo = build_seeded_catalog(db)
     store.close()
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     return db
 
 
 @pytest.fixture
 def empty_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    from gflow_cli.data.store import DataStore
+    from supra.data.store import DataStore
 
     db = tmp_path / "empty.db"
     DataStore.open(db).close()
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
     return db
 
 
@@ -44,8 +44,8 @@ def test_data_list_projects_default(seeded_db: Path) -> None:
 def test_emit_projects_table(capsys: pytest.CaptureFixture[str]) -> None:
     from datetime import UTC, datetime
 
-    from gflow_cli.cli_data import _emit_projects_table
-    from gflow_cli.data.queries import ProjectRow
+    from supra.cli_data import _emit_projects_table
+    from supra.data.queries import ProjectRow
 
     row = ProjectRow(
         project_id="flow-proj-001",
@@ -150,9 +150,9 @@ def test_data_list_videos_null_duration(tmp_path: Path, monkeypatch: pytest.Monk
     import uuid
     from datetime import UTC, datetime
 
-    from gflow_cli.data.models import AssetKind, AssetRecord, ProjectRecord
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    from supra.data.models import AssetKind, AssetRecord, ProjectRecord
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
     db = tmp_path / "null_duration.db"
     store = DataStore.open(db)
@@ -192,7 +192,7 @@ def test_data_list_videos_null_duration(tmp_path: Path, monkeypatch: pytest.Monk
         )
     finally:
         store.close()
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
 
     result_json = CliRunner().invoke(main, ["data", "list", "videos", "--json"])
     assert result_json.exit_code == 0, result_json.output
@@ -230,9 +230,9 @@ def test_data_list_images_all_copies_flag(tmp_path: Path, monkeypatch: pytest.Mo
     import uuid
     from datetime import UTC, datetime, timedelta
 
-    from gflow_cli.data.models import AssetKind, AssetRecord, LocalFileRecord, ProjectRecord
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    from supra.data.models import AssetKind, AssetRecord, LocalFileRecord, ProjectRecord
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
     db = tmp_path / "all_copies.db"
     with DataStore.open(db) as store:
@@ -276,7 +276,7 @@ def test_data_list_images_all_copies_flag(tmp_path: Path, monkeypatch: pytest.Mo
                     id=str(uuid.uuid4()),
                     profile_name="tester",
                     asset_id=asset_id,
-                    path=Path(f"/tmp/gflow/tester/copy_{i}.png"),
+                    path=Path(f"/tmp/supra/tester/copy_{i}.png"),
                     media_type="image/png",
                     bytes=1024,
                     sha256=None,
@@ -284,7 +284,7 @@ def test_data_list_images_all_copies_flag(tmp_path: Path, monkeypatch: pytest.Mo
                 )
             )
 
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
 
     # default (aggregated): 1 row with copy_count=2
     result = CliRunner().invoke(main, ["data", "list", "images", "--json"])
@@ -308,9 +308,9 @@ def _seed_with_dead_path(db_path: Path, *, live_path: Path, dead_path: Path) -> 
     import uuid
     from datetime import UTC, datetime
 
-    from gflow_cli.data.models import AssetKind, AssetRecord, LocalFileRecord, ProjectRecord
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    from supra.data.models import AssetKind, AssetRecord, LocalFileRecord, ProjectRecord
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
     with DataStore.open(db_path) as store:
         repo = DataRepository(store)
@@ -370,7 +370,7 @@ def test_data_prune_dry_run_reports_dead_rows(
     dead = tmp_path / "dead.png"  # intentionally NOT created
     db = tmp_path / "prune.db"
     _seed_with_dead_path(db, live_path=live, dead_path=dead)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
 
     result = CliRunner().invoke(main, ["data", "prune", "--dry-run"])
     assert result.exit_code == 0, result.output
@@ -379,7 +379,7 @@ def test_data_prune_dry_run_reports_dead_rows(
     assert "no changes made" in result.output.lower()
 
     # dry-run must not delete anything
-    from gflow_cli.data.store import DataStore
+    from supra.data.store import DataStore
 
     with DataStore.open(db) as store:
         count = store.conn.execute("SELECT COUNT(*) FROM local_files").fetchone()[0]
@@ -391,13 +391,13 @@ def test_data_prune_deletes_dead_rows(tmp_path: Path, monkeypatch: pytest.Monkey
     dead = tmp_path / "dead.png"
     db = tmp_path / "prune.db"
     _seed_with_dead_path(db, live_path=live, dead_path=dead)
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
 
     result = CliRunner().invoke(main, ["data", "prune"])
     assert result.exit_code == 0, result.output
     assert "pruned" in result.output.lower()
 
-    from gflow_cli.data.store import DataStore
+    from supra.data.store import DataStore
 
     with DataStore.open(db) as store:
         rows = store.conn.execute("SELECT path FROM local_files").fetchall()
@@ -408,11 +408,11 @@ def test_data_prune_deletes_dead_rows(tmp_path: Path, monkeypatch: pytest.Monkey
 
 def test_data_prune_no_dead_rows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """prune on a fresh (empty) DB exits cleanly with a 'nothing found' message."""
-    from gflow_cli.data.store import DataStore
+    from supra.data.store import DataStore
 
     db = tmp_path / "clean.db"
     DataStore.open(db).close()
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db))
 
     result = CliRunner().invoke(main, ["data", "prune"])
     assert result.exit_code == 0
@@ -432,7 +432,7 @@ def test_data_list_db_missing_exits_0_with_empty_rows(
     deleting the DB) sees zero rows and exit 0, not a `DataStoreError`/exit 16.
     """
     missing = tmp_path / "does-not-exist.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(missing))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(missing))
     result = CliRunner().invoke(main, ["data", "list", "projects"])
     assert result.exit_code == 0, result.output
     # DataStore.open is responsible for creating the file + applying migrations.
@@ -444,7 +444,7 @@ def test_data_list_db_missing_exits_0_with_empty_rows(
 
 def _fake_download(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Stub the service so the CLI layer is tested without a browser."""
-    from gflow_cli.services.media_recovery import DownloadedMedia
+    from supra.services.media_recovery import DownloadedMedia
 
     written = tmp_path / "9ad33c78.mp4"
     written.write_bytes(b"\x00\x00\x00\x18ftypmp42")
@@ -459,7 +459,7 @@ def _fake_download(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
             bytes=written.stat().st_size,
         )
 
-    monkeypatch.setattr("gflow_cli.cli_data.download_media", _fake)
+    monkeypatch.setattr("supra.cli_data.download_media", _fake)
 
 
 def test_data_download_prints_a_table(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -510,7 +510,7 @@ def test_data_media_reports_an_unknown_id(empty_db: Path) -> None:
 
 def _fake_check(monkeypatch: pytest.MonkeyPatch) -> list[str | None]:
     """Stub the service so the CLI layer is tested without a browser."""
-    from gflow_cli.services.media_recovery import MediaCheck
+    from supra.services.media_recovery import MediaCheck
 
     seen: list[str | None] = []
 
@@ -529,7 +529,7 @@ def _fake_check(monkeypatch: pytest.MonkeyPatch) -> list[str | None]:
             local_files=(),
         )
 
-    monkeypatch.setattr("gflow_cli.cli_data.check_media", _fake)
+    monkeypatch.setattr("supra.cli_data.check_media", _fake)
     return seen
 
 
@@ -586,7 +586,7 @@ def test_data_media_json_without_check_is_a_usage_error_897(
 def test_data_media_check_refuses_an_id_under_two_profiles_897(seeded_db: Path) -> None:
     """Finding 7: cross-profile ambiguity under --check is the shared exit-16 error,
     reported before any browser opens."""
-    from gflow_cli.data.store import DataStore
+    from supra.data.store import DataStore
 
     with DataStore.open(seeded_db) as store:
         store.conn.execute(
@@ -611,20 +611,20 @@ def test_data_media_check_reports_an_unknown_id_897(empty_db: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# gflow data stats — Task 4 (#1164)
+# supra data stats — Task 4 (#1164)
 # ---------------------------------------------------------------------------
 
 
 def test_cli_stats_json_has_commands_and_generations(
     seeded_db: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli import telemetry
+    from supra import telemetry
 
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY", raising=False)
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     home.mkdir(exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     telemetry.killed.cache_clear()
 
     telemetry.record("cli", "image t2i", [], "0", 1.0)
@@ -661,13 +661,13 @@ def test_cli_stats_json_has_commands_and_generations(
 def test_cli_stats_empty_catalog_and_no_counters(
     empty_db: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gflow_cli import telemetry
+    from supra import telemetry
 
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY", raising=False)
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     home.mkdir(exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     telemetry.killed.cache_clear()
 
     result = CliRunner().invoke(main, ["data", "stats"])
@@ -679,22 +679,22 @@ def test_cli_stats_empty_catalog_and_no_counters(
 def test_cli_stats_when_killed_says_counters_are_off(
     empty_db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gflow_cli import telemetry
+    from supra import telemetry
 
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
     telemetry.killed.cache_clear()
 
     # Human output
     result = CliRunner().invoke(main, ["data", "stats"])
     assert result.exit_code == 0, result.output
-    assert "Usage counters are off (GFLOW_CLI_TELEMETRY)." in result.output
+    assert "Usage counters are off (SUPRA_CLI_TELEMETRY)." in result.output
 
     # JSON output
     result_json = CliRunner().invoke(main, ["data", "stats", "--json"])
     assert result_json.exit_code == 0, result_json.output
     data = json.loads(result_json.output)
     assert data["telemetry"]["state"] == "off"
-    assert data["telemetry"]["switch"] == "GFLOW_CLI_TELEMETRY"
+    assert data["telemetry"]["switch"] == "SUPRA_CLI_TELEMETRY"
     assert "report" in data["telemetry"]
     assert data["commands"] is None  # Off must never read as zero usage
     telemetry.killed.cache_clear()

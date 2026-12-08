@@ -2,7 +2,7 @@
 # sonar-pre-push-gate.sh — SonarCloud health-check + local-Sonar fallback,
 # run at git pre-push (wired via pre-commit's `stages: [pre-push]`).
 #
-# SonarCloud is the PRIMARY gate for gflow-cli (this project is open-source
+# SonarCloud is the PRIMARY gate for supra (this project is open-source
 # and gets free SonarCloud coverage), and CI already enforces it on every
 # push/PR. This hook exists only so a push isn't silently left unassessed
 # during a SonarCloud outage (seen live 2026-07-16):

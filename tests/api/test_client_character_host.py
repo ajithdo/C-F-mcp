@@ -17,11 +17,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from gflow_cli.api.character import Character, Voice
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.transports.migrated_character import ProjectRead, read_project
-from gflow_cli.config import Settings
-from gflow_cli.errors import (
+from supra.api.character import Character, Voice
+from supra.api.client import FlowApiClient
+from supra.api.transports.migrated_character import ProjectRead, read_project
+from supra.config import Settings
+from supra.errors import (
     AuthExpiredError,
     ConfigurationError,
     FlowAppError,
@@ -59,7 +59,7 @@ def _client(tmp_path: Path, flow_host: str, labs: Any) -> FlowApiClient:
 @pytest.fixture
 def migrated() -> Any:
     with patch(
-        "gflow_cli.api.transports.migrated_character.read_project",
+        "supra.api.transports.migrated_character.read_project",
         new=AsyncMock(return_value=READ),
     ) as read:
         yield read
@@ -263,7 +263,7 @@ async def test_read_project_reloads_when_already_at_project_url() -> None:
 async def test_read_project_raises_at_once_on_signin_or_about_landing(
     monkeypatch: pytest.MonkeyPatch, landing_url: str, expected_exc: type[Exception]
 ) -> None:
-    from gflow_cli.api.transports import _mc_common
+    from supra.api.transports import _mc_common
 
     waits: list[float] = []
 
@@ -377,7 +377,7 @@ async def test_valid_images_are_handed_to_the_editor_and_the_page_returned(
 ) -> None:
     from PIL import Image
 
-    from gflow_cli.api.transports.migrated_character import CreatedCharacter
+    from supra.api.transports.migrated_character import CreatedCharacter
 
     face, body = tmp_path / "face.png", tmp_path / "body.png"
     Image.new("RGB", (8, 8)).save(face)
@@ -389,7 +389,7 @@ async def test_valid_images_are_handed_to_the_editor_and_the_page_returned(
     c._checkin_page = MagicMock()  # type: ignore[method-assign]
     driver = AsyncMock(return_value=created)
 
-    with patch("gflow_cli.api.transports.migrated_character.create_from_files", new=driver):
+    with patch("supra.api.transports.migrated_character.create_from_files", new=driver):
         got = await c.create_character_from_files(
             PID, name="Nora", portrait=face, body=body, voice="Aoede", personality="calm"
         )

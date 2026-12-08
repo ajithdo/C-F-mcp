@@ -73,14 +73,14 @@ same two columns — so the result is not an artifact of the final implementatio
 
 | Layer | Evidence |
 |---|---|
-| Artifact exists | Both arms wrote an incident bundle under `$GFLOW_CLI_HOME/incidents/2026-09-12/`; the CLI printed its path and a `report.md` |
+| Artifact exists | Both arms wrote an incident bundle under `$SUPRA_CLI_HOME/incidents/2026-09-12/`; the CLI printed its path and a `report.md` |
 | Magic bytes / size | `screenshot.png` 4,254 B (control) vs 38,4xx B (fixed) — a blank 1280×720 PNG compresses to ~4 KB, a rendered Flow page ~10× that |
 | Shape | `ui.json` `tag_counts.div` 0 → 25, `title.length` 0 → 81, `host_category` `other` → `flow_app` |
 | Log invariants | Exit **23** in both arms with the same `UiSelectorDriftError` on `.settings-trigger-button` at `https://flow.google.com/404?reason=project` — i.e. the arms differ only in what was *captured*, not in what failed |
 | User-confirmable | The bundle directory is openable; the screenshot now shows the Flow 404 page rather than white |
 
 The test is committed, so this is a re-runnable regression, not a one-off observation:
-`pytest -m e2e tests/e2e/test_incident_quality_e2e.py` with `GFLOW_CLI_E2E_PROFILE` set.
+`pytest -m e2e tests/e2e/test_incident_quality_e2e.py` with `SUPRA_CLI_E2E_PROFILE` set.
 
 ## 4. NOT live-verified this cycle — and why
 
@@ -96,7 +96,7 @@ normalized to `PermissionError`, so it bypasses the marker gate entirely and sti
 this release.
 
 To close it, on macOS: fail a login once on a fresh profile, then
-`GFLOW_CLI_LOG_LEVEL=DEBUG gflow auth status`, and confirm the outcome reads
+`SUPRA_CLI_LOG_LEVEL=DEBUG supra auth status`, and confirm the outcome reads
 `profile_marker_missing` rather than `verification_error`.
 
 **#795 — the `credits` remediation string.** Offline only. The raise path is reachable
@@ -111,14 +111,14 @@ surface at all.
 
 ---
 
-## 5. Doc-review gate (`/gflow:doc-review`)
+## 5. Doc-review gate (`/supra:doc-review`)
 
 Mechanical sections 0-7 **PASS**: repo hygiene (1073 files), doc links (29 files),
 website PII (25 files), `generate_website_docs.py --check` (20 files, nav complete),
 `check_release_artifacts.py`, council memory (49 files) — all green, re-run after every
 fix below. CHANGELOG footer correct (`[Unreleased]` empty, `compare/v0.73.1...v0.73.2`).
 `EXIT_CODE_MAP` is unchanged at 37 entries, range 3-38 — #796 adds a session *outcome*,
-not an error class, and `gflow auth status` still exits 1.
+not an error class, and `supra auth status` still exits 1.
 
 Council: **GREEN** (cross-reference) / **YELLOW** (completeness) / **YELLOW** (drift).
 No RED. Eight findings fixed in this release-prep commit:
@@ -127,16 +127,16 @@ No RED. Eight findings fixed in this release-prep commit:
 |---|---|---|
 | 1 | `docs/MCP.md` said the `/about` retry flag "was measured and could not be settled" — this release settles it 5/5 | `docs/MCP.md` |
 | 2 | `docs/USAGE.md` exit-31 row said the retry "is not measured" and linked the superseded 2026-09-10 spike | `docs/USAGE.md` |
-| 3 | `gflow_auth_status`'s new `profile_marker_missing` outcome (409, `retryable: false`) was undocumented | `docs/MCP.md` |
+| 3 | `supra_auth_status`'s new `profile_marker_missing` outcome (409, `retryable: false`) was undocumented | `docs/MCP.md` |
 | 4 | The same outcome was undocumented on the **CLI** surface | `docs/AUTHENTICATION.md` |
-| 5 | `gflow credits` being labs-only on migrated accounts (#795, open) appeared in no user doc | `docs/USAGE.md`, `docs/MCP.md`, `KNOWN_ISSUES.md` (x2) |
+| 5 | `supra credits` being labs-only on migrated accounts (#795, open) appeared in no user doc | `docs/USAGE.md`, `docs/MCP.md`, `KNOWN_ISSUES.md` (x2) |
 | 6 | CHANGELOG undercounted the corrected `/about` sites ("two comments" — it is four) | `CHANGELOG.md` |
 | 7 | `docs/ARCHITECTURE.md`'s current-layout inventory had drifted again: no `flow_selectors/`, `_cli_helpers.py`, `exceptions.py`, `file_integrity.py`, `redaction.py` | `docs/ARCHITECTURE.md` |
-| 8 | `docs/USER_GUIDE.md` 1.3 told first-time users bare `gflow auth login`, contradicting README/AGENTS.md | `docs/USER_GUIDE.md` |
+| 8 | `docs/USER_GUIDE.md` 1.3 told first-time users bare `supra auth login`, contradicting README/AGENTS.md | `docs/USER_GUIDE.md` |
 
 Carried forward rather than fixed here, each with its reason:
 
-- **`src/gflow_cli/auth/verification.py:87`** — the `FlowSessionStatus` docstring still says
+- **`src/supra/auth/verification.py:87`** — the `FlowSessionStatus` docstring still says
   `detail` is "one of the **four** fixed strings"; `_DETAIL_BY_OUTCOME` has **five** since
   #796. Found independently by the drift auditor and the mechanical pass. Left to the
   implementer: this gate does not edit `src/`.
@@ -145,7 +145,7 @@ Carried forward rather than fixed here, each with its reason:
   premise ("verification never passes for migrated accounts") is contradicted by this
   repo's own [v0.72.0 ledger](LIVE_VERIFICATION_v0.72.0.md), which signed in six times on a
   migrated account; an entry asserting it is universal would be exactly the n=1
-  generalisation the project forbids. Route through `/gflow:issue-assessment` first.
+  generalisation the project forbids. Route through `/supra:issue-assessment` first.
 
 ---
 
@@ -177,7 +177,7 @@ Run on `chore/release-v0.73.2` (cut from `develop@15c58af0`), 2026-09-12.
 | `pytest tests/auth tests/mcp tests/cli` | **884 passed** on the release branch |
 | `uv lock --check` | PASS (lockfile carries the 0.73.2 bump) |
 | `uv build` + ZIP-duplicate scan | PASS — wheel reports `__version__ = "0.73.2"`, 138 entries, no duplicates |
-| `/gflow:doc-review` | **PASS** — 8 fixes applied, two of them false claims this release contradicts |
+| `/supra:doc-review` | **PASS** — 8 fixes applied, two of them false claims this release contradicts |
 
 **One gate caveat worth recording.** `pyright` must be invoked as `uv run pyright src`
 (what CI runs). Invoked as `.venv/Scripts/python.exe -m pyright src` on this machine it

@@ -10,7 +10,7 @@ import pytest
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from gflow_cli.mcp.server import HTTP_PATH
+from supra.mcp.server import HTTP_PATH
 
 
 def _free_port(host: str) -> str:
@@ -27,9 +27,9 @@ def _free_port(host: str) -> str:
 @pytest.mark.e2e_data
 @pytest.mark.asyncio
 async def test_daemon_e2e_lifecycle(e2e_env: dict[str, str], e2e_profile_dir: Path) -> None:
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
-    profile_name = e2e_env["GFLOW_CLI_PROFILE"]
+    profile_name = e2e_env["SUPRA_CLI_PROFILE"]
     host = "127.0.0.1"
     port = _free_port(host)
 
@@ -45,7 +45,7 @@ async def test_daemon_e2e_lifecycle(e2e_env: dict[str, str], e2e_profile_dir: Pa
     cmd = [
         sys.executable,
         "-m",
-        "gflow_cli.cli",
+        "supra.cli",
         "serve",
         "--port",
         port,
@@ -113,17 +113,17 @@ async def test_daemon_e2e_lifecycle(e2e_env: dict[str, str], e2e_profile_dir: Pa
         async with streamable_http_client(url) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 init_result = await asyncio.wait_for(session.initialize(), timeout=30)
-                assert init_result.server_info.name == "gflow-cli"
+                assert init_result.server_info.name == "supra"
 
                 # 4. The tool registry is served over the live daemon, not an
                 #    in-process import — this is what proves the daemon wired up.
                 tools = await asyncio.wait_for(session.list_tools(), timeout=30)
                 tool_names = {t.name for t in tools.tools}
-                assert "gflow_list_projects" in tool_names, tool_names
+                assert "supra_list_projects" in tool_names, tool_names
 
                 # 5. Dispatch a real tool call and require a non-error result.
                 result = await asyncio.wait_for(
-                    session.call_tool("gflow_list_projects", {"limit": 5}),
+                    session.call_tool("supra_list_projects", {"limit": 5}),
                     timeout=120,
                 )
                 assert result.is_error is not True, result.content

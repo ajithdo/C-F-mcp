@@ -2,7 +2,7 @@
 """Diagnose issue #561: is the aisandbox Bearer path broken, or just uploadImage?
 
 The nightly canary (#502) caught ``uploadImage`` returning HTTP 401 while
-``gflow auth status`` verified the Flow session clean. The failing call is the
+``supra auth status`` verified the Flow session clean. The failing call is the
 ONLY aisandbox Bearer call in the ``e2e_auth`` tier, so that run cannot tell
 these apart:
 
@@ -34,9 +34,9 @@ import json
 import sys
 from typing import Any
 
-from gflow_cli.api import routes
-from gflow_cli.api.client import _AISANDBOX_CONTENT_TYPE, FlowApiClient
-from gflow_cli.auth import profile_dir as resolve_profile_dir
+from supra.api import routes
+from supra.api.client import _AISANDBOX_CONTENT_TYPE, FlowApiClient
+from supra.auth import profile_dir as resolve_profile_dir
 
 # Same 1x1 transparent PNG the e2e test uploads — passes the magic-byte check.
 _PNG_1X1 = base64.b64decode(

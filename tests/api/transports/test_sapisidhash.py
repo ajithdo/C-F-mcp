@@ -19,14 +19,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from gflow_cli.api.image import Aspect, GenerateImageRequest, Model
-from gflow_cli.api.transports._fingerprint import BrowserFingerprint
-from gflow_cli.api.transports.experimental.sapisidhash import (
+from supra.api.image import Aspect, GenerateImageRequest, Model
+from supra.api.transports._fingerprint import BrowserFingerprint
+from supra.api.transports.experimental.sapisidhash import (
     SapisidhashTransport,
     compute_sapisidhash,
     read_sapisid_from_profile,
 )
-from gflow_cli.errors import AuthExpiredError, AuthMissingError, TransportTimeoutError
+from supra.errors import AuthExpiredError, AuthMissingError, TransportTimeoutError
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -162,7 +162,7 @@ def test_read_sapisid_from_profile_missing_row_raises(tmp_path: Path) -> None:
         conn.commit()
     finally:
         conn.close()
-    with pytest.raises(AuthMissingError, match="gflow auth login"):
+    with pytest.raises(AuthMissingError, match="supra auth login"):
         read_sapisid_from_profile(tmp_path)
 
 
@@ -338,7 +338,7 @@ async def test_generate_images_30s_timeout_raises_transport_timeout(
     import asyncio
 
     # Shortened from the production 30 s (pinned in test_common.py) so the test does not sit it out.
-    monkeypatch.setattr("gflow_cli.api.transports.experimental.sapisidhash.PER_CALL_TIMEOUT_S", 0.2)
+    monkeypatch.setattr("supra.api.transports.experimental.sapisidhash.PER_CALL_TIMEOUT_S", 0.2)
 
     transport = SapisidhashTransport()
     transport._sapisid = "x"
@@ -410,7 +410,7 @@ class _FakePwCM:
 
 
 def _record_lease_events(monkeypatch: pytest.MonkeyPatch, events: list[str]) -> None:
-    from gflow_cli.profile_lease import ProfileLease
+    from supra.profile_lease import ProfileLease
 
     def acq(self: ProfileLease) -> ProfileLease:
         events.append("acquire")
@@ -446,7 +446,7 @@ async def test_capture_fingerprint_wraps_launch_in_profile_lease(
 
     monkeypatch.setattr("playwright.async_api.async_playwright", lambda: _FakePwCM(pw))
     monkeypatch.setattr(
-        "gflow_cli.api.transports.experimental.sapisidhash.capture_fingerprint",
+        "supra.api.transports.experimental.sapisidhash.capture_fingerprint",
         AsyncMock(return_value=BrowserFingerprint()),
     )
 

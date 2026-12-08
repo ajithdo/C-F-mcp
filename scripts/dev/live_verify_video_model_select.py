@@ -32,9 +32,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _spike_common import build_client, resolve_profile_dir  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from gflow_cli.api.transports import ui_automation_video as mod  # noqa: E402
-from gflow_cli.api.video import VideoModel  # noqa: E402
-from gflow_cli.errors import VideoModelSelectionError  # noqa: E402
+from supra.api.transports import ui_automation_video as mod  # noqa: E402
+from supra.api.video import VideoModel  # noqa: E402
+from supra.errors import VideoModelSelectionError  # noqa: E402
 
 
 async def _try_select(page: Any, transport: Any, model: VideoModel) -> tuple[str, str]:

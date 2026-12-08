@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""OpenAI-compatible ``POST /v1/images/edits`` on ``gflow serve``.
+"""OpenAI-compatible ``POST /v1/images/edits`` on ``supra serve``.
 
 The route is image-to-image over the same tool as ``/v1/images/generations``: each uploaded
 image becomes a ``reference_images`` path. Shared behaviour (model, n, size, errors, tool
@@ -19,8 +19,8 @@ from PIL import Image
 from starlette.requests import Request
 from starlette.testclient import TestClient
 
-from gflow_cli.mcp import openai_api
-from gflow_cli.mcp.server import build_app
+from supra.mcp import openai_api
+from supra.mcp.server import build_app
 from tests.mcp.openai_fakes import FakeTool
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -68,9 +68,9 @@ class _RecordingTool(FakeTool):
 def recording_tool(
     monkeypatch: pytest.MonkeyPatch, set_image_tool: SetTool, png_files: list[str]
 ) -> _RecordingTool:
-    set_image_tool({})  # clears GFLOW_MCP_NO_SPEND the same way
+    set_image_tool({})  # clears SUPRA_MCP_NO_SPEND the same way
     fake = _RecordingTool({"status": "completed", "files": png_files[:1]})
-    monkeypatch.setattr("gflow_cli.mcp.tools.gflow_generate_image", fake)
+    monkeypatch.setattr("supra.mcp.tools.supra_generate_image", fake)
     return fake
 
 
@@ -239,7 +239,7 @@ def test_token_is_required_when_configured(fake_tool: FakeTool) -> None:
 def test_no_spend_refuses_without_calling_the_tool(
     client: TestClient, fake_tool: FakeTool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_MCP_NO_SPEND", "1")
+    monkeypatch.setenv("SUPRA_MCP_NO_SPEND", "1")
 
     resp = _edit(client, [("image", ("in.png", _png(8, 8), "image/png"))])
 

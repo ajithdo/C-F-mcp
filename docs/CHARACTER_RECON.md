@@ -84,14 +84,14 @@ Response → `media[{name(mediaId), image{generatedImage{fifeUrl, mediaGeneratio
 **The workflow's `parentEntityId` binds the generation to the character.** Multi-step refinement = repeated
 calls on the same `workflowId`, chaining `imageInputs` (BASE_IMAGE = prior output, REFERENCE = the face).
 
-This is the SAME endpoint family gflow's existing image transport already drives — the new bits are
+This is the SAME endpoint family supra's existing image transport already drives — the new bits are
 `tool:"PINHOLE"`, `imageInputs` types, and the `parentEntityId`/workflow binding.
 
 ## Entity binding: `entityContext` (captured live 2026-07-28)
 
 **The generation request must carry `entityContext`, or Flow files the image as a
 plain project image and the character stays empty.** Captured from Flow's own UI
-via a CDP-attached real Chrome (`gflow-agent-browser-spike`, `navigator.webdriver:
+via a CDP-attached real Chrome (`supra-agent-browser-spike`, `navigator.webdriver:
 false`) while driving the plain **New Character** flow.
 
 `POST /v1/projects/{projectId}/flowMedia:batchGenerateImages`
@@ -130,25 +130,25 @@ portrait, not on which URL you arrived by:
 Both entry points reach the creation composer for an empty character, and both
 bind. Verified live 2026-07-28: driving `/project/{id}/character/{entityId}` for
 a pre-created empty entity produced `entityContext` in the request and
-`parentEntityId` in the response — including for an entity gflow itself had
+`parentEntityId` in the response — including for an entity supra itself had
 created minutes earlier. Entity age is not a factor.
 
 `flow.createEntity` may be called by Flow (the **New Character** flow does it
 itself, returning `displayName: "Untitled Character"`) or by the client
-beforehand; gflow pre-creates and deep-links, which is fine. After the
+beforehand; supra pre-creates and deep-links, which is fine. After the
 generation Flow issues `PATCH /v1/flowWorkflows/{id}` twice
-(`metadata.displayName`, then `metadata.primaryMediaId`) — the same commit gflow
+(`metadata.displayName`, then `metadata.primaryMediaId`) — the same commit supra
 already performs. Flow never asks for a name up front: the user renames
 afterwards via the ✏️ next to the title, and "Character Info (optional)"
 (*"Describe how your character acts…"*) is a separate free-text field.
 
-**What actually broke gflow (#395)** was therefore NOT the choice of entry
+**What actually broke supra (#395)** was therefore NOT the choice of entry
 point. Two client-side defects suppressed `entityContext` on a surface that
 would otherwise have sent it:
 
 1. **Overlay dismissal pressed Escape on the composer.** `[role='dialog']` and
    `[role='alert']` in the overlay detector matched Flow's own character
-   composer (and the media picker), so gflow dismissed the app itself.
+   composer (and the media picker), so supra dismissed the app itself.
 2. **The character route could bounce back to the project page** while the
    entity was not yet queryable. The project page also mounts a prompt box, so
    the readiness gate passed on the wrong surface and the prompt was typed into
@@ -187,7 +187,7 @@ With both fixed, the deep-linked editor binds reliably. See
    reCAPTCHA-gated, **costs credits** (`remainingCredits` returned).
 
    *Image reuse* not separately captured but mirrors this (`referenceEntities` on the image path) — confirm
-   during impl if `gflow image --character` is wanted; **video `--character` is fully specified.**
+   during impl if `supra image --character` is wanted; **video `--character` is fully specified.**
 
 ## Avatar (#123) vs Character (#145)
 
@@ -198,16 +198,16 @@ With both fixed, the deep-linked editor binds reliably. See
 | Reusable refs | single identity | per-project, named, multi-image + voice + personality |
 | Reuse from PR #123 | UI-automation attach pattern, CLI/API scaffolding, `OperationKind`, mode plumbing | same scaffolding, retargeted to entities REST + PINHOLE image-gen |
 
-## Proposed gflow surface (`gflow character`)
+## Proposed supra surface (`supra character`)
 
-- `gflow character create <name> --face-prompt "…" [--body-prompt "…"] [--voice gacrux] [--personality "…"] [--aspect landscape] [--model nano-banana-2]`
+- `supra character create <name> --face-prompt "…" [--body-prompt "…"] [--voice gacrux] [--personality "…"] [--aspect landscape] [--model nano-banana-2]`
   → `createEntity` (0) → gen face (1) → optional gen body using face as REFERENCE (1) → PATCH primaryMediaId per workflow (2) → PATCH entity displayName/voice/personality/imageReferences (3).
     Generation via existing reCAPTCHA image transport; createEntity/list via tRPC session; workflow/entity PATCH via Bearer REST.
-- `gflow character list` / `gflow character show <id|name>` → read `projectInitialData.entities`.
-- `gflow character rm <id>` → entity delete (capture verb later).
-- Reuse: **`--character <id>` (repeatable → multi-reference)** on `gflow video` → adds
+- `supra character list` / `supra character show <id|name>` → read `projectInitialData.entities`.
+- `supra character rm <id>` → entity delete (capture verb later).
+- Reuse: **`--character <id>` (repeatable → multi-reference)** on `supra video` → adds
   `referenceEntities:[{entityId}]` to `video:batchAsyncGenerateVideoReferenceImages` (R2V mode, async + poll).
-  Same flag on `gflow image` remains pending on the migrated host: local-file image
+  Same flag on `supra image` remains pending on the migrated host: local-file image
   generation is confirmed, but character/entity binding is intentionally refused until
   its migrated picker wire is captured.
 

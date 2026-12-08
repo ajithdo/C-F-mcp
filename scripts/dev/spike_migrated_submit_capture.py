@@ -2,7 +2,7 @@ r"""What does the migrated flow.google.com editor put on the wire at submit? ($0
 
 The predict for a flow.google.com driver (2026-09-04) said the DOM is the same
 domain model but the WIRE is unknown: the migrated app talks batchexecute, and
-gflow's result capture keys on aisandbox REST routes. This spike answers the
+supra's result capture keys on aisandbox REST routes. This spike answers the
 part that costs nothing, with the repo's route-abort pattern
 (credit-free-route-abort-verification): the generation request is intercepted
 by a unique prompt marker and ABORTED before it leaves the browser, so nothing
@@ -163,7 +163,7 @@ async def _main(
 ) -> int:
     profile_dir = resolve_profile_dir(profile)
     step("profile", f"{profile} -> {profile_dir}")
-    marker = "gflowcanary" + uuid.uuid4().hex[:10]
+    marker = "supracanary" + uuid.uuid4().hex[:10]
     prompt = f"a teal origami crane on a wooden table {marker}"
     out: dict[str, Any] = {
         "profile": profile,
@@ -404,7 +404,7 @@ async def _main(
                         "\"[role='progressbar'], mat-progress-bar, mat-progress-spinner\").length,"
                         " marker_tiles: [...document.querySelectorAll('[aria-label]')]"
                         ".filter(e => (e.getAttribute('aria-label')||'')"
-                        ".includes('gflowcanary')).length})"
+                        ".includes('supracanary')).length})"
                     )
                     rp = [r["rpcids"] for r in responses if r["t"] > tc_watch_from(t_click, t0)]
                     watch.append({"t": rel(), **dom, "rpc_since_click": len(rp)})

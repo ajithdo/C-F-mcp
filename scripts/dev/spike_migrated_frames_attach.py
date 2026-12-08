@@ -45,7 +45,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gflow_cli.api.transports.migrated_composer import (  # noqa: E402
+from supra.api.transports.migrated_composer import (  # noqa: E402
     OVERLAY,
     RADIOGROUP,
     MigratedComposer,
@@ -152,7 +152,7 @@ async def _main(  # noqa: PLR0912, PLR0915 - a recon script is a linear log of s
 ) -> int:
     profile_dir = resolve_profile_dir(profile)
     step("profile", f"{profile} -> {profile_dir}")
-    marker = "gflowcanary" + uuid.uuid4().hex[:10]
+    marker = "supracanary" + uuid.uuid4().hex[:10]
     out: dict[str, Any] = {
         "profile": profile,
         "project": project[:8] + "...",

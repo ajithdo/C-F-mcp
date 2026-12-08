@@ -4,10 +4,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from gflow_cli.config import reset_settings
-from gflow_cli.tools.expander import ExpansionResult, PromptExpander
-from gflow_cli.tools.registry import get_tool, reset_registry
-from gflow_cli.tools.runtime import (
+from supra.config import reset_settings
+from supra.tools.expander import ExpansionResult, PromptExpander
+from supra.tools.registry import get_tool, reset_registry
+from supra.tools.runtime import (
     _apply_multimodal_reverse_engineering,
     _collect_frames,
     apply_tool,
@@ -48,10 +48,10 @@ def test_build_instruction_rejects_invalid_panels(panels: object) -> None:
 
 
 def test_apply_tool_sends_panel_count_in_model_message(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_LLM_API_KEY", "test-key")
+    monkeypatch.setenv("SUPRA_CLI_LLM_API_KEY", "test-key")
     reset_settings()
     reply = {"choices": [{"message": {"content": "A chase in six shots."}}]}
-    with patch("gflow_cli.tools.expander._default_transport", return_value=reply) as transport:
+    with patch("supra.tools.expander._default_transport", return_value=reply) as transport:
         result = apply_tool(get_tool("storyboard"), "chase", {"panels": "6"}, category="video")
 
     assert result.was_expanded
@@ -65,9 +65,9 @@ def test_apply_tool_unwraps_secret_llm_api_key(monkeypatch: pytest.MonkeyPatch) 
     """The default-expander path must hand PromptExpander the RAW key string,
     not the SecretStr wrapper (issue #474) — otherwise the gateway would get
     'Authorization: Bearer **********'."""
-    monkeypatch.setenv("GFLOW_CLI_LLM_API_KEY", "sk-raw-unwrapped")
-    monkeypatch.setenv("GFLOW_CLI_LLM_TIMEOUT", "45")
-    monkeypatch.setenv("GFLOW_CLI_LLM_MAX_TOTAL_SECONDS", "120")
+    monkeypatch.setenv("SUPRA_CLI_LLM_API_KEY", "sk-raw-unwrapped")
+    monkeypatch.setenv("SUPRA_CLI_LLM_TIMEOUT", "45")
+    monkeypatch.setenv("SUPRA_CLI_LLM_MAX_TOTAL_SECONDS", "120")
     reset_settings()
     captured: dict[str, object] = {}
 
@@ -80,7 +80,7 @@ def test_apply_tool_unwraps_secret_llm_api_key(monkeypatch: pytest.MonkeyPatch) 
         )
         return mock
 
-    with patch("gflow_cli.tools.runtime.PromptExpander", side_effect=fake_expander):
+    with patch("supra.tools.runtime.PromptExpander", side_effect=fake_expander):
         apply_tool(get_tool("creative-director"), "cat", {})
 
     assert captured["api_key"] == "sk-raw-unwrapped"
@@ -89,7 +89,7 @@ def test_apply_tool_unwraps_secret_llm_api_key(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_tool_timeout_overrides_global_setting(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_LLM_TIMEOUT", "45")
+    monkeypatch.setenv("SUPRA_CLI_LLM_TIMEOUT", "45")
     reset_settings()
     spec = get_tool("creative-director").model_copy(
         update={"config": get_tool("creative-director").config.model_copy(update={"timeout": 90})}
@@ -102,7 +102,7 @@ def test_tool_timeout_overrides_global_setting(monkeypatch: pytest.MonkeyPatch) 
         mock.expand.return_value = ExpansionResult("cat", "cat", False)
         return mock
 
-    with patch("gflow_cli.tools.runtime.PromptExpander", side_effect=fake_expander):
+    with patch("supra.tools.runtime.PromptExpander", side_effect=fake_expander):
         apply_tool(spec, "cat", {})
 
     assert captured["timeout"] == 90
@@ -129,7 +129,7 @@ def test_apply_tool_uses_per_tool_banned_keywords() -> None:
     A spec that only bans "photorealism" must strip "photorealism" but leave
     "8k" intact (8k is in the global BANNED_KEYWORDS but not in this spec).
     """
-    from gflow_cli.tools.spec import ToolConfig, ToolSpec
+    from supra.tools.spec import ToolConfig, ToolSpec
 
     spec = ToolSpec(
         name="test-tool",
@@ -161,7 +161,7 @@ def test_apply_tool_uses_per_tool_banned_keywords() -> None:
 
 
 def test_collect_frames_returns_empty_when_watch_py_missing() -> None:
-    with patch("gflow_cli.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", "/nonexistent/dir"):
+    with patch("supra.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", "/nonexistent/dir"):
         frames = _collect_frames("http://example.com/video.mp4")
     assert frames == []
 
@@ -175,7 +175,7 @@ def test_collect_frames_returns_empty_on_subprocess_failure(tmp_path: object) ->
     watch_py = scripts / "watch.py"
     watch_py.write_text("import sys; sys.exit(1)")
 
-    with patch("gflow_cli.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", str(fake_dir)):
+    with patch("supra.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", str(fake_dir)):
         frames = _collect_frames("http://example.com/video.mp4")
 
     assert frames == []
@@ -199,7 +199,7 @@ def test_collect_frames_selects_up_to_five_frames(tmp_path: object) -> None:
         "    (frames_dir / f'frame_{i:02d}.jpg').write_bytes(b'JPEG')\n"
     )
 
-    with patch("gflow_cli.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", str(fake_dir)):
+    with patch("supra.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", str(fake_dir)):
         frames = _collect_frames("http://example.com/video.mp4")
 
     assert len(frames) == 5
@@ -211,7 +211,7 @@ def test_collect_frames_selects_up_to_five_frames(tmp_path: object) -> None:
 
 
 def _make_spec(banned: tuple[str, ...] = ()) -> object:
-    from gflow_cli.tools.spec import ToolConfig, ToolSpec
+    from supra.tools.spec import ToolConfig, ToolSpec
 
     return ToolSpec(
         name="reverse-engineer",
@@ -265,7 +265,7 @@ def test_apply_multimodal_returns_none_when_no_frames() -> None:
     spec = _make_spec()
     expander = PromptExpander("key", transport=MagicMock())
 
-    with patch("gflow_cli.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", "/nonexistent"):
+    with patch("supra.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", "/nonexistent"):
         result = _apply_multimodal_reverse_engineering(
             spec,  # type: ignore[arg-type]
             "http://example.com/video.mp4",
@@ -311,7 +311,7 @@ def test_apply_multimodal_exception_returns_none(tmp_path: object) -> None:
 def test_reverse_engineer_frame_failure_says_frame_extraction_failed() -> None:
     expander = PromptExpander("key", transport=MagicMock())
 
-    with patch("gflow_cli.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", "/nonexistent"):
+    with patch("supra.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", "/nonexistent"):
         result = apply_tool(
             get_tool("reverse-engineer"), "http://example.com/video.mp4", {}, expander=expander
         )
@@ -322,7 +322,7 @@ def test_reverse_engineer_frame_failure_says_frame_extraction_failed() -> None:
 
 
 def test_reverse_engineer_unconfigured_llm_is_reported_before_frame_extraction() -> None:
-    with patch("gflow_cli.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", "/nonexistent"):
+    with patch("supra.tools.runtime.DEFAULT_CLAUDE_VIDEO_DIR", "/nonexistent"):
         result = apply_tool(
             get_tool("reverse-engineer"),
             "http://example.com/video.mp4",

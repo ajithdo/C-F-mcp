@@ -26,9 +26,9 @@ from unittest.mock import AsyncMock, MagicMock, call
 
 import pytest
 
-from gflow_cli.api.character import CharacterCreateResult, CharacterImageRequest
-from gflow_cli.errors import UiSelectorDriftError, WireFormatError
-from gflow_cli.services.character_create import character_create
+from supra.api.character import CharacterCreateResult, CharacterImageRequest
+from supra.errors import UiSelectorDriftError, WireFormatError
+from supra.services.character_create import character_create
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -353,7 +353,7 @@ async def test_recovery_skips_face_when_already_recorded() -> None:
 
 @pytest.mark.asyncio
 async def test_resume_failure_without_new_generation_remains_unbilled() -> None:
-    from gflow_cli.errors import is_retryable
+    from supra.errors import is_retryable
 
     exc = UiSelectorDriftError(detail="entity patch drift", charged="no")
     client = _make_client()
@@ -463,7 +463,7 @@ async def test_pre_submit_drift_on_body_keeps_image_run_uncharged() -> None:
 
 @pytest.mark.asyncio
 async def test_body_timeout_after_face_remains_retryable() -> None:
-    from gflow_cli.errors import TransportTimeoutError, is_retryable
+    from supra.errors import TransportTimeoutError, is_retryable
 
     async def _generate_side_effect(**kwargs: object) -> tuple[str, str, str | None]:
         if kwargs.get("image_reference_index") == 0:
@@ -481,12 +481,12 @@ async def test_body_timeout_after_face_remains_retryable() -> None:
 
 @pytest.mark.asyncio
 async def test_commit_failure_after_image_generation_stays_uncharged() -> None:
-    from gflow_cli.errors import GFlowError
+    from supra.errors import SupraError
 
     client = _make_client()
-    client.commit_workflow = AsyncMock(side_effect=GFlowError("commit failed", charged="no"))
+    client.commit_workflow = AsyncMock(side_effect=SupraError("commit failed", charged="no"))
 
-    with pytest.raises(GFlowError) as info:
+    with pytest.raises(SupraError) as info:
         await character_create(client, _make_recorder(), **_saga_kwargs())
 
     assert info.value.charged == "no"

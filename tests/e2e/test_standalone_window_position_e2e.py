@@ -1,4 +1,4 @@
-"""#927: the standalone UiAutomationTransport launch honours GFLOW_CLI_BROWSER_WINDOW_POSITION.
+"""#927: the standalone UiAutomationTransport launch honours SUPRA_CLI_BROWSER_WINDOW_POSITION.
 
 FlowApiClient's launch was live-verified for #923; this is the other launch site,
 `UiAutomationTransport.setup(page=None)`, read back through CDP
@@ -13,8 +13,8 @@ from typing import Any
 
 import pytest
 
-from gflow_cli.api.transports.ui_automation import UiAutomationTransport
-from gflow_cli.config import reset_settings
+from supra.api.transports.ui_automation import UiAutomationTransport
+from supra.config import reset_settings
 
 pytestmark = pytest.mark.e2e
 
@@ -49,7 +49,7 @@ async def test_e2e_standalone_launch_places_the_window(
     position: str,
     corners: set[int],
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_BROWSER_WINDOW_POSITION", position)
+    monkeypatch.setenv("SUPRA_CLI_BROWSER_WINDOW_POSITION", position)
     reset_settings()
 
     bounds = await _bounds(e2e_profile_dir)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""OpenAI-compatible ``GET /v1/models`` on ``gflow serve``.
+"""OpenAI-compatible ``GET /v1/models`` on ``supra serve``.
 
 Clients such as Open WebUI list models before they generate; the list must name exactly
 the ``model`` values ``POST /v1/images/generations`` accepts, one per Flow image model.
@@ -12,8 +12,8 @@ from collections.abc import Iterator
 import pytest
 from starlette.testclient import TestClient
 
-from gflow_cli.api.image import Model
-from gflow_cli.mcp.server import build_app
+from supra.api.image import Model
+from supra.mcp.server import build_app
 
 BASE_URL = "http://127.0.0.1:8000"
 PATH = "/v1/models"

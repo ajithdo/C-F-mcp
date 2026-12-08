@@ -12,17 +12,17 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import telemetry
+from supra import telemetry
 
 
 @pytest.fixture(autouse=True)
 def _tele_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
     """conftest turns telemetry off; these tests exercise it, so undo that."""
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY", raising=False)
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY", raising=False)
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
-    home = tmp_path / "gflow_home"
+    home = tmp_path / "supra_home"
     home.mkdir(exist_ok=True)
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(home))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(home))
     monkeypatch.chdir(tmp_path)
     telemetry.killed.cache_clear()
     # Another test in this worker may have launched an engine (#1326 facts are per process).
@@ -98,27 +98,27 @@ def test_do_not_track(value: str, expected: str | None, monkeypatch: pytest.Monk
 
 
 @pytest.mark.parametrize("value", ["0", "false", "off", "maybe", "OFF"])
-def test_gflow_cli_telemetry_turns_off(value: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", value)
-    assert telemetry.killed() == "GFLOW_CLI_TELEMETRY"
+def test_supra_cli_telemetry_turns_off(value: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", value)
+    assert telemetry.killed() == "SUPRA_CLI_TELEMETRY"
 
 
 @pytest.mark.parametrize("value", ["1", "true", "on", "ON", ""])
-def test_gflow_cli_telemetry_on_values(value: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", value)
+def test_supra_cli_telemetry_on_values(value: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", value)
     assert telemetry.killed() is None
 
 
-def test_gflow_cli_telemetry_preferred_when_both(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+def test_supra_cli_telemetry_preferred_when_both(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
     monkeypatch.setenv("DO_NOT_TRACK", "1")
-    assert telemetry.killed() == "GFLOW_CLI_TELEMETRY"
+    assert telemetry.killed() == "SUPRA_CLI_TELEMETRY"
 
 
 def test_a_bad_value_never_fails_a_command(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gflow_cli.cli import main
+    from supra.cli import main
 
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "maybe")
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "maybe")
     assert CliRunner().invoke(main, ["--help"]).exit_code == 0
 
 
@@ -128,14 +128,14 @@ def test_either_dotenv_can_turn_off_and_neither_can_turn_on(
     (tmp_home / ".env").write_text("DO_NOT_TRACK=1\n")
     assert telemetry.killed() == "DO_NOT_TRACK"
     (tmp_home / ".env").unlink()
-    Path(".env").write_text("GFLOW_CLI_TELEMETRY=off\n")
+    Path(".env").write_text("SUPRA_CLI_TELEMETRY=off\n")
     telemetry.killed.cache_clear()
-    assert telemetry.killed() == "GFLOW_CLI_TELEMETRY"
+    assert telemetry.killed() == "SUPRA_CLI_TELEMETRY"
     # an "on" value in a dotenv cannot override an off switch in the environment
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
-    Path(".env").write_text("GFLOW_CLI_TELEMETRY=1\n")
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
+    Path(".env").write_text("SUPRA_CLI_TELEMETRY=1\n")
     telemetry.killed.cache_clear()
-    assert telemetry.killed() == "GFLOW_CLI_TELEMETRY"
+    assert telemetry.killed() == "SUPRA_CLI_TELEMETRY"
 
 
 def test_killed_records_nothing(tmp_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -162,12 +162,12 @@ def test_read_only_home_is_silent(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     # A regular file where the home should be: the db can never be created.
     blocker = tmp_path / "blocker"
     blocker.write_text("x")
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(blocker / "home"))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(blocker / "home"))
     assert telemetry.record("cli", "x", [], "0", 1.0) is None
 
 
 _WORKER = (
-    "from gflow_cli import telemetry\n"
+    "from supra import telemetry\n"
     "for i in range(50):\n"
     "    telemetry.record('cli', 'video t2v', ['--ref'], '0', 1.0)\n"
 )
@@ -195,7 +195,7 @@ def test_forced_lock_is_silent_and_drops_the_record(tmp_home: Path) -> None:
     holder.execute("BEGIN IMMEDIATE")  # writer lock held for the whole subprocess run
     try:
         code = (
-            "import sys\nfrom gflow_cli import telemetry\n"
+            "import sys\nfrom supra import telemetry\n"
             "r = telemetry.record('cli', 'locked', [], '0', 1.0)\n"
             "sys.exit(0 if r is None else 3)\n"
         )
@@ -215,7 +215,7 @@ def test_forced_lock_exit_zero_and_stdout_empty_even_with_unconfigured_structlog
     holder = sqlite3.connect(tmp_home / "telemetry.db", isolation_level=None)
     holder.execute("BEGIN IMMEDIATE")
     try:
-        proc = _run("from gflow_cli import telemetry; telemetry.record('cli','x',[],'0',1.0)")
+        proc = _run("from supra import telemetry; telemetry.record('cli','x',[],'0',1.0)")
         out, err = proc.communicate(timeout=60)
     finally:
         holder.rollback()
@@ -267,13 +267,13 @@ def test_transition_within_30_minutes_counts_a_pair(tmp_home: Path) -> None:
 
 
 def test_mcp_transition_within_30_minutes_counts_a_pair(tmp_home: Path) -> None:
-    telemetry.record("mcp", "gflow_a", [], "0", 1.0)
-    telemetry.record("mcp", "gflow_b", [], "0", 1.0)
-    assert _rows(tmp_home)[("transition", "gflow_a -> gflow_b")] == 1
+    telemetry.record("mcp", "supra_a", [], "0", 1.0)
+    telemetry.record("mcp", "supra_b", [], "0", 1.0)
+    assert _rows(tmp_home)[("transition", "supra_a -> supra_b")] == 1
 
 
 def test_transition_between_surfaces_counts_nothing(tmp_home: Path) -> None:
-    telemetry.record("mcp", "gflow_x", [], "0", 1.0)
+    telemetry.record("mcp", "supra_x", [], "0", 1.0)
     telemetry.record("cli", "mcp run", [], "0", 1.0)
     assert not [key for key in _rows(tmp_home) if key[0] == "transition"]
 
@@ -372,18 +372,18 @@ def test_the_worker_flushes_a_queued_job_s_facts(tmp_home: Path) -> None:
 def test_telemetry_off_records_no_run_facts(
     tmp_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
     telemetry.killed.cache_clear()
     telemetry.note_engine("playwright")
     telemetry.flush_run_facts("mcp")
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY")
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY")
     telemetry.killed.cache_clear()
     assert "engines" not in _report()
 
 
 def test_a_browser_launch_and_its_route_note_the_facts(tmp_home: Path) -> None:
-    from gflow_cli.api._engine import log_engine_selected
-    from gflow_cli.api.transports._common import migrated_route
+    from supra.api._engine import log_engine_selected
+    from supra.api.transports._common import migrated_route
 
     log_engine_selected("playwright")
     migrated_route("https://flow.google.com/project/p1", "auto", prefer_migrated=True)
@@ -397,7 +397,7 @@ def test_a_browser_launch_and_its_route_note_the_facts(tmp_home: Path) -> None:
 async def test_the_worker_counts_a_job_s_facts_even_when_it_fails(tmp_home: Path) -> None:
     from types import SimpleNamespace
 
-    from gflow_cli.worker.daemon import FlowWorker
+    from supra.worker.daemon import FlowWorker
 
     async def _boom(_task: object) -> None:
         telemetry.note_engine("patchright")
@@ -447,11 +447,11 @@ def test_a_host_noted_without_a_launch_does_not_carry_into_a_later_run(tmp_home:
 def test_a_run_made_while_telemetry_was_off_is_not_counted_later(
     tmp_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_TELEMETRY", "0")
+    monkeypatch.setenv("SUPRA_CLI_TELEMETRY", "0")
     telemetry.killed.cache_clear()
     telemetry.note_engine("patchright")
     telemetry.record("cli", "image t2i", [], "0", 3.0)  # off: dropped, facts consumed
-    monkeypatch.delenv("GFLOW_CLI_TELEMETRY")
+    monkeypatch.delenv("SUPRA_CLI_TELEMETRY")
     telemetry.killed.cache_clear()
     telemetry.record("cli", "docs", [], "0", 0.1)
     assert "engines" not in _report()
@@ -460,8 +460,8 @@ def test_a_run_made_while_telemetry_was_off_is_not_counted_later(
 def test_build_report_monetization_buckets_empty(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(tmp_path / "missing.db"))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(tmp_path / "missing.db"))
     report = telemetry.build_report("2026-W48")
     assert report["gen_bucket"] == "0"
     assert report["active_days"] == "0"
@@ -471,9 +471,9 @@ def test_build_report_monetization_buckets_empty(
 
 def _seed_ops(db_path: Path, ops: list[tuple[str, str, str, str]]) -> None:
     """Seed (mode, model, status, started_at) rows into the catalog operations table."""
-    from gflow_cli.data.models import OperationKind, OperationRecord, OperationStatus, ProjectRecord
-    from gflow_cli.data.repository import DataRepository
-    from gflow_cli.data.store import DataStore
+    from supra.data.models import OperationKind, OperationRecord, OperationStatus, ProjectRecord
+    from supra.data.repository import DataRepository
+    from supra.data.store import DataStore
 
     with DataStore.open(db_path) as store:
         repo = DataRepository(store)
@@ -515,9 +515,9 @@ def _seed_ops(db_path: Path, ops: list[tuple[str, str, str, str]]) -> None:
 def test_build_report_excludes_failed_and_started_from_monetization_buckets(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
     db_path = tmp_path / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     ops = [
         ("t2v", "veo_3", "failed" if idx % 2 == 0 else "started", f"{day}T12:00:00Z")
         for day in ("2026-11-23", "2026-11-24", "2026-11-25")
@@ -562,8 +562,8 @@ def test_active_days_bucket(days: int, expected: str) -> None:
     [
         ({"cli": {}, "mcp": {}}, "none"),
         ({"cli": {"image t2i": 1}, "mcp": {}}, "cli"),
-        ({"cli": {}, "mcp": {"gflow_generate_image": 1}}, "mcp"),
-        ({"cli": {"image t2i": 1}, "mcp": {"gflow_generate_image": 1}}, "both"),
+        ({"cli": {}, "mcp": {"supra_generate_image": 1}}, "mcp"),
+        ({"cli": {"image t2i": 1}, "mcp": {"supra_generate_image": 1}}, "both"),
     ],
 )
 def test_surface_summary(commands: dict[str, dict[str, int]], expected: str) -> None:
@@ -589,9 +589,9 @@ def test_monetization_buckets_media_mix_helper(modes: dict[str, int], expected: 
 def test_build_report_monetization_buckets_non_generation_ops(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
     db_path = tmp_path / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     _seed_ops(
         db_path,
         [
@@ -610,9 +610,9 @@ def test_build_report_monetization_buckets_non_generation_ops(
 def test_build_report_monetization_buckets_utc_normalization(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
     db_path = tmp_path / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     monkeypatch.setenv("TZ", "America/New_York")
     _seed_ops(
         db_path,
@@ -637,12 +637,12 @@ def test_build_report_skips_bad_and_non_string_started_at(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert telemetry._parse_utc_started_at(9999) is None  # pyright: ignore[reportPrivateUsage]
-    monkeypatch.setenv("GFLOW_CLI_HOME", str(tmp_path))
+    monkeypatch.setenv("SUPRA_CLI_HOME", str(tmp_path))
     db_path = tmp_path / "catalog.db"
-    monkeypatch.setenv("GFLOW_CLI_DB_PATH", str(db_path))
+    monkeypatch.setenv("SUPRA_CLI_DB_PATH", str(db_path))
     _seed_ops(db_path, [("t2i", "imagen_4", "succeeded", "2026-11-24T12:00:00Z")])
 
-    from gflow_cli.data.store import DataStore
+    from supra.data.store import DataStore
 
     with DataStore.open(db_path) as store:
         # BLOB sorts after TEXT in SQLite, so it passes `started_at >= ...` and yields bytes

@@ -28,10 +28,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from gflow_cli.api.character import CharacterImageRequest
-from gflow_cli.api.client import FlowApiClient
-from gflow_cli.api.dto import GeneratedImage
-from gflow_cli.errors import WireFormatError
+from supra.api.character import CharacterImageRequest
+from supra.api.client import FlowApiClient
+from supra.api.dto import GeneratedImage
+from supra.errors import WireFormatError
 
 # ---------------------------------------------------------------------------
 # Load the LIVE fixture

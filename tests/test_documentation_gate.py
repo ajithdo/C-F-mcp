@@ -58,7 +58,7 @@ def test_e2e_evidence_rule_is_stated_for_agents_and_contributors() -> None:
     assert "E2E is the evidence layer." in contributing
 
 
-# `gflow video batch` was removed as a nonfunctional stub (production-readiness
+# `supra video batch` was removed as a nonfunctional stub (production-readiness
 # hardening, task A1). These are the operator-facing docs that must not tell
 # a user to run a command that no longer exists. Historical text (CHANGELOG
 # entries for past releases, docs/LIVE_VERIFICATION_*.md, docs/superpowers/
@@ -69,14 +69,14 @@ CURRENT_OPERATOR_DOCS: tuple[str, ...] = (
     "AGENTS.md",
     # llms.txt is ingested verbatim by LLMs, which makes a stale claim in it more
     # costly than in any prose doc — yet it sat outside this gate for 22 releases
-    # while still advertising `gflow video batch` as "queued for Phase B". Found
+    # while still advertising `supra video batch` as "queued for Phase B". Found
     # by the v0.63.0 doc-review council; the one file the gate most needed.
     "llms.txt",
     "docs/USAGE.md",
     "docs/USER_GUIDE.md",
     "docs/CONFIGURATION.md",
     ".env.template",
-    "skills/gflow-cli/SKILL.md",
+    "skills/supra/SKILL.md",
     "KNOWN_ISSUES.md",
     "docs/INDEX.md",
     "docs/ARCHITECTURE.md",
@@ -95,7 +95,7 @@ def test_current_docs_do_not_instruct_video_batch() -> None:
     for rel_path in CURRENT_OPERATOR_DOCS:
         text = (ROOT / rel_path).read_text(encoding="utf-8")
 
-        assert "gflow video batch" not in text, f"{rel_path} still references gflow video batch"
+        assert "supra video batch" not in text, f"{rel_path} still references supra video batch"
 
 
 def test_changelog_unreleased_notes_video_batch_removal() -> None:
@@ -110,19 +110,19 @@ def test_changelog_unreleased_notes_video_batch_removal() -> None:
 
 
 # Production-readiness hardening (task F1, design spec §9), revised for v0.108.0
-# (#1371): `GFLOW_CLI_BROWSER_VISIBILITY` defaults to `auto` (headless mint for the
+# (#1371): `SUPRA_CLI_BROWSER_VISIBILITY` defaults to `auto` (headless mint for the
 # measured direct shapes, headed for the Flow UI surfaces), and the deprecated
-# `GFLOW_CLI_HEADLESS=false` now means `auto`. CONFIGURATION.md is the canonical
+# `SUPRA_CLI_HEADLESS=false` now means `auto`. CONFIGURATION.md is the canonical
 # reference doc and must state the default, the alias mapping and the kill switch.
 def test_current_docs_describe_auto_default_and_alias() -> None:
     text = (ROOT / "docs/CONFIGURATION.md").read_text(encoding="utf-8")
-    section = text.split("### `GFLOW_CLI_BROWSER_VISIBILITY`", 1)[1].split("\n### ", 1)[0]
+    section = text.split("### `SUPRA_CLI_BROWSER_VISIBILITY`", 1)[1].split("\n### ", 1)[0]
     assert "**Default:** `auto`" in section
     assert "headless" in section and "headed" in section
-    assert "GFLOW_CLI_TRANSPORT=ui_automation" in section
-    alias = text.split("### `GFLOW_CLI_HEADLESS`", 1)[1].split("\n### ", 1)[0]
-    assert "GFLOW_CLI_HEADLESS=false` is **`auto`**" in alias
-    assert "`gflow doctor` flags it" in alias
+    assert "SUPRA_CLI_TRANSPORT=ui_automation" in section
+    alias = text.split("### `SUPRA_CLI_HEADLESS`", 1)[1].split("\n### ", 1)[0]
+    assert "SUPRA_CLI_HEADLESS=false` is **`auto`**" in alias
+    assert "`supra doctor` flags it" in alias
 
 
 # 2026-09-07: two sessions worked this repo at once. One held the `denon82`

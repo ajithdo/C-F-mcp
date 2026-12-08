@@ -1,4 +1,4 @@
-"""`gflow audio generate` output modes and exit codes (#1797)."""
+"""`supra audio generate` output modes and exit codes (#1797)."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli.cli import main
-from gflow_cli.errors import CreditCapExceededError
-from gflow_cli.services.sound_generation import SoundOutcome, SoundReport
-from gflow_cli.services.sound_plan import Sound
+from supra.cli import main
+from supra.errors import CreditCapExceededError
+from supra.services.sound_generation import SoundOutcome, SoundReport
+from supra.services.sound_plan import Sound
 
 
 def _report(tmp_path: Path, **overrides: Any) -> SoundReport:
@@ -34,7 +34,7 @@ def plan(tmp_path: Path) -> Path:
 
 
 def _invoke(monkeypatch: pytest.MonkeyPatch, report: SoundReport, *args: str) -> Any:
-    monkeypatch.setattr("gflow_cli.cli_audio.generate_sounds", lambda *_a, **_k: report)
+    monkeypatch.setattr("supra.cli_audio.generate_sounds", lambda *_a, **_k: report)
     return CliRunner().invoke(main, ["audio", "generate", *args])
 
 
@@ -96,7 +96,7 @@ def test_a_halt_under_json_emits_the_error_event(
     halted = CreditCapExceededError("over the cap", quoted=50, max_credits=30)
     events: list[tuple[Any, str]] = []
     monkeypatch.setattr(
-        "gflow_cli.cli_audio.emit_error_event",
+        "supra.cli_audio.emit_error_event",
         lambda _log, exc, *, cli_command: events.append((exc, cli_command)),
     )
     result = _invoke(monkeypatch, _report(tmp_path, halted=halted), str(plan), "--json")

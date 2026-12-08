@@ -3,7 +3,7 @@
 **Date:** 2026-09-17 · **Host:** Windows 11 Pro 10.0.26200 · **Flow host served:** `flow.google.com`
 **Cost:** $0 — no Veo credits spent. No generation was submitted in any run below.
 
-Step 4b of [`/gflow:release`](../skills/release/SKILL.md). Every user-facing change in this
+Step 4b of [`/supra:release`](../skills/release/SKILL.md). Every user-facing change in this
 release is exercised against the real thing, or its blocker is named. Nothing is listed as
 "unverified" that could have been verified — see AGENTS.md § The Iron Law.
 
@@ -26,7 +26,7 @@ confirmed absent before the first arm.
 $ python -c "import importlib.util as u; print(u.find_spec('colorama') is not None)"
 False
 
-$ GFLOW_CLI_LOG_FORMAT=text gflow doctor
+$ SUPRA_CLI_LOG_FORMAT=text supra doctor
   File "...\structlog\dev.py", line 88, in _init_terminal
     raise SystemError(
 SystemError: ConsoleRenderer with `colors=True` on Windows requires the colorama package installed.
@@ -35,7 +35,7 @@ SystemError: ConsoleRenderer with `colors=True` on Windows requires the colorama
 ### Arm A′ — the same command, stderr piped (the control that explains the blast radius)
 
 ```
-$ GFLOW_CLI_LOG_FORMAT=auto gflow doctor
+$ SUPRA_CLI_LOG_FORMAT=auto supra doctor
 [PASS] env.browsers_missing: ok
 [PASS] auth.files_present: ok
 Overall: issues
@@ -51,22 +51,22 @@ asserts the **declaration** rather than the behaviour.
 ```
 $ uv pip install .
  + colorama==0.4.6
- + gflow-cli==0.77.1
+ + supra==0.77.1
 
-$ GFLOW_CLI_LOG_FORMAT=text gflow doctor
+$ SUPRA_CLI_LOG_FORMAT=text supra doctor
 [PASS] auth.files_present: ok
 Overall: issues
 [exited with code 33]
 ```
 
-Exit 33 is `gflow doctor` findings-present — a successful diagnosis, not an error class
+Exit 33 is `supra doctor` findings-present — a successful diagnosis, not an error class
 (AGENTS.md § Code style). The point is that the process reached its own report at all.
 
 ### MCP twin — a separate surface, run separately
 
 ```
-$ echo -n "" | GFLOW_CLI_LOG_FORMAT=text gflow mcp run
-2026-09-17T05:50:37Z [info] mcp.server.starting cli_version=0.77.1 name=gflow-cli transport=stdio
+$ echo -n "" | SUPRA_CLI_LOG_FORMAT=text supra mcp run
+2026-09-17T05:50:37Z [info] mcp.server.starting cli_version=0.77.1 name=supra transport=stdio
 [exited with code 0]
 ```
 
@@ -80,7 +80,7 @@ but per AGENTS.md § The second law, the twin was **run**, not inferred.
 | install shape | fresh `uv venv --python 3.13`, runtime closure only, `colorama` absent in arm A and `colorama==0.4.6` resolved in arm B |
 | process outcome | arm A `SystemError` from `structlog/dev.py:88`; arm B exit 33, the documented findings-present code |
 | structlog invariants | arm B emits its normal TEXT-rendered events; arm A′ emits JSON, proving the AUTO split |
-| surface parity | CLI (`gflow doctor`) and MCP stdio (`gflow mcp run` → `mcp.server.starting`) both reached |
+| surface parity | CLI (`supra doctor`) and MCP stdio (`supra mcp run` → `mcp.server.starting`) both reached |
 | user-confirmable artifact | the reporter's own workaround (`uv pip install colorama`) is no longer needed — the dependency resolves unaided |
 
 **Provenance:** reported from outside by a user on a clean Windows 11 install with the root
@@ -94,7 +94,7 @@ cause already localized. Their diagnosis was correct in every particular; see
 **What ran on this release head, live, zero credits:**
 
 ```
-$ GFLOW_CLI_E2E_PROFILE=ffroliva pytest -m e2e_auth
+$ SUPRA_CLI_E2E_PROFILE=ffroliva pytest -m e2e_auth
 tests/e2e/test_auth_verification_e2e.py  4 passed
 ```
 
@@ -117,7 +117,7 @@ that same suite on the release head and got the same result.
 
 ---
 
-## 3. `gflow update` detects a half-replaced install (#848) — VERIFIED
+## 3. `supra update` detects a half-replaced install (#848) — VERIFIED
 
 No Flow surface; this is local package management. The load-bearing new logic is
 `update_check._import_failure`, which asks a **fresh, isolated interpreter** (`-I`) whether
@@ -129,7 +129,7 @@ installed module:
 
 ```
 intact venv (0.77.0)     rc=0  -> importable
-half-replaced venv       rc=1  -> ModuleNotFoundError: No module named 'gflow_cli.observability'
+half-replaced venv       rc=1  -> ModuleNotFoundError: No module named 'supra.observability'
 _import_failure() here         -> None
 ```
 
@@ -137,13 +137,13 @@ All three arms matter. The third is the safety contract in the docstring: a prob
 run must return `None`, so *an environment we failed to ask about is never reported as a
 broken one*.
 
-Also confirmed on a real PyPI install (`pip install gflow-cli==0.77.0`), which is the shape
-`gflow update` actually manages:
+Also confirmed on a real PyPI install (`pip install git+https://github.com/ajithdo/C-F-mcp@v0.77.0`), which is the shape
+`supra update` actually manages:
 
 ```
-$ gflow update --check
+$ supra update --check
 {"installer": "pip", "event": "update.installer_detected", "cli_version": "0.77.0"}
-gflow-cli 0.77.0 is up to date.
+supra 0.77.0 is up to date.
 ```
 
 And that a source checkout is still refused rather than half-managed — exit 11,

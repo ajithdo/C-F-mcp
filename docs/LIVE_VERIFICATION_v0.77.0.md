@@ -3,7 +3,7 @@
 **Date:** 2026-09-16 · **Host:** Windows 11 · **Flow host served:** `flow.google.com`
 **Cost:** $0 — no Veo credits spent. No generation was submitted in any run below.
 
-Step 4b of [`/gflow:release`](../skills/release/SKILL.md). Every user-facing change in this
+Step 4b of [`/supra:release`](../skills/release/SKILL.md). Every user-facing change in this
 release is exercised against live Flow, or its blocker is named. Nothing is listed as
 "unverified" that could have been verified — see AGENTS.md § The Iron Law.
 
@@ -20,7 +20,7 @@ account**, with the profile's cookies untouched between arms, so the only variab
 ### Arm A — released 0.76.0 (no fallback)
 
 ```
-gflow auth login --profile flavio.oliva --browser chrome
+supra auth login --profile flavio.oliva --browser chrome
 {"event": "auth_login_browser_closed_by_user", "cli_version": "0.76.0"}
 {"event": "auth_chrome_marker_rolled_back", "outcome": "google_session_only"}
 {"event": "auth_flow_session_unverified", "outcome": "google_session_only"}
@@ -44,11 +44,11 @@ sign-in wasn't completed.
 
 | layer | evidence |
 |---|---|
-| **artifact** | `profile_flavio.oliva/.gflow_account` written: `flavio.oliva@riskcontrollimited.co.uk` |
+| **artifact** | `profile_flavio.oliva/.supra_account` written: `flavio.oliva@riskcontrollimited.co.uk` |
 | **shape** | `FlowSessionStatus.outcome == authenticated`, `user_email` populated |
 | **invariants** | `auth_migrated_host_fallback_authenticated` then `auth_flow_session_verified`; **no** `auth_chrome_marker_rolled_back` |
 | **state** | `channel_for_profile(profile)` → `chrome` (was `None` after arm A) |
-| **user-confirmable** | `gflow auth list` shows the account instead of `unknown`; exit 0 instead of 8 |
+| **user-confirmable** | `supra auth list` shows the account instead of `unknown`; exit 0 instead of 8 |
 
 ### Re-run after merge, from `develop`
 
@@ -68,7 +68,7 @@ exactly one carries both cookies the gate requires.
 |---|---:|---|---|---|
 | default | 51 | ✅ | ❌ | refused |
 | ffroliva.bak-224933 | 44 | ✅ | ❌ | refused |
-| gflowclireview | 53 | ✅ | ✅ | **authenticated 3/3** |
+| supraclireview | 53 | ✅ | ✅ | **authenticated 3/3** |
 | pr389fresh2 | 44 | ✅ | ❌ | refused |
 | promo-denon82 | 53 | ✅ | ❌ | refused |
 
@@ -168,7 +168,7 @@ A/B-controlled so this is not mistaken for a regression:
 | **develop (control)** | denon82 / 2373d074 | **2 failed, identical** |
 
 Identical failure with and without the change, so it is the account state, not the code. The
-backend grants access — `gflow project list` returns those projects — while the frontend
+backend grants access — `supra project list` returns those projects — while the frontend
 declines to open them (#756).
 
 **This release changes no generation path**, so nothing here is untested by it: the blocker
@@ -178,7 +178,7 @@ bounds what *could* have been verified, not what this release altered.
 
 ## 7. Not exercised, and why
 
-- **`gflow credits` on migrated accounts** — still labs-gated (#795), unchanged here.
+- **`supra credits` on migrated accounts** — still labs-gated (#795), unchanged here.
 - **Video generation** — no Veo path changed in this release, and the credit balance is
   unreadable on a migrated account (#795), so any run would be a blind spend.
 - **The login auto-close** — still hangs on a migrated account. The detector polls the same

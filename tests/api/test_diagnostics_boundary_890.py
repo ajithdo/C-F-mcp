@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from gflow_cli.api.transports.migrated_composer import MigratedComposer
-from gflow_cli.errors import UiSelectorDriftError
+from supra.api.transports.migrated_composer import MigratedComposer
+from supra.errors import UiSelectorDriftError
 
 _COVERED = """
 <button style="position:fixed;left:10px;top:10px;width:80px;height:40px">

@@ -19,7 +19,7 @@
 
 | Change | Surface | Verified live? | Cost |
 |---|---|---|---|
-| Generation browser off-screen, `GFLOW_CLI_BROWSER_WINDOW_POSITION` (#923) | `FlowApiClient` launch (CLI and MCP); the standalone `UiAutomationTransport` launch is unit-tested only | ✅ Yes: image e2e, video run, window bounds, throttling | 3 images, 3 clips |
+| Generation browser off-screen, `SUPRA_CLI_BROWSER_WINDOW_POSITION` (#923) | `FlowApiClient` launch (CLI and MCP); the standalone `UiAutomationTransport` launch is unit-tested only | ✅ Yes: image e2e, video run, window bounds, throttling | 3 images, 3 clips |
 | `ProfileAccessError` for a write-denied profile (#919) | generation client launch | ✅ at merge (PR #919): real Chrome on a write-denied profile raises `ProfileAccessError`, exit 11 | $0 |
 | `urllib3` 2.8.0 CVE lock (#920) | none (transitive) | n/a: no Flow surface; `pip-audit` clean in CI | — |
 
@@ -29,8 +29,8 @@
 
 | Check | Off-screen | Visible control |
 |---|---|---|
-| `gflow image t2i` (PR branch) | exit 0, image saved, 34 s | exit 0, image saved, 33 s |
-| `gflow video t2v --model veo-lite` (PR branch) | exit 0, mp4 saved, 53 s, 8 status polls, 0 stall events | exit 0, mp4 saved, 65 s, 11 polls, 0 stall events |
+| `supra image t2i` (PR branch) | exit 0, image saved, 34 s | exit 0, image saved, 33 s |
+| `supra video t2v --model veo-lite` (PR branch) | exit 0, mp4 saved, 53 s, 8 status polls, 0 stall events | exit 0, mp4 saved, 65 s, 11 polls, 0 stall events |
 | `document.visibilityState` | `visible` | `visible` |
 | animation frames / 100 ms timer ticks in 5 s | 300 / 50 | 295 / 50 |
 
@@ -38,7 +38,7 @@
 
 - `pytest -m e2e tests/e2e/test_json_output_e2e.py` → **3 passed, 1 skipped** (the image
   t2i JSON shape among them). The skipped video test is covered below.
-- `gflow video t2v --model veo-lite --aspect 9:16 --json`, five layers:
+- `supra video t2v --model veo-lite --aspect 9:16 --json`, five layers:
   1. **Count:** 1 mp4 in the output directory.
   2. **Magic bytes:** `ftypisom` at offset 4.
   3. **Shape:** h264, 720×1280, 8.0 s.
@@ -48,7 +48,7 @@
 
 **Window placement, final setting, read back from Chrome (CDP `Browser.getWindowForTarget`):**
 
-| `GFLOW_CLI_BROWSER_WINDOW_POSITION` | Result |
+| `SUPRA_CLI_BROWSER_WINDOW_POSITION` | Result |
 |---|---|
 | unset | `-21845,-21845` on every launch (Windows clamps -30000); off every monitor |
 | `100,100` | exactly `100,100` on 8 of 10 launches. Twice it was found elsewhere, once seen moving mid-run: a visible window can be moved once open |
@@ -73,16 +73,16 @@ keyboard focus at launch.
 ## Pre-tag gates
 
 - **PR #923:** CI 15/15 (SonarCloud skips fork PRs; it runs on the develop push).
-- **`/gflow:doc-review`:** mechanical sections PASS (version sites, links, website mirror, release artifacts).
+- **`/supra:doc-review`:** mechanical sections PASS (version sites, links, website mirror, release artifacts).
   - Council: Completeness **YELLOW → fixed**. The setting was unreachable from troubleshooting: added rows to the CONFIGURATION troubleshooting table and a pointer from the KNOWN_ISSUES chooser → consent gap. An unverified remedy for the first-upload rights dialog was removed in favour of the documented one. Tracked, not fixed: no error message names the setting yet.
   - Council: Cross-reference **GREEN**. `ProfileAccessError` scope added in KNOWN_ISSUES and USAGE; an unmeasured causal claim about focus removed; this ledger now says the standalone launch is unit-tested only.
   - Council: Drift **YELLOW → fixed**. The CHANGELOG and CONFIGURATION listed a "CDP launch" site that does not exist in `src/`.
-- **`/gflow:check`:** offline suite 4694 passed, 24 skipped, coverage 93%; ruff, format, pyright, hygiene, doc links, PII, council memory, website mirror all green.
+- **`/supra:check`:** offline suite 4694 passed, 24 skipped, coverage 93%; ruff, format, pyright, hygiene, doc links, PII, council memory, website mirror all green.
 
 ## Post-tag evidence
 
-- **Release workflow:** [run 36786572400](https://github.com/ffroliva/gflow-cli/actions/runs/36786572400) — success (build-and-publish, mcp-registry publish).
-- **PyPI:** `gflow_cli-0.81.0-py3-none-any.whl` and `gflow_cli-0.81.0.tar.gz`, uploaded 2026-09-30T22:37Z.
+- **Release workflow:** [run 36786572400](https://github.com/ajithdo/C-F-mcp/actions/runs/36786572400) — success (build-and-publish, mcp-registry publish).
+- **PyPI:** `supra-0.81.0-py3-none-any.whl` and `supra-0.81.0.tar.gz`, uploaded 2026-09-30T22:37Z.
 - **GitHub Release:** [v0.81.0](https://github.com/ffroliva/gflow-cli/releases/tag/v0.81.0), published 2026-09-30T22:37Z.
 - **Release PR:** #924, merged to `main` with a merge commit (`8fa5ea0c`).
 - **Back-merge:** `main` → `develop` (`be334758`).

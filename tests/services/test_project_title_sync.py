@@ -12,11 +12,11 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from gflow_cli.api.flow_wire import WireFallbackReason, WireReadUnavailable
-from gflow_cli.data.models import ProjectRecord
-from gflow_cli.data.repository import DataRepository
-from gflow_cli.data.store import DataStore
-from gflow_cli.errors import (
+from supra.api.flow_wire import WireFallbackReason, WireReadUnavailable
+from supra.data.models import ProjectRecord
+from supra.data.repository import DataRepository
+from supra.data.store import DataStore
+from supra.errors import (
     AuthExpiredError,
     AuthMissingError,
     ConfigurationError,
@@ -27,8 +27,8 @@ from gflow_cli.errors import (
     RateLimitError,
     WireFormatError,
 )
-from gflow_cli.services import project_title_sync as sync
-from gflow_cli.services.project_title_sync import MAX_TITLE_PAGES, sync_project_titles
+from supra.services import project_title_sync as sync
+from supra.services.project_title_sync import MAX_TITLE_PAGES, sync_project_titles
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -91,7 +91,7 @@ class _Pages:
 
 
 async def test_a_project_renamed_in_flow_gets_its_new_title(repo: DataRepository) -> None:
-    _project(repo, "p1", "Old title", source="gflow-cli")
+    _project(repo, "p1", "Old title", source="supra")
     read = _Pages({None: [[_row("p1", "New title")]]})
 
     summary = await sync_project_titles(read, repo, "alice")
@@ -99,7 +99,7 @@ async def test_a_project_renamed_in_flow_gets_its_new_title(repo: DataRepository
     record = repo.get_project("alice", "p1")
     assert record is not None
     assert record.title == "New title"
-    assert record.source == "gflow-cli"  # source and created_at keep their own rules
+    assert record.source == "supra"  # source and created_at keep their own rules
     assert record.created_at == "2026-12-01T00:00:00.000Z"
     assert (summary.titles_written, summary.projects_listed, summary.pages) == (1, 1, 1)
     assert not summary.truncated
@@ -112,7 +112,7 @@ async def test_a_later_run_placeholder_does_not_overwrite_the_synced_title(
     _project(repo, "p1", "Old title")
     await sync_project_titles(_Pages({None: [[_row("p1", "Renamed in Flow")]]}), repo, "alice")
 
-    _project(repo, "p1", "gflow-cli video", source="cli")
+    _project(repo, "p1", "supra video", source="cli")
 
     record = repo.get_project("alice", "p1")
     assert record is not None
@@ -457,13 +457,13 @@ async def test_wire_reads_switched_off_refuses_without_a_read(
     repo: DataRepository, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async def _never(*_a: object, **_k: object) -> object:
-        raise AssertionError("no read may be sent while GFLOW_CLI_WIRE_READS is off")
+        raise AssertionError("no read may be sent while SUPRA_CLI_WIRE_READS is off")
 
     monkeypatch.setattr(sync.flow_wire, "read_project_page", _never)
 
     with pytest.raises(ConfigurationError) as exc:
         await sync.sync_titles_from_flow(tmp_path, repo, "alice", wire_reads=False)
-    assert "GFLOW_CLI_WIRE_READS" in (exc.value.remediation_hint or "")
+    assert "SUPRA_CLI_WIRE_READS" in (exc.value.remediation_hint or "")
 
 
 async def test_a_throttle_window_names_the_title_sync_and_charged_nothing(
@@ -585,7 +585,7 @@ async def test_a_contents_read_with_wire_reads_off_refuses_without_a_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async def _never(*_a: object, **_k: object) -> object:
-        raise AssertionError("no read may be sent while GFLOW_CLI_WIRE_READS is off")
+        raise AssertionError("no read may be sent while SUPRA_CLI_WIRE_READS is off")
 
     monkeypatch.setattr(sync.flow_wire, "read_project_contents", _never)
 
@@ -598,7 +598,7 @@ async def test_a_project_flow_answers_not_found_is_gone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A project deleted in Flow answers RPC status 5 (measured 2026-12-08)."""
-    from gflow_cli.services.catalog_sync import ProjectGone
+    from supra.services.catalog_sync import ProjectGone
 
     async def _gone(*_a: object, **_k: object) -> object:
         raise WireReadUnavailable(WireFallbackReason.RPC_ERROR, codes=(5,))

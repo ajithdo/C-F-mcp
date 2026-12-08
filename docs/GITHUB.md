@@ -42,7 +42,7 @@ This workflow must not checkout the PR branch, install dependencies, run tests, 
 
 An hourly `hermes-ops` cron job triaged eligible external PRs on the host VPS.
 - It used the deterministic **Stage 0 pre-filter** (`pr_triage_gate.py`) to confirm eligibility.
-- It fetches the PR branch and runs the full `/gflow:pr-council-review` inside an **ephemeral, non-root, read-only Docker container sandbox** (with restricted network egress and no write credentials).
+- It fetches the PR branch and runs the full `/supra:pr-council-review` inside an **ephemeral, non-root, read-only Docker container sandbox** (with restricted network egress and no write credentials).
 - The host orchestrator posts the review comment to the PR and alerts the maintainer via Telegram.
 - For design details, see [2026-07-04-pr-triage-autopilot-design.md](superpowers/specs/2026-07-04-pr-triage-autopilot-design.md) and the implementation plan [PLAN.md](superpowers/plans/2026-07-08-pr-triage-autopilot/PLAN.md).
 
@@ -106,7 +106,7 @@ names must not change.
 | Job | What it runs |
 |---|---|
 | `test (3.11)`, `test (3.12)` | Repo gates, lint, types, and the whole offline suite in one job each. |
-| `test 3.13 (1/3)`, `(2/3)`, `(3/3)` | One third of the offline suite each, with coverage and Chromium for the real-DOM tests. `GFLOW_TEST_SHARD=k/N` makes root `conftest.py` keep only shard k's files. Shard 1/3 also runs the repo gates. |
+| `test 3.13 (1/3)`, `(2/3)`, `(3/3)` | One third of the offline suite each, with coverage and Chromium for the real-DOM tests. `SUPRA_TEST_SHARD=k/N` makes root `conftest.py` keep only shard k's files. Shard 1/3 also runs the repo gates. |
 | `test 3.13 (e2e)` | The hermetic e2e subset (route-intercepted, $0, no profile), floor 10 tests. |
 | `test (3.13)` | The required check. Fails unless every shard succeeded. Sums the shards' JUnit against the 2000-test floor, runs `coverage combine`, and uploads `coverage-xml` for SonarCloud. |
 
@@ -158,7 +158,7 @@ exclusion list.
 
 ### Reading a red gate
 
-Open the PR Summary at `sonarcloud.io/summary/new_code?id=ffroliva_gflow-cli&pullRequest=<N>`.
+Open the PR Summary at `sonarcloud.io/summary/new_code?id=ajithdo_C-F-mcp&pullRequest=<N>`.
 - **Coverage failed** → add tests for the changed non-excluded lines.
 - **New issues** (e.g. `S5655` "function expects a different type" after a
   `cast(...)` removal) → fix them, or keep the
@@ -275,7 +275,7 @@ live:
 A [changelog-guard workflow](https://github.com/mvanhorn/last30days-skill/blob/main/.github/workflows/changelog-guard.yml)
 was evaluated for adoption and **declined**. Its central rule — *non-release PRs
 must not edit `CHANGELOG.md`* — is the inverse of this project's convention:
-gflow-cli follows Keep a Changelog with a live `## [Unreleased]` section that
+supra follows Keep a Changelog with a live `## [Unreleased]` section that
 ordinary feature PRs are expected to update. Adopting it would block almost
 every PR the repo merges.
 

@@ -1,7 +1,7 @@
-"""`gflow update` — CLI surface over :func:`gflow_cli.update_check.run_update`.
+"""`supra update` — CLI surface over :func:`supra.update_check.run_update`.
 
 The manager subprocess is never spawned here: `run_update` is replaced at the
-seam the command imports it through (``gflow_cli.cli_update.run_update``).
+seam the command imports it through (``supra.cli_update.run_update``).
 """
 
 from __future__ import annotations
@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING
 import pytest
 from click.testing import CliRunner
 
-from gflow_cli import __version__, cli, cli_update
-from gflow_cli.cli import main
-from gflow_cli.errors import ConfigurationError
-from gflow_cli.update_check import UpdateNotice, UpdateReport
+from supra import __version__, cli, cli_update
+from supra.cli import main
+from supra.errors import ConfigurationError
+from supra.update_check import UpdateNotice, UpdateReport
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -26,7 +26,7 @@ def _report(**overrides: object) -> UpdateReport:
         "installed": __version__,
         "latest": "999.0.0",
         "installer": "uv",
-        "command": ("uv", "tool", "upgrade", "gflow-cli"),
+        "command": ("uv", "tool", "upgrade", "supra"),
         "update_available": True,
         "upgraded": False,
     }
@@ -61,8 +61,8 @@ def test_check_text(monkeypatch: pytest.MonkeyPatch) -> None:
     assert seen == [True]
     assert "999.0.0" in res.output
     assert __version__ in res.output
-    assert "uv tool upgrade gflow-cli" in res.output
-    assert "gflow update" in res.output
+    assert "uv tool upgrade supra" in res.output
+    assert "supra update" in res.output
 
 
 def test_check_json(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -76,7 +76,7 @@ def test_check_json(monkeypatch: pytest.MonkeyPatch) -> None:
     assert payload["update_available"] is True
     assert payload["upgraded"] is False
     assert payload["installer"] == "uv"
-    assert payload["command"] == ["uv", "tool", "upgrade", "gflow-cli"]
+    assert payload["command"] == ["uv", "tool", "upgrade", "supra"]
 
 
 def test_up_to_date_text(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -111,7 +111,7 @@ def test_check_pypi_unreachable_names_next_step(monkeypatch: pytest.MonkeyPatch)
     res = CliRunner().invoke(main, ["update", "--check"])
     assert res.exit_code == 0, res.output
     assert "PyPI unreachable" in res.output
-    assert "gflow update" in res.output
+    assert "supra update" in res.output
 
 
 def _notice() -> UpdateNotice:
@@ -126,7 +126,7 @@ def test_banner_one_line_when_stderr_is_piped(monkeypatch: pytest.MonkeyPatch) -
     json.loads(res.stdout)  # stdout stays a single JSON document
     assert res.stderr.count("\n") == 1
     assert "999.0.0" in res.stderr
-    assert "gflow update" in res.stderr
+    assert "supra update" in res.stderr
 
 
 def test_banner_panel_when_stderr_is_a_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -136,13 +136,13 @@ def test_banner_panel_when_stderr_is_a_terminal(monkeypatch: pytest.MonkeyPatch)
     assert res.exit_code == 0, res.output
     json.loads(res.stdout)
     assert "Update available" in res.stderr
-    assert "gflow-cli 999.0.0" in res.stderr
+    assert "supra 999.0.0" in res.stderr
     assert "releases/tag/v999.0.0" in res.stderr
 
 
 def test_source_install_exits_11(monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake(*, check: bool, **_kwargs: object) -> UpdateReport:
-        raise ConfigurationError("gflow-cli here is not a PyPI install")
+        raise ConfigurationError("supra here is not a PyPI install")
 
     monkeypatch.setattr(cli_update, "run_update", _fake)
     res = CliRunner().invoke(main, ["update"])
@@ -151,7 +151,7 @@ def test_source_install_exits_11(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_manager_failure_exits_11_json_envelope(monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake(*, check: bool, **_kwargs: object) -> UpdateReport:
-        raise ConfigurationError("`uv tool upgrade gflow-cli` exited 3")
+        raise ConfigurationError("`uv tool upgrade supra` exited 3")
 
     monkeypatch.setattr(cli_update, "run_update", _fake)
     res = CliRunner().invoke(main, ["update", "--json"])
@@ -168,12 +168,12 @@ def test_update_suppresses_banner_with_and_without_check(monkeypatch: pytest.Mon
     monkeypatch.setattr(cli, "_stderr_is_terminal", lambda: True)
     monkeypatch.setattr(cli_update, "run_update", _returns(_report()))
 
-    # gflow update --check suppresses the banner
+    # supra update --check suppresses the banner
     res_check = CliRunner().invoke(main, ["update", "--check"])
     assert res_check.exit_code == 0
     assert "Update available" not in res_check.output
 
-    # gflow update suppresses the banner
+    # supra update suppresses the banner
     res_update = CliRunner().invoke(main, ["update"])
     assert res_update.exit_code == 0
     assert "Update available" not in res_update.output
@@ -207,14 +207,14 @@ def test_only_the_subcommand_verbose_streams(
 def test_status_callback_prints_when_not_json(monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake(*, check: bool, status_callback: object = None, **_kwargs: object) -> UpdateReport:
         if callable(status_callback):
-            status_callback("Updating gflow-cli 0.1.0 -> 999.0.0 via uv...")
+            status_callback("Updating supra 0.1.0 -> 999.0.0 via uv...")
         return _report(upgraded=True)
 
     monkeypatch.setattr(cli_update, "run_update", _fake)
     res = CliRunner().invoke(main, ["update"])
     assert res.exit_code == 0
-    assert "Updating gflow-cli 0.1.0 -> 999.0.0 via uv..." in res.output
-    assert "Updated to 999.0.0. Restart any running `gflow serve` / MCP server." in res.output
+    assert "Updating supra 0.1.0 -> 999.0.0 via uv..." in res.output
+    assert "Updated to 999.0.0. Restart any running `supra serve` / MCP server." in res.output
 
     # In --json mode, status_callback does not write to stdout
     res_json = CliRunner().invoke(main, ["update", "--json"])

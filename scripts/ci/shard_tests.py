@@ -2,7 +2,7 @@
 """Split the test suite into balanced CI shards, by whole file.
 
 ci.yml runs the 3.13 suite as parallel shards; root ``conftest.py`` reads
-``GFLOW_TEST_SHARD=k/N`` and keeps only the files :func:`shard_owner` gives shard
+``SUPRA_TEST_SHARD=k/N`` and keeps only the files :func:`shard_owner` gives shard
 ``k``. Splitting by file keeps module fixtures in one process. The split is
 balanced on per-file seconds recorded in ``tests/test_durations.json``; a file
 with no record (a new one) counts as the average, so it never lands at random.
@@ -35,9 +35,9 @@ def parse_spec(spec: str) -> tuple[int, int]:
     try:
         k, n = (int(part) for part in spec.split("/"))
     except ValueError:
-        raise ValueError(f"GFLOW_TEST_SHARD must look like 2/3, got {spec!r}") from None
+        raise ValueError(f"SUPRA_TEST_SHARD must look like 2/3, got {spec!r}") from None
     if not 1 <= k <= n:
-        raise ValueError(f"GFLOW_TEST_SHARD {spec!r}: need 1 <= k <= N")
+        raise ValueError(f"SUPRA_TEST_SHARD {spec!r}: need 1 <= k <= N")
     return k - 1, n
 
 

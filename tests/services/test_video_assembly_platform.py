@@ -14,9 +14,9 @@ import av
 import numpy as np
 import pytest
 
-from gflow_cli.errors import VideoAssemblyError
-from gflow_cli.services import video_assembly
-from gflow_cli.services.video_assembly import assemble_videos
+from supra.errors import VideoAssemblyError
+from supra.services import video_assembly
+from supra.services.video_assembly import assemble_videos
 
 
 def _make_dummy_clip(
@@ -363,7 +363,7 @@ def test_rename_dance_clear_handles_stale_candidate_file_not_found(
         *args: object,
         **kwargs: object,
     ) -> os.stat_result:
-        if ".gflow-stale-" in str(path):
+        if ".supra-stale-" in str(path):
             raise FileNotFoundError("candidate vanished")
         return original_lstat(path, *args, **kwargs)
 
@@ -389,7 +389,7 @@ def test_rename_dance_clear_raises_video_assembly_error_on_stale_candidate_os_er
         *args: object,
         **kwargs: object,
     ) -> os.stat_result:
-        if ".gflow-stale-" in str(path):
+        if ".supra-stale-" in str(path):
             raise OSError(errno.EIO, "stale candidate read error")
         return original_lstat(path, *args, **kwargs)
 

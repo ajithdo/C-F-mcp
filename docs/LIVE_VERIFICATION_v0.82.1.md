@@ -20,7 +20,7 @@
 |---|---|---|---|
 | A reCAPTCHA mint failure is a typed error with a measured retry flag (#915, PR #939) | token mint on the real page pool | ✅ BDD e2e `test_recaptcha_error_shape_bdd.py`: **2 passed** | $0 |
 | A busy catalog after a successful generation is a warning, not a failed run (#900, PR #940) | local SQLite | n/a: no Flow surface — verified on a real DB file with a real second connection | $0 |
-| A video's Flow workflow id is recorded (#898, PR #942) | `gflow video t2v` → catalog | ✅ one clip on flow.google.com | 1 veo-lite |
+| A video's Flow workflow id is recorded (#898, PR #942) | `supra video t2v` → catalog | ✅ one clip on flow.google.com | 1 veo-lite |
 | A repeated video start is a no-op (#898) | catalog | n/a: no Flow surface — offline | $0 |
 
 ## #915 — reCAPTCHA mint failures
@@ -55,7 +55,7 @@ pre-fix `store.py` (exit 1, `error_unhandled OperationalError`) and passes with 
 
 ## #898 — the video workflow id
 
-`gflow video t2v --model veo-lite --profile ci-probe` (1 clip, consented):
+`supra video t2v --model veo-lite --profile ci-probe` (1 clip, consented):
 
 1. **Count:** 1 file, `7ec5466f-….mp4`.
 2. **Magic bytes:** `ftypisom` (MP4).
@@ -81,16 +81,16 @@ it is covered offline against those captures.
   falsified a first reading and changed the rule); #940 one reviewer (three should-fixes,
   all fixed); #942 one reviewer (one must-fix — the labs workflow id was in the committed
   captures — and two should-fixes, all fixed).
-- **`/gflow:doc-review`:** one auditor over completeness, cross-reference and drift — YELLOW,
+- **`/supra:doc-review`:** one auditor over completeness, cross-reference and drift — YELLOW,
   no FAIL; both WARNs (MCP.md retry-override list, DATA_LAYER.md lock row) and the nits fixed
   before the tag.
-- **`/gflow:check`:** all gates green on the release branch.
+- **`/supra:check`:** all gates green on the release branch.
 
 ## Post-tag evidence
 
-- **Release workflow:** [run 36989594319](https://github.com/ffroliva/gflow-cli/actions/runs/36989594319) — success (build-and-publish, mcp-registry publish).
-- **PyPI:** `gflow_cli-0.82.1` wheel and sdist published 2026-10-02.
+- **Release workflow:** [run 36989594319](https://github.com/ajithdo/C-F-mcp/actions/runs/36989594319) — success (build-and-publish, mcp-registry publish).
+- **PyPI:** `supra-0.82.1` wheel and sdist published 2026-10-02.
 - **GitHub Release:** [v0.82.1](https://github.com/ffroliva/gflow-cli/releases/tag/v0.82.1), published 2026-10-02T09:25Z.
 - **Release PR:** #943, merged to `main` with a merge commit (`c1341cb8`).
 - **Back-merge:** `main` → `develop` (`7dba9418`).
-- **Install from PyPI:** `uvx --from gflow-cli==0.82.1 gflow --version` → `gflow, version 0.82.1`.
+- **Install from PyPI:** `uvx --from git+https://github.com/ajithdo/C-F-mcp@v0.82.1 supra --version` → `supra, version 0.82.1`.

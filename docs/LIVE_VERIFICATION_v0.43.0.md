@@ -4,7 +4,7 @@
 > consolidated into `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, and
 > `docs/DEBUGGING.md` at the v0.43.0 release; original in git history).
 > Offline coverage (2,600+ tests incl. 43-scenario traceability) verifies
-> gflow-cli's own behavior; this document records what was proven against
+> supra's own behavior; this document records what was proven against
 > **real Google Flow**. Harness:
 > [`scripts/dev/spike_incident_live.py`](../scripts/dev/spike_incident_live.py).
 
@@ -19,7 +19,7 @@ through `FlowApiClient._capture_incident`, then the session closed normally.
 
 - **Journals saw real traffic:** the network ring was at its 100-record cap
   from genuine editor requests before capture.
-- **Bundle finalized** (`gflow-incident-v1`), artifacts
+- **Bundle finalized** (`supra-incident-v1`), artifacts
   `browser.json`/`network.json`/`ui.json`/`sensitive/screenshot.png`,
   `incident.capture_started`/`capture_completed status=complete` events.
 - **Structural DOM engine works on the real page:** 3 unique
@@ -33,14 +33,14 @@ through `FlowApiClient._capture_incident`, then the session closed normally.
 - **Leak scan clean:** the account email, profile name, `ya29`/`SAPISID`/
   session-token markers, and any URL query string are absent from every JSON
   artifact in the bundle.
-- **HAR honesty:** `har_state: disabled` (no `GFLOW_CLI_HAR_PATH` set); no
+- **HAR honesty:** `har_state: disabled` (no `SUPRA_CLI_HAR_PATH` set); no
   HAR was created or copied.
 - **Screenshot:** present under `sensitive/`, classified `sensitive` in the
   manifest; reviewed locally, not shared.
 
 ## Step 2 — real T2I with capture enabled, no incident on success (✅)
 
-`gflow image t2i "minimalist geometric test pattern, flat colors"
+`supra image t2i "minimalist geometric test pattern, flat colors"
 --profile denon82` → exit 0, real 768×1376 image with JPEG magic bytes
 (`FF D8 FF E0 … JFIF`), catalog row recorded — and the incidents directory
 count was **unchanged (4 → 4)**: a successful command writes no bundle,
@@ -62,7 +62,7 @@ process** ran `image t2i`:
 
 ## Step 4 — paid `veo-lite` T2V lifecycle (✅ S43, explicit approval, 1 credit)
 
-`gflow --verbose video t2v "a paper boat drifting across a calm pond at
+`supra --verbose video t2v "a paper boat drifting across a calm pond at
 sunrise, gentle ripples" --profile denon82 --model veo-lite` with incident
 capture enabled end-to-end:
 
@@ -74,7 +74,7 @@ capture enabled end-to-end:
   journal listeners attached throughout).
 - **Valid MP4:** 2,337,517 bytes, `ftyp isom` magic bytes, saved to the
   requested `--out-dir`.
-- **Provenance:** `gflow data list videos` shows the row (media id, profile,
+- **Provenance:** `supra data list videos` shows the row (media id, profile,
   project, prompt, `veo_3_1_lite`, local path, `copy_count: 1`).
 - **No incident on success:** incidents directory count unchanged (4 → 4)
   and **zero** `incident.capture_started` events in the full verbose log.
@@ -98,14 +98,14 @@ regression test; the exact repro group and the full aggregate are green.
 
 ## Pre-tag gates
 
-**`/gflow:check` (2026-07-23):** repo hygiene ✓, doc-links ✓ (27 files),
+**`/supra:check` (2026-07-23):** repo hygiene ✓, doc-links ✓ (27 files),
 `website/docs/` PII gate ✓ + mirror in-sync ✓, `ruff check` + `ruff format
 --check src tests` clean, `pyright src` 0 errors. Full suite is green on the
 release tree (CI **success** on the merge commit `abfa62f`, the exact tree cut
 into this release); version-sensitive tests re-run locally after the bump
 (`test_smoke` / `test_handoff` / `test_diagnostics_events` — 19 passed).
 
-**`/gflow:doc-review` council (2026-07-23):** verdict **GREEN / YELLOW /
+**`/supra:doc-review` council (2026-07-23):** verdict **GREEN / YELLOW /
 YELLOW** across the drift / completeness / cross-reference auditors — no RED,
 no release-blocking (Tier-1) findings. Two Tier-2 findings, both fixed in the
 release-prep commit: (1) exit code `31` (`FlowAppError`) was missing from the
