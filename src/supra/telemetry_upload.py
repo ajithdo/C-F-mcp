@@ -186,8 +186,6 @@ def maybe_upload() -> None:
 
 def send(week: str) -> None:
     """POST exactly the allow-listed report and apply the endpoint's reply."""
-    if not _ENDPOINT:
-        return
     try:
         import json
         import urllib.error

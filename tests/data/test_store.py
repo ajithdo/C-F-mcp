@@ -411,7 +411,7 @@ def test_open_restricts_the_db_but_not_its_neighbours(tmp_path: Path) -> None:
     assert [_win_acl(tmp_path), _win_acl(neighbour)] == before
     user = _win_current_user()
     _assert_single_user_acl(db, user)
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["supra.db", "sub"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["sub", "supra.db"]
     with DataStore.open(tmp_path / "new" / "supra.db"):
         pass
     (tmp_path / "plain").mkdir()
