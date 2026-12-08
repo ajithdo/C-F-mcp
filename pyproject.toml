@@ -116,7 +116,7 @@ dependencies = [
     # `resolve-drift` CI job installs from these ranges (no lockfile) so the
     # next such break is caught by CI instead of by users.
     "mcp>=2.0.0,<3",
-    "fastapi>=0.115.0",
+    "fastapi>=0.165.2",
     "uvicorn[standard]>=0.34.0",
     "sse-starlette>=2.0.0",
     # /v1/images/edits parses multipart uploads (Starlette needs it; mcp only pulls it in).
@@ -291,7 +291,7 @@ dev = [
     "detect-secrets>=1.5.0",
     "jsonschema>=4",
     "numpy>=1.24",
-    "openai>=3.59.0",
+    "openai>=3.65.0",
     "pillow>=13.0.0",
     "pyright>=1.1.409",
     "pytest-asyncio>=1.3.0",
